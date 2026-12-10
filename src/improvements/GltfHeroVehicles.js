@@ -1325,6 +1325,27 @@ export async function placePlayground(renderer, scene) {
     return n;
 }
 
+// Gateway street furniture (v3.54, S116): one Pixel furniture piece per
+// district gateway pad (bus shelter / phone kiosk / post box / hydrant),
+// placed at the pad's outer corners clear of the pad furniture.
+export const GATEWAY_FURNITURE = [
+    { slug: 'pixel-phone-kiosk', x: -111, z: 57, ry: 0.3 },
+    { slug: 'pixel-fire-hydrant', x: 151, z: 51, ry: 0 },
+    { slug: 'pixel-post-box', x: -149, z: -91, ry: -0.4 },
+    { slug: 'pixel-bus-stop-shelter', x: -93, z: -141, ry: 0.2 },
+    { slug: 'pixel-phone-kiosk', x: 195, z: -109, ry: -0.7 },
+    { slug: 'pixel-bus-stop-shelter', x: 45, z: 91, ry: 0.9 },
+];
+
+export async function placeGatewayFurniture(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const s of GATEWAY_FURNITURE) {
+        try { if (await placePropAt(renderer, scene, s.slug, s.x, 0, s.z, s.ry || 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
 export async function placeCampfires(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
