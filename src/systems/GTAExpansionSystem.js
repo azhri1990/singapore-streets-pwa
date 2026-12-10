@@ -368,6 +368,7 @@ export class GTAExpansionSystem {
         );
         beam.position.set(pos.x, 20, pos.z);
         this.scene.add(beam);
+        return beam; // v3.99: stored for distance culling
     }
 
     _pad(pos, color, r = 3) {
@@ -376,6 +377,7 @@ export class GTAExpansionSystem {
         pad.position.set(pos.x, 0.1, pos.z);
         pad.receiveShadow = true;
         this.scene.add(pad);
+        return pad; // v3.99: stored for distance culling
     }
 
     _box(w, h, d, color, x, y, z, parent) {
@@ -570,9 +572,22 @@ export class GTAExpansionSystem {
         // v3.96: only the active interior is visible — 224 always-visible
         // rooms (thousands of meshes) cost thousands of draw calls/frame
         // (device report: 10,794 calls @ FPS 10). Toggled here per-frame.
+        // v3.99: shop EXTERIORS also distance-culled (>150m from player) —
+        // benchmarking targets: Epic mobile guidance ~700 calls (Tab S6) /
+        // <500 low-end; classic GTA frame ~660 (re3 RenderDoc). Exterior
+        // group + beam + door pad hide together; exit pad follows room.
         if (this.shops) {
+            let pp = null;
+            try { pp = this._pos(); } catch (e) { pp = null; }
             for (const [kind, d] of Object.entries(this.shops)) {
                 if (d._room) d._room.visible = (this.insideShop === kind);
+                if (d._exitPad) d._exitPad.visible = (this.insideShop === kind);
+                if (d._extGroup && pp && d.exterior) {
+                    const near = Math.hypot(d.exterior.x - pp.x, d.exterior.z - pp.z) < 150;
+                    d._extGroup.visible = near;
+                    if (d._beamMesh) d._beamMesh.visible = near;
+                    if (d._doorPad) d._doorPad.visible = near;
+                }
             }
         }
     }
@@ -604,9 +619,10 @@ export class GTAExpansionSystem {
             this._box(1.6, 2.6, 0.25, 0x111827, 0, 1.3, 4.05, g); // door
             g.position.copy(def.exterior);
             this.scene.add(g);
+            def._extGroup = g; // v3.99: distance-culled in _syncInteriorLight
             def.doorPoint = new THREE.Vector3(def.exterior.x, 1, def.exterior.z + 5.5);
-            this._pad(def.doorPoint, def.beam, 2.4);
-            this._beam(def.beam, def.exterior);
+            def._doorPad = this._pad(def.doorPoint, def.beam, 2.4);
+            def._beamMesh = this._beam(def.beam, def.exterior);
 
             // Interior room
             const c = def.interior;
@@ -634,7 +650,7 @@ export class GTAExpansionSystem {
             def.spawn = new THREE.Vector3(c.x, 1, c.z + 9);
             def.exitPoint = new THREE.Vector3(c.x, 1, c.z + 11);
             def.counterPoint = new THREE.Vector3(c.x, 1, c.z - 4);
-            this._pad(def.exitPoint, def.beam, 2);
+            def._exitPad = this._pad(def.exitPoint, def.beam, 2);
             this._shopFurniture(kind, def, room);
         }
         // S16 (v2.54): authored furniture dressing in every interior (async,

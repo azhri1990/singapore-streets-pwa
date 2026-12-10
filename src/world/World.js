@@ -251,13 +251,15 @@ export function placeSingaporeSigns(scene) {
                 pole.castShadow = true;
                 group.add(pole);
             }
-            const board = new THREE.Mesh(
-                new THREE.BoxGeometry(bw, bh, 0.07),
-                [edgeMat, edgeMat, edgeMat, edgeMat, faceMat, faceMat]
-            );
-            board.position.set(0, by, 0);
-            board.castShadow = true;
-            group.add(board);
+            // v3.98: paired planes instead of 6-material box (6 draw calls
+            // -> 2; correct text on both faces). Edge-on sliver is 7cm thin.
+            for (const sgn of [1, -1]) {
+                const board = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), faceMat);
+                board.position.set(0, by, sgn * 0.036);
+                if (sgn < 0) board.rotation.y = Math.PI;
+                board.castShadow = true;
+                group.add(board);
+            }
             scene.add(group);
             placed++;
         } catch (e) { /* one sign failing must not stop the rest */ }
@@ -327,13 +329,14 @@ export function placeMRTSigns(scene) {
             pole.position.set(0, 1.3, 0);
             pole.castShadow = true;
             group.add(pole);
-            const board = new THREE.Mesh(
-                new THREE.BoxGeometry(1.5, 0.42, 0.06),
-                [edgeMat, edgeMat, edgeMat, edgeMat, faceMat, faceMat]
-            );
-            board.position.set(0, 2.35, 0);
-            board.castShadow = true;
-            group.add(board);
+            // v3.98: paired planes (2 calls vs box's 6 groups).
+            for (const sgn of [1, -1]) {
+                const board = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.42), faceMat);
+                board.position.set(0, 2.35, sgn * 0.03);
+                if (sgn < 0) board.rotation.y = Math.PI;
+                board.castShadow = true;
+                group.add(board);
+            }
             scene.add(group);
             placed++;
         } catch (e) { /* one station failing must not stop the rest */ }

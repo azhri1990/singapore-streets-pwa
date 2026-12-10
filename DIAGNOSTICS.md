@@ -657,3 +657,14 @@ GTA VI launch facts (verified via Rockstar/Take-Two/PS/Xbox listings):
 - Still console-encrypted: no public binary exists, so byte-level RE
   remains impossible; all VI comparisons stay black-box. Our Android/
   WebView niche (sideload APK, offline, SG-exact) is uncontested by VI.
+
+### GTA mobile benchmark research (2026-12-11) + follow targets
+- DF iPhone 15 Pro (Trilogy DE Netflix): 30 FPS cap, pacing 16/33ms
+  mix dips 50ms+, ~600p max render; GPU-bound (100% GPU reports).
+- Epic mobile guidance: ~700 draw calls (Galaxy Tab S6), <500
+  low-end. re3 RenderWare measured ~660 calls/frame (RenderDoc).
+- War Drum originals: SA mobile 25 FPS lock (XDA), DF Shield:
+  30 target w/ >60ms hitches; car reflections the biggest cost.
+- Follow plan: v3.96 interiors hidden, v3.98 sign planes
+  973->425 calls, v3.99 exteriors culled >150m. Next by
+  measurement: GLB lot clones + ped GLBs if calls stay >1500.
