@@ -28,6 +28,28 @@ const targets = override
 // fingerprint recorded in the repo assetlinks before fleet split to local sg key.
 const CI_FINGERPRINT = '4AF5B0A572D7A656D0B1F17C47A02461E05B84B5237A7B99820370B889E9096E';
 
+// Version single-source guard (runs even without an APK): the CI workflow
+// must derive its TWA version from android-app/build-apk.sh, never hardcode
+// a versionName literal or a bare run_number code. Optional 4th arg: workflow path.
+{
+  const workflowPath = process.argv[4] ? resolve(process.argv[4]) : join(repo, '.github/workflows/apk-build.yml');
+  if (existsSync(workflowPath)) {
+    const wf = readFileSync(workflowPath, 'utf8');
+    if (/APP_VERSION_NAME\s*=\s*"[0-9]/.test(wf)) {
+      console.error('FAIL version drift: apk-build.yml hardcodes APP_VERSION_NAME literal (must derive from build-apk.sh)');
+      process.exit(1);
+    }
+    if (/APP_VERSION_CODE\s*=\s*"\$\{\{\s*github\.run_number/.test(wf) || /"appVersionCode":\s*"\$\{\{/.test(wf)) {
+      console.error('FAIL version drift: apk-build.yml uses bare github.run_number as appVersionCode');
+      process.exit(1);
+    }
+    if (!wf.includes('LOCAL_CODE') || !wf.includes('build-apk.sh')) {
+      console.error('FAIL version drift: apk-build.yml does not derive version from build-apk.sh (LOCAL_CODE)');
+      process.exit(1);
+    }
+  }
+}
+
 if (!existsSync(apk)) {
   console.log(`SKIP: no APK at ${apk} (assetlinks cannot be verified without a build)`);
   process.exit(0);

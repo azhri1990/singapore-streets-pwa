@@ -113,9 +113,12 @@ jobs:
 
       - name: Create TWA manifest
         run: |
-          # Bump appVersionCode so each CI run installs over the previous build
-          APP_VERSION_CODE="${{ github.run_number }}"
-          APP_VERSION_NAME="1.0"
+          # Single version source: build-apk.sh (owner bumps it each release).
+          # CI code = local*1000 + run%1000 so CI always exceeds the local
+          # build of the same release (no disjoint version spaces).
+          LOCAL_CODE=$(sed -n 's/.*--version-code \([0-9][0-9]*\).*/\1/p' android-app/build-apk.sh | head -1)
+          APP_VERSION_NAME=$(sed -n 's/.*--version-name "\([^"]*\)".*/\1/p' android-app/build-apk.sh | head -1)
+          APP_VERSION_CODE=$(( LOCAL_CODE * 1000 + (${{ github.run_number }} % 1000) ))
           cat > twa/twa-manifest.json << TWAEOF
           {
             "packageId": "com.singapurasia.streets",
