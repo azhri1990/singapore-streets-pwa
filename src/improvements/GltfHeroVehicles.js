@@ -1141,6 +1141,37 @@ export async function placeShophouseRow(renderer, scene) {
     return n;
 }
 
+// District dressing (v3.42, S104): hawker carts + stools at the
+// Chinatown gateway and neon blade signs along the Geylang strip —
+// Singapore street-life detail from tevy CC0 props.
+export const HAWKER_SPOTS = [
+    { slug: 'street-food-stall-cart', x: -112, z: 50, y: 0, ry: 0.4 },
+    { slug: 'street-food-stall-cart', x: -104, z: 60, y: 0, ry: -0.3 },
+    { slug: 'street-food-stall-cart', x: -114, z: 64, y: 0, ry: 0.9 },
+    { slug: 'a-frame-chalkboard-sign', x: -108, z: 46, y: 0, ry: 0.2 },
+    { slug: 'food-stall-stool', x: -110, z: 52, y: 0, ry: 0 },
+    { slug: 'food-stall-stool', x: -109, z: 56, y: 0, ry: 0.7 },
+    { slug: 'food-stall-stool', x: -106, z: 60, y: 0, ry: 1.4 },
+    { slug: 'food-stall-stool', x: -103, z: 64, y: 0, ry: 2.1 },
+    { slug: 'food-stall-stool', x: -116, z: 62, y: 0, ry: 2.8 },
+    { slug: 'food-stall-stool', x: -107, z: 66, y: 0, ry: 3.5 },
+];
+export const GEYLANG_NEON_SPOTS = [
+    { slug: 'blade-sign-large', x: 138, z: 34, y: 0, ry: Math.PI / 2 },
+    { slug: 'blade-sign-small', x: 150, z: 47, y: 0.6, ry: -Math.PI / 2 },
+    { slug: 'blade-sign-large', x: 158, z: 30, y: 0, ry: Math.PI / 2 },
+    { slug: 'blade-sign-small', x: 180, z: 50, y: 0.6, ry: -Math.PI / 2 },
+];
+
+export async function placeDistrictDressing(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const s of [...HAWKER_SPOTS, ...GEYLANG_NEON_SPOTS]) {
+        try { if (await placePropAt(renderer, scene, s.slug, s.x, s.y || 0, s.z, s.ry || 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
 export async function placeCampfires(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
