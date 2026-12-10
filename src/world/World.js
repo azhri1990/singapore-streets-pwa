@@ -59,6 +59,11 @@ export const SINGAPORE_SIGNS = [
     // v3.66 (S128): Bugis + Joo Chiat named districts (signs+zones).
     { name: 'Bugis', x: 64, z: -64, ry: -0.5, kind: 'district' }, // v3.67: 8m west of pad centre
     { name: 'Joo Chiat', x: 205, z: 47, ry: 0.4, kind: 'district' }, // v3.67: 8m north of pad centre
+    // v3.68 (S130): street blades for the four newest districts.
+    { name: 'Bugis St', x: 86, z: -76, ry: -0.9, kind: 'street' },
+    { name: 'Joo Chiat Rd', x: 226, z: 38, ry: 0.7, kind: 'street' },
+    { name: 'East Coast Rd', x: 152, z: 20, ry: 0.1, kind: 'street' },
+    { name: 'Holland Ave', x: -99, z: 18, ry: 1.2, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
