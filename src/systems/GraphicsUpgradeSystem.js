@@ -518,7 +518,14 @@ export class GraphicsUpgradeSystem {
         try {
             const user = parseFloat(localStorage.getItem('sg-res-scale') || '1');
             const base = Math.min(window.devicePixelRatio || 1, this.game.qualityManager?.get()?.dpr || 2);
-            this.game.renderer?.setPixelRatio(base * (isNaN(user) ? 1 : user) * (this._autoResScale || 1));
+            // v4.00: mobile render budget — cap internal width at 1600 device
+            // px (PC-standard look via the full effect chain, mobile-class
+            // fill rate; GTA DE mobile renders ~600p-792p for reference).
+            // Beats the high-preset DPR raise to 3.25 on 520dpi screens.
+            const cssW = window.innerWidth || 1280;
+            const cap = 1600 / cssW;
+            const pr = Math.min(base * (isNaN(user) ? 1 : user) * (this._autoResScale || 1), cap);
+            this.game.renderer?.setPixelRatio(Math.max(pr, 0.5));
             // Keep composer buffers matched or the hyper-real chain blurs/stretches.
             try { this.game.realisticGraphics?.syncComposer?.(); } catch (e) { /* ignore */ }
         } catch (e) { /* ignore */ }

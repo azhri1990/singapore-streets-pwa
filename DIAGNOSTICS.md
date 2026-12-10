@@ -668,3 +668,21 @@ GTA VI launch facts (verified via Rockstar/Take-Two/PS/Xbox listings):
 - Follow plan: v3.96 interiors hidden, v3.98 sign planes
   973->425 calls, v3.99 exteriors culled >150m. Next by
   measurement: GLB lot clones + ped GLBs if calls stay >1500.
+
+### PC-standard -> mobile conversion matrix (v4.00, 2026-12-11)
+PC technique (2026 top) -> our mobile equivalent (executed/shipped):
+- Lumen GI -> SSR half-res + HDR IBL sky (tevy equirects 42-120KB) + SSAO.
+- RT reflections -> SSR pass (half-res) + envmap car paint.
+- DLSS/FSR upscaling -> dynamic res cap: internal width <=1600px
+  (_applyResScale, v4.00), quality presets 1.0-2.0 DPR, auto-res governor.
+- Virtual shadow maps -> PCFSoft, 150m span, 1024-4096 by preset.
+- Nanite -> meshopt-compressed GLBs + LOD2 shipping (LOD0 hero bases),
+  three-mesh-bvh raycast acceleration, instanced dressing batches.
+- Uncompressed textures -> KTX2 (tevy/basis), WebP (Grab/Mint re-encode),
+  quantized glTF (3DAssets); loose JPGs are only 42-120KB sky equirects.
+- Draw-call budgets -> Epic mobile ~700 / <500 low-end; classic GTA
+  ~660/frame measured (re3). Our cuts: interiors hidden (v3.96), sign
+  planes 973->425 (v3.98), exteriors culled >150m (v3.99).
+Not feasible on this device class (documented): hardware RT, path
+tracing, WebGPU compute passes at console fidelity — WebGL2 + the above
+is the 2026 mobile ceiling we ship; re-measure FPS/calls per round.
