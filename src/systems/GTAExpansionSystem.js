@@ -2438,12 +2438,20 @@ export class GTAExpansionSystem {
                 panel.rotation.z = (i % 2 ? 0.06 : -0.06);
             }
             this._box(8, 1, 1.2, 0x500724, c.x, 0.5, c.z + 3, room); // tour desk
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-6, 6]) placePropAt(R, room, 'oak-plank-bench', c.x + dx, 0, c.z + 5, 0);
+            } catch (e) { /* procedural desk stays */ }
             const spray = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.5, 8),
                 new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 }));
             spray.position.set(c.x - 3, 1.25, c.z + 3);
             room.add(spray);
         } else if (kind === 'sourdough') {
             this._box(10, 1.05, 1.3, 0xe7e5e4, c.x, 0.52, c.z - 6, room); // bench counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 5.1, 0);
+            } catch (e) { /* procedural bench counter stays */ }
             for (let i = -2; i <= 2; i++) {
                 const loaf = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10),
                     new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.85 }));
@@ -2470,6 +2478,10 @@ export class GTAExpansionSystem {
                 room.add(cup);
             }
             this._box(8, 1, 1.2, 0x075985, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-6.5, 6.5]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 1, Math.PI);
+            } catch (e) { /* procedural pool stays */ }
         } else if (kind === 'rotibakar') {
             this._box(9, 1.1, 1.2, 0x9a3412, c.x, 0.55, c.z - 7, room); // grill counter
             const grill = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.14, 16),
@@ -2479,12 +2491,20 @@ export class GTAExpansionSystem {
             for (let i = -1; i <= 1; i++) {
                 this._box(2.6, 0.8, 1.4, 0x7c2d12, c.x + i * 4, 0.4, c.z + 1, room); // tables
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 5.1, 0);
+            } catch (e) { /* procedural grill counter stays */ }
         } else if (kind === 'weaving') {
             for (let i = -1; i <= 1; i++) {
                 this._box(3.2, 0.9, 1.8, 0x5b21b6, c.x + i * 4.2, 0.45, c.z - 4, room); // loom benches
                 const cloth = this._box(2.2, 0.12, 1.2, [0xa78bfa, 0xf9a8d4, 0x93c5fd][i + 1], c.x + i * 4.2, 0.95, c.z - 4, room); // woven cloth
                 cloth.rotation.x = -0.5;
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4.2, 0, c.z - 2.2, Math.PI);
+            } catch (e) { /* procedural loom benches stay */ }
             for (let i = -2; i <= 2; i++) {
                 const yarn = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8),
                     new THREE.MeshStandardMaterial({ color: [0xef4444, 0xf59e0b, 0x22c55e, 0x3b82f6, 0xec4899][i + 2], roughness: 0.9 }));
@@ -2505,6 +2525,10 @@ export class GTAExpansionSystem {
                 room.add(ice);
             }
             this._box(7, 1, 1.2, 0x075985, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 6.1, 0);
+            } catch (e) { /* procedural shaving counter stays */ }
         } else if (kind === 'duckpin') {
             for (let l = 0; l < 2; l++) {
                 const lane = this._box(2, 0.18, 9, 0x2563eb, c.x - 2.4 + l * 4.8, 0.4, c.z - 5, room); // short lanes
@@ -2521,6 +2545,10 @@ export class GTAExpansionSystem {
                 new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 }));
             ball.position.set(c.x, 0.75, c.z - 1.5);
             room.add(ball);
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.4, 2.4]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 1, Math.PI);
+            } catch (e) { /* procedural lanes stay */ }
         } else if (kind === 'reflexology') {
             for (let i = -1; i <= 1; i++) {
                 this._box(2.6, 0.85, 1.6, 0x14532d, c.x + i * 3.8, 0.42, c.z - 4, room); // recliners
@@ -2530,6 +2558,10 @@ export class GTAExpansionSystem {
                 room.add(basin);
             }
             this._box(7, 1, 1.2, 0x052e16, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 3.8, 0, c.z - 1.6, Math.PI);
+            } catch (e) { /* procedural recliners stay */ }
         } else if (kind === 'herbals') {
             for (let i = -1; i <= 1; i++) {
                 this._box(3.2, 0.8, 1.8, 0x365314, c.x + i * 4, 0.4, c.z - 4, room); // planter benches
@@ -2546,7 +2578,15 @@ export class GTAExpansionSystem {
                 }
             }
             this._box(8, 1, 1.2, 0x14532d, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-6.5, 6.5]) placePropAt(R, room, 'oak-plank-bench', c.x + dx, 0, c.z - 2, 0);
+            } catch (e) { /* procedural planter benches stay */ }
         } else if (kind === 'kintsugi') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-3, 3]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z - 4.2, Math.PI);
+            } catch (e) { /* procedural repair bench stays */ }
             this._box(9, 1.05, 1.3, 0x78350f, c.x, 0.52, c.z - 6, room); // repair bench
             for (let i = -2; i <= 2; i++) {
                 const shard = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6),
