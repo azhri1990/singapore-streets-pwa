@@ -2289,6 +2289,10 @@ export class GTAExpansionSystem {
             const board = this._box(0.9, 0.08, 0.35, 0xdc2626, c.x, 0.65, c.z - 2, room); // parked board
             board.castShadow = true;
             this._box(7, 1, 1.2, 0x1e293b, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-6, 6]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 5, Math.PI);
+            } catch (e) { /* procedural ramp stays */ }
         } else if (kind === 'tauhuay') {
             this._box(8, 1.2, 1.1, 0xf5f5f4, c.x, 0.6, c.z - 7, room); // steamer counter
             for (let i = -2; i <= 2; i++) {
@@ -2301,6 +2305,10 @@ export class GTAExpansionSystem {
                 new THREE.MeshStandardMaterial({ color: 0xd6d3d1, metalness: 0.5, roughness: 0.4 }));
             pot.position.set(c.x + 5, 0.45, c.z - 6);
             room.add(pot);
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.4]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 6.1, 0);
+            } catch (e) { /* procedural steamer counter stays */ }
         } else if (kind === 'catcafe') {
             for (let i = -1; i <= 1; i++) {
                 this._box(3.2, 0.85, 2, 0x831843, c.x + i * 4.2, 0.42, c.z - 4, room); // café tables
@@ -2315,6 +2323,10 @@ export class GTAExpansionSystem {
                 room.add(earL);
             }
             this._box(8, 1, 1.2, 0x500724, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4.2, 0, c.z - 2.2, Math.PI);
+            } catch (e) { /* procedural café tables stay */ }
         } else if (kind === 'smoothie') {
             this._box(8, 1.2, 1.1, 0x16a34a, c.x, 0.6, c.z - 7, room); // blender counter
             for (let i = -2; i <= 2; i++) {
@@ -2324,6 +2336,14 @@ export class GTAExpansionSystem {
                 room.add(glass);
             }
             this._box(7, 1, 1.2, 0x14532d, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 6.1, 0);
+            } catch (e) { /* procedural blender counter stays */ }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 6.1, 0);
+            } catch (e) { /* procedural blender counter stays */ }
         } else if (kind === 'toyshop') {
             for (let i = -2; i <= 2; i++) {
                 this._box(1.6, 2.1, 0.6, 0x7f1d1d, c.x + i * 2.4, 1.05, c.z - 9.5, room); // toy shelves
@@ -2333,6 +2353,10 @@ export class GTAExpansionSystem {
                 room.add(toy);
             }
             this._box(7, 1, 1.2, 0x450a0a, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-9.5, 9.5]) placePropAt(R, room, 'bookshelf', c.x + dx, 0, c.z - 9.5, 0);
+            } catch (e) { /* procedural toy shelves stay */ }
         } else if (kind === 'pastaclass') {
             this._box(10, 1.05, 1.3, 0xe7e5e4, c.x, 0.52, c.z - 6, room); // prep counter
             for (let i = -2; i <= 2; i++) {
@@ -2347,6 +2371,10 @@ export class GTAExpansionSystem {
                 room.add(dough);
             }
             this._box(7, 1, 1.2, 0x422006, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -2; i <= 2; i++) placePropAt(R, room, 'armchair', c.x + i * 1.8, 0, c.z - 4.2, Math.PI);
+            } catch (e) { /* procedural prep counter stays */ }
         } else if (kind === 'fishspa') {
             for (let i = -1; i <= 1; i++) {
                 const tank = this._box(3, 0.8, 1.6, 0x0369a1, c.x + i * 3.8, 0.4, c.z - 5, room); // foot tanks
@@ -2367,6 +2395,10 @@ export class GTAExpansionSystem {
             for (let i = -1; i <= 1; i++) {
                 this._box(2.8, 0.8, 1.4, 0x14532d, c.x + i * 4, 0.4, c.z + 1, room); // café tables
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z + 2.2, Math.PI);
+            } catch (e) { /* procedural café tables stay */ }
         } else if (kind === 'planetarium') {
             const dome = new THREE.Mesh(new THREE.SphereGeometry(6, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
                 new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.9, side: THREE.DoubleSide }));
@@ -2379,12 +2411,20 @@ export class GTAExpansionSystem {
             for (let i = -1; i <= 1; i++) {
                 this._box(2.6, 0.7, 1.4, 0x312e81, c.x + i * 3.6, 0.35, c.z - 1, room); // recliner benches
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 3.6, 0, c.z + 0.8, Math.PI);
+            } catch (e) { /* procedural recliners stay */ }
         } else if (kind === 'calligraphy') {
             for (let i = -1; i <= 1; i++) {
                 this._box(3.2, 0.85, 2, 0x4c1d95, c.x + i * 4.2, 0.42, c.z - 4, room); // writing desks
                 const scroll = this._box(1.4, 0.06, 0.9, 0xf8fafc, c.x + i * 4.2, 0.9, c.z - 4, room); // scrolls
                 scroll.rotation.y = 0.3;
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4.2, 0, c.z - 2.2, Math.PI);
+            } catch (e) { /* procedural writing desks stay */ }
             for (let i = -2; i <= 2; i++) {
                 const brush = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.8, 6),
                     new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 }));
