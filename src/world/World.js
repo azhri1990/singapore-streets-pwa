@@ -99,6 +99,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Adam Rd', x: -30, z: -44, ry: -1.1, kind: 'street' },
     { name: 'Upper Thomson Rd', x: -38, z: 153, ry: 0.2, kind: 'street' },
     { name: 'Beach Rd', x: 108, z: -62, ry: 0.8, kind: 'street' },
+    // v3.77 (S139): Holland Rd/North Bridge Rd/Kallang Rd/Bukit Timah Rd.
+    { name: 'Holland Rd', x: -100, z: 41, ry: 0.5, kind: 'street' },
+    { name: 'North Bridge Rd', x: 84, z: -34, ry: -0.6, kind: 'street' },
+    { name: 'Kallang Rd', x: 196, z: 25, ry: 1.1, kind: 'street' },
+    { name: 'Bukit Timah Rd', x: -44, z: -30, ry: 0.3, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
