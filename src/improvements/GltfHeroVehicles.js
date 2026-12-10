@@ -632,6 +632,7 @@ const BUILDING_DIMS = {
     'concrete-frame-build': [28.887, 19.935], 'harbour-office': [18.85, 12.3],
     'village-church': [25.305, 12], 'round-tower': [10.3, 10.3],
     'ferris-wheel': [37.9, 14.963], 'wind-turbine': [80.055, 19.5],
+    'swing-ride': [19.699, 19.77], 'ticket-hall': [21.32, 14.3],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -717,6 +718,11 @@ export function buildAuthoredBuildingPlacements() {
     add('round-tower', 205, -60, 0);
     add('ferris-wheel', -190, 205, 0.3);
     add('wind-turbine', -240, -200, Math.PI / 2);
+    // S62 batch 9 (v3.00): swing ride beside the Ferris wheel (amusement
+    // cluster NW) + ticket hall NE. Both cranes also gain slew animation
+    // via LANDMARK_SPINNERS (no new lots needed for those).
+    add('swing-ride', -150, 215, 0.4);
+    add('ticket-hall', 190, 175, 0);
     return list;
 }
 
@@ -942,6 +948,8 @@ export async function placeExteriorDressing(renderer, scene, doorPoints) {
 // ---------------------------------------------------------------------------
 export const FERRIS_PERIOD_S = 240;
 export const TURBINE_PERIOD_S = 8;
+export const CRANE_SLEW_PERIOD_S = 180;
+export const SWING_PERIOD_S = 12;
 export function spinAngleFor(tSec, periodS) {
     const p = periodS > 0 ? periodS : TURBINE_PERIOD_S;
     const t = (((tSec || 0) % p) + p) % p;
@@ -950,6 +958,11 @@ export function spinAngleFor(tSec, periodS) {
 export const LANDMARK_SPINNERS = {
     'ferris-wheel': { node: 'wheel', period: FERRIS_PERIOD_S, counterPrefix: 'gondola_' },
     'wind-turbine': { node: 'rotor', period: TURBINE_PERIOD_S },
+    // S62 (v3.00): crane superstructure slews about Y; its trolley is a
+    // root-level sibling offset (0,40.2,21) so it must be carried around
+    // the mast axis in lockstep (follower). Swing ride spins about Y.
+    'tower-crane': { node: 'slewing', period: CRANE_SLEW_PERIOD_S, axis: 'y', follower: 'trolley' },
+    'swing-ride': { node: 'top_spin', period: SWING_PERIOD_S, axis: 'y' },
 };
 const _landmarkSpinnerSets = [];
 export function findSpinnerNodes(root, slug) {
@@ -964,11 +977,27 @@ export function findSpinnerNodes(root, slug) {
             if ((c.name || '').startsWith(cfg.counterPrefix)) counters.push(c);
         }
     }
-    return { slug, node, counters, period: cfg.period };
+    const followers = [];
+    if (cfg.follower) {
+        let fNode = null;
+        root.traverse((o) => { if (o.name === cfg.follower) fNode = o; });
+        if (fNode) followers.push({ node: fNode, r: fNode.position.z, y: fNode.position.y });
+    }
+    return { slug, node, counters, followers, axis: cfg.axis || 'z', period: cfg.period };
 }
 export function animateSpinnerSet(set, tSec) {
     if (!set?.node) return false;
     const a = spinAngleFor(tSec, set.period);
+    if (set.axis === 'y') {
+        set.node.rotation.y = a;
+        for (const f of set.followers || []) {
+            // Carry the offset follower around the mast Y axis in lockstep:
+            // base offset (0, y, r) rotated by yaw a -> (r*sin a, y, r*cos a).
+            f.node.position.set(f.r * Math.sin(a), f.y, f.r * Math.cos(a));
+            f.node.rotation.y = a;
+        }
+        return true;
+    }
     set.node.rotation.z = a;
     for (const c of set.counters || []) c.rotation.z = -a;
     return true;
