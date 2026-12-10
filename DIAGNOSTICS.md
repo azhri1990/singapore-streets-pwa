@@ -615,3 +615,5 @@ REJECTED (searched, no honest fit/source):
   (off-theme), temperate trees (cherry/ginkgo/apple — wrong climate),
   child-on-swing/jogger/cyclist figures (frozen-motion poses),
   bowling approach module (pierces ball-return counter by design).
+- MRT totem entrance letters (v3.64): REJECTED — MRTStations has no
+  entrance-letter data; inventing letters would be false detail.

@@ -1281,6 +1281,8 @@ export const GATEWAY_PLAZA_SPOTS = [
     { x: -98, z: -146 },
     { x: 190, z: -114 },
     { x: 50, z: 86 },
+    // v3.64 (S126): Kampong Glam gateway pad (7th district, audited lot).
+    { x: 48, z: -48 },
 ];
 
 export async function placeGatewayPlazas(renderer, scene) {
@@ -1358,6 +1360,7 @@ export const GATEWAY_FURNITURE = [
     { slug: 'pixel-bus-stop-shelter', x: -103, z: -141, ry: 0.2 },
     { slug: 'pixel-phone-kiosk', x: 185, z: -109, ry: -0.7 },
     { slug: 'pixel-bus-stop-shelter', x: 45, z: 91, ry: 0.9 },
+    { slug: 'pixel-post-box', x: 43, z: -43, ry: 0.5 }, // Kampong Glam (v3.64)
 ];
 // Second furniture piece per pad (v3.55, S117): opposite corners.
 export const GATEWAY_FURNITURE_2 = [
@@ -1367,6 +1370,7 @@ export const GATEWAY_FURNITURE_2 = [
     { slug: 'pixel-planter-box', x: -103, z: -151, ry: 0.8 },
     { slug: 'pixel-planter-box', x: 195, z: -119, ry: 0.1 },
     { slug: 'pixel-newspaper-stand', x: 55, z: 81, ry: -0.9 },
+    { slug: 'pixel-planter-box', x: 53, z: -53, ry: -0.2 }, // Kampong Glam (v3.64)
 ];
 
 export async function placeGatewayFurniture(renderer, scene) {
@@ -1558,8 +1562,11 @@ export function voidDeckSpots() {
                 spots.push({ slug: 'pixel-cafe-table', x: t.x, z: t.z, ry: ry + (side > 0 ? 0 : Math.PI), half: 1.70, slab: b });
             for (const lx of [-3.2, 3.2]) {
                 const bn = toWorld(lx, lz);
+                // v3.64: benches face their table (front +Z assumed): bench at
+                // lx=+3.2 faces local -X (ry-90deg), at lx=-3.2 faces +X (ry+90deg).
+                const benchRy = ry + (lx > 0 ? -Math.PI / 2 : Math.PI / 2);
                 if (!insideOtherLot(bn.x, bn.z, 1.0, b))
-                    spots.push({ slug: 'pixel-park-bench', x: bn.x, z: bn.z, ry: ry + (side > 0 ? 0 : Math.PI), half: 1.0, slab: b });
+                    spots.push({ slug: 'pixel-park-bench', x: bn.x, z: bn.z, ry: benchRy, half: 1.0, slab: b });
             }
         }
     }

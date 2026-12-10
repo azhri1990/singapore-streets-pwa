@@ -48,7 +48,9 @@ export const SINGAPORE_SIGNS = [
     { name: 'Orchard Blvd', x: 64, z: 72, ry: 0.3, kind: 'street' },
     { name: 'Bayfront Ave', x: 182, z: -70, ry: -0.5, kind: 'street' },
     { name: 'Killiney Rd', x: 34, z: 58, ry: 0.6, kind: 'street' },
-    { name: 'Arab St', x: -16, z: -90, ry: -0.7, kind: 'street' },
+    { name: 'Arab St', x: 62, z: -54, ry: -0.3, kind: 'street' }, // v3.64: moved from (-16,-90) to Kampong Glam pad
+    // v3.64 (S126): Kampong Glam district (7th) + Arab St blade moved to it.
+    { name: 'Kampong Glam', x: 58, z: -38, ry: 0.6, kind: 'district' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
@@ -131,6 +133,7 @@ export const DISTRICT_ZONES = [
     { name: 'Little India', x: -152, z: -70, r: 45, trafficBonus: 0.02 },
     { name: 'Geylang', x: 150, z: 40, r: 50, trafficBonus: 0.03 },
     { name: 'Tiong Bahru', x: -70, z: -148, r: 45, trafficBonus: 0.01 },
+    { name: 'Kampong Glam', x: 58, z: -38, r: 40, trafficBonus: 0.01 }, // v3.64
 ];
 
 export function districtAt(x, z) {
