@@ -599,6 +599,36 @@ export class AudioManager {
 
     // ============ RAIN LOOP (driven by GraphicsUpgradeSystem weather) ============
 
+    // Recorded CC0 rain loop (v3.16, S78): OpenGameArt "Rain in the
+    // Gutter Loop" (CC0, public/audio/city-rain.mp3) decoded once and
+    // looped under the synthesized noise (which drops to 35% when the
+    // recording is live). Any failure keeps the pure-noise rain.
+    _ensureRainRecording() {
+        if (this._rainRec || this._rainRecTried || !this.audioContext) return;
+        this._rainRecTried = true;
+        const ctx = this.audioContext;
+        if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
+        const base = import.meta.env?.BASE_URL || './';
+        fetch(`${base}audio/city-rain.mp3`)
+            .then(r => { if (!r.ok) throw new Error('city-rain.mp3'); return r.arrayBuffer(); })
+            .then(ab => ctx.decodeAudioData(ab))
+            .then(buf => {
+                if (!buf || this.audioContext !== ctx) return;
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.loop = true;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(g); g.connect(ctx.destination);
+                src.start();
+                this._rainRec = { src, gainNode: g, buffer: buf };
+                if (this._rainTarget > 0) {
+                    g.gain.linearRampToValueAtTime(this._rainTarget, ctx.currentTime + 1.5);
+                }
+            })
+            .catch(() => { /* synthesized rain stays */ });
+    }
+
     setRainIntensity(intensity) {
         const target = rainGainFor(intensity);
         this._rainTarget = target;
@@ -626,15 +656,23 @@ export class AudioManager {
                 src.start(now);
                 this._rainNodes = { src, f, g };
             }
+            this._ensureRainRecording();
+            const noiseTarget = this._rainRec ? target * 0.35 : target;
             if (this._rainNodes) {
                 const { src, g } = this._rainNodes;
                 g.gain.cancelScheduledValues?.(now);
                 g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + (target > 0 ? 1.5 : 1.0));
+                g.gain.linearRampToValueAtTime(noiseTarget, now + (target > 0 ? 1.5 : 1.0));
                 if (target <= 0) {
                     this._rainNodes = null;
                     try { src.stop(now + 1.1); } catch (e) { /* ignore */ }
                 }
+            }
+            if (this._rainRec) {
+                const g = this._rainRec.gainNode;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 1.5);
             }
         } catch (e) { /* ignore */ }
     }
