@@ -5,6 +5,11 @@ const STORAGE_KEY = 'singapore-streets-quality';
 
 export class QualityManager {
   static PRESETS = {
+    // v4.17: mobile presets lock 30 FPS following GTA: San Andreas —
+    // Definitive Edition mobile (Video Games Deluxe caps at 30 with
+    // dynamic internal resolution). Ultra stays 60 (desktop-class);
+    // the FPS slider (30-60) optionally raises the cap, like the
+    // classic mobile port's frame-limiter-off 60.
     low: {
       dpr: 1,
       shadows: false,
@@ -15,7 +20,7 @@ export class QualityManager {
       postProcessing: false,
       ssao: false,
       fog: true,
-      fpsCap: 60,
+      fpsCap: 30,
       lodDistance: 50,
       systems: ['core','world','player'],
       maxDrawCalls: 100
@@ -30,7 +35,7 @@ export class QualityManager {
       postProcessing: false,
       ssao: false,
       fog: true,
-      fpsCap: 60,
+      fpsCap: 30,
       lodDistance: 100,
       systems: ['core','world','player','jobs','combat'],
       maxDrawCalls: 250
@@ -47,7 +52,7 @@ export class QualityManager {
       postProcessing: true,
       ssao: false,
       fog: true,
-      fpsCap: 60,
+      fpsCap: 30,
       lodDistance: 200,
       systems: 'all',
       maxDrawCalls: 500

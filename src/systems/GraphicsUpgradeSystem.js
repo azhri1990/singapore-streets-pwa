@@ -523,6 +523,19 @@ export class GraphicsUpgradeSystem {
         if (this.hemi) this.hemi.intensity = 0.55;
     }
 
+    // v4.17: dynamic-res governor step, target-relative. GTA SA Definitive
+    // mobile locks 30 FPS (the fpsCap SG now follows on mobile presets);
+    // thresholds scale with the cap so a 30-locked game is not asked for
+    // 50+ FPS it can never reach. At target=60 this reproduces the v4.04
+    // tuning exactly (30 / 49.8 / 57).
+    _resGovernorStep(fps, target = 60) {
+        const t = target || 60;
+        if (fps < t * 0.5) return -0.2;
+        if (fps < t * 0.83) return -0.1;
+        if (fps > t * 0.95) return 0.05;
+        return 0;
+    }
+
     _applyResScale() {
         try {
             const user = parseFloat(localStorage.getItem('sg-res-scale') || '1');
@@ -726,16 +739,16 @@ export class GraphicsUpgradeSystem {
             this._fpsTime = 0;
             const nowMs = performance.now();
             if (nowMs - this._lastResChangeAt > 1500) {
-                if (fps < 30 && this._autoResScale > AUTO_RES_FLOOR) {
-                    this._autoResScale = Math.max(AUTO_RES_FLOOR, this._autoResScale - 0.2);
+                // v4.17: thresholds follow the preset FPS cap (30-locked on
+                // mobile presets, GTA SA DE mobile parity; 60 on ultra).
+                const targetFps = this.game.qualityManager?.get?.()?.fpsCap || 60;
+                const step = this._resGovernorStep(fps, targetFps);
+                if (step < 0 && this._autoResScale > AUTO_RES_FLOOR) {
+                    this._autoResScale = Math.max(AUTO_RES_FLOOR, this._autoResScale + step);
                     this._lastResChangeAt = nowMs;
                     this._applyResScale();
-                } else if (fps < 50 && this._autoResScale > AUTO_RES_FLOOR) {
-                    this._autoResScale = Math.max(AUTO_RES_FLOOR, this._autoResScale - 0.1);
-                    this._lastResChangeAt = nowMs;
-                    this._applyResScale();
-                } else if (fps > 57 && this._autoResScale < 1) {
-                    this._autoResScale = Math.min(1, this._autoResScale + 0.05);
+                } else if (step > 0 && this._autoResScale < 1) {
+                    this._autoResScale = Math.min(1, this._autoResScale + step);
                     this._lastResChangeAt = nowMs;
                     this._applyResScale();
                 }

@@ -76,8 +76,8 @@ export const TUNING = {
     // Quality
     quality: {
         low: { fpsCap: 30, dpr: 1, shadows: false },
-        mid: { fpsCap: 45, dpr: 1.5, shadows: true },
-        high: { fpsCap: 60, dpr: 2, shadows: true }
+        mid: { fpsCap: 30, dpr: 1.5, shadows: true },
+        high: { fpsCap: 30, dpr: 2, shadows: true }
     },
 
     // Combat
