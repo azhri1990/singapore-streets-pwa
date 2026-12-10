@@ -4107,6 +4107,18 @@ replacement for the real thing.
   sweep v241-v425 excl. v290 pass=184 prob=0 + integration PASS.
   APK 43,492,146 B, SHA-256
   `5c7938ca93d8daee6bc4a1d0bca0883b1033a65a525b2f046f82fbfc15c3bd7a`
+- v4.26 (S187 on-foot render-alpha interpolation; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB): the v4.25 sim-alpha interpolation
+  now also covers the on-foot player mesh (vehicle takes
+  precedence when driving), so walking/running is smoothed
+  between 30 Hz sim steps exactly like driving. Smoke: v426
+  ALL PASS + unit suite 13/13 + sweep v241-v426 excl. v290
+  pass=185 prob=0 + integration PASS. Install state at ship:
+  handset still on v4.20 (67836490) — v4.21-v4.26 installers
+  launched, tap pending; pm-path hash tracks whichever lands.
+  APK 43,492,146 B, SHA-256
+  `1fdc9fbef98fb433c8a3deb9f52b5d9b55d904d012805f91358b17ef91c943af`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

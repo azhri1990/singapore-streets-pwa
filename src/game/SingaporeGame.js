@@ -1488,7 +1488,8 @@ export class SingaporeGame {
                 // v4.25: render-alpha interpolation for the player vehicle
                 // (gta7 pattern): run the last step unrendered, pose the
                 // vehicle at lerp(prev, curr, simAlpha), render, restore.
-                const pv = this.player?.currentVehicle;
+                // v4.26: interpolate the on-foot player mesh too (vehicle wins when driving)
+                const pv = this.player?.currentVehicle || (this.player && !this.player.isInVehicle ? this.player.mesh : null);
                 let renderedInterp = false;
                 for (let s = 0; s < steps; s++) {
                     const last = s === steps - 1;
