@@ -144,6 +144,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Hindoo Rd', x: -168, z: -88, ry: -0.2, kind: 'street' },
     { name: 'Weld Rd', x: -146, z: -84, ry: 1.3, kind: 'street' },
     { name: 'Syed Alwi Rd', x: 104, z: -38, ry: -0.7, kind: 'street' },
+    // v3.86 (S148): Lorong 22/24 Geylang + Belilios Rd/Cuff Rd (Little India).
+    { name: 'Lorong 22 Geylang', x: 186, z: 53, ry: -0.4, kind: 'street' },
+    { name: 'Lorong 24 Geylang', x: 201, z: 58, ry: -0.4, kind: 'street' },
+    { name: 'Belilios Rd', x: -160, z: -72, ry: 0.5, kind: 'street' },
+    { name: 'Cuff Rd', x: -141, z: -58, ry: -1.0, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
