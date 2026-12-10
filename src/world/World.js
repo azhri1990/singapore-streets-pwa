@@ -17,6 +17,92 @@ export const FACADE_BUCKETS = [
     { max: Infinity, base: '#8fa3b8', floors: 34, cols: 12, seed: 404 },
 ];
 
+// Singapore street/district signs (v3.28, S90): named boards at the
+// expressway corners + district gateways. District signs are wide
+// two-pole boards (blue), street signs green single-pole boards,
+// echoing real SG road-sign colours (white legend on green/blue).
+export const SINGAPORE_SIGNS = [
+    { name: 'Orchard Rd', x: 19, z: 19, ry: Math.PI / 4, kind: 'street' },
+    { name: 'Scotts Rd', x: -19, z: 19, ry: -Math.PI / 4, kind: 'street' },
+    { name: 'Newton Rd', x: -19, z: -19, ry: -3 * Math.PI / 4, kind: 'street' },
+    { name: 'Rochor Rd', x: 19, z: -19, ry: 3 * Math.PI / 4, kind: 'street' },
+    { name: 'Orchard', x: 40, z: 90, ry: 0.3, kind: 'district' },
+    { name: 'Marina Bay', x: 168, z: -128, ry: -0.6, kind: 'district' },
+    { name: 'Chinatown', x: -120, z: 70, ry: 0.8, kind: 'district' },
+    { name: 'Little India', x: -150, z: -70, ry: -0.4, kind: 'district' },
+    { name: 'Geylang', x: 150, z: 40, ry: 0.5, kind: 'district' },
+    { name: 'Tiong Bahru', x: -70, z: -150, ry: 0.2, kind: 'district' },
+];
+
+export function makeSignTexture(name, bg = '#14532d') {
+    if (typeof document === 'undefined') return null;
+    try {
+        const c = document.createElement('canvas');
+        c.width = 1024; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, 1024, 256);
+        g.strokeStyle = 'rgba(255,255,255,0.85)';
+        g.lineWidth = 10;
+        g.strokeRect(14, 14, 996, 228);
+        g.fillStyle = '#ffffff';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        let size = 118;
+        g.font = `700 ${size}px Arial, sans-serif`;
+        while (g.measureText(name).width > 900 && size > 40) {
+            size -= 8;
+            g.font = `700 ${size}px Arial, sans-serif`;
+        }
+        g.fillText(name, 512, 134);
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    } catch (e) { return null; }
+}
+
+export function placeSingaporeSigns(scene) {
+    if (!scene) return 0;
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ab, metalness: 0.7, roughness: 0.45 });
+    const edgeMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.6 });
+    let placed = 0;
+    for (const s of SINGAPORE_SIGNS) {
+        try {
+            const district = s.kind === 'district';
+            const bg = district ? '#1e40af' : '#14532d';
+            const tex = makeSignTexture(s.name, bg);
+            const faceMat = tex
+                ? new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.1 })
+                : new THREE.MeshStandardMaterial({ color: new THREE.Color(bg), roughness: 0.55, metalness: 0.1 });
+            const bw = district ? 3.4 : 2.0;
+            const bh = district ? 0.85 : 0.5;
+            const by = district ? 3.3 : 2.6;
+            const group = new THREE.Group();
+            group.position.set(s.x, 0, s.z);
+            group.rotation.y = s.ry || 0;
+            const poleGeo = new THREE.CylinderGeometry(0.05, 0.05, by + bh / 2, 8);
+            const poleOffsets = district ? [-1.45, 1.45] : [0];
+            for (const px of poleOffsets) {
+                const pole = new THREE.Mesh(poleGeo, poleMat);
+                pole.position.set(px, (by + bh / 2) / 2, 0);
+                pole.castShadow = true;
+                group.add(pole);
+            }
+            const board = new THREE.Mesh(
+                new THREE.BoxGeometry(bw, bh, 0.07),
+                [edgeMat, edgeMat, edgeMat, edgeMat, faceMat, faceMat]
+            );
+            board.position.set(0, by, 0);
+            board.castShadow = true;
+            group.add(board);
+            scene.add(group);
+            placed++;
+        } catch (e) { /* one sign failing must not stop the rest */ }
+    }
+    return placed;
+}
+
 export class World {
     constructor(scene, renderer = null) {
         this.scene = scene;
@@ -38,6 +124,8 @@ export class World {
         this._placeStreetProps();
         // S10 (v2.48): authored whole buildings on the reserved lots.
         this._placeAuthoredBuildings();
+        // S90 (v3.28): named Singapore street/district signs.
+        this._placeStreetSigns();
         // S24 (v2.62): authored dual-arm street lights at the same spots.
         this._placeStreetLightsGLB();
     }
@@ -48,6 +136,10 @@ export class World {
             const n = await placeStreetLightsGLB(this.renderer, this.scene);
             if (n > 0 && this._lampPoles) this._lampPoles.visible = false;
         } catch (e) { /* procedural poles stay */ }
+    }
+
+    _placeStreetSigns() {
+        try { placeSingaporeSigns(this.scene); } catch (e) { /* optional dressing */ }
     }
 
     async _placeAuthoredBuildings() {
