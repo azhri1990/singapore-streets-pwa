@@ -9,7 +9,7 @@ import { RoadSigns } from '../world/RoadSigns.js';
 import { Player } from '../entities/Player.js';
 import { VehicleManager } from '../entities/VehicleManager.js';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
-import { maybeUpgradeVehicle } from '../improvements/GltfHeroVehicles.js';
+import { maybeUpgradeVehicle, updateLandmarkSpinners } from '../improvements/GltfHeroVehicles.js';
 import { HDBBuildingGenerator } from '../improvements/HDBBuildings.js';
 import { SingaporeAtmosphere } from '../improvements/SingaporeAtmosphere.js';
 import { ProceduralCBD } from '../improvements/ProceduralCBD.js';
@@ -1535,7 +1535,11 @@ export class SingaporeGame {
     
     animateStep(delta) {
         const cappedDelta = Math.min(delta, 0.1) * (this._focusActive ? 0.35 : 1); // Cap delta (Focus slow-mo)
-        
+
+        // S61 (v2.99): spin authored landmark rotors (Ferris wheel, turbine).
+        this._spinnerT = (this._spinnerT || 0) + cappedDelta;
+        try { updateLandmarkSpinners(this._spinnerT); } catch (e) { /* ignore */ }
+
         // Update mobile optimization system
         if (this.mobileOptimization) {
             this.mobileOptimization.update(cappedDelta);

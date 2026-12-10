@@ -932,6 +932,56 @@ export async function placeExteriorDressing(renderer, scene, doorPoints) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// S61 landmark spinners (v2.99): the batch-8 Ferris wheel and wind turbine
+// ship named pivot nodes in their GLBs (verified in the glTF node graphs:
+// ferris 'wheel' hub at y=22 with 24 gondola_* children hanging on the rim;
+// turbine 'rotor' under the nacelle at y=90 with 3 blades). Rotating those
+// groups about local Z spins the landmarks; gondolas counter-rotate by the
+// same angle so cabins stay upright like the real rides.
+// ---------------------------------------------------------------------------
+export const FERRIS_PERIOD_S = 240;
+export const TURBINE_PERIOD_S = 8;
+export function spinAngleFor(tSec, periodS) {
+    const p = periodS > 0 ? periodS : TURBINE_PERIOD_S;
+    const t = (((tSec || 0) % p) + p) % p;
+    return (t / p) * Math.PI * 2;
+}
+export const LANDMARK_SPINNERS = {
+    'ferris-wheel': { node: 'wheel', period: FERRIS_PERIOD_S, counterPrefix: 'gondola_' },
+    'wind-turbine': { node: 'rotor', period: TURBINE_PERIOD_S },
+};
+const _landmarkSpinnerSets = [];
+export function findSpinnerNodes(root, slug) {
+    const cfg = LANDMARK_SPINNERS[slug];
+    if (!root || !cfg) return null;
+    let node = null;
+    root.traverse((o) => { if (o.name === cfg.node) node = o; });
+    if (!node) return null;
+    const counters = [];
+    if (cfg.counterPrefix) {
+        for (const c of node.children || []) {
+            if ((c.name || '').startsWith(cfg.counterPrefix)) counters.push(c);
+        }
+    }
+    return { slug, node, counters, period: cfg.period };
+}
+export function animateSpinnerSet(set, tSec) {
+    if (!set?.node) return false;
+    const a = spinAngleFor(tSec, set.period);
+    set.node.rotation.z = a;
+    for (const c of set.counters || []) c.rotation.z = -a;
+    return true;
+}
+export function updateLandmarkSpinners(tSec) {
+    let n = 0;
+    for (const s of _landmarkSpinnerSets) if (animateSpinnerSet(s, tSec)) n++;
+    return n;
+}
+export function registeredLandmarkSpinners() {
+    return _landmarkSpinnerSets.length;
+}
+
 export async function placeAuthoredBuildings(renderer, scene) {
     if (!renderer || !scene) return 0;
     let placed = 0;
@@ -950,6 +1000,10 @@ export async function placeAuthoredBuildings(renderer, scene) {
             clone.position.set(p.x, 0, p.z);
             clone.rotation.y = p.ry;
             scene.add(clone);
+            try {
+                const spinnerSet = findSpinnerNodes(clone, p.slug);
+                if (spinnerSet) _landmarkSpinnerSets.push(spinnerSet);
+            } catch (e) { /* static landmark is fine */ }
             placed++;
         } catch (e) { /* one building failing must not stop the rest */ }
     }
