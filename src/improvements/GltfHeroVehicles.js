@@ -737,6 +737,7 @@ const BUILDING_DIMS = {
     'red-sandstone-arch': [26.476, 9.312], 'overgrown-temple-gate': [11.715, 6.873],
     'billboard-tower': [13.448, 3.886], 'plane-tree': [19.891, 19.09],
     'glass-tower-lobby-floor': [25.2, 29.1], 'military-guard-tower': [15.284, 5.802],
+    'stone-chapel': [8.916, 15.115],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -960,6 +961,12 @@ export function buildAuthoredBuildingPlacements() {
     // verge west of the NS avenue + NW park edge (fits audited).
     add('plane-tree', -24, -32, 0.3);
     add('plane-tree', -116, 220, -0.5);
+    // S127 batch 31 (v3.65): stone chapel on the south grass (CHIJ/
+    // Cathedral-grade stone chapel silhouette; tevy index has no
+    // mosque/pagoda standalone — searched, documented in ledger).
+    // First-choice north lot (26,218) collided with the north campfire/
+    // plaza assemblies — relocated pre-release (twelfth audit catch).
+    add('stone-chapel', 44, -216, 0.4);
     return list;
 }
 
@@ -1496,6 +1503,10 @@ export const ICON_SPOTS = [
     // v3.62 (S124): pruned garden pines flanking the temple gate.
     { slug: 'pruned-garden-pine', x: 8, z: -178, ry: 0.4, half: 3.25 },
     { slug: 'pruned-garden-pine', x: -8, z: -178, ry: -0.7, half: 3.25 },
+    // v3.65 (S127): wayside shrine at Chinatown pad NE + vermilion garden
+    // bridge on the south path by the temple gate (Chinese-garden pair).
+    { slug: 'wayside-shrine', x: -98, z: 62, ry: -0.5, half: 0.6 },
+    { slug: 'vermilion-arched-garden-bridge', x: 10, z: -172, ry: 0.9, half: 1.7 },
 ];
 
 // Glass tower stack (v3.60, S122): upper floors stacked on the SE lot

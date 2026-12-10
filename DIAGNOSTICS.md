@@ -617,3 +617,8 @@ REJECTED (searched, no honest fit/source):
   bowling approach module (pierces ball-return counter by design).
 - MRT totem entrance letters (v3.64): REJECTED — MRTStations has no
   entrance-letter data; inventing letters would be false detail.
+- Mosque/pagoda/cathedral standalones (v3.65 index search): NONE
+  in tevy CC0 index beyond stone-chapel + jungle-temple kit
+  fragments — documented reject, not faked. Chapel lot first
+  sited (26,218) collided north campfire/plaza (twelfth catch),
+  relocated to (44,-216) with assemblies as obstacles.

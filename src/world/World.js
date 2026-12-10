@@ -51,6 +51,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Arab St', x: 62, z: -54, ry: -0.3, kind: 'street' }, // v3.64: moved from (-16,-90) to Kampong Glam pad
     // v3.64 (S126): Kampong Glam district (7th) + Arab St blade moved to it.
     { name: 'Kampong Glam', x: 58, z: -38, ry: 0.6, kind: 'district' },
+    // v3.65 (S127): KG micro-lanes + Katong/Holland Village districts.
+    { name: 'Bali Ln', x: 36, z: -42, ry: 1.1, kind: 'street' },
+    { name: 'Haji Ln', x: 46, z: -30, ry: 0.2, kind: 'street' },
+    { name: 'Katong', x: 175, z: 30, ry: -0.7, kind: 'district' }, // z=30: off EW corridor (v328 rule)
+    { name: 'Holland Village', x: -125, z: 39, ry: 0.9, kind: 'district' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
@@ -134,6 +139,8 @@ export const DISTRICT_ZONES = [
     { name: 'Geylang', x: 150, z: 40, r: 50, trafficBonus: 0.03 },
     { name: 'Tiong Bahru', x: -70, z: -148, r: 45, trafficBonus: 0.01 },
     { name: 'Kampong Glam', x: 58, z: -38, r: 40, trafficBonus: 0.01 }, // v3.64
+    { name: 'Katong', x: 175, z: 30, r: 40, trafficBonus: 0.01 }, // v3.65
+    { name: 'Holland Village', x: -125, z: 39, r: 40, trafficBonus: 0.01 }, // v3.65
 ];
 
 export function districtAt(x, z) {
