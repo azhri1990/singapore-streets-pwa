@@ -1544,7 +1544,15 @@ export class GTAExpansionSystem {
             helmet.position.set(c.x, 0.95, c.z - 3);
             room.add(helmet);
             this._box(8, 1, 1.2, 0x27272a, c.x, 0.5, c.z + 3, room); // pit counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-5, 5]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 5.5, Math.PI);
+            } catch (e) { /* procedural kart kit stays */ }
         } else if (kind === 'teahouse') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4.2, 0, c.z - 2.2, Math.PI);
+            } catch (e) { /* procedural low tables stay */ }
             for (let i = -1; i <= 1; i++) {
                 this._box(3, 0.55, 1.8, 0x78350f, c.x + i * 4.2, 0.3, c.z - 4, room); // low tables
                 const pot = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8),
@@ -1574,6 +1582,10 @@ export class GTAExpansionSystem {
                 lantern.position.set(c.x + i * 2.6, 2.9, c.z - 2);
                 room.add(lantern);
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -2; i <= 2; i++) placePropAt(R, room, 'armchair', c.x + i * 2.1, 0, c.z - 4.4, Math.PI);
+            } catch (e) { /* procedural stools stay */ }
         } else if (kind === 'bonsai') {
             for (let i = -1; i <= 1; i++) {
                 this._box(3.4, 0.9, 1.6, 0x78350f, c.x + i * 4.2, 0.45, c.z - 5, room); // display stands
@@ -1588,6 +1600,10 @@ export class GTAExpansionSystem {
                 room.add(tree);
             }
             this._box(8, 2.2, 0.8, 0x14532d, c.x, 1.4, c.z - 10.8, room); // nursery shelves
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-9.5, 9.5]) placePropAt(R, room, 'clipped-hedge-straight', c.x + dx, 0, c.z - 10.5, 0);
+            } catch (e) { /* procedural stands stay */ }
         } else if (kind === 'archery') {
             for (let i = -1; i <= 1; i++) {
                 const target = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.16, 20),
@@ -1603,6 +1619,10 @@ export class GTAExpansionSystem {
             }
             this._box(10, 0.3, 0.3, 0x78350f, c.x, 1.05, c.z - 2, room); // shooting line rail
             this._box(7, 1, 1.2, 0x7f1d1d, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 3.4, 0, c.z - 0.8, Math.PI);
+            } catch (e) { /* procedural targets stay */ }
         } else if (kind === 'kineticsand') {
             for (let i = -1; i <= 1; i++) {
                 this._box(3.4, 0.8, 2.2, 0x854d0e, c.x + i * 4.2, 0.4, c.z - 4, room); // sand tables
@@ -1613,6 +1633,10 @@ export class GTAExpansionSystem {
                 room.add(mound);
             }
             this._box(9, 2, 0.5, 0xa16207, c.x, 1.5, c.z - 10.8, room); // mould shelf wall
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4.2, 0, c.z - 2.2, Math.PI);
+            } catch (e) { /* procedural sand tables stay */ }
         } else if (kind === 'candle') {
             for (let i = -1; i <= 1; i++) {
                 const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.1, 12),
@@ -1625,7 +1649,15 @@ export class GTAExpansionSystem {
                 room.add(flame);
             }
             this._box(8, 1, 1.2, 0x451a03, c.x, 0.5, c.z + 3, room); // pouring counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-5, 5]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 5, Math.PI);
+            } catch (e) { /* procedural pillars stay */ }
         } else if (kind === 'terrarium') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-9.5, 9.5]) placePropAt(R, room, 'clipped-hedge-straight', c.x + dx, 0, c.z - 10.5, 0);
+            } catch (e) { /* procedural work tables stay */ }
             for (let i = -1; i <= 1; i++) {
                 this._box(3.4, 0.85, 2, 0x14532d, c.x + i * 4.2, 0.42, c.z - 4, room); // work tables
                 const dome = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
