@@ -18,7 +18,8 @@ export const SingaporeMapData = {
         { name: 'BKE', fullName: 'Bukit Timah Expressway', color: 0xFF8C00, lanes: 3, speed: 90, path: [[-200, -300], [200, -300]] },
         { name: 'SLE', fullName: 'Seletar Expressway', color: 0xFF8C00, lanes: 3, speed: 90, path: [[-100, -200], [100, -200]] },
         { name: 'TPE', fullName: 'Tampines Expressway', color: 0xFF8C00, lanes: 3, speed: 90, path: [[200, -200], [200, 200]] },
-        { name: 'KJE', fullName: 'Kranji Expressway', color: 0xFF8C00, lanes: 2, speed: 90, path: [[-300, -200], [-300, 200]] }
+        { name: 'KJE', fullName: 'Kranji Expressway', color: 0xFF8C00, lanes: 2, speed: 90, path: [[-300, -200], [-300, 200]] },
+        { name: 'NSC', fullName: 'North-South Corridor', color: 0xFF8C00, lanes: 6, speed: 80, status: 'under-construction (2026)', path: [[0, -220], [0, 60]] }
     ],
     
     // Major Roads
@@ -47,6 +48,8 @@ export const SingaporeMapData = {
         { name: 'Changi', x: 200, z: 0, radius: 100, type: 'airport', color: 0x3a3a3a },
         { name: 'Jurong', x: -200, z: -100, radius: 100, type: 'industrial', color: 0x3a3a2a },
         { name: 'Woodlands', x: -100, z: -200, radius: 80, type: 'residential', color: 0x2a3a2a },
+        { name: 'Tengah', x: -190, z: -140, radius: 70, type: 'residential', color: 0x2a3a2a, note: 'Singapore\'s newest HDB town — residents moved in from 2023, ~28k by late 2026' },
+        { name: 'Woodlands North', x: -115, z: -235, radius: 50, type: 'transport', color: 0x2a3a2a, note: 'RTS Link station to Johor Bahru, opens Jan 2027' },
         { name: 'Tampines', x: 150, z: -50, radius: 80, type: 'residential', color: 0x2a3a2a },
         { name: 'Bedok', x: 150, z: 0, radius: 80, type: 'residential', color: 0x2a3a2a },
         { name: 'Toa Payoh', x: -50, z: -100, radius: 70, type: 'residential', color: 0x2a3a2a },
@@ -69,13 +72,22 @@ export const SingaporeMapData = {
         { name: 'MacRitchie', x: -60, z: -60, radius: 50, type: 'park', color: 0x2e4a2e }
     ],
     
-    // ERP Gantries
+    // ERP charging locations — ERP 2 satellite (GNSS) charging replaces physical
+    // gantries from 1 Jan 2027: gantries removed Oct 2026–Jun 2027, marked by
+    // oval blue road markings + "ERP Charge Zone" signs; OBU mandatory.
     erpGantries: [
         { name: 'Orchard', x: -50, z: -50, rate: 3.0, peak: true },
         { name: 'CBD', x: 0, z: 30, rate: 2.5, peak: true },
         { name: 'CTE', x: 0, z: 0, rate: 2.0, peak: true },
         { name: 'AYE', x: -100, z: -100, rate: 1.5, peak: false },
         { name: 'PIE', x: 200, z: 0, rate: 1.0, peak: false }
+    ],
+
+    // ERP 2 zones (from 1 Jan 2027): gantry-less, satellite-detected, blue oval markings
+    erp2Zones: [
+        { name: 'Orchard', x: -50, z: -50, rate: 3.0, system: 'ERP 2 satellite', marking: 'blue oval' },
+        { name: 'CBD', x: 0, z: 30, rate: 2.5, system: 'ERP 2 satellite', marking: 'blue oval' },
+        { name: 'CTE', x: 0, z: 0, rate: 2.0, system: 'ERP 2 satellite', marking: 'blue oval' },
     ],
     
     // MRT Stations
@@ -113,7 +125,26 @@ export const SingaporeMapData = {
         { name: 'Bugis', line: 'EWL/DTL', x: 50, z: 25 },
         { name: 'Promenade', line: 'CCL/DTL', x: 10, z: 40 },
         { name: 'Bayfront', line: 'CCL/DTL', x: 5, z: 50 },
-        { name: 'Marina South Pier', line: 'NSL', x: 0, z: 60 }
+        { name: 'Marina South Pier', line: 'NSL', x: 0, z: 60 },
+        // Thomson-East Coast Line southern/eastern chain (Stages 3–4, opened 2022–2024)
+        { name: 'Maxwell', line: 'TEL', x: -8, z: 38 },
+        { name: 'Shenton Way', line: 'TEL', x: -2, z: 42 },
+        { name: 'Marina South', line: 'TEL', x: 5, z: 58 },
+        { name: 'Gardens by the Bay', line: 'TEL', x: 12, z: 72 },
+        { name: 'Tanjong Rhu', line: 'TEL', x: 70, z: 45 },
+        { name: 'Marine Parade', line: 'TEL', x: 110, z: 35 },
+        { name: 'Siglap', line: 'TEL', x: 140, z: 28 },
+        { name: 'Bayshore', line: 'TEL', x: 160, z: 22 },
+        // Circle Line Stage 6 — opened 12 Jul 2026, completing the full circle loop
+        { name: 'Keppel', line: 'CCL', x: -35, z: 45, opened: '2026-07-12' },
+        { name: 'Cantonment', line: 'CCL', x: -15, z: 48, opened: '2026-07-12' },
+        { name: 'Prince Edward Road', line: 'CCL', x: -5, z: 44, opened: '2026-07-12' },
+        // TEL Stage 5 + Downtown Line 3 Extension — open 26 Dec 2026
+        { name: 'Bedok South', line: 'TEL', x: 168, z: 26, opened: '2026-12-26' },
+        { name: 'Sungei Bedok', line: 'TEL/DTL', x: 188, z: 32, opened: '2026-12-26' },
+        { name: 'Xilin', line: 'DTL', x: 178, z: 18, opened: '2026-12-26' },
+        // RTS Link to Johor Bahru — Woodlands North station, opens Jan 2027
+        { name: 'Woodlands North', line: 'RTS Link', x: -115, z: -235, opening: '2027-01' }
     ],
     
     // Bus Interchanges

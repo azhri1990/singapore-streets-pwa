@@ -121,8 +121,8 @@ jobs:
             "packageId": "com.singapurasia.streets",
             "appVersionCode": $APP_VERSION_CODE,
             "appVersion": "$APP_VERSION_NAME",
-            "host": "singapore-streets.github.io",
-            "startUrl": "./",
+            "host": "azhri1990.github.io",
+            "startUrl": "/singapore-streets-pwa/",
             "name": "Singapore Streets",
             "launcherName": "SG Streets",
             "display": "standalone",
@@ -214,12 +214,13 @@ jobs:
             sleep 0.5
           done
           # Regenerate the Android project from twa-manifest.json without version prompt
-          BUBBLEWRAP_KEYSTORE_PASSWORD=android BUBBLEWRAP_KEY_PASSWORD=android bubblewrap update --skipVersionUpgrade
+          # Use the restored secret passwords when present (KEYSTORE_PASSWORD from GITHUB_ENV), else the ephemeral defaults
+          BUBBLEWRAP_KEYSTORE_PASSWORD="${KEYSTORE_PASSWORD:-android}" BUBBLEWRAP_KEY_PASSWORD="${KEY_PASSWORD:-android}" bubblewrap update --skipVersionUpgrade
           # Safety net: fix any empty enableNotifications value left by the template
           sed -i -E 's/enableNotifications: *,/enableNotifications: false,/' app/build.gradle
           grep -n "enableNotifications:" app/build.gradle || true
           # Build release APK (checksum now exists so no prompts)
-          BUBBLEWRAP_KEYSTORE_PASSWORD=android BUBBLEWRAP_KEY_PASSWORD=android bubblewrap build --release
+          BUBBLEWRAP_KEYSTORE_PASSWORD="${KEYSTORE_PASSWORD:-android}" BUBBLEWRAP_KEY_PASSWORD="${KEY_PASSWORD:-android}" bubblewrap build --release
           kill "$ICON_SERVER_PID" 2>/dev/null || true
 
       - name: Verify APK produced

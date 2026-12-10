@@ -1,0 +1,2421 @@
+import * as THREE from 'three';
+import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
+
+/**
+ * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
+ * -> Psycho -> Irredeemable. Drives Focus gain rules and police behaviour
+ * (Psycho+ cannot surrender and gets busted faster).
+ */
+export class CriminalProfile {
+    constructor(system) {
+        this.system = system;
+        this.score = 15;
+    }
+    get tierIndex() {
+        const s = this.score;
+        return s >= 60 ? 0 : s >= 25 ? 1 : s >= -20 ? 2 : s >= -60 ? 3 : 4;
+    }
+    get tierName() {
+        return ['Professional', 'Hardened', 'Violent', 'Psycho', 'Irredeemable'][this.tierIndex];
+    }
+    add(delta, reason) {
+        const before = this.tierIndex;
+        this.score = Math.max(-100, Math.min(100, this.score + delta));
+        this.system._gainFocusFrom(before, delta);
+        const after = this.tierIndex;
+        if (after !== before) {
+            this.system._notify('🎭 CRIMINAL PROFILE',
+                `You are now ${this.tierName}${reason ? ' — ' + reason : ''}`);
+            if (after >= 4) this.system._notify('🚨 IRREDEEMABLE', 'There is no coming back from this. Police will shoot on sight.');
+        }
+        return after;
+    }
+    serialize() { return this.score; }
+    restore(v) { if (typeof v === 'number') this.score = Math.max(-100, Math.min(100, v)); }
+}
+
+/**
+ * GTAVISystems — GTA VI-inspired systems for Singapore Streets:
+ *  - Criminal Profile + Focus slow-mo (V key, profile-gated gain)
+ *  - WAiNK vehicle scanning: locks, alarms, trackers, value
+ *  - Vehicle registration at the tuning shop (clears standard trackers)
+ *  - Phone apps: BuckMe, RydeMe, Scooter Bros, SG Real Estate, Cop Scanner,
+ *    Key Cloner, Snapmatic, Fence
+ *  - Shop robberies: mask/CCTV/witness outcomes, loot bag, profile consequences
+ */
+export class GTAVISystems {
+    constructor(game) {
+        this.game = game;
+        this.scene = game.scene;
+        this.player = game.player;
+
+        this.profile = new CriminalProfile(this);
+        if (this.game) this.game.criminalProfile = this.profile;
+        this.focus = 30;
+        this.focusActive = false;
+        this.lootBag = 0;
+
+        this.bank = { checking: 0, savings: 0, limit: 15000, silver: false, goalMet: false };
+        this.plugins = { copScanner: false, copScannerOn: false, keyCloner: false, mask: false };
+        this.ownedGarages = new Set();
+        this.registeredVehicles = new Map();
+        this._vehCounter = 0;
+        this._prevVehicle = null;
+        this._robCooldownUntil = 0;
+        this._cctvDestroyed = false;
+        this._lastShop = null;
+        this._hudTimer = 0;
+        this._pollTimer = 0;
+        this._keys = new Set();
+        this.stats = { robberies: 0, vehiclesScanned: 0, carsRegistered: 0, fenceSales: 0, taxiFares: 0 };
+        this._smokeSprites = [];
+        this._smokeTimer = 0;
+        this._radioCtx = null;
+        this._radioGain = null;
+        this._radioOn = false;
+        this._radioStationIdx = 0;
+        this._radioStepIdx = 0;
+        this._radioTimer = 0;
+        this._petMesh = null;
+        this._petKind = null;
+        this._petLegs = [];
+        this._petTail = null;
+        this._petPhase = 0;
+        this._petPos = new THREE.Vector3();
+        this._stepAcc = 0;
+        this._lastStepPos = null;
+        this._missionsDone = 0;
+        this._missionIdx = -1;
+        this._missionStage = 0;
+        this._missionDeadline = 0;
+        this._collected = new Set();
+        this._collectBonusDone = false;
+        this._photos = new Set();
+        this._photoBonusDone = false;
+        this._race = { active: false, stage: 0, startedAt: 0 };
+        this._raceBestMs = 0;
+        this._raceBestRevMs = 0;
+        this._delivery = { active: false, stage: 0, from: null, to: null, dist: 0, deadline: 0 };
+        this._deliveriesDone = 0;
+        this._bizOwned = new Set();
+        this._bizTimer = 0;
+        this._bizLastTick = Date.now();
+        this._bizEarnings = 0;
+        this._collTiersDone = new Set();
+        this._bizLevels = {};
+        this._bounty = { active: false, stage: 0, point: null, peak: 0, deadline: 0 };
+        this._bountiesDone = 0;
+        this._sprint = { active: false, stage: 0, from: null, to: null, dist: 0, parMs: 0, startedAt: 0, deadline: 0 };
+        this._sprintsDone = 0;
+        this._racesDone = 0;
+        this._prestigeLevel = 0;
+        this._showTiersDone = new Set();
+        this._showTimer = 0;
+        this._streakDay = '';
+        this._streakCount = 0;
+        this._rival = { active: false, stage: 1, mesh: null, finished: false, startedAt: 0 };
+
+        this.garageList = [
+            { id: 'tengah', name: 'Tengah Eco Garage', price: 300 },
+            { id: 'geylang', name: 'Geylang Loft Garage', price: 600 },
+            { id: 'marina', name: 'Marina One Podium', price: 1200 },
+            { id: 'orchard', name: 'Orchard Central', price: 2000 },
+        ];
+
+        this._wrapWantedReporting();
+        this.createDOM();
+        this.createPedestrians();
+        this.bindKeys();
+    }
+
+    _dist2D(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
+    _pos() {
+        const p = this.player;
+        if (!p) return new THREE.Vector3();
+        return (p.isInVehicle && p.currentVehicle) ? p.currentVehicle.position : p.position;
+    }
+    _stars() {
+        try { return this.game.wantedSystem?.getStars?.() || 0; } catch { return 0; }
+    }
+    _addStars(n) {
+        try {
+            const w = this.game.wantedSystem;
+            if (w) w.setWanted(Math.max(0, Math.min(w.maxStars || 6, this._stars() + n)));
+        } catch (e) { /* ignore */ }
+    }
+    _notify(t, m) { try { this.game.showNotification?.(t, m); } catch { /* noop */ } }
+    _save() { try { this.game.saveSystem?.save?.(); } catch { /* noop */ } }
+    _payWallet(cost) {
+        const p = this.player;
+        if (!p || (p.money || 0) < cost) { this._notify('💸 NOT ENOUGH CASH', `Need SGD ${cost}.`); return false; }
+        p.money -= cost;
+        return true;
+    }
+    _gainFocusFrom(tierBefore, delta) {
+        if (tierBefore >= 4) return;
+        let gain = 0;
+        if (delta > 0 && tierBefore <= 1) gain = delta * 1.5;
+        if (delta < 0 && tierBefore >= 2) gain = (-delta) * 0.6;
+        this.focus = Math.max(0, Math.min(100, this.focus + gain));
+    }
+
+    _wrapWantedReporting() {
+        try {
+            const w = this.game.wantedSystem;
+            if (!w || typeof w.reportCrime !== 'function' || w._gtaVIWrapped) return;
+            const orig = w.reportCrime.bind(w);
+            const profile = this.profile;
+            const effects = {
+                kill_cop: -40, kill_ped: -35, hit_ped: -10, hit_cop_car: -15,
+                steal_police: -25, shooting: -8, robbery: 6, jack: -3, shoot_car: -4,
+            };
+            w.reportCrime = (type, pos) => {
+                if (effects[type] !== undefined) profile.add(effects[type]);
+                return orig(type, pos);
+            };
+            w._gtaVIWrapped = true;
+        } catch (e) { /* ignore */ }
+    }
+
+    /* ---------------- vehicle attributes / WAiNK ---------------- */
+
+    _assignAttrs(v) {
+        if (v._gtaAttrs) return v._gtaAttrs;
+        const i = this._vehCounter++;
+        const rawType = String(v.userData?.type || 'Vehicle').replace('Vehicle_', '');
+        const low = rawType.toLowerCase();
+        const isPolice = low.includes('police') || !!v.userData?.isPoliceCar;
+        const locked = !isPolice && (i % 3 === 0);
+        const tracker = isPolice ? 'none' : (i % 5 === 0 ? 'advanced' : (i % 2 === 0 ? 'standard' : 'none'));
+        const values = { singaporeTaxi: 180, mpv: 250, compact: 220, singaporePolice: 0, singaporeAmbulance: 400, cityBus: 900, singaporeMotorcycle: 120 };
+        v._gtaAttrs = {
+            id: 'veh' + i, type: rawType, locked,
+            alarm: locked && (i % 2 === 0),
+            tracker, value: values[rawType] ?? 250, registered: false,
+        };
+        return v._gtaAttrs;
+    }
+
+    _collectVehicles() {
+        const list = [];
+        try {
+            this.scene.traverse((o) => {
+                const t = o.userData?.type;
+                if (typeof t === 'string' && t.includes('Vehicle') && o.position) list.push(o);
+            });
+        } catch (e) { /* ignore */ }
+        return list;
+    }
+
+    _nearestVehicle(maxDist = 15) {
+        const pos = this._pos();
+        let best = null, bestD = Infinity;
+        for (const v of this._collectVehicles()) {
+            if (v === this.player?.currentVehicle) continue;
+            const d = this._dist2D(pos, v.position);
+            if (d < bestD) { bestD = d; best = v; }
+        }
+        return best && bestD <= maxDist ? { vehicle: best, distance: bestD } : null;
+    }
+
+    _onEnterVehicle(v) {
+        const a = this._assignAttrs(v);
+        if (a.registered || a.type.toLowerCase().includes('police')) return;
+        if (a.locked && !this.plugins.keyCloner) {
+            if (a.alarm) {
+                try { this.game.audioManager?.playCarAlarm?.([v.position?.x || 0, v.position?.y || 0, v.position?.z || 0]); } catch (e) { /* ignore */ }
+            }
+            this._notify('🚗 WAiNK', a.alarm
+                ? 'Alarm blaring! The owner has been alerted.'
+                : 'Locked — you forced it. Noisy.');
+            this.profile.add(a.alarm ? -6 : -3, 'forced entry');
+            this._addStars(1);
+        }
+        if (a.tracker === 'advanced') {
+            this._notify('📡 TRACKER', 'Advanced tracker pinged the owner — police dispatched!');
+            this.profile.add(-5, 'tracked theft');
+            this._addStars(1);
+        } else if (a.tracker === 'standard') {
+            this._notify('📡 TRACKER', 'Standard tracker logged. Register it at a tuning shop.');
+        }
+    }
+
+    registerCurrentVehicle() {
+        const v = this.player?.currentVehicle;
+        if (!v) { this._notify('📋 REGISTER', 'Enter a vehicle first, then visit the tuning shop.'); return false; }
+        const a = this._assignAttrs(v);
+        if (a.registered) { this._notify('📋 REGISTER', 'Already registered in your name.'); return true; }
+        if (a.tracker === 'advanced') { this._notify('📋 REGISTER', 'Advanced trackers cannot be registered — dump this car.'); return false; }
+        const fee = a.tracker === 'standard' ? 200 : 100;
+        if (!this._payWallet(fee)) return false;
+        a.tracker = 'none';
+        a.registered = true;
+        a.locked = false;
+        this.registeredVehicles.set(a.id, v);
+        this.stats.carsRegistered++;
+        this.profile.add(3, 'registered cleanly');
+        this._notify('📋 REGISTERED', `${a.type} is now legally yours. (SGD ${fee})`);
+        this._save();
+        return true;
+    }
+
+    /* ---------------- pedestrians (living city) ---------------- */
+
+    createPedestrians() {
+        const N = 36;
+        const centers = [[0, 50], [-50, -50], [-30, 20], [120, -40], [-100, -200], [200, 0]];
+        const shirtColors = [0xef4444, 0x3b82f6, 0x22c55e, 0xf59e0b, 0xa855f7, 0xf8fafc, 0xec4899, 0x14b8a6];
+        const bodyGeo = new THREE.CapsuleGeometry(0.3, 0.85, 4, 10);
+        const headGeo = new THREE.SphereGeometry(0.23, 10, 8);
+        this.pedBodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ roughness: 0.85 }), N);
+        this.pedBodies.castShadow = true;
+        this.pedBodies.receiveShadow = true;
+        this.pedHeads = new THREE.InstancedMesh(headGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, envMapIntensity: 0.7 }), N);
+        this.pedHeads.receiveShadow = true;
+        this.pedHeads.castShadow = true;
+        const armGeo = new THREE.BoxGeometry(0.11, 0.55, 0.11);
+        this.pedArms = new THREE.InstancedMesh(armGeo, new THREE.MeshStandardMaterial({ roughness: 0.85 }), N * 2);
+        this.pedArms.castShadow = true;
+        this.pedArms.receiveShadow = true;
+        this.peds = [];
+        this.pedStates = [];
+        const col = new THREE.Color();
+        for (let i = 0; i < N; i++) {
+            const c = centers[i % centers.length];
+            const half = 14 + (i % 3) * 6;
+            const route = [
+                { x: c[0] - half, z: c[1] - half }, { x: c[0] + half, z: c[1] - half },
+                { x: c[0] + half, z: c[1] + half }, { x: c[0] - half, z: c[1] + half },
+            ];
+            const isCop = i % 9 === 0;
+            const start = route[i % 4];
+            const ped = {
+                route, idx: i % 4,
+                speed: 1.8 + ((i * 37) % 10) / 6,
+                scaleVal: 0.92 + ((i * 29) % 10) / 40,
+                phonePose: i % 5 === 2,
+                phase: (i * 1.37) % (Math.PI * 2),
+                state: { pos: { x: start.x, z: start.z }, dead: false, isCop },
+            };
+            this.peds.push(ped);
+            this.pedStates.push(ped.state);
+            col.setHex(isCop ? 0x1d4ed8 : shirtColors[i % shirtColors.length]);
+            this.pedBodies.setColorAt(i, col);
+            // Per-instance skin tones (material color is white, instance
+            // color carries the tone — varied crowd at close range).
+            // NOTE: separate Color — `col` still holds the shirt color for
+            // the arm instance colors below.
+            const skinTones = [0xe8c39e, 0xd9a066, 0xb07a4a, 0x8a5a34, 0xf0d5b8];
+            this.pedHeads.setColorAt(i, new THREE.Color(skinTones[i % skinTones.length]));
+            this.pedArms.setColorAt(i * 2, col);
+            this.pedArms.setColorAt(i * 2 + 1, col);
+        }
+        if (this.pedBodies.instanceColor) this.pedBodies.instanceColor.needsUpdate = true;
+        if (this.pedHeads.instanceColor) this.pedHeads.instanceColor.needsUpdate = true;
+        if (this.pedArms.instanceColor) this.pedArms.instanceColor.needsUpdate = true;
+        this.scene.add(this.pedBodies);
+        this.scene.add(this.pedHeads);
+        this.scene.add(this.pedArms);
+        this._pedDummy = new THREE.Object3D();
+        this._pedDummy.rotation.order = 'YXZ';
+        // Expose to EnhancedWantedSystem.isWitnessed (reads game.world.peds)
+        if (this.game.world) this.game.world.peds = this.pedStates;
+    }
+
+    /* ---------------- vehicle damage smoke ---------------- */
+
+    _smokeTexture() {
+        if (this._smokeTex) return this._smokeTex;
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+        g.addColorStop(0, 'rgba(255,255,255,0.85)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+        this._smokeTex = new THREE.CanvasTexture(c);
+        return this._smokeTex;
+    }
+
+    _updateSmoke(dt) {
+        const veh = this.player?.isInVehicle ? this.player.currentVehicle : null;
+        const cond = veh?.userData?.drive?.condition;
+        if (!veh || cond === undefined || cond > 45) {
+            for (const s of this._smokeSprites || []) { s.material.opacity = 0; s.userData.age = 99; }
+            return;
+        }
+        if (!this._smokeSprites.length) {
+            const tex = this._smokeTexture();
+            for (let i = 0; i < 10; i++) {
+                const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, color: cond < 20 ? 0x555555 : 0x999999 });
+                const sp = new THREE.Sprite(mat);
+                sp.scale.set(0.6, 0.6, 1);
+                sp.userData.age = 99;
+                this.scene.add(sp);
+                this._smokeSprites.push(sp);
+            }
+        }
+        this._smokeTimer -= dt;
+        if (this._smokeTimer <= 0) {
+            this._smokeTimer = cond < 20 ? 0.07 : 0.16;
+            const sp = this._smokeSprites.find(s => s.userData.age > 0.9);
+            if (sp) {
+                const yaw = veh.rotation.y;
+                sp.position.set(
+                    veh.position.x + Math.cos(yaw) * 2.0 + (Math.random() - 0.5) * 0.5,
+                    veh.position.y + 1.0,
+                    veh.position.z - Math.sin(yaw) * 2.0 + (Math.random() - 0.5) * 0.5
+                );
+                sp.scale.set(0.55, 0.55, 1);
+                sp.userData.age = 0;
+                sp.userData.life = cond < 20 ? 1.3 : 0.9;
+                sp.material.color.setHex(cond < 20 ? 0x444444 : 0x888888);
+            }
+        }
+        for (const sp of this._smokeSprites) {
+            if (sp.userData.age > (sp.userData.life || 0.9)) { sp.material.opacity = 0; continue; }
+            sp.userData.age += dt;
+            const f = Math.min(1, sp.userData.age / (sp.userData.life || 0.9));
+            sp.position.y += dt * 1.7;
+            const sc = 0.55 + f * 1.5;
+            sp.scale.set(sc, sc, 1);
+            sp.material.opacity = 0.5 * (1 - f);
+        }
+    }
+
+    /* ---------------- generative radio (0 shipped audio bytes) ---------------- */
+
+    _radioStations() {
+        return [
+            { name: 'SG98 FM — Pop Hits', root: 261.63, tempo: 0.34, wave: 'square', scale: [0, 2, 4, 7, 9], melody: [12, 16, 19, 24, 21, 19, 16, 12] },
+            { name: 'Ria Beats — Dangdut', root: 220.0, tempo: 0.27, wave: 'sawtooth', scale: [0, 2, 3, 5, 7, 8, 10], melody: [0, 3, 5, 7, 10, 7, 5, 3] },
+            { name: 'Night Drive — Synthwave', root: 196.0, tempo: 0.4, wave: 'triangle', scale: [0, 3, 5, 7, 10], melody: [24, 22, 19, 17, 19, 22, 24, 27] },
+        ];
+    }
+
+    _ensureRadioAudio() {
+        if (this._radioCtx) return true;
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return false;
+            this._radioCtx = new AC();
+            this._radioGain = this._radioCtx.createGain();
+            this._radioGain.gain.value = 0.12;
+            this._radioGain.connect(this._radioCtx.destination);
+            return true;
+        } catch (e) { return false; }
+    }
+
+    _radioNote(freq, type, at, dur, vol) {
+        const ctx = this._radioCtx;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(vol, at);
+        g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+        osc.connect(g); g.connect(this._radioGain);
+        osc.start(at); osc.stop(at + dur + 0.05);
+    }
+
+    _radioStep() {
+        if (!this._radioCtx || !this._radioOn) return;
+        const st = this._radioStations()[this._radioStationIdx];
+        const ctx = this._radioCtx;
+        const now = ctx.currentTime + 0.03;
+        const step = this._radioStepIdx++;
+        const semi = st.scale[step % st.scale.length];
+        const bassFreq = st.root * Math.pow(2, semi / 12) / 2;
+        this._radioNote(bassFreq, 'triangle', now, st.tempo * 0.9, 0.6);
+        const melSemi = st.melody[step % st.melody.length];
+        const leadFreq = st.root * Math.pow(2, melSemi / 12);
+        this._radioNote(leadFreq, st.wave, now + st.tempo * 0.5, st.tempo * 0.45, 0.16);
+        if (step % 2 === 1) this._radioNote(6000, 'square', now + st.tempo * 0.75, 0.04, 0.05);
+    }
+
+    _updateRadio(dt) {
+        if (!this._radioOn || !this._radioCtx) return;
+        this._radioTimer -= dt;
+        while (this._radioTimer <= 0) {
+            this._radioStep();
+            this._radioTimer += this._radioStations()[this._radioStationIdx].tempo;
+        }
+    }
+
+    // City ambience: looped filtered brown noise (traffic hum) via WebAudio.
+    _ensureAmbience() {
+        if (!this._ensureRadioAudio()) return false;
+        if (this._ambGain) return true;
+        try {
+            const ctx = this._radioCtx;
+            const len = ctx.sampleRate * 2;
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            let last = 0;
+            for (let i = 0; i < len; i++) {
+                const w = Math.random() * 2 - 1;
+                last = (last + 0.02 * w) / 1.02;
+                d[i] = last * 3.2;
+            }
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            src.loop = true;
+            const f = ctx.createBiquadFilter();
+            f.type = 'lowpass';
+            f.frequency.value = 420;
+            this._ambGain = ctx.createGain();
+            this._ambGain.gain.value = 0;
+            src.connect(f); f.connect(this._ambGain); this._ambGain.connect(ctx.destination);
+            src.start();
+            return true;
+        } catch (e) { return false; }
+    }
+
+    _renderRadio(msg = '') {
+        const stations = this._radioStations();
+        const rows = stations.map((s, i) =>
+            `<button data-station="${i}">${this._radioOn && this._radioStationIdx === i ? '▶' : '📻'} ${s.name}</button>`).join('');
+        const body = `${rows}
+            <button data-toggle="1">${this._radioOn ? '⏹ Stop radio' : '▶ Play radio'}</button>
+            <button data-amb="1">${this._ambOn ? '🌃 Ambience ON — click to mute city hum' : '🌃 City ambience — traffic hum'}</button>
+            <div style="color:#fde68a;margin-top:6px">${msg || 'Generative synth stations — zero audio bytes shipped.'}</div>`;
+        const bind = this._panel('📻 Radio SG', body);
+        bind('[data-station]', (el) => {
+            this._radioStationIdx = Number(el.dataset.station);
+            if (this._radioOn) this._renderRadio(`Now playing: ${stations[this._radioStationIdx].name}`);
+            else this._renderRadio(`Selected: ${stations[this._radioStationIdx].name} — press Play.`);
+        });
+        bind('[data-toggle]', () => {
+            if (this._radioOn) {
+                this._radioOn = false;
+                try { this._radioCtx?.suspend?.(); } catch (e) { /* ignore */ }
+                this._renderRadio('Radio stopped.');
+            } else if (this._ensureRadioAudio()) {
+                this._radioOn = true;
+                this._radioStepIdx = 0;
+                this._radioTimer = 0;
+                try { this._radioCtx.resume?.(); } catch (e) { /* ignore */ }
+                this._renderRadio(`Now playing: ${stations[this._radioStationIdx].name}`);
+            } else {
+                this._renderRadio('Web Audio unavailable on this device.');
+            }
+        });
+        bind('[data-amb]', () => {
+            if (!this._ensureAmbience()) return this._renderRadio('Web Audio unavailable on this device.');
+            this._ambOn = !this._ambOn;
+            try {
+                this._radioCtx.resume?.();
+                this._ambGain.gain.setTargetAtTime(this._ambOn ? 0.05 : 0, this._radioCtx.currentTime, 0.4);
+            } catch (e) { /* ignore */ }
+            this._renderRadio(this._ambOn ? 'City ambience ON — traffic hum.' : 'City ambience muted.');
+        });
+    }
+
+    /* ---------------- companion pet ---------------- */
+
+    _ensurePet(kind) {
+        if (!kind || !this.scene) return;
+        if (this._petMesh && this._petKind === kind) return;
+        this._removePet();
+        this._petKind = kind;
+        const g = new THREE.Group();
+        const bodyCol = kind === 'dog' ? 0xd6a05a : 0x9ca3af;
+        const darkCol = kind === 'dog' ? 0x8a5a2b : 0x4b5563;
+        const bodyMat = new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.9 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: darkCol, roughness: 0.9 });
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.45, 4, 8), bodyMat);
+        body.rotation.x = Math.PI / 2;
+        body.position.y = 0.45;
+        g.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), bodyMat);
+        head.position.set(0, 0.62, 0.42);
+        g.add(head);
+        for (const s of [-1, 1]) {
+            const ear = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.05), darkMat);
+            ear.position.set(s * 0.14, 0.72, 0.4);
+            ear.rotation.z = s * 0.25;
+            g.add(ear);
+        }
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 6, 14),
+            new THREE.MeshStandardMaterial({ color: kind === 'dog' ? 0xdc2626 : 0xec4899, roughness: 0.6 }));
+        collar.position.set(0, 0.55, 0.34);
+        g.add(collar);
+        this._petLegs = [];
+        for (const lx of [-0.13, 0.13]) {
+            for (const lz of [-0.24, 0.24]) {
+                const hip = new THREE.Group();
+                hip.position.set(lx, 0.38, lz);
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.36, 6), darkMat);
+                leg.position.y = -0.18;
+                hip.add(leg);
+                g.add(hip);
+                this._petLegs.push(hip);
+            }
+        }
+        const tail = new THREE.Group();
+        tail.position.set(0, 0.52, -0.38);
+        const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.4, 6), darkMat);
+        tailMesh.position.y = 0.18;
+        tailMesh.rotation.x = -0.5;
+        tail.add(tailMesh);
+        g.add(tail);
+        this._petTail = tail;
+        g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+        const pp = this.player?.position;
+        this._petPos.set(pp ? pp.x + 1.5 : 0, 0.03, pp ? pp.z + 1.5 : 0);
+        g.position.copy(this._petPos);
+        this.scene.add(g);
+        this._petMesh = g;
+    }
+
+    _removePet() {
+        if (this._petMesh) {
+            try { this.scene.remove(this._petMesh); } catch (e) { /* ignore */ }
+            this._petMesh = null;
+        }
+        this._petKind = null;
+        this._petLegs = [];
+        this._petTail = null;
+    }
+
+    _updatePet(dt) {
+        if (!this._petMesh && this.player?.petType) this._ensurePet(this.player.petType);
+        if (!this._petMesh || !this.player) return;
+        if (this.player.isInVehicle) { this._petMesh.visible = false; return; }
+        const pp = this.player.position;
+        if (!pp) return;
+        this._petMesh.visible = true;
+        const dx = pp.x - this._petPos.x;
+        const dz = pp.z - this._petPos.z;
+        const d = Math.hypot(dx, dz);
+        const followDist = 2.2;
+        let moving = 0;
+        if (d > followDist) {
+            const sp = Math.min(8.5, (d - followDist) * 2.4);
+            const step = Math.min(d - followDist, sp * dt);
+            this._petPos.x += (dx / d) * step;
+            this._petPos.z += (dz / d) * step;
+            this._petMesh.rotation.y = Math.atan2(dx, dz);
+            this._petPhase += dt * sp * 1.7;
+            moving = Math.min(1, sp / 5);
+        } else {
+            this._petPhase += dt * 2;
+        }
+        this._petLegs.forEach((hip, i) => {
+            hip.rotation.x = Math.sin(this._petPhase + (i % 2 ? Math.PI : 0)) * 0.55 * moving;
+        });
+        if (this._petTail) this._petTail.rotation.y = Math.sin(this._petPhase * 2.1) * 0.55;
+        this._petMesh.position.set(this._petPos.x, 0.03 + Math.abs(Math.sin(this._petPhase)) * 0.05 * moving, this._petPos.z);
+    }
+
+    /* ---------------- on-foot footsteps ---------------- */
+
+    _updateFootsteps(dt) {
+        const p = this.player;
+        if (!p || p.isInVehicle || !p.position) { this._lastStepPos = null; this._stepAcc = 0; return; }
+        const pos = p.position;
+        if (!this._lastStepPos) { this._lastStepPos = { x: pos.x, z: pos.z }; return; }
+        const d = Math.hypot(pos.x - this._lastStepPos.x, pos.z - this._lastStepPos.z);
+        this._lastStepPos = { x: pos.x, z: pos.z };
+        this._stepAcc += d;
+        if (this._stepAcc >= 2.3) {
+            this._stepAcc = 0;
+            try { this.game?.audioManager?.playFootstep?.([pos.x, pos.y, pos.z]); } catch (e) { /* ignore */ }
+        }
+    }
+
+    /* ---------------- story mission chain ---------------- */
+
+    _missionDefs() {
+        return [
+            { name: 'First Fare', desc: 'Pick up the passenger at Orchard, drop them at Marina Sands.', points: [{ x: -90, z: 88 }, { x: 180, z: -140 }], reward: 300 },
+            { name: 'Hot Wheels', desc: 'Boost any car and deliver it to UBI Carpark (Lot 42 area).', points: [{ x: 114, z: -108 }], reward: 500, needVehicle: true },
+            { name: 'Night Circuit', desc: 'Hit 3 checkpoints in 90 seconds.', points: [{ x: -150, z: 60 }, { x: 150, z: -150 }, { x: 0, z: 200 }], reward: 600, needVehicle: true, timed: 90 },
+            { name: 'Shake the Heat', desc: 'Earn 2 wanted stars, then lose them all.', points: [], reward: 400, special: 'stars' },
+            { name: "Kingpin's Errand", desc: 'With loot bag ≥ SGD 50, reach the Sentosa docks.', points: [{ x: 20, z: 235 }], reward: 1000, needVehicle: true, needLoot: 50 },
+            { name: 'Border Run', desc: '120 seconds, 4 checkpoints, one island. Floor it.', points: [{ x: -180, z: -60 }, { x: 180, z: 60 }, { x: -60, z: 190 }, { x: 120, z: -190 }], reward: 900, needVehicle: true, timed: 120 },
+            { name: 'Paper Trail', desc: 'Register a vehicle in your name at the tuning shops (Pitstop / phone WAiNK flow).', points: [], reward: 700, special: 'registered' },
+            { name: 'Empire Builder', desc: 'Reach SGD 10,000 total (cash + bank + savings).', points: [], reward: 1500, special: 'wealth' },
+            { name: 'Showroom Shine', desc: 'Be driving a vehicle in ≥90% condition (Pitstop repairs, washes help).', points: [], reward: 800, special: 'cleanCar' },
+            { name: 'The Fleet', desc: 'Own 3 registered vehicles (WAiNK + registration, or the car lot).', points: [], reward: 2000, special: 'fleet' },
+            { name: 'Courier Prime', desc: 'Complete 3 delivery contracts (Missions app below).', points: [], reward: 1000, special: 'deliveries' },
+            { name: 'Showcase Value', desc: 'Build a registered fleet worth SGD 5,000+ (Business app shows value).', points: [], reward: 1200, special: 'showValue' },
+            { name: 'Repeat Offender', desc: 'Claim 2 Most-Wanted bounties (earn 3 stars, escape clean).', points: [], reward: 1500, special: 'bounties' },
+            { name: 'Island Regular', desc: 'Finish 3 races (GP laps or point-to-point sprints).', points: [], reward: 1200, special: 'races' },
+            { name: 'Tycoon Status', desc: 'Own 3 businesses (Business app).', points: [], reward: 2500, special: 'bizCount' },
+            { name: 'Business Builder', desc: 'Own all 5 businesses (Business app).', points: [], reward: 1800, special: 'biz5' },
+            { name: 'Rival Slayer', desc: 'Beat the rival car twice (either direction, Missions app).', points: [], reward: 2000, special: 'rivalWins' },
+            { name: 'Sprint King', desc: 'Finish 3 point-to-point sprints (Missions app).', points: [], reward: 1500, special: 'sprints' },
+            { name: 'Money Printer', desc: 'Earn SGD 5,000 from your businesses (ticks + offline).', points: [], reward: 2000, special: 'bizEarn' },
+            { name: 'Album Complete', desc: 'Snap all 6 scenic photo spots (Snapmatic hunt).', points: [], reward: 2500, special: 'album' },
+            { name: 'Island Legend', desc: 'Find all 10 Merlions AND complete the photo album.', points: [], reward: 5000, special: 'legend' },
+            { name: 'Logistics Boss', desc: 'Complete 5 more delivery contracts.', points: [], reward: 1800, special: 'deliveries', need: 5 },
+            { name: 'Money Printer II', desc: 'Earn SGD 20,000 more from your businesses.', points: [], reward: 3000, special: 'bizEarn', need: 20000 },
+            { name: 'Blue Chip Fleet', desc: 'Reach SGD 10,000 fleet showcase value (Business app).', points: [], reward: 2000, special: 'showValue10' },
+            { name: 'Century Club', desc: 'Finish 5 more races (GP laps or sprints).', points: [], reward: 2500, special: 'races', need: 5 },
+            { name: 'Courier Legend', desc: 'Complete 10 more delivery contracts.', points: [], reward: 3000, special: 'deliveries', need: 10 },
+            { name: 'Money Printer III', desc: 'Earn SGD 50,000 more from your businesses.', points: [], reward: 5000, special: 'bizEarn', need: 50000 },
+            { name: 'Race Royalty', desc: 'Finish 10 more races (GP laps or sprints).', points: [], reward: 3500, special: 'races', need: 10 },
+            { name: 'Empire Complete', desc: 'Upgrade every business to Mk2 (Business app).', points: [], reward: 4000, special: 'bizAllMk2' },
+            { name: 'Sprint Legend', desc: 'Finish 10 more point-to-point sprints.', points: [], reward: 3000, special: 'sprints', need: 10 },
+            { name: 'Bounty Hunter Elite', desc: 'Claim 5 more Most-Wanted bounties.', points: [], reward: 3500, special: 'bounties', need: 5 },
+            { name: 'Courier Mythic', desc: 'Complete 20 more delivery contracts.', points: [], reward: 4000, special: 'deliveries', need: 20 },
+            { name: 'Endgame Tycoon', desc: 'Earn SGD 100,000 more from your businesses.', points: [], reward: 6000, special: 'bizEarn', need: 100000 },
+            { name: 'Rival Emperor', desc: 'Beat the rival car 5 more times (either direction).', points: [], reward: 4000, special: 'rivalWins', need: 5 },
+            { name: 'Blue Chip Fleet II', desc: 'Reach SGD 15,000 fleet showcase value.', points: [], reward: 4500, special: 'showValue15' },
+            { name: 'Century Racer', desc: 'Finish 15 more races (GP laps or sprints).', points: [], reward: 5000, special: 'races', need: 15 },
+            { name: 'Endgame Tycoon II', desc: 'Earn SGD 200,000 more from your businesses.', points: [], reward: 8000, special: 'bizEarn', need: 200000 },
+            { name: 'Bounty Legend', desc: 'Claim 10 more Most-Wanted bounties.', points: [], reward: 4500, special: 'bounties', need: 10 },
+            { name: 'Rival Emperor', desc: 'Beat the rival car 5 more times (either direction).', points: [], reward: 4500, special: 'rivalWins', need: 5 },
+            { name: 'Courier Mythic II', desc: 'Complete 30 more delivery contracts.', points: [], reward: 5000, special: 'deliveries', need: 30 },
+            { name: 'Endgame Tycoon III', desc: 'Earn SGD 500,000 more from your businesses.', points: [], reward: 10000, special: 'bizEarn', need: 500000 },
+            { name: 'Sprint Mythic II', desc: 'Finish 30 more point-to-point sprints.', points: [], reward: 6000, special: 'sprints', need: 30 },
+            { name: 'Bounty Mythic', desc: 'Claim 10 more Most-Wanted bounties.', points: [], reward: 6500, special: 'bounties', need: 10 },
+            { name: 'Courier Mythic II', desc: 'Complete 50 more delivery contracts.', points: [], reward: 8000, special: 'deliveries', need: 50 },
+            { name: 'Tycoon V', desc: 'Earn SGD 2,000,000 more from your businesses.', points: [], reward: 15000, special: 'bizEarn', need: 2000000 },
+            { name: 'Race Eternal', desc: 'Finish 25 more races (GP laps or sprints).', points: [], reward: 7000, special: 'races', need: 25 },
+            { name: 'Bounty Eternal', desc: 'Claim 15 more Most-Wanted bounties.', points: [], reward: 7000, special: 'bounties', need: 15 },
+            { name: 'Sprint Mythic', desc: 'Finish 20 more point-to-point sprints.', points: [], reward: 5500, special: 'sprints', need: 20 },
+            { name: 'Tycoon IV', desc: 'Earn SGD 1,000,000 more from your businesses.', points: [], reward: 12000, special: 'bizEarn', need: 1000000 },
+            { name: 'Courier Dynasty', desc: 'Complete 75 more delivery contracts.', points: [], reward: 10000, special: 'deliveries', need: 75 },
+            { name: 'Tycoon VI', desc: 'Earn SGD 5,000,000 more from your businesses.', points: [], reward: 20000, special: 'bizEarn', need: 5000000 },
+            { name: 'Sprint Eternal', desc: 'Finish 40 more point-to-point sprints.', points: [], reward: 8000, special: 'sprints', need: 40 },
+            { name: 'Bounty Dynasty', desc: 'Claim 20 more Most-Wanted bounties.', points: [], reward: 8000, special: 'bounties', need: 20 },
+            { name: 'Rival Mythic', desc: 'Beat the rival car 10 more times (either direction).', points: [], reward: 9000, special: 'rivalWins', need: 10 },
+            { name: 'Courier Eternal II', desc: 'Complete 100 more delivery contracts.', points: [], reward: 12000, special: 'deliveries', need: 100 },
+            { name: 'Race Eternal II', desc: 'Finish 25 more races (GP laps or sprints).', points: [], reward: 10000, special: 'races', need: 25 },
+            { name: 'Tycoon VII', desc: 'Earn SGD 10,000,000 more from your businesses.', points: [], reward: 25000, special: 'bizEarn', need: 10000000 },
+            { name: 'Courier Monarch', desc: 'Complete 150 more delivery contracts.', points: [], reward: 15000, special: 'deliveries', need: 150 },
+            { name: 'Bounty Sovereign', desc: 'Claim 25 more Most-Wanted bounties.', points: [], reward: 9000, special: 'bounties', need: 25 },
+            { name: 'Race Dynasty', desc: 'Finish 50 more races (GP laps or sprints).', points: [], reward: 12000, special: 'races', need: 50 },
+            { name: 'Tycoon VIII', desc: 'Earn SGD 10,000,000 more from your businesses.', points: [], reward: 30000, special: 'bizEarn', need: 10000000 },
+            { name: 'Bounty Eternal II', desc: 'Claim 25 more Most-Wanted bounties.', points: [], reward: 9000, special: 'bounties', need: 25 },
+            { name: 'Courier Sovereign', desc: 'Complete 200 more delivery contracts.', points: [], reward: 18000, special: 'deliveries', need: 200 },
+            { name: 'Sprint Sovereign', desc: 'Finish 50 more point-to-point sprints.', points: [], reward: 10000, special: 'sprints', need: 50 },
+            { name: 'Tycoon IX', desc: 'Earn SGD 20,000,000 more from your businesses.', points: [], reward: 30000, special: 'bizEarn', need: 20000000 },
+            { name: 'Rival Sovereign', desc: 'Beat the rival car 20 more times (either direction).', points: [], reward: 12000, special: 'rivalWins', need: 20 },
+            { name: 'Courier Dynasty', desc: 'Complete 250 more delivery contracts.', points: [], reward: 20000, special: 'deliveries', need: 250 },
+            { name: 'Bounty Monarch', desc: 'Claim 50 more Most-Wanted bounties.', points: [], reward: 15000, special: 'bounties', need: 50 },
+            { name: 'Tycoon X', desc: 'Earn SGD 30,000,000 more from your businesses.', points: [], reward: 35000, special: 'bizEarn', need: 30000000 },
+            { name: 'Race Eternal III', desc: 'Finish 75 more races (GP laps or sprints).', points: [], reward: 15000, special: 'races', need: 75 },
+            { name: 'Sprint Dynasty', desc: 'Finish 75 more point-to-point sprints.', points: [], reward: 12000, special: 'sprints', need: 75 },
+            { name: 'Tycoon XI', desc: 'Earn SGD 40,000,000 more from your businesses.', points: [], reward: 40000, special: 'bizEarn', need: 40000000 },
+            { name: 'Courier Eternal III', desc: 'Complete 300 more delivery contracts.', points: [], reward: 22000, special: 'deliveries', need: 300 },
+            { name: 'Bounty Eternal III', desc: 'Claim 75 more Most-Wanted bounties.', points: [], reward: 18000, special: 'bounties', need: 75 },
+            { name: 'Rival Eternal II', desc: 'Beat the rival car 30 more times (either direction).', points: [], reward: 15000, special: 'rivalWins', need: 30 },
+            { name: 'Tycoon XII', desc: 'Earn SGD 50,000,000 more from your businesses.', points: [], reward: 45000, special: 'bizEarn', need: 50000000 },
+            { name: 'Courier Monarch II', desc: 'Complete 350 more delivery contracts.', points: [], reward: 25000, special: 'deliveries', need: 350 },
+            { name: 'Sprint Eternal II', desc: 'Finish 100 more point-to-point sprints.', points: [], reward: 15000, special: 'sprints', need: 100 },
+            { name: 'Bounty Monarch II', desc: 'Claim 100 more Most-Wanted bounties.', points: [], reward: 20000, special: 'bounties', need: 100 },
+            { name: 'Tycoon XIII', desc: 'Earn SGD 60,000,000 more from your businesses.', points: [], reward: 50000, special: 'bizEarn', need: 60000000 },
+            { name: 'Race Monarch II', desc: 'Finish 100 more races (GP laps or sprints).', points: [], reward: 18000, special: 'races', need: 100 },
+            { name: 'Tycoon XIV', desc: 'Earn SGD 70,000,000 more from your businesses.', points: [], reward: 55000, special: 'bizEarn', need: 70000000 },
+            { name: 'Race Eternal IV', desc: 'Finish 125 more races (GP laps or sprints).', points: [], reward: 20000, special: 'races', need: 125 },
+            { name: 'Sprint Monarch II', desc: 'Finish 125 more point-to-point sprints.', points: [], reward: 18000, special: 'sprints', need: 125 },
+            { name: 'Bounty Eternal IV', desc: 'Claim 125 more Most-Wanted bounties.', points: [], reward: 22000, special: 'bounties', need: 125 },
+            { name: 'Tycoon XV', desc: 'Earn SGD 80,000,000 more from your businesses.', points: [], reward: 60000, special: 'bizEarn', need: 80000000 },
+            { name: 'Courier Sovereign II', desc: 'Complete 400 more delivery contracts.', points: [], reward: 30000, special: 'deliveries', need: 400 },
+            { name: 'Tycoon XVI', desc: 'Earn SGD 90,000,000 more from your businesses.', points: [], reward: 65000, special: 'bizEarn', need: 90000000 },
+            { name: 'Race Dynasty II', desc: 'Finish 150 more races (GP laps or sprints).', points: [], reward: 22000, special: 'races', need: 150 },
+            { name: 'Courier Eternal IV', desc: 'Complete 450 more delivery contracts.', points: [], reward: 32000, special: 'deliveries', need: 450 },
+            { name: 'Sprint Dynasty II', desc: 'Finish 150 more point-to-point sprints.', points: [], reward: 20000, special: 'sprints', need: 150 },
+            { name: 'Tycoon XVII', desc: 'Earn SGD 100,000,000 more from your businesses.', points: [], reward: 70000, special: 'bizEarn', need: 100000000 },
+            { name: 'Bounty Dynasty II', desc: 'Claim 150 more Most-Wanted bounties.', points: [], reward: 24000, special: 'bounties', need: 150 },
+            { name: 'Race Sovereign II', desc: 'Finish 175 more races (GP laps or sprints).', points: [], reward: 24000, special: 'races', need: 175 },
+            { name: 'Courier Monarch III', desc: 'Complete 500 more delivery contracts.', points: [], reward: 35000, special: 'deliveries', need: 500 },
+            { name: 'Tycoon XVIII', desc: 'Earn SGD 110,000,000 more from your businesses.', points: [], reward: 75000, special: 'bizEarn', need: 110000000 },
+            { name: 'Sprint Eternal III', desc: 'Finish 175 more point-to-point sprints.', points: [], reward: 22000, special: 'sprints', need: 175 },
+            { name: 'Race Eternal V', desc: 'Finish 200 more races (GP laps or sprints).', points: [], reward: 26000, special: 'races', need: 200 },
+            { name: 'Bounty Sovereign II', desc: 'Claim 175 more Most-Wanted bounties.', points: [], reward: 26000, special: 'bounties', need: 175 },
+            { name: 'Tycoon XIX', desc: 'Earn SGD 120,000,000 more from your businesses.', points: [], reward: 80000, special: 'bizEarn', need: 120000000 },
+            { name: 'Courier Eternal V', desc: 'Complete 550 more delivery contracts.', points: [], reward: 38000, special: 'deliveries', need: 550 },
+            { name: 'Sprint Sovereign II', desc: 'Finish 200 more point-to-point sprints.', points: [], reward: 24000, special: 'sprints', need: 200 },
+            { name: 'Bounty Eternal V', desc: 'Claim 200 more Most-Wanted bounties.', points: [], reward: 28000, special: 'bounties', need: 200 },
+            { name: 'Tycoon XX', desc: 'Earn SGD 130,000,000 more from your businesses.', points: [], reward: 85000, special: 'bizEarn', need: 130000000 },
+            { name: 'Race Monarch III', desc: 'Finish 225 more races (GP laps or sprints).', points: [], reward: 28000, special: 'races', need: 225 },
+            { name: 'Tycoon XXI', desc: 'Earn SGD 140,000,000 more from your businesses.', points: [], reward: 90000, special: 'bizEarn', need: 140000000 },
+            { name: 'Courier Eternal VI', desc: 'Complete 600 more delivery contracts.', points: [], reward: 40000, special: 'deliveries', need: 600 },
+            { name: 'Sprint Eternal IV', desc: 'Finish 225 more point-to-point sprints.', points: [], reward: 26000, special: 'sprints', need: 225 },
+            { name: 'Bounty Sovereign III', desc: 'Claim 225 more Most-Wanted bounties.', points: [], reward: 30000, special: 'bounties', need: 225 },
+            { name: 'Tycoon XXIII', desc: 'Earn SGD 160,000,000 more from your businesses.', points: [], reward: 100000, special: 'bizEarn', need: 160000000 },
+            { name: 'Race Eternal VII', desc: 'Finish 275 more races (GP laps or sprints).', points: [], reward: 32000, special: 'races', need: 275 },
+            { name: 'Courier Eternal VIII', desc: 'Complete 700 more delivery contracts.', points: [], reward: 45000, special: 'deliveries', need: 700 },
+            { name: 'Bounty Eternal VI', desc: 'Claim 250 more Most-Wanted bounties.', points: [], reward: 32000, special: 'bounties', need: 250 },
+            { name: 'Tycoon XXIV', desc: 'Earn SGD 170,000,000 more from your businesses.', points: [], reward: 105000, special: 'bizEarn', need: 170000000 },
+            { name: 'Race Dynasty III', desc: 'Finish 300 more races (GP laps or sprints).', points: [], reward: 34000, special: 'races', need: 300 },
+            { name: 'Courier Eternal IX', desc: 'Complete 750 more delivery contracts.', points: [], reward: 45000, special: 'deliveries', need: 750 },
+            { name: 'Bounty Eternal VII', desc: 'Claim 275 more Most-Wanted bounties.', points: [], reward: 34000, special: 'bounties', need: 275 },
+            { name: 'Tycoon XXV', desc: 'Earn SGD 180,000,000 more from your businesses.', points: [], reward: 110000, special: 'bizEarn', need: 180000000 },
+            { name: 'Sprint Eternal V', desc: 'Finish 275 more point-to-point sprints.', points: [], reward: 30000, special: 'sprints', need: 275 },
+            { name: 'Courier Eternal X', desc: 'Complete 800 more delivery contracts.', points: [], reward: 48000, special: 'deliveries', need: 800 },
+            { name: 'Bounty Dynasty III', desc: 'Claim 300 more Most-Wanted bounties.', points: [], reward: 36000, special: 'bounties', need: 300 },
+            { name: 'Tycoon XXVI', desc: 'Earn SGD 190,000,000 more from your businesses.', points: [], reward: 115000, special: 'bizEarn', need: 190000000 },
+            { name: 'Race Sovereign IV', desc: 'Finish 325 more races (GP laps or sprints).', points: [], reward: 36000, special: 'races', need: 325 },
+            { name: 'Courier Eternal XI', desc: 'Complete 850 more delivery contracts.', points: [], reward: 50000, special: 'deliveries', need: 850 },
+            { name: 'Sprint Dynasty IV', desc: 'Finish 300 more point-to-point sprints.', points: [], reward: 32000, special: 'sprints', need: 300 },
+            { name: 'Tycoon XXVII', desc: 'Earn SGD 200,000,000 more from your businesses.', points: [], reward: 120000, special: 'bizEarn', need: 200000000 },
+            { name: 'Race Dynasty IV', desc: 'Finish 350 more races (GP laps or sprints).', points: [], reward: 38000, special: 'races', need: 350 },
+            { name: 'Courier Eternal XII', desc: 'Complete 900 more delivery contracts.', points: [], reward: 52000, special: 'deliveries', need: 900 },
+            { name: 'Bounty Eternal VIII', desc: 'Claim 300 more Most-Wanted bounties.', points: [], reward: 38000, special: 'bounties', need: 300 },
+            { name: 'Tycoon XXVIII', desc: 'Earn SGD 210,000,000 more from your businesses.', points: [], reward: 125000, special: 'bizEarn', need: 210000000 },
+            { name: 'Race Eternal VIII', desc: 'Finish 375 more races (GP laps or sprints).', points: [], reward: 40000, special: 'races', need: 375 },
+            { name: 'Courier Eternal XIII', desc: 'Complete 950 more delivery contracts.', points: [], reward: 55000, special: 'deliveries', need: 950 },
+            { name: 'Sprint Dynasty V', desc: 'Finish 325 more point-to-point sprints.', points: [], reward: 34000, special: 'sprints', need: 325 },
+            { name: 'Tycoon XXX', desc: 'Earn SGD 240,000,000 more from your businesses.', points: [], reward: 140000, special: 'bizEarn', need: 240000000 },
+            { name: 'Race Dynasty VI', desc: 'Finish 425 more races (GP laps or sprints).', points: [], reward: 44000, special: 'races', need: 425 },
+            { name: 'Tycoon XXIX', desc: 'Earn SGD 220,000,000 more from your businesses.', points: [], reward: 130000, special: 'bizEarn', need: 220000000 },
+            { name: 'Race Dynasty V', desc: 'Finish 400 more races (GP laps or sprints).', points: [], reward: 42000, special: 'races', need: 400 },
+            { name: 'Courier Eternal XIV', desc: 'Complete 1000 more delivery contracts.', points: [], reward: 58000, special: 'deliveries', need: 1000 },
+            { name: 'Sprint Eternal VI', desc: 'Finish 350 more point-to-point sprints.', points: [], reward: 36000, special: 'sprints', need: 350 },
+            { name: 'Tycoon XXII', desc: 'Earn SGD 150,000,000 more from your businesses.', points: [], reward: 95000, special: 'bizEarn', need: 150000000 },
+            { name: 'Race Eternal VI', desc: 'Finish 250 more races (GP laps or sprints).', points: [], reward: 30000, special: 'races', need: 250 },
+            { name: 'Courier Eternal VII', desc: 'Complete 650 more delivery contracts.', points: [], reward: 42000, special: 'deliveries', need: 650 },
+            { name: 'Sprint Monarch III', desc: 'Finish 250 more point-to-point sprints.', points: [], reward: 28000, special: 'sprints', need: 250 },
+        ];
+    }
+
+    _startMission(idx) {
+        const defs = this._missionDefs();
+        const i = idx === undefined ? (this._missionsDone || 0) : idx;
+        if (i !== (this._missionsDone || 0) || i >= defs.length) return false;
+        this._missionIdx = i;
+        this._missionStage = 0;
+        this._missionBase = defs[i].special === 'deliveries' ? (this._deliveriesDone || 0)
+            : defs[i].special === 'bounties' ? (this._bountiesDone || 0)
+            : defs[i].special === 'rivalWins' ? (this._rivalWins || 0)
+            : defs[i].special === 'sprints' ? (this._sprintsDone || 0)
+            : defs[i].special === 'bizEarn' ? (this._bizEarnings || 0)
+            : defs[i].special === 'races' ? ((this._racesDone || 0) + (this._sprintsDone || 0)) : 0;
+        this._missionDeadline = defs[i].timed ? Date.now() + defs[i].timed * 1000 : 0;
+        this._notify('🎯 MISSION', `${defs[i].name} — ${defs[i].desc} (reward SGD ${defs[i].reward})`);
+        return true;
+    }
+
+    _completeMission() {
+        const def = this._missionDefs()[this._missionIdx];
+        if (!def) return;
+        this._missionsDone = this._missionIdx + 1;
+        this._missionIdx = -1;
+        this._missionStage = 0;
+        this._missionDeadline = 0;
+        const pay = def.reward * (1 + (this._prestigeLevel || 0));
+        if (this.player) this.player.money = (this.player.money || 0) + pay;
+        try { this.game.audioManager?.playMissionComplete?.(); } catch (e) { /* ignore */ }
+        try { this.profile?.add?.(4, `completed ${def.name}`); } catch (e) { /* ignore */ }
+        this._notify('🎯 MISSION COMPLETE', `${def.name} — +SGD ${pay}${this._prestigeLevel ? ` (prestige x${1 + this._prestigeLevel})` : ''}.`);
+        this._save();
+    }
+
+    _updateMission(dt) {
+        if (this._missionIdx === undefined || this._missionIdx < 0) return;
+        const def = this._missionDefs()[this._missionIdx];
+        if (!def) { this._missionIdx = -1; return; }
+        const p = this.player;
+        if (def.special === 'stars') {
+            let stars = 0;
+            try { stars = this._stars(); } catch (e) { /* ignore */ }
+            if (this._missionStage === 0 && stars >= 2) {
+                this._missionStage = 1;
+                this._notify('🎯 SHAKE THE HEAT', 'Now lose the heat — break line of sight, lay low.');
+            } else if (this._missionStage === 1 && stars === 0) {
+                this._completeMission();
+            }
+            return;
+        }
+        if (def.special === 'registered') {
+            if (p?.isInVehicle && p.currentVehicle) {
+                let a = null;
+                try { a = this._assignAttrs(p.currentVehicle); } catch (e) { /* ignore */ }
+                if (a?.registered) this._completeMission();
+            }
+            return;
+        }
+        if (def.special === 'wealth') {
+            const total = (p?.money || 0) + (this.bank?.checking || 0) + (this.bank?.savings || 0);
+            if (total >= 10000) this._completeMission();
+            return;
+        }
+        if (def.special === 'cleanCar') {
+            const cond = p?.isInVehicle ? (p.currentVehicle?.userData?.drive?.condition ?? 100) : -1;
+            if (cond >= 90) this._completeMission();
+            return;
+        }
+        if (def.special === 'fleet') {
+            if ((this.registeredVehicles?.size || 0) >= 3) this._completeMission();
+            return;
+        }
+        if (def.special === 'deliveries') {
+            if ((this._deliveriesDone || 0) >= (this._missionBase || 0) + (def.need || 3)) this._completeMission();
+            return;
+        }
+        if (def.special === 'bounties') {
+            if ((this._bountiesDone || 0) >= (this._missionBase || 0) + (def.need || 2)) this._completeMission();
+            return;
+        }
+        if (def.special === 'showValue') {
+            if (this._showcaseValue() >= 5000) this._completeMission();
+            return;
+        }
+        if (def.special === 'races') {
+            if (((this._racesDone || 0) + (this._sprintsDone || 0)) >= (this._missionBase || 0) + (def.need || 3)) this._completeMission();
+            return;
+        }
+        if (def.special === 'showValue10') {
+            if (this._showcaseValue() >= 10000) this._completeMission();
+            return;
+        }
+        if (def.special === 'bizAllMk2') {
+            const allMk2 = this._businessDefs().every(b => this._bizOwned?.has(b.id) && (this._bizLevels?.[b.id] || 1) >= 2);
+            if (allMk2) this._completeMission();
+            return;
+        }
+        if (def.special === 'bizCount') {
+            if ((this._bizOwned?.size || 0) >= 3) this._completeMission();
+            return;
+        }
+        if (def.special === 'biz5') {
+            if ((this._bizOwned?.size || 0) >= 5) this._completeMission();
+            return;
+        }
+        if (def.special === 'rivalWins') {
+            if ((this._rivalWins || 0) >= (this._missionBase || 0) + (def.need || 2)) this._completeMission();
+            return;
+        }
+        if (def.special === 'showValue15') {
+            if (this._showcaseValue() >= 15000) this._completeMission();
+            return;
+        }
+        if (def.special === 'sprints') {
+            if ((this._sprintsDone || 0) >= (this._missionBase || 0) + (def.need || 3)) this._completeMission();
+            return;
+        }
+        if (def.special === 'bizEarn') {
+            if ((this._bizEarnings || 0) >= (this._missionBase || 0) + (def.need || 5000)) this._completeMission();
+            return;
+        }
+        if (def.special === 'album') {
+            if ((this._photos?.size || 0) >= 6) this._completeMission();
+            return;
+        }
+        if (def.special === 'legend') {
+            if ((this._collected?.size || 0) >= 10 && (this._photos?.size || 0) >= 6) this._completeMission();
+            return;
+        }
+        if (def.timed && this._missionDeadline && Date.now() > this._missionDeadline) {
+            this._missionIdx = -1; this._missionStage = 0; this._missionDeadline = 0;
+            try { this.game.audioManager?.playFailBuzz?.(); } catch (e) { /* ignore */ }
+            this._notify('🎯 MISSION FAILED', `${def.name} — out of time. Restart from the Missions app.`);
+            this._save();
+            return;
+        }
+        if (def.needVehicle && !p?.isInVehicle) return;
+        if (def.needLoot && (this.lootBag || 0) < def.needLoot) return;
+        const pos = p?.isInVehicle ? (p.currentVehicle?.position || p.position) : p?.position;
+        if (!pos) return;
+        const pt = def.points[this._missionStage];
+        if (!pt) return;
+        if (Math.hypot(pos.x - pt.x, pos.z - pt.z) < 7) {
+            this._missionStage++;
+            if (this._missionStage >= def.points.length) this._completeMission();
+            else {
+                try { this.game.audioManager?.playCheckpoint?.(); } catch (e) { /* ignore */ }
+                this._notify('🎯 MISSION', `${def.name} — checkpoint ${this._missionStage}/${def.points.length} reached.`);
+            }
+        }
+    }
+
+    _renderMissions(msg = '') {
+        const defs = this._missionDefs();
+        const done = this._missionsDone || 0;
+        const active = this._missionIdx >= 0 ? defs[this._missionIdx] : null;
+        const rows = defs.map((d, i) => {
+            const status = i < done ? '✅ done' : i === this._missionIdx ? '▶ active' : i === done ? '🔓 available' : '🔒 locked';
+            return `<div style="margin:6px 0"><b>${d.name}</b> (${status})<br><span style="color:#a5b4fc;font-size:12px">${d.desc} — SGD ${d.reward}</span></div>`;
+        }).join('');
+        const objective = active
+            ? (active.special === 'stars'
+                ? (this._missionStage === 0 ? 'Objective: gain 2 wanted stars.' : 'Objective: lose all wanted stars.')
+                : active.special === 'registered'
+                    ? 'Objective: register your current vehicle (register it, then sit in it).'
+                    : active.special === 'wealth'
+                        ? 'Objective: reach SGD 10,000 total across cash + bank + savings.'
+                        : active.special === 'cleanCar'
+                            ? 'Objective: drive a vehicle at ≥90% condition (repair at Pitstop Auto).'
+                            : active.special === 'fleet'
+                                ? `Objective: own 3 registered vehicles (now ${this.registeredVehicles?.size || 0}).`
+                                : active.special === 'deliveries'
+                                    ? `Objective: complete ${active.need || 3} delivery contracts (${Math.min(active.need || 3, (this._deliveriesDone || 0) - (this._missionBase || 0))}/${active.need || 3}).`
+                                    : active.special === 'bounties'
+                                        ? `Objective: claim ${active.need || 2} bounties (${Math.min(active.need || 2, (this._bountiesDone || 0) - (this._missionBase || 0))}/${active.need || 2}).`
+                                        : active.special === 'showValue'
+                                            ? `Objective: fleet showcase value ≥ SGD 5,000 (now SGD ${this._showcaseValue().toLocaleString()}).`
+                                            : active.special === 'races'
+                                                ? `Objective: finish ${active.need || 3} races (now ${Math.min(active.need || 3, ((this._racesDone || 0) + (this._sprintsDone || 0)) - (this._missionBase || 0))}/${active.need || 3}).`
+                                                : active.special === 'showValue10'
+                                                    ? `Objective: fleet showcase value ≥ SGD 10,000 (now SGD ${this._showcaseValue().toLocaleString()}).`
+                                                : active.special === 'bizCount'
+                                                    ? `Objective: own 3 businesses (now ${this._bizOwned?.size || 0}).`
+                                                    : active.special === 'biz5'
+                                                        ? `Objective: own all 5 businesses (now ${this._bizOwned?.size || 0}).`
+                                                        : active.special === 'rivalWins'
+                                                            ? `Objective: beat the rival ${active.need || 2} times (${Math.min(active.need || 2, (this._rivalWins || 0) - (this._missionBase || 0))}/${active.need || 2}).`
+                                                            : active.special === 'showValue15'
+                                                                ? `Objective: fleet showcase value ≥ SGD 15,000 (now SGD ${this._showcaseValue().toLocaleString()}).`
+                                                            : active.special === 'sprints'
+                                                                ? `Objective: finish ${active.need || 3} sprints (${Math.min(active.need || 3, (this._sprintsDone || 0) - (this._missionBase || 0))}/${active.need || 3}).`
+                                                                : active.special === 'bizEarn'
+                                                                    ? `Objective: earn SGD ${(active.need || 5000).toLocaleString()} from businesses (now SGD ${Math.max(0, (this._bizEarnings || 0) - (this._missionBase || 0)).toLocaleString()}).`
+                                                                    : active.special === 'album'
+                                                                        ? `Objective: snap all 6 photo spots (${this._photos?.size || 0}/6).`
+                                                                        : active.special === 'legend'
+                                                                            ? `Objective: all 10 Merlions (${this._collected?.size || 0}/10) + full album (${this._photos?.size || 0}/6).`
+                                                                            : active.special === 'bizAllMk2'
+                                                                                ? `Objective: all 5 businesses at Mk2 (${this._businessDefs().filter(b => (this._bizLevels?.[b.id] || 1) >= 2).length}/5).`
+                        : `Objective: reach checkpoint ${this._missionStage + 1}/${active.points.length}${active.timed ? ` (${Math.max(0, Math.ceil((this._missionDeadline - Date.now()) / 1000))}s left)` : ''}.`)
+            : done >= defs.length ? 'All missions complete. Legend status.' : 'No active mission.';
+        const body = `${rows}
+            <div style="color:#a5b4fc;margin:4px 0">🗿 Merlions found: ${this._collected?.size || 0}/10 — hidden across the island, SGD 100 each. 📸 Photos: ${this._photos?.size || 0}/6 scenic spots.</div>
+            <div style="color:#fde68a;margin:8px 0">${objective}</div>
+            ${!active && done >= defs.length ? `<button data-prestige="1">⭐ Prestige — restart chain at x${2 + (this._prestigeLevel || 0)} payouts</button>` : ''}
+            ${active ? '<button data-mabandon="1">🏳️ Abandon mission</button>' : done < defs.length ? '<button data-mstart="1">🎯 Start next mission</button>' : ''}
+            <div style="color:#a5b4fc;margin:8px 0">🏁 Island GP — lap the island via Sentosa start line. Best: ${this._fmtRaceMs(this._raceBestMs || 0)} · Gold &lt; 1:30 (SGD 600) · Silver &lt; 2:30 (SGD 350)</div>
+            ${this._race?.active ? `<button data-raceabort="1">🏁 Abandon race (stage ${this._race.stage + 1}/7)</button>` : '<button data-racestart="1">🏁 Start race (be in a vehicle)</button> <button data-racerev="1">🏁 Reverse lap (best ' + this._fmtRaceMs(this._raceBestRevMs || 0) + ')</button>'}
+            <div style="color:#a5b4fc;margin:4px 0">⚔️ Rival race: beat the red car around the same loop for +SGD 400.</div>
+            ${this._rival?.active && !this._rival.finished ? '<button data-rivalabort="1">⚔️ Quit rival race</button>' : '<button data-rivalstart="1">⚔️ Race the rival (in vehicle)</button> <button data-rivalrev="1">⚔️ Rival reverse lap</button>'}
+            <div style="color:#a5b4fc;margin:4px 0">📦 Delivery contracts done: ${this._deliveriesDone || 0}${this._delivery?.active ? ` · Active: ${this._delivery.from.name} → ${this._delivery.to.name} (${Math.max(0, Math.ceil((this._delivery.deadline - Date.now()) / 1000))}s left, pays SGD ${150 + Math.floor(this._delivery.dist * 0.8)})` : ''}</div>
+            ${this._delivery?.active ? '<button data-delabort="1">📦 Abandon contract</button>' : '<button data-delstart="1">📦 New delivery contract (in vehicle)</button>'}
+            <div style="color:#a5b4fc;margin:4px 0">🚔 Bounties claimed: ${this._bountiesDone || 0}${this._bounty?.active ? ` · Active: ${this._bounty.stage === 0 ? 'get 3+ stars!' : `escape to ${this._bounty.point.name} clean`} (${Math.max(0, Math.ceil((this._bounty.deadline - Date.now()) / 1000))}s, peak ★${this._bounty.peak || 0})` : ''}</div>
+            ${this._bounty?.active ? '<button data-babort="1">🚔 Abandon bounty</button>' : '<button data-bstart="1">🚔 Take a bounty (3 stars, then escape clean)</button>'}
+            <div style="color:#a5b4fc;margin:4px 0">🏁 Sprints done: ${this._sprintsDone || 0}${this._sprint?.active ? ` · Active: ${this._sprint.from.name} → ${this._sprint.to.name} (${Math.max(0, Math.ceil((this._sprint.deadline - Date.now()) / 1000))}s left, par ${this._fmtRaceMs(this._sprint.parMs)})` : ''}</div>
+            ${this._sprint?.active ? '<button data-sabort="1">🏁 Abandon sprint</button>' : '<button data-sstart="1">🏁 New sprint (in vehicle)</button>'}
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🎯 Missions', body);
+        bind('[data-mstart]', () => {
+            this._startMission();
+            this._renderMissions('Mission started — check the objective above.');
+        });
+        bind('[data-prestige]', () => {
+            const ok = this._prestigeChain();
+            this._renderMissions(ok ? `⭐ Prestige ${this._prestigeLevel}: chain restarted at x${1 + this._prestigeLevel} payouts.` : 'Finish the chain first.');
+        });
+        bind('[data-mabandon]', () => {
+            this._missionIdx = -1; this._missionStage = 0; this._missionDeadline = 0;
+            this._save();
+            this._renderMissions('Mission abandoned. It will be waiting.');
+        });
+        bind('[data-racestart]', () => {
+            const ok = this._startRace();
+            this._renderMissions(ok ? 'Race live! Head to the Sentosa start line.' : 'Be in a vehicle to start the race.');
+        });
+        bind('[data-racerev]', () => {
+            const ok = this._startRace('rev');
+            this._renderMissions(ok ? 'Reverse lap live — counter-clockwise!' : 'Be in a vehicle for the reverse lap.');
+        });
+        bind('[data-raceabort]', () => {
+            if (this._race) this._race.active = false;
+            this._save();
+            this._renderMissions('Race abandoned.');
+        });
+        bind('[data-rivalstart]', () => {
+            const ok = this._startRivalRace();
+            this._renderMissions(ok ? 'Rival on the grid — GO!' : 'Be in a vehicle to race the rival.');
+        });
+        bind('[data-rivalrev]', () => {
+            const ok = this._startRivalRace('rev');
+            this._renderMissions(ok ? 'Reverse rival race — GO!' : 'Be in a vehicle for the reverse rival race.');
+        });
+        bind('[data-rivalabort]', () => {
+            if (this._rival) this._rival.active = false;
+            this._removeRivalMesh();
+            this._save();
+            this._renderMissions('Rival race quit. He will pretend he won.');
+        });
+        bind('[data-delstart]', () => {
+            const ok = this._startDelivery();
+            this._renderMissions(ok ? `Contract: ${this._delivery.from.name} → ${this._delivery.to.name}. Go!` : 'Be in a vehicle to take a contract.');
+        });
+        bind('[data-delabort]', () => {
+            if (this._delivery) this._delivery.active = false;
+            this._save();
+            this._renderMissions('Contract abandoned. The parcel understands.');
+        });
+        bind('[data-bstart]', () => {
+            const ok = this._startBounty();
+            this._renderMissions(ok ? 'Bounty active — earn 3 stars, then escape clean!' : 'A bounty is already running.');
+        });
+        bind('[data-babort]', () => {
+            if (this._bounty) this._bounty.active = false;
+            this._save();
+            this._renderMissions('Bounty abandoned. The poster curls.');
+        });
+        bind('[data-sstart]', () => {
+            const ok = this._startSprint();
+            this._renderMissions(ok ? `Sprint: ${this._sprint.from.name} → ${this._sprint.to.name}. GO!` : 'Be in a vehicle to sprint.');
+        });
+        bind('[data-sabort]', () => {
+            if (this._sprint) this._sprint.active = false;
+            this._save();
+            this._renderMissions('Sprint abandoned.');
+        });
+    }
+
+    /* ---------------- collectible Merlions ---------------- */
+
+    _collectibleDefs() {
+        return [
+            { id: 'merlion-park', name: 'Merlion Park', x: 120, z: 190 },
+            { id: 'supertree', name: 'Supertree Grove', x: 190, z: -190 },
+            { id: 'flyer', name: 'Singapore Flyer', x: 60, z: -220 },
+            { id: 'void-deck', name: 'HDB Void Deck', x: -160, z: -160 },
+            { id: 'hawker-hero', name: 'Hawker Stall Hero', x: -30, z: 20 },
+            { id: 'sentosa-globe', name: 'Sentosa Globe', x: 0, z: 235 },
+            { id: 'changi-falls', name: 'Changi Waterfall', x: 230, z: -60 },
+            { id: 'night-safari', name: 'Night Safari Gate', x: -190, z: 60 },
+            { id: 'tekka', name: 'Tekka Market', x: 90, z: -90 },
+            { id: 'woodlands', name: 'Woodlands Checkpoint', x: -200, z: -200 },
+        ];
+    }
+
+    _updateCollectibles(dt) {
+        const p = this.player;
+        if (!p) return;
+        const pos = p.isInVehicle ? (p.currentVehicle?.position || p.position) : p.position;
+        if (!pos) return;
+        if (!this._collected) this._collected = new Set();
+        for (const c of this._collectibleDefs()) {
+            if (this._collected.has(c.id)) continue;
+            if (Math.hypot(pos.x - c.x, pos.z - c.z) < 6) {
+                this._collected.add(c.id);
+                if (p) p.money = (p.money || 0) + 100;
+                try { this.game.audioManager?.playCollect?.(); } catch (e) { /* ignore */ }
+                this._notify('🗿 MERLION FOUND', `${c.name} (${this._collected.size}/10) — +SGD 100.`);
+                if (this._collected.size >= 10 && !this._collectBonusDone) {
+                    this._collectBonusDone = true;
+                    if (p) p.money = (p.money || 0) + 1000;
+                    try { this.profile?.add?.(5, 'found every Merlion'); } catch (e) { /* ignore */ }
+                    this._notify('🏆 ALL MERLIONS', 'Island complete! Bonus +SGD 1,000.');
+                }
+                this._save();
+                break;
+            }
+        }
+    }
+
+    /* ---------------- island time-trial race ---------------- */
+
+    _racePoints() {
+        return [
+            { x: 0, z: 190 }, { x: -180, z: 60 }, { x: -60, z: -180 },
+            { x: 120, z: -190 }, { x: 190, z: 40 }, { x: 60, z: 170 }, { x: 0, z: 190 },
+        ];
+    }
+
+    _fmtRaceMs(ms) {
+        if (!ms) return '—';
+        const s = ms / 1000;
+        return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}.${Math.floor((s % 1) * 10)}`;
+    }
+
+    _startRace(dir = 'fwd') {
+        const p = this.player;
+        if (!p?.isInVehicle) {
+            this._notify('🏁 RACE', 'Enter a vehicle first — the clock only respects drivers.');
+            return false;
+        }
+        const pts = this._racePoints();
+        const points = dir === 'rev' ? [...pts].reverse() : pts;
+        this._race = { active: true, stage: 0, startedAt: Date.now(), dir, points };
+        this._notify('🏁 RACE STARTED', dir === 'rev'
+            ? 'Reverse lap! Counter-clockwise loop from Sentosa. Gold < 1:30.'
+            : 'Reach the Sentosa start line, then loop the island. Gold < 1:30.');
+        return true;
+    }
+
+    _updateRace(dt) {
+        const r = this._race;
+        if (!r?.active) return;
+        const p = this.player;
+        if (Date.now() - r.startedAt > 240000) {
+            r.active = false;
+            try { this.game.audioManager?.playFailBuzz?.(); } catch (e) { /* ignore */ }
+            this._notify('🏁 RACE', 'Timed out at 4:00 — the island wins this round.');
+            this._save();
+            return;
+        }
+        if (!p?.isInVehicle) return;
+        const pos = p.currentVehicle?.position || p.position;
+        if (!pos) return;
+        const pts = r.points || this._racePoints();
+        const pt = pts[r.stage];
+        if (!pt) return;
+        if (Math.hypot(pos.x - pt.x, pos.z - pt.z) < 8) {
+            r.stage++;
+            if (r.stage >= pts.length) {
+                const ms = Date.now() - r.startedAt;
+                r.active = false;
+                const payout = ms < 90000 ? 600 : ms < 150000 ? 350 : 150;
+                const medal = ms < 90000 ? '🥇 GOLD' : ms < 150000 ? '🥈 SILVER' : '🥉 FINISH';
+                if (p) p.money = (p.money || 0) + payout;
+                this._racesDone = (this._racesDone || 0) + 1;
+                if (r.dir === 'rev') {
+                    if (!this._raceBestRevMs || ms < this._raceBestRevMs) this._raceBestRevMs = ms;
+                } else if (!this._raceBestMs || ms < this._raceBestMs) this._raceBestMs = ms;
+                const bestShown = r.dir === 'rev' ? this._raceBestRevMs : this._raceBestMs;
+                try { this.game.audioManager?.playMissionComplete?.(); } catch (e) { /* ignore */ }
+                if (this._rival?.active && !this._rival.finished) {
+                    if (p) p.money = (p.money || 0) + 400;
+                    this._rivalWins = (this._rivalWins || 0) + 1;
+                    this._notify('🏆 RIVAL BEATEN', 'You beat the rival to the line! Bonus +SGD 400.');
+                    this._rival.active = false;
+                    this._removeRivalMesh();
+                }
+                this._notify('🏁 RACE FINISHED', `${medal} ${this._fmtRaceMs(ms)} — +SGD ${payout}. Best: ${this._fmtRaceMs(bestShown)}.`);
+                this._save();
+            } else {
+                try { this.game.audioManager?.playCheckpoint?.(); } catch (e) { /* ignore */ }
+            }
+        }
+    }
+
+    /* ---------------- Snapmatic photo spots ---------------- */
+
+    _photoDefs() {
+        return [
+            { id: 'marina-bay', name: 'Marina Bay', x: 158, z: -160, pay: 200 },
+            { id: 'flyer-view', name: 'Flyer View', x: 68, z: -220, pay: 150 },
+            { id: 'sentosa-beach', name: 'Sentosa Beach', x: 8, z: 235, pay: 80 },
+            { id: 'supertree-close', name: 'Supertree Close-Up', x: 198, z: -190, pay: 180 },
+            { id: 'hawker-shot', name: 'Hawker Hero Shot', x: -22, z: 20, pay: 50 },
+            { id: 'woodlands-lookout', name: 'Woodlands Lookout', x: -192, z: -200, pay: 120 },
+        ];
+    }
+
+    _updatePhotoSpots(dt) {
+        const p = this.player;
+        if (!p) return;
+        const pos = p.isInVehicle ? (p.currentVehicle?.position || p.position) : p.position;
+        if (!pos) return;
+        if (!this._photos) this._photos = new Set();
+        for (const c of this._photoDefs()) {
+            if (this._photos.has(c.id)) continue;
+            if (Math.hypot(pos.x - c.x, pos.z - c.z) < 7) {
+                this._photos.add(c.id);
+                if (p) p.money = (p.money || 0) + c.pay;
+                try { this.game.audioManager?.playCameraShutter?.(); } catch (e) { /* ignore */ }
+                this._notify('📸 SNAPSHOT', `${c.name} snapped (${this._photos.size}/6) — +SGD ${c.pay}.`);
+                if (this._photos.size >= 6 && !this._photoBonusDone) {
+                    this._photoBonusDone = true;
+                    if (p) p.money = (p.money || 0) + 500;
+                    try { this.profile?.add?.(4, 'completed the photo hunt'); } catch (e) { /* ignore */ }
+                    this._notify('📸 FULL ALBUM', 'Every scenic spot captured! Bonus +SGD 500.');
+                }
+                this._save();
+                break;
+            }
+        }
+    }
+
+    /* ---------------- head-to-head rival race ---------------- */
+
+    _removeRivalMesh() {
+        if (this._rival?.mesh) {
+            try { this.scene.remove(this._rival.mesh); } catch (e) { /* ignore */ }
+            this._rival.mesh = null;
+        }
+    }
+
+    _startRivalRace(dir = 'fwd') {
+        const p = this.player;
+        if (!p?.isInVehicle) {
+            this._notify('🏁 RIVAL', 'Enter a vehicle first — rival needs a fair chase.');
+            return false;
+        }
+        if (this._rival?.active && !this._rival.finished) return false;
+        this._removeRivalMesh();
+        let mesh = null;
+        try {
+            mesh = SingaporeVehicleFactory.createVehicle('sportsCar', new THREE.Vector3(4, 0.5, 196), 0);
+            mesh.userData.type = 'Vehicle_rival';
+            this.scene.add(mesh);
+        } catch (e) { mesh = null; }
+        const fwdPts = this._racePoints();
+        const points = dir === 'rev' ? [...fwdPts].reverse() : fwdPts;
+        this._rival = { active: true, stage: 1, mesh, finished: false, startedAt: Date.now(), dir, points };
+        try { this.game.audioManager?.playStarter?.(); } catch (e) { /* ignore */ }
+        if (!this._race?.active) this._startRace(dir);
+        this._notify('🏁 RIVAL RACE', dir === 'rev'
+            ? 'Reverse rival race! Beat the red car counter-clockwise. Bonus SGD 400.'
+            : 'Beat the red rival around the island loop! Bonus SGD 400.');
+        return true;
+    }
+
+    _updateRival(dt) {
+        const r = this._rival;
+        if (!r?.active || r.finished) return;
+        if (Date.now() - r.startedAt > 240000) {
+            r.active = false;
+            this._removeRivalMesh();
+            return;
+        }
+        const mesh = r.mesh;
+        if (!mesh) return;
+        const pts = r.points || this._racePoints();
+        const pt = pts[r.stage];
+        if (!pt) { r.finished = true; return; }
+        const pos = mesh.position;
+        const dx = pt.x - pos.x, dz = pt.z - pos.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 7) {
+            r.stage++;
+            if (r.stage >= pts.length) {
+                r.finished = true;
+                try { this.game.audioManager?.playFailBuzz?.(); } catch (e) { /* ignore */ }
+                this._notify('🏁 RIVAL', 'The rival beat you to the line! Rematch from Missions.');
+                this._removeRivalMesh();
+            }
+            return;
+        }
+        const step = 13.5 * dt;
+        pos.x += (dx / d) * step;
+        pos.z += (dz / d) * step;
+        mesh.rotation.y = Math.atan2(-dz, dx);
+    }
+
+    /* ---------------- repeatable delivery contracts ---------------- */
+
+    _deliveryPoints() {
+        return [
+            { name: 'Orchard', x: -90, z: 88 },
+            { name: 'Marina Sands', x: 180, z: -140 },
+            { name: 'Sentosa', x: 0, z: 235 },
+            { name: 'Changi', x: 230, z: -60 },
+            { name: 'Woodlands', x: -200, z: -200 },
+            { name: 'Jurong', x: -190, z: 40 },
+            { name: 'Tampines', x: 210, z: -140 },
+            { name: 'Kallang', x: 180, z: 140 },
+        ];
+    }
+
+    _startDelivery() {
+        const p = this.player;
+        if (!p?.isInVehicle) {
+            this._notify('📦 DELIVERY', 'Enter a vehicle — packages ride shotgun.');
+            return false;
+        }
+        if (this._delivery?.active) return false;
+        const pts = this._deliveryPoints();
+        const i = Math.floor(Math.random() * pts.length);
+        let j = Math.floor(Math.random() * (pts.length - 1));
+        if (j >= i) j++;
+        const from = pts[i], to = pts[j];
+        const dist = Math.hypot(to.x - from.x, to.z - from.z);
+        this._delivery = { active: true, stage: 0, from, to, dist, deadline: Date.now() + (dist / 12) * 1000 + 30000 };
+        this._notify('📦 DELIVERY', `Pick up at ${from.name}, deliver to ${to.name} (SGD ${150 + Math.floor(dist * 0.8)}).`);
+        return true;
+    }
+
+    _updateDelivery(dt) {
+        const d = this._delivery;
+        if (!d?.active) return;
+        const p = this.player;
+        if (Date.now() > d.deadline) {
+            d.active = false;
+            try { this.game.audioManager?.playFailBuzz?.(); } catch (e) { /* ignore */ }
+            this._notify('📦 DELIVERY', 'Too slow — the parcel went cold. Contract void.');
+            this._save();
+            return;
+        }
+        if (!p?.isInVehicle) return;
+        const pos = p.currentVehicle?.position || p.position;
+        if (!pos) return;
+        const pt = d.stage === 0 ? d.from : d.to;
+        if (!pt || Math.hypot(pos.x - pt.x, pos.z - pt.z) >= 8) return;
+        if (d.stage === 0) {
+            d.stage = 1;
+            try { this.game.audioManager?.playCheckpoint?.(); } catch (e) { /* ignore */ }
+            this._notify('📦 DELIVERY', `Picked up at ${d.from.name} — deliver to ${d.to.name}!`);
+        } else {
+            d.active = false;
+            this._deliveriesDone = (this._deliveriesDone || 0) + 1;
+            const pay = 150 + Math.floor(d.dist * 0.8);
+            if (p) p.money = (p.money || 0) + pay;
+            try { this.game.audioManager?.playMissionComplete?.(); } catch (e) { /* ignore */ }
+            this._notify('📦 DELIVERED', `${d.to.name} signed for it. +SGD ${pay}.`);
+            this._save();
+        }
+    }
+
+    /* ---------------- business ownership (passive income) ---------------- */
+
+    _businessDefs() {
+        return [
+            { id: 'bbt', name: 'Koi Bubble Tea stall', cost: 5000, rate: 40, upgCost: 7500, upgRate: 70 },
+            { id: 'wash', name: 'Lava Car Wash unit', cost: 8000, rate: 70, upgCost: 12000, upgRate: 120 },
+            { id: 'arcade', name: 'Timezone Arcade unit', cost: 12000, rate: 110, upgCost: 18000, upgRate: 190 },
+            { id: 'laundry', name: 'Spin City Laundromat', cost: 6500, rate: 55, upgCost: 9750, upgRate: 95 },
+            { id: 'clinic', name: 'Guardian Clinic franchise', cost: 15000, rate: 140, upgCost: 22500, upgRate: 240 },
+        ];
+    }
+
+    _bizRate(def) {
+        const lvl = this._bizLevels?.[def.id] || 1;
+        return lvl >= 2 ? def.upgRate : def.rate;
+    }
+
+    _updateBusiness(dt) {
+        if (!this._bizOwned?.size) return;
+        this._bizTimer = (this._bizTimer || 0) + dt;
+        if (this._bizTimer < 60) return;
+        this._bizTimer = 0;
+        this._bizLastTick = Date.now();
+        let sum = 0;
+        for (const b of this._businessDefs()) if (this._bizOwned.has(b.id)) sum += this._bizRate(b);
+        if (sum > 0 && this.player) {
+            this.player.money = (this.player.money || 0) + sum;
+            this._bizEarnings = (this._bizEarnings || 0) + sum;
+            try { this.game.audioManager?.playCashRegister?.(); } catch (e) { /* ignore */ }
+            this._notify('💼 BUSINESS INCOME', `+SGD ${sum} from your businesses.`);
+            this._save();
+        }
+    }
+
+    _renderBusiness(msg = '') {
+        const owned = this._bizOwned || new Set();
+        const rows = this._businessDefs().map(b => {
+            const has = owned.has(b.id);
+            const lvl = this._bizLevels?.[b.id] || 1;
+            const rate = lvl >= 2 ? b.upgRate : b.rate;
+            return `<div style="margin:8px 0"><b>${b.name}</b> — SGD ${rate}/min${lvl >= 2 ? ' ⭐ Mk2' : ''}<br>
+                ${has ? (lvl >= 2 ? '<span style="color:#a8ffb0">✅ Owned (Mk2)</span>' : `<span style="color:#a8ffb0">✅ Owned</span> <button data-upgbiz="${b.id}">⬆️ Upgrade — SGD ${b.upgCost.toLocaleString()} (→ SGD ${b.upgRate}/min)</button>`) : `<button data-buybiz="${b.id}">🏢 Buy — SGD ${b.cost.toLocaleString()}</button>`}</div>`;
+        }).join('');
+        const collLine = this._collectionTiers().map(t => {
+            const done = this._collTiersDone?.has(t.n);
+            return `${t.n} cars: ${done ? '✅' : 'SGD ' + t.pay}`;
+        }).join(' · ');
+        const body = `<div style="margin-bottom:6px">💼 Businesses earn while you play (and up to 8h offline). Total earned: <b>SGD ${Math.floor(this._bizEarnings || 0)}</b></div>
+            ${rows}
+            <div style="color:#a5b4fc;margin-top:8px">🚗 Collection milestones (${this.registeredVehicles?.size || 0} registered): ${collLine}</div>
+            <div style="color:#a5b4fc;margin-top:4px">🏆 Showcase value: SGD ${this._showcaseValue().toLocaleString()} — tiers at 2k/5k/10k pay 500/1500/4000 (${this._showcaseTiers().map(t => this._showTiersDone?.has(t.n) ? '✅' : t.n / 1000 + 'k').join(' · ')})</div>
+            <div style="color:#a5b4fc;margin-top:4px">📅 Daily streak: ${this._streakCount || 0} day(s) — next claim SGD ${Math.min(200 * ((this._streakDay === this._dayStr() ? (this._streakCount || 0) : (this._streakCount || 0) + 1)), 2000)}${this._streakDay === this._dayStr() ? ' (claimed today ✓)' : ''}</div>
+            ${this._streakDay === this._dayStr() ? '' : '<button data-daily="1">📅 Claim daily bonus</button>'}
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('💼 Business Empire', body);
+        bind('[data-buybiz]', (el) => {
+            const def = this._businessDefs().find(b => b.id === el.dataset.buybiz);
+            if (!def || this._bizOwned.has(def.id)) return this._renderBusiness();
+            if (!this._payWallet(def.cost)) return this._renderBusiness(`Need SGD ${def.cost.toLocaleString()}.`);
+            this._bizOwned.add(def.id);
+            this._bizLastTick = Date.now();
+            this._notify('🏢 BUSINESS BOUGHT', `${def.name} — +SGD ${def.rate}/min passive income.`);
+            this._save();
+            this._renderBusiness(`${def.name} acquired! Income ticking…`);
+        });
+        bind('[data-daily]', () => {
+            const reward = this._claimDaily();
+            this._renderBusiness(reward > 0 ? `📅 Daily bonus claimed: +SGD ${reward} (streak day ${this._streakCount}).` : 'Already claimed today — see you tomorrow.');
+        });
+        bind('[data-upgbiz]', (el) => {
+            const def = this._businessDefs().find(b => b.id === el.dataset.upgbiz);
+            if (!def || !this._bizOwned.has(def.id)) return this._renderBusiness();
+            if ((this._bizLevels?.[def.id] || 1) >= 2) return this._renderBusiness('Already Mk2 — gleaming.');
+            if (!this._payWallet(def.upgCost)) return this._renderBusiness(`Upgrade is SGD ${def.upgCost.toLocaleString()}.`);
+            this._bizLevels = this._bizLevels || {};
+            this._bizLevels[def.id] = 2;
+            try { this.game.audioManager?.playMissionComplete?.(); } catch (e) { /* ignore */ }
+            this._notify('⬆️ UPGRADED', `${def.name} Mk2 — now SGD ${def.upgRate}/min.`);
+            this._save();
+            this._renderBusiness(`${def.name} upgraded to Mk2 (SGD ${def.upgRate}/min)!`);
+        });
+    }
+
+    /* ---------------- car collection milestones ---------------- */
+
+    _collectionTiers() {
+        return [
+            { n: 3, pay: 500 },
+            { n: 5, pay: 1500 },
+            { n: 8, pay: 4000 },
+        ];
+    }
+
+    _updateCollection() {
+        if (!this._collTiersDone) this._collTiersDone = new Set();
+        const size = this.registeredVehicles?.size || 0;
+        for (const t of this._collectionTiers()) {
+            if (size >= t.n && !this._collTiersDone.has(t.n)) {
+                this._collTiersDone.add(t.n);
+                if (this.player) this.player.money = (this.player.money || 0) + t.pay;
+                try { this.game.audioManager?.playMissionComplete?.(); } catch (e) { /* ignore */ }
+                this._notify('🏆 COLLECTION', `${t.n} registered vehicles owned — bonus +SGD ${t.pay}!`);
+                this._save();
+            }
+        }
+    }
+
+    /* ---------------- Most Wanted bounties (repeatable) ---------------- */
+
+    _startBounty() {
+        if (this._bounty?.active) return false;
+        const pts = this._deliveryPoints();
+        const pt = pts[Math.floor(Math.random() * pts.length)];
+        this._bounty = { active: true, stage: 0, point: pt, peak: 0, deadline: Date.now() + 180000 };
+        this._notify('🚔 BOUNTY', `Get 3+ wanted stars, then reach ${pt.name} clean. 180 seconds. Pays SGD 800 + 100/star.`);
+        return true;
+    }
+
+    _updateBounty(dt) {
+        const b = this._bounty;
+        if (!b?.active) return;
+        const p = this.player;
+        if (Date.now() > b.deadline) {
+            b.active = false;
+            try { this.game.audioManager?.playFailBuzz?.(); } catch (e) { /* ignore */ }
+            this._notify('🚔 BOUNTY', 'Time died. The poster stays up.');
+            this._save();
+            return;
+        }
+        let stars = 0;
+        try { stars = this._stars(); } catch (e) { /* ignore */ }
+        b.peak = Math.max(b.peak || 0, stars);
+        if (b.stage === 0 && stars >= 3) {
+            b.stage = 1;
+            try { this.game.audioManager?.playCheckpoint?.(); } catch (e) { /* ignore */ }
+            this._notify('🚔 BOUNTY', `Hot! Now reach ${b.point.name} with zero stars.`);
+            return;
+        }
+        if (b.stage === 1 && stars === 0) {
+            const pos = p?.isInVehicle ? (p.currentVehicle?.position || p.position) : p?.position;
+            if (pos && b.point && Math.hypot(pos.x - b.point.x, pos.z - b.point.z) < 8) {
+                const payout = 800 + (b.peak || 0) * 100;
+                b.active = false;
+                this._bountiesDone = (this._bountiesDone || 0) + 1;
+                if (p) p.money = (p.money || 0) + payout;
+                try { this.game.audioManager?.playMissionComplete?.(); } catch (e) { /* ignore */ }
+                this._notify('🚔 BOUNTY CLAIMED', `Clean getaway to ${b.point.name}! +SGD ${payout}.`);
+                this._save();
+            }
+        }
+    }
+
+    /* ---------------- fleet showcase value milestones ---------------- */
+
+    _showcaseTiers() {
+        return [
+            { n: 2000, pay: 500 },
+            { n: 5000, pay: 1500 },
+            { n: 10000, pay: 4000 },
+        ];
+    }
+
+    _showcaseValue() {
+        let sum = 0;
+        if (this.registeredVehicles) {
+            for (const v of this.registeredVehicles.values()) {
+                try { sum += this._assignAttrs(v)?.value || 0; } catch (e) { /* ignore */ }
+            }
+        }
+        return Math.floor(sum);
+    }
+
+    _updateShowcase(dt) {
+        this._showTimer = (this._showTimer || 0) + dt;
+        if (this._showTimer < 2) return;
+        this._showTimer = 0;
+        if (!this._showTiersDone) this._showTiersDone = new Set();
+        const value = this._showcaseValue();
+        for (const t of this._showcaseTiers()) {
+            if (value >= t.n && !this._showTiersDone.has(t.n)) {
+                this._showTiersDone.add(t.n);
+                if (this.player) this.player.money = (this.player.money || 0) + t.pay;
+                try { this.game.audioManager?.playMissionComplete?.(); } catch (e) { /* ignore */ }
+                this._notify('🏆 SHOWCASE', `Fleet worth SGD ${value.toLocaleString()} — bonus +SGD ${t.pay}!`);
+                this._save();
+            }
+        }
+    }
+
+    /* ---------------- daily login streak ---------------- */
+
+    _dayStr(d = new Date()) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    _claimDaily(now = new Date()) {
+        const today = this._dayStr(now);
+        if (this._streakDay === today) return 0;
+        const yesterday = this._dayStr(new Date(now.getTime() - 86400000));
+        this._streakCount = (this._streakDay === yesterday) ? (this._streakCount || 0) + 1 : 1;
+        this._streakDay = today;
+        const reward = Math.min(200 * this._streakCount, 2000);
+        if (this.player) this.player.money = (this.player.money || 0) + reward;
+        try { this.game.audioManager?.playCashRegister?.(); } catch (e) { /* ignore */ }
+        this._notify('📅 DAILY BONUS', `Day ${this._streakCount} streak — +SGD ${reward}.`);
+        this._save();
+        return reward;
+    }
+
+    /* ---------------- point-to-point sprint races ---------------- */
+
+    _startSprint() {
+        const p = this.player;
+        if (!p?.isInVehicle) {
+            this._notify('🏁 SPRINT', 'Enter a vehicle first — sprints are not a walking sport.');
+            return false;
+        }
+        if (this._sprint?.active) return false;
+        const pts = this._deliveryPoints();
+        const i = Math.floor(Math.random() * pts.length);
+        let j = Math.floor(Math.random() * (pts.length - 1));
+        if (j >= i) j++;
+        const from = pts[i], to = pts[j];
+        const dist = Math.hypot(to.x - from.x, to.z - from.z);
+        const parMs = (dist / 18) * 1000;
+        this._sprint = { active: true, stage: 0, from, to, dist, parMs, startedAt: Date.now(), deadline: Date.now() + parMs * 1.8 };
+        this._notify('🏁 SPRINT', `${from.name} → ${to.name} (${Math.round(dist)} m). Beat par ${this._fmtRaceMs(parMs)} for gold.`);
+        return true;
+    }
+
+    _updateSprint(dt) {
+        const s = this._sprint;
+        if (!s?.active) return;
+        const p = this.player;
+        if (Date.now() > s.deadline) {
+            s.active = false;
+            try { this.game.audioManager?.playFailBuzz?.(); } catch (e) { /* ignore */ }
+            this._notify('🏁 SPRINT', 'Out of time — the route wins this round.');
+            this._save();
+            return;
+        }
+        if (!p?.isInVehicle) return;
+        const pos = p.currentVehicle?.position || p.position;
+        if (!pos) return;
+        const pt = s.stage === 0 ? s.from : s.to;
+        if (!pt || Math.hypot(pos.x - pt.x, pos.z - pt.z) >= 8) return;
+        if (s.stage === 0) {
+            s.stage = 1;
+            try { this.game.audioManager?.playCheckpoint?.(); } catch (e) { /* ignore */ }
+            this._notify('🏁 SPRINT', `Through ${s.from.name} — flat out to ${s.to.name}!`);
+            return;
+        }
+        const ms = Date.now() - s.startedAt;
+        const ratio = ms / Math.max(1, s.parMs);
+        const payout = ratio < 1 ? 500 : ratio < 1.4 ? 300 : 150;
+        const medal = ratio < 1 ? '🥇 GOLD' : ratio < 1.4 ? '🥈 SILVER' : '🥉 FINISH';
+        s.active = false;
+        this._sprintsDone = (this._sprintsDone || 0) + 1;
+        if (p) p.money = (p.money || 0) + payout;
+        try { this.game.audioManager?.playMissionComplete?.(); } catch (e) { /* ignore */ }
+        this._notify('🏁 SPRINT FINISHED', `${medal} ${this._fmtRaceMs(ms)} (par ${this._fmtRaceMs(s.parMs)}) — +SGD ${payout}.`);
+        this._save();
+    }
+
+    /* ---------------- prestige replay ---------------- */
+
+    _prestigeChain() {
+        if ((this._missionsDone || 0) < this._missionDefs().length) return false;
+        this._missionsDone = 0;
+        this._missionIdx = -1;
+        this._missionStage = 0;
+        this._missionDeadline = 0;
+        this._prestigeLevel = (this._prestigeLevel || 0) + 1;
+        this._notify('⭐ PRESTIGE', `Chain restarted at x${1 + this._prestigeLevel} payouts. Again.`);
+        this._save();
+        return true;
+    }
+
+    _updatePedestrians(dt) {
+        if (!this.pedBodies || !this.peds) return;
+        const playerPos = this._pos();
+        const stars = this._stars();
+        const t = performance.now() / 280;
+        this.peds.forEach((ped, i) => {
+            const target = ped.route[ped.idx];
+            const dx = target.x - ped.state.pos.x;
+            const dz = target.z - ped.state.pos.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 1.4) {
+                ped.idx = (ped.idx + 1) % ped.route.length;
+            } else {
+                let sp = ped.speed;
+                const pd = Math.hypot(playerPos.x - ped.state.pos.x, playerPos.z - ped.state.pos.z);
+                if (stars > 0 && pd < 16) sp *= 1.9; // panic hurry near police action
+                ped.state.pos.x += (dx / dist) * sp * dt;
+                ped.state.pos.z += (dz / dist) * sp * dt;
+                ped.yaw = Math.atan2(dx, dz);
+                ped.walkPhase = (ped.walkPhase || 0) + sp * dt * 2.4;
+            }
+            const bob = Math.abs(Math.sin(t + ped.phase)) * 0.08;
+            this._pedDummy.rotation.set(0, 0, 0);
+            this._pedDummy.scale.set(ped.scaleVal || 1, ped.scaleVal || 1, ped.scaleVal || 1);
+            this._pedDummy.position.set(ped.state.pos.x, 0.95 + bob, ped.state.pos.z);
+            this._pedDummy.updateMatrix();
+            this.pedBodies.setMatrixAt(i, this._pedDummy.matrix);
+            this._pedDummy.position.y = 1.82 + bob;
+            this._pedDummy.updateMatrix();
+            this.pedHeads.setMatrixAt(i, this._pedDummy.matrix);
+            // Swinging arms (opposite phase per side, yaw-aligned to heading)
+            const yaw = ped.yaw || 0;
+            const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+            const swing = Math.sin(ped.walkPhase || 0) * 0.5;
+            for (const side of [-1, 1]) {
+                this._pedDummy.position.set(
+                    ped.state.pos.x + rx * 0.42 * side,
+                    1.22 + bob,
+                    ped.state.pos.z + rz * 0.42 * side
+                );
+                const armSwing = (side > 0 && ped.phonePose) ? -2.3 : (side < 0 ? swing : -swing);
+                this._pedDummy.rotation.set(armSwing, yaw, 0);
+                this._pedDummy.scale.set(ped.scaleVal || 1, ped.scaleVal || 1, ped.scaleVal || 1);
+                this._pedDummy.updateMatrix();
+                this.pedArms.setMatrixAt(i * 2 + (side < 0 ? 0 : 1), this._pedDummy.matrix);
+            }
+            this._pedDummy.rotation.set(0, 0, 0);
+        });
+        this.pedBodies.instanceMatrix.needsUpdate = true;
+        this.pedHeads.instanceMatrix.needsUpdate = true;
+        if (this.pedArms) this.pedArms.instanceMatrix.needsUpdate = true;
+    }
+
+    /* ---------------- DOM: phone + profile chip ---------------- */
+
+    createDOM() {
+        const btn = document.createElement('button');
+        btn.textContent = '📱';
+        btn.style.cssText = 'position:fixed;right:14px;bottom:230px;z-index:1004;width:52px;height:52px;border-radius:50%;border:2px solid #38bdf8;background:rgba(8,20,36,.92);color:#fff;font-size:24px;cursor:pointer;';
+        btn.onclick = () => this._togglePhone();
+        document.body.appendChild(btn);
+        this.phoneBtn = btn;
+
+        const panel = document.createElement('div');
+        panel.style.cssText = 'position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:1005;width:min(340px,calc(100vw - 28px));max-height:84vh;overflow:auto;padding:14px;border:2px solid #38bdf8;border-radius:16px;background:rgba(6,14,26,.97);color:#fff;font:13px/1.5 Arial,sans-serif;display:none;';
+        document.body.appendChild(panel);
+        this.phonePanel = panel;
+
+        const chip = document.createElement('div');
+        chip.id = 'gta-vi-profile';
+        chip.style.cssText = 'position:fixed;left:16px;top:58px;z-index:1002;width:200px;padding:8px 10px;border-radius:10px;background:rgba(5,12,22,.82);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
+        chip.innerHTML = `<div style="font-size:11px;color:#cbd5f5">CRIMINAL PROFILE · <span id="gta-vi-tier" style="font-weight:bold">Hardened</span></div>
+            <div style="font-size:10px;color:#fde68a;margin-top:4px">FOCUS <span id="gta-vi-focus-pct">30%</span></div>
+            <div style="height:7px;background:#332e11;border:1px solid #000"><div id="gta-vi-focus" style="height:100%;width:30%;background:#facc15"></div></div>
+            <div style="font-size:11px;margin-top:4px">👜 Loot bag: SGD <span id="gta-vi-loot">0</span></div>
+            <div id="gta-vi-copscan" style="font-size:11px;color:#7dd3fc"></div>`;
+        document.body.appendChild(chip);
+        this.chipEl = chip;
+        this.chip = {
+            tier: chip.querySelector('#gta-vi-tier'),
+            focus: chip.querySelector('#gta-vi-focus'),
+            focusPct: chip.querySelector('#gta-vi-focus-pct'),
+            loot: chip.querySelector('#gta-vi-loot'),
+            copscan: chip.querySelector('#gta-vi-copscan'),
+        };
+    }
+
+    _panel(title, bodyHtml) {
+        this.phonePanel.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <strong style="color:#7dd3fc;font-size:16px">${title}</strong>
+            <span><button data-back style="background:#0c2a44;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:4px 10px;cursor:pointer;margin-right:6px">⬅ Apps</button>
+            <button data-close style="background:#3b0764;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:4px 10px;cursor:pointer">Close ✕</button></span></div>${bodyHtml}`;
+        this.phonePanel.style.display = 'block';
+        this.phonePanel.querySelector('[data-close]').onclick = () => { this.phonePanel.style.display = 'none'; };
+        this.phonePanel.querySelector('[data-back]').onclick = () => this._renderPhoneHome();
+        this.phonePanel.querySelectorAll('button:not([data-close]):not([data-back])').forEach(b => {
+            b.style.cssText = 'display:block;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border-radius:8px;border:1px solid #0369a1;background:#082f49;color:#fff;cursor:pointer;font:inherit;';
+        });
+        return (sel, fn) => this.phonePanel.querySelectorAll(sel).forEach(el => el.onclick = () => fn(el));
+    }
+
+    _togglePhone() {
+        if (this.phonePanel.style.display === 'block') this.phonePanel.style.display = 'none';
+        else this._renderPhoneHome();
+    }
+
+    _renderPhoneHome() {
+        const apps = [
+            ['📡 WAiNK', 'scan', 'Scan nearby vehicles'],
+            ['🏦 BuckMe', 'bank', 'Banking (death-proof money)'],
+            ['🚖 RydeMe', 'ride', 'Paid rides across Singapore'],
+            ['🛵 Scooter Bros', 'deliver', 'Deliver your registered cars'],
+            ['🏠 SG Real Estate', 'estate', 'Buy garages'],
+            ['📸 Snapmatic', 'feed', 'Social feed & tips'],
+            ['🚓 Cop Scanner', 'cop', this.plugins.copScanner ? (this.plugins.copScannerOn ? 'Plugin ON' : 'Plugin OFF') : 'Plugin — buy SGD 250'],
+            ['🤝 Fence', 'fence', `Sell loot bag (SGD ${this.lootBag})`],
+            ['📻 Radio SG', 'radio', 'Generative synth stations'],
+            ['🎨 Graphics', 'graphics', 'Classic lighting · controls · resolution'],
+            ['☁️ Cloud Save', 'cloud', 'Export / import save code'],
+            ['🏋️ Fitness', 'fitness', 'Profile, Focus, strengths'],
+            ['🎯 Missions', 'missions', `Story chain ${this._missionsDone || 0}/143`],
+            ['💼 Business', 'business', `Passive income · earned SGD ${Math.floor(this._bizEarnings || 0)}`],
+        ];
+        const body = apps.map(([label, key, sub]) => `<button data-app="${key}">${label}<br><span style="color:#a5b4fc;font-size:11px">${sub}</span></button>`).join('')
+            + `<div style="color:#a8ffb0;margin-top:8px">Wallet: SGD ${Math.floor(this.player?.money || 0)} · Bank: SGD ${this.bank.checking} · Savings: SGD ${this.bank.savings}</div>`;
+        const bind = this._panel('📱 SG Phone', body);
+        bind('[data-app]', (el) => {
+            const k = el.dataset.app;
+            if (k === 'scan') this._renderWaink();
+            else if (k === 'bank') this._renderBank();
+            else if (k === 'ride') this._renderRide();
+            else if (k === 'deliver') this._renderDelivery();
+            else if (k === 'estate') this._renderEstate();
+            else if (k === 'feed') this._renderFeed();
+            else if (k === 'cop') this._renderCopScanner();
+            else if (k === 'fence') this._renderFence();
+            else if (k === 'radio') this._renderRadio();
+            else if (k === 'graphics') this._renderGraphics();
+            else if (k === 'cloud') this._renderCloudSave();
+            else if (k === 'fitness') this._renderFitness();
+            else if (k === 'missions') this._renderMissions();
+            else if (k === 'business') this._renderBusiness();
+        });
+    }
+
+    _renderWaink(result = '') {
+        const body = `<button data-scan="1">📡 Scan nearest vehicle</button>
+            <button data-cloner="1">${this.plugins.keyCloner ? '🔑 Key Cloner installed ✓' : '🔑 Buy Key Cloner plugin — SGD 800 (unlock quietly)'}</button>
+            <div style="color:#fde68a;margin-top:8px;white-space:pre-wrap">${result}</div>`;
+        const bind = this._panel('📡 WAiNK Scanner', body);
+        bind('[data-scan]', () => {
+            const found = this._nearestVehicle(20);
+            if (!found) { this._renderWaink('No vehicle within 20 m.'); return; }
+            const a = this._assignAttrs(found.vehicle);
+            this.stats.vehiclesScanned++;
+            const txt = `${a.type} — value SGD ${a.value}\n`
+                + `🔒 ${a.locked ? 'Locked' : 'Unlocked'}${a.alarm ? ' · Alarm fitted' : ''}\n`
+                + `📡 Tracker: ${a.registered ? 'registered (yours)' : a.tracker}\n`
+                + `Distance: ${Math.round(found.distance)} m\n`
+                + (a.registered ? '✓ Registered in your name.' : '');
+            this._renderWaink(txt);
+        });
+        bind('[data-cloner]', () => {
+            if (this.plugins.keyCloner) { this._renderWaink('Key Cloner already installed.'); return; }
+            if (!this._payWallet(800)) { this._renderWaink('Need SGD 800 for the Key Cloner.'); return; }
+            this.plugins.keyCloner = true;
+            this._notify('🔑 KEY CLONER', 'Locked cars now open quietly (trackers still alert).');
+            this._save();
+            this._renderWaink('Key Cloner installed ✓');
+        });
+    }
+
+    _renderBank(msg = '') {
+        const b = this.bank;
+        const p = this.player;
+        const body = `<div style="margin-bottom:6px">Checking: <b>SGD ${b.checking}</b> (limit ${b.limit})<br>Family Savings: <b>SGD ${b.savings}</b> ${b.goalMet ? '· goal met ✓' : ''}<br>Wallet cash: SGD ${Math.floor(p?.money || 0)} (bank money survives WASTED)</div>
+            <button data-dep="100">Deposit SGD 100 wallet → checking</button>
+            <button data-dep="500">Deposit SGD 500</button>
+            <button data-wd="100">Withdraw SGD 100 → wallet</button>
+            <button data-save="200">Transfer SGD 200 → Family Savings (locked)</button>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🏦 BuckMe', body);
+        bind('[data-dep]', (el) => {
+            const amt = Number(el.dataset.dep);
+            if ((p.money || 0) < amt) return this._renderBank('Not enough wallet cash.');
+            if (b.checking + amt > b.limit) return this._renderBank(`Checking limit is SGD ${b.limit}.`);
+            p.money -= amt; b.checking += amt;
+            this._save(); this._renderBank(`Deposited SGD ${amt}.`);
+        });
+        bind('[data-wd]', (el) => {
+            const amt = Number(el.dataset.wd);
+            if (b.checking < amt) return this._renderBank('Insufficient checking balance.');
+            b.checking -= amt; p.money = (p.money || 0) + amt;
+            this._save(); this._renderBank(`Withdrew SGD ${amt}.`);
+        });
+        bind('[data-save]', () => {
+            if (b.checking < 200) return this._renderBank('Need SGD 200 in checking first.');
+            b.checking -= 200; b.savings += 200;
+            let extra = '';
+            if (!b.goalMet && b.savings >= 5000) {
+                b.goalMet = true; b.savings += 200; b.limit = 100000; b.silver = true;
+                extra = ' 🎉 Savings goal met: +SGD 200 interest, Silver Checking (SGD 100k limit)!';
+            }
+            this._save(); this._renderBank(`Moved SGD 200 to savings.${extra}`);
+        });
+    }
+
+    _renderRide() {
+        const dests = [
+            ['🏠 Safehouse', -20, -20], ['🏥 Hospital', 30, -30],
+            ['✈️ Changi Airport', 200, 0], ['🛍️ Orchard', -50, -50], ['🌃 Marina Bay', 0, 50],
+        ];
+        const fareFor = (x, z) => Math.ceil(this._dist2D(this._pos(), { x, z }) * 0.8) + 20;
+        const rows = `<button data-taxijob="1">🚖 Drive taxi — earn fares (be in a taxi)</button>`
+            + dests.map(([name, x, z], i) =>
+            `<button data-ride="${i}">🚖 ${name} — SGD ${fareFor(x, z)}</button>`).join('');
+        const bind = this._panel('🚖 RydeMe', rows);
+        bind('[data-taxijob]', () => {
+            this.phonePanel.style.display = 'none';
+            this.startTaxiJob();
+        });
+        bind('[data-ride]', (el) => {
+            const [name, x, z] = dests[Number(el.dataset.ride)];
+            const fare = fareFor(x, z);
+            if (!this._payWallet(fare)) return;
+            const p = this.player;
+            if (p?.isInVehicle) { try { p.exitVehicle(); } catch { /* noop */ } }
+            p.position.set(x, 1, z + 3);
+            p.velocity?.set?.(0, 0, 0);
+            if (p.mesh) p.mesh.position.copy(p.position);
+            this.phonePanel.style.display = 'none';
+            this._notify('🚖 RYDEME', `Arrived at ${name}. (-SGD ${fare})`);
+        });
+    }
+
+    /* ---------------- taxi driver job (classic GTA side mission) ---------------- */
+
+    _taxiDestinations() {
+        return [
+            { name: 'Marina Bay', x: 0, z: 50 }, { name: 'Changi Airport', x: 200, z: 0 },
+            { name: 'Orchard', x: -50, z: -50 }, { name: 'Woodlands', x: -100, z: -200 },
+            { name: 'Tampines', x: 150, z: -50 }, { name: 'Jurong East', x: -200, z: -100 },
+            { name: 'Tengah', x: -190, z: -140 },
+        ];
+    }
+
+    startTaxiJob() {
+        const v = this.player?.currentVehicle;
+        const type = String(v?.userData?.type || '');
+        if (!this.player?.isInVehicle || !type.toLowerCase().includes('taxi')) {
+            this._notify('🚖 TAXI JOB', 'Enter the yellow taxi first, then start the job.');
+            return false;
+        }
+        this._nextTaxiDestination(0);
+        return true;
+    }
+
+    _nextTaxiDestination(streak) {
+        const pos = this._pos();
+        const dests = this._taxiDestinations()
+            .map(d => ({ ...d, dist: Math.hypot(pos.x - d.x, pos.z - d.z) }))
+            .filter(d => d.dist > 70)
+            .sort(() => Math.random() - 0.5);
+        const dest = dests[0] || this._taxiDestinations()[0];
+        const dist0 = Math.hypot(pos.x - dest.x, pos.z - dest.z);
+        const fare = Math.round((30 + dist0 * 0.8) * (1 + streak * 0.1));
+        this.taxiJob = { dest, fare, streak, remaining: 40 + dist0 / 6 };
+        this._clearTaxiMarker();
+        const g = new THREE.Group();
+        const beam = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.4, 1.4, 36, 12, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide })
+        );
+        beam.position.y = 18;
+        g.add(beam);
+        const pad = new THREE.Mesh(
+            new THREE.CylinderGeometry(3, 3, 0.18, 20),
+            new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0xffd54a, emissiveIntensity: 0.5 })
+        );
+        pad.position.y = 0.12;
+        g.add(pad);
+        g.position.set(dest.x, 0, dest.z);
+        this.scene.add(g);
+        this.taxiMarker = g;
+        this._notify('🚖 TAXI JOB', `Passenger to ${dest.name} — SGD ${fare} on arrival. Beat the timer!`);
+    }
+
+    _clearTaxiMarker() {
+        if (this.taxiMarker) {
+            this.scene.remove(this.taxiMarker);
+            this.taxiMarker.traverse((o) => { o.geometry?.dispose?.(); });
+            this.taxiMarker = null;
+        }
+    }
+
+    _updateTaxiJob(dt) {
+        const job = this.taxiJob;
+        if (!job) return;
+        const p = this.player;
+        if (!p?.isInVehicle) return; // timer pauses on foot
+        job.remaining -= dt;
+        const pos = this._pos();
+        const dist = Math.hypot(pos.x - job.dest.x, pos.z - job.dest.z);
+        if (dist < 4.5) {
+            p.money = (p.money || 0) + job.fare;
+            this.stats.taxiFares++;
+            this.profile.add(4, 'honest fare');
+            this._notify('🚖 FARE PAID', `${job.dest.name} — +SGD ${job.fare}${job.streak > 0 ? ` (streak x${job.streak + 1})` : ''}`);
+            this._save();
+            this._nextTaxiDestination(job.streak + 1);
+            return;
+        }
+        if (job.remaining <= 0) {
+            this._notify('🚖 TAXI JOB', 'Passenger bailed — too slow. Job failed.');
+            this.taxiJob = null;
+            this._clearTaxiMarker();
+        }
+    }
+
+    _renderDelivery() {
+        const entries = [...this.registeredVehicles.entries()];
+        const rows = entries.length
+            ? entries.map(([id, v]) => {
+                const a = this._assignAttrs(v);
+                return `<button data-deliver="${id}">🛵 Deliver ${a.type} here</button>`;
+            }).join('')
+            : '<div style="color:#fde68a">No registered cars yet. Enter a car, then register it at the tuning shop (yellow pad).</div>';
+        const bind = this._panel('🛵 Scooter Bros', rows);
+        bind('[data-deliver]', (el) => {
+            const v = this.registeredVehicles.get(el.dataset.deliver);
+            if (!v) return;
+            const pos = this._pos();
+            const fee = 100 + Math.round(this._dist2D(pos, v.position) * 0.5);
+            if (!this._payWallet(fee)) return;
+            v.position.set(pos.x + 4, 0.5, pos.z + 4);
+            this._notify('🛵 DELIVERED', `Your car arrived. (-SGD ${fee})`);
+            this.phonePanel.style.display = 'none';
+        });
+    }
+
+    _renderEstate() {
+        const rows = this.garageList.map(g => {
+            const owned = this.ownedGarages.has(g.id);
+            return `<button data-garage="${g.id}">${owned ? '🏠' : '🏷️'} ${g.name} — ${owned ? 'OWNED' : 'SGD ' + g.price}</button>`;
+        }).join('');
+        const bind = this._panel('🏠 SG Real Estate', rows);
+        bind('[data-garage]', (el) => {
+            const g = this.garageList.find(x => x.id === el.dataset.garage);
+            if (this.ownedGarages.has(g.id)) { this._renderEstate(); return; }
+            if (!this._payWallet(g.price)) return;
+            this.ownedGarages.add(g.id);
+            this._notify('🏠 GARAGE BOUGHT', `${g.name} is yours.`);
+            this._save();
+            this._renderEstate();
+        });
+    }
+
+    _renderFeed() {
+        const collected = this.game.gtaStandard?.collectedOrchids?.size ?? 0;
+        const posts = [
+            ['🌺 OrchidHunter_SG', `Golden Orchids are out there — ${20 - collected} still unfound on this island…`],
+            ['🚓 SPF Watch', 'ERP gantries are coming down — ERP 2 satellite charging starts 1 Jan 2027. Blue ovals on the road now.'],
+            ['🚌 Tengah Town', 'New bus services 873/874 connect Tengah to Bukit Gombak & Choa Chu Kang.'],
+            ['🚇 RailFan SG', 'Circle Line loop completed Jul 2026! TEL5 + Sungei Bedok interchange opens 26 Dec.'],
+            ['🔧 Moses Auto', 'We register tracker-free cars cheap at the yellow tuning pad. No questions on standard ones.'],
+        ];
+        const body = posts.map(([who, txt]) => `<div style="border:1px solid #1e3a5f;border-radius:10px;padding:8px;margin:6px 0"><b style="color:#7dd3fc">${who}</b><br>${txt}</div>`).join('');
+        this._panel('📸 Snapmatic', body);
+    }
+
+    _renderCopScanner(msg = '') {
+        const body = `${this.plugins.copScanner
+            ? `<div>Plugin installed. Scanner is <b>${this.plugins.copScannerOn ? 'ON' : 'OFF'}</b> — shows nearest patrol distance on your HUD chip.</div>
+               <button data-toggle="1">${this.plugins.copScannerOn ? 'Turn OFF' : 'Turn ON'}</button>`
+            : `<button data-buy="1">🚓 Buy Cop Scanner plugin — SGD 250</button>`}
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🚓 Cop Scanner', body);
+        bind('[data-buy]', () => {
+            if (!this._payWallet(250)) { this._renderCopScanner('Need SGD 250.'); return; }
+            this.plugins.copScanner = true; this.plugins.copScannerOn = true;
+            this._save();
+            this._renderCopScanner('Installed and ON. Watch the HUD chip for patrol distance.');
+        });
+        bind('[data-toggle]', () => {
+            this.plugins.copScannerOn = !this.plugins.copScannerOn;
+            this._save();
+            this._renderCopScanner('');
+        });
+    }
+
+    _renderFence(msg = '') {
+        const body = `<div>Loot bag value: <b>SGD ${this.lootBag}</b><br><span style="color:#a5b4fc">Ah Kow pays 60% cash, no questions.</span></div>
+            <button data-sell="1" ${this.lootBag > 0 ? '' : 'disabled style="opacity:.5"'}>🤝 Sell loot — SGD ${Math.floor(this.lootBag * 0.6)}</button>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🤝 Fence — Ah Kow', body);
+        bind('[data-sell]', () => {
+            if (this.lootBag <= 0) return;
+            const payout = Math.floor(this.lootBag * 0.6);
+            this.lootBag = 0;
+            this.player.money = (this.player.money || 0) + payout;
+            this.stats.fenceSales++;
+            this.profile.add(4, 'fenced quietly');
+            this._save();
+            this._renderFence(`Sold! +SGD ${payout} to wallet.`);
+        });
+    }
+
+    _renderGraphics(msg = '') {
+        const gu = this.game.graphicsUpgrade;
+        const scheme = this.game.mobileGTAControls?._settings?.controlScheme || 'modern';
+        let resScale = '1';
+        try { resScale = localStorage.getItem('sg-res-scale') || '1'; } catch (e) { /* ignore */ }
+        const body = `<button data-classic="1">🎨 Classic Lighting: ${gu?.classicLighting ? 'ON (PS2 fog/grade)' : 'OFF (modern flat)'}</button>
+            <button data-scheme="modern">🎮 Controls — Modern ${scheme === 'modern' ? '✓' : ''} (auto camera)</button>
+            <button data-scheme="classic">🕹️ Controls — Classic ${scheme === 'classic' ? '✓' : ''} (manual camera)</button>
+            <div style="margin:8px 0 2px;color:#a5b4fc">Resolution scale: break-point ${resScale} (persists)</div>
+            <button data-res="0.7">70% — fastest</button>
+            <button data-res="0.85">85%</button>
+            <button data-res="1">100% — sharp</button>
+            <button data-res="1.25">125% — supersample</button>
+            <button data-res="1.5">150% — 4K supersample (heavy)</button>
+            <button data-benchmark="1">📊 Benchmark — FPS / frame time / draw calls</button>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🎨 Graphics & Controls', body);
+        bind('[data-benchmark]', () => {
+            let txt = 'No frame samples yet — play a few seconds, then reopen.';
+            try {
+                const s = this.game.getPerfStats?.();
+                if (s) txt = `FPS ~${s.fps} (avg ${s.avgMs} ms, p95 ${s.p95Ms} ms over ${s.samples} frames)\nDraw calls: ${s.calls} · Triangles: ${s.tris}\nQuality: ${s.quality} · Auto-res: ${Math.round((s.autoResScale || 1) * 100)}%`;
+            } catch (e) { txt = 'Benchmark unavailable: ' + (e.message || e); }
+            this._renderGraphics(txt);
+        });
+        bind('[data-classic]', () => {
+            const next = !(gu?.classicLighting);
+            try { gu?.setClassicLighting?.(next); } catch (e) { /* ignore */ }
+            this._notify('🎨 LIGHTING', next ? 'Classic Lighting ON (PS2-style fog)' : 'Modern lighting ON');
+            this._renderGraphics(next ? 'Classic Lighting ON.' : 'Modern lighting ON.');
+        });
+        bind('[data-scheme]', (el) => {
+            try { this.game.mobileGTAControls?.setControlScheme?.(el.dataset.scheme); } catch (e) { /* ignore */ }
+            this._renderGraphics(`Control scheme: ${el.dataset.scheme === 'classic' ? 'Classic' : 'Modern'}.`);
+        });
+        bind('[data-res]', (el) => {
+            const scale = parseFloat(el.dataset.res);
+            try { localStorage.setItem('sg-res-scale', String(scale)); } catch (e) { /* ignore */ }
+            try {
+                const base = Math.min(window.devicePixelRatio || 1, this.game.qualityManager?.get()?.dpr || 2);
+                this.game.renderer?.setPixelRatio(base * scale);
+                // Keep composer buffers matched (manual res changes used to
+                // desync them — blurry/stretched post chain on High).
+                try { this.game.realisticGraphics?.syncComposer?.(); } catch (e) { /* ignore */ }
+            } catch (e) { /* ignore */ }
+            this._renderGraphics(`Resolution scale ${Math.round(scale * 100)}% applied.`);
+        });
+    }
+
+    _renderCloudSave(msg = '') {
+        const ta = 'width:100%;height:100px;background:#082f49;color:#bae6fd;border:1px solid #0369a1;border-radius:8px;font-size:10px;margin:6px 0;';
+        const body = `<div>Your save lives on this device. Export it as a code you can keep anywhere, and import it after a reinstall — no cloud account needed.</div>
+            <button data-export="1">⬆️ Export save code</button>
+            <textarea data-exporttext readonly style="${ta}" placeholder="Your exported save code appears here…"></textarea>
+            <textarea data-importtext style="${ta}" placeholder="Paste a save code here…"></textarea>
+            <button data-import="1">⬇️ Import save code (reloads game)</button>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('☁️ Cloud Save', body);
+        const key = this.game.saveSystem?.saveKey || 'singapore-streets-save';
+        bind('[data-export]', () => {
+            try { this.game.saveSystem?.save?.(); } catch (e) { /* ignore */ }
+            let raw = '';
+            try { raw = localStorage.getItem(key) || ''; } catch (e) { /* ignore */ }
+            const taEl = this.phonePanel.querySelector('[data-exporttext]');
+            if (taEl) taEl.value = raw;
+            this._renderCloudSave(raw ? 'Save code ready — copy the top box.' : 'No save data found yet.');
+            const ta2 = this.phonePanel.querySelector('[data-exporttext]');
+            if (raw && ta2) ta2.value = raw;
+        });
+        bind('[data-import]', () => {
+            const taEl = this.phonePanel.querySelector('[data-importtext]');
+            const raw = (taEl?.value || '').trim();
+            if (!raw) return this._renderCloudSave('Paste a save code first.');
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.player) throw new Error('bad save');
+                localStorage.setItem(key, raw);
+            } catch (e) {
+                return this._renderCloudSave('Invalid save code.');
+            }
+            this._notify('☁️ CLOUD SAVE', 'Importing… game reloading.');
+            setTimeout(() => location.reload(), 600);
+        });
+    }
+
+    _renderFitness() {
+        const p = this.player;
+        const body = `<div>
+            🎭 Criminal Profile: <b>${this.profile.tierName}</b> (score ${this.profile.score})<br>
+            ⚡ Focus: ${Math.round(this.focus)}% — press <b>V</b> for slow-mo (tier-gated gain)<br>
+            💪 Strength: ${p?.strength ?? 1}/10 (train at HWANG GYM)<br>
+            🏃 Stamina: ${Math.round(this.game.gtaStandard?.stamina ?? 100)}%<br>
+            🔫 Weapon: ${p?.equippedWeapon || 'none'}<br>
+            🚓 Robberies: ${this.stats.robberies} · Cars scanned: ${this.stats.vehiclesScanned} · Registered: ${this.stats.carsRegistered}
+            </div>`;
+        this._panel('🏋️ Fitness & Profile', body);
+    }
+
+    /* ---------------- shop robberies ---------------- */
+
+    _shopBase(kind) {
+        return { weapon: 800, clothes: 400, gym: 150, casino: 2500 }[kind] || 300;
+    }
+
+    robCurrentShop() {
+        const kind = this.game.gtaExpansion?.insideShop;
+        const p = this.player;
+        if (!kind || !p) return;
+        const now = performance.now();
+        if (now < this._robCooldownUntil) { this._notify('🔫 ROBBERY', 'Cooldown — the register is empty for now.'); return; }
+        if (!p.equippedWeapon) { this._notify('🔫 ROBBERY', 'You need a weapon — buy one at Ordnance SG first.'); return; }
+        this._robCooldownUntil = now + 8000;
+        this.stats.robberies++;
+        const mask = this.plugins.mask;
+        const hasCctv = (kind === 'weapon' || kind === 'casino') && !this._cctvDestroyed;
+        const loot = Math.round(this._shopBase(kind) * (0.7 + Math.random() * 0.6));
+        const roll = Math.random();
+        if (roll < 0.55) {
+            this.lootBag += loot;
+            this.profile.add(mask ? 10 : 6, 'threatened, nobody hurt');
+            this._notify('👜 ROBBERY', `Clean stick-up. Loot bag +SGD ${loot}${mask ? ' (masked)' : ''}. Sell via Fence in your phone.`);
+        } else if (roll < 0.8) {
+            try { this.game.gtaStandard?.damage?.(12); } catch { /* noop */ }
+            this.lootBag += Math.round(loot / 2);
+            this.profile.add(-15, 'scuffle with staff');
+            this._notify('🥊 ROBBERY GONE WRONG', 'Staff fought back! Grabbed half the loot.');
+        } else {
+            this.lootBag += loot;
+            if (mask && !hasCctv) {
+                this.profile.add(4, 'unidentifiable');
+                this._notify('👜 ROBBERY', `Silent alarm, but nobody can describe you. Loot +SGD ${loot}`);
+            } else {
+                this._addStars(mask ? 1 : 2);
+                this.profile.add(mask ? -5 : -18, hasCctv ? 'caught on CCTV' : 'identified witness');
+                this._notify('🚨 SILENT ALARM', `Police dispatched! ${hasCctv ? 'CCTV has your face.' : 'A witness described you.'}`);
+            }
+        }
+        this._save();
+    }
+
+    destroyFootage() {
+        const kind = this.game.gtaExpansion?.insideShop;
+        if (kind !== 'weapon' && kind !== 'casino') return;
+        if (Math.random() < 0.7) {
+            this._cctvDestroyed = true;
+            this.profile.add(3, 'wiped the CCTV');
+            this._notify('📹 CCTV', 'Footage destroyed. No camera ID this visit.');
+        } else {
+            this._addStars(1);
+            this.profile.add(-8, 'spotted tampering with CCTV');
+            this._notify('📹 CCTV', 'Security caught you at the recorder!');
+        }
+    }
+
+    _updateShopButtons() {
+        const exp = this.game.gtaExpansion;
+        if (!exp) return;
+        const kind = exp.insideShop;
+        if (kind !== this._lastShop) {
+            this._lastShop = kind;
+            this._cctvDestroyed = false;
+        }
+        if (!kind) return;
+        const panel = exp.panelEl;
+        if (!panel || panel.style.display === 'none') return;
+        const mkBtn = (key, label, style, onclick) => {
+            const b = document.createElement('button');
+            b.dataset[key] = '1';
+            b.textContent = label;
+            b.style.cssText = style;
+            b.onclick = onclick;
+            panel.appendChild(b);
+        };
+        if (!panel.querySelector('[data-gta-rob]')) {
+            mkBtn('gtaRob', '🔫 Rob the register',
+                'display:block;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border-radius:8px;border:1px solid #b91c1c;background:#450a0a;color:#fecaca;cursor:pointer;font:inherit;',
+                () => this.robCurrentShop());
+        }
+        if (kind === 'clothes' && !this.plugins.mask && !panel.querySelector('[data-gta-mask]')) {
+            mkBtn('gtaMask', '🎭 Buy mask — SGD 150 (hide your face)',
+                'display:block;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border-radius:8px;border:1px solid #0369a1;background:#082f49;color:#fff;cursor:pointer;font:inherit;',
+                () => {
+                    if (!this._payWallet(150)) return;
+                    this.plugins.mask = true;
+                    this._notify('🎭 MASK', 'Mask bought. Robberies are harder to pin on you.');
+                    this._save();
+                    exp.openShop('clothes');
+                });
+        }
+        if ((kind === 'weapon' || kind === 'casino') && !this._cctvDestroyed && !panel.querySelector('[data-gta-cctv]')) {
+            mkBtn('gtaCctv', '📹 Destroy CCTV footage',
+                'display:block;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border-radius:8px;border:1px solid #7c2d12;background:#431407;color:#fff;cursor:pointer;font:inherit;',
+                () => this.destroyFootage());
+        }
+    }
+
+    /* ---------------- focus / keys ---------------- */
+
+    bindKeys() {
+        this._onKeyDown = (e) => {
+            this._keys.add(e.code);
+            if (e.code === 'KeyV' && !e.repeat) {
+                if (this.focusActive) {
+                    this.focusActive = false;
+                    if (this.game) this.game._focusActive = false;
+                } else if (this.focus >= 15) {
+                    this.focusActive = true;
+                    if (this.game) this.game._focusActive = true;
+                    this._notify('⚡ FOCUS', 'Slow-motion active.');
+                } else {
+                    this._notify('⚡ FOCUS', 'Not enough Focus yet — earn it with profile actions.');
+                }
+            }
+        };
+        this._onKeyUp = (e) => this._keys.delete(e.code);
+        window.addEventListener('keydown', this._onKeyDown);
+        window.addEventListener('keyup', this._onKeyUp);
+    }
+
+    _updateChip() {
+        if (!this.chip?.tier) return;
+        // Police chirp when wanted level rises (radio must be on)
+        try {
+            const st = this._stars();
+            if (this._lastStars !== undefined && st > this._lastStars && this._radioOn && this._radioCtx) {
+                const t = this._radioCtx.currentTime;
+                this._radioNote(880, 'square', t, 0.12, 0.2);
+                this._radioNote(659, 'square', t + 0.14, 0.12, 0.2);
+            }
+            this._lastStars = st;
+        } catch (e) { /* ignore */ }
+        this.chip.tier.textContent = this.profile.tierName;
+        this.chip.tier.style.color = ['#7dff8a', '#a5b4fc', '#fde68a', '#fb923c', '#f87171'][this.profile.tierIndex];
+        this.chip.focus.style.width = this.focus + '%';
+        this.chip.focusPct.textContent = Math.round(this.focus) + '%';
+        this.chip.loot.textContent = String(this.lootBag);
+        if (this.taxiJob) {
+            const pos = this._pos();
+            const d = Math.round(Math.hypot(pos.x - this.taxiJob.dest.x, pos.z - this.taxiJob.dest.z));
+            this.chip.copscan.textContent = `🚖 ${this.taxiJob.dest.name} ${d}m · ${Math.max(0, Math.ceil(this.taxiJob.remaining))}s`;
+            return;
+        }
+        if (this.plugins.copScanner && this.plugins.copScannerOn) {
+            const cars = this.game.gtaStandard?.policeCars || [];
+            const pos = this._pos();
+            let best = Infinity;
+            for (const c of cars) {
+                if (c.visible) best = Math.min(best, this._dist2D(pos, c.position));
+            }
+            this.chip.copscan.textContent = this._stars() > 0 && best < Infinity
+                ? `🚓 Patrol ${Math.round(best)} m`
+                : '🚓 Scanner: clear';
+        } else {
+            this.chip.copscan.textContent = '';
+        }
+    }
+
+    update(dt = 1 / 60) {
+        if (!this.player) return;
+        if (this.focusActive) {
+            this.focus = Math.max(0, this.focus - dt * 30);
+            if (this.game) this.game._focusActive = true;
+            if (this.focus <= 0) {
+                this.focusActive = false;
+                if (this.game) this.game._focusActive = false;
+            }
+        }
+        const veh = this.player.isInVehicle ? this.player.currentVehicle : null;
+        if (veh && veh !== this._prevVehicle) this._onEnterVehicle(veh);
+        this._prevVehicle = veh;
+
+        this._updatePedestrians(dt);
+        this._updateTaxiJob(dt);
+        this._updateSmoke(dt);
+        this._updateRadio(dt);
+        this._updatePet(dt);
+        this._updateFootsteps(dt);
+        this._updateMission(dt);
+        this._updateCollectibles(dt);
+        this._updateRace(dt);
+        this._updatePhotoSpots(dt);
+        this._updateDelivery(dt);
+        this._updateBusiness(dt);
+        this._updateCollection();
+        this._updateBounty(dt);
+        this._updateShowcase(dt);
+        this._updateSprint(dt);
+        this._updateRival(dt);
+
+        this._hudTimer += dt;
+        this._pollTimer += dt;
+        if (this._pollTimer >= 0.5) { this._pollTimer = 0; this._updateShopButtons(); }
+        if (this._hudTimer >= 0.15) { this._hudTimer = 0; this._updateChip(); }
+    }
+
+    serialize() {
+        return {
+            profileScore: this.profile.serialize(),
+            focus: Math.round(this.focus),
+            lootBag: this.lootBag,
+            bank: { ...this.bank },
+            plugins: { ...this.plugins },
+            ownedGarages: [...this.ownedGarages],
+            registeredIds: [...this.registeredVehicles.keys()],
+            missionsDone: this._missionsDone || 0,
+            collected: [...(this._collected || [])],
+            collectBonusDone: !!this._collectBonusDone,
+            raceBestMs: this._raceBestMs || 0,
+            raceBestRevMs: this._raceBestRevMs || 0,
+            photos: [...(this._photos || [])],
+            photoBonusDone: !!this._photoBonusDone,
+            deliveriesDone: this._deliveriesDone || 0,
+            bizOwned: [...(this._bizOwned || [])],
+            bizLastTick: this._bizLastTick || Date.now(),
+            bizEarnings: this._bizEarnings || 0,
+            collTiers: [...(this._collTiersDone || [])],
+            bizLevels: { ...(this._bizLevels || {}) },
+            bountiesDone: this._bountiesDone || 0,
+            sprintsDone: this._sprintsDone || 0,
+            racesDone: this._racesDone || 0,
+            rivalWins: this._rivalWins || 0,
+            prestigeLevel: this._prestigeLevel || 0,
+            showTiers: [...(this._showTiersDone || [])],
+            streakDay: this._streakDay || '',
+            streakCount: this._streakCount || 0,
+            stats: { ...this.stats },
+        };
+    }
+
+    restore(data = {}) {
+        if (typeof data.profileScore === 'number') this.profile.restore(data.profileScore);
+        if (typeof data.focus === 'number') this.focus = Math.max(0, Math.min(100, data.focus));
+        if (typeof data.lootBag === 'number') this.lootBag = data.lootBag;
+        if (data.bank) this.bank = { ...this.bank, ...data.bank };
+        if (data.plugins) this.plugins = { ...this.plugins, ...data.plugins };
+        if (Array.isArray(data.ownedGarages)) this.ownedGarages = new Set(data.ownedGarages);
+        if (data.stats) this.stats = { ...this.stats, ...data.stats };
+        if (typeof data.missionsDone === 'number') this._missionsDone = data.missionsDone;
+        if (Array.isArray(data.collected)) this._collected = new Set(data.collected);
+        if (typeof data.collectBonusDone === 'boolean') this._collectBonusDone = data.collectBonusDone;
+        if (typeof data.raceBestMs === 'number') this._raceBestMs = data.raceBestMs;
+        if (typeof data.raceBestRevMs === 'number') this._raceBestRevMs = data.raceBestRevMs;
+        if (Array.isArray(data.photos)) this._photos = new Set(data.photos);
+        if (typeof data.photoBonusDone === 'boolean') this._photoBonusDone = data.photoBonusDone;
+        if (typeof data.deliveriesDone === 'number') this._deliveriesDone = data.deliveriesDone;
+        if (Array.isArray(data.bizOwned)) this._bizOwned = new Set(data.bizOwned);
+        if (data.bizLevels && typeof data.bizLevels === 'object') this._bizLevels = { ...data.bizLevels };
+        if (typeof data.bizEarnings === 'number') this._bizEarnings = data.bizEarnings;
+        if (data.bizLastTick && this._bizOwned?.size) {
+            const mins = Math.min(480, Math.floor((Date.now() - data.bizLastTick) / 60000));
+            if (mins > 0) {
+                let rateSum = 0;
+                for (const b of this._businessDefs()) if (this._bizOwned.has(b.id)) rateSum += this._bizRate ? this._bizRate(b) : b.rate;
+                const payout = mins * rateSum;
+                if (payout > 0 && this.player) {
+                    this.player.money = (this.player.money || 0) + payout;
+                    this._bizEarnings = (this._bizEarnings || 0) + payout;
+                    this._notify('💼 BUSINESS INCOME', `While you were away: +SGD ${payout} (${mins} min).`);
+                }
+            }
+        }
+        this._bizLastTick = Date.now();
+        if (Array.isArray(data.collTiers)) this._collTiersDone = new Set(data.collTiers);
+        if (typeof data.bountiesDone === 'number') this._bountiesDone = data.bountiesDone;
+        if (typeof data.sprintsDone === 'number') this._sprintsDone = data.sprintsDone;
+        if (typeof data.racesDone === 'number') this._racesDone = data.racesDone;
+        if (typeof data.rivalWins === 'number') this._rivalWins = data.rivalWins;
+        if (typeof data.prestigeLevel === 'number') this._prestigeLevel = data.prestigeLevel;
+        if (Array.isArray(data.showTiers)) this._showTiersDone = new Set(data.showTiers);
+        if (typeof data.streakDay === 'string') this._streakDay = data.streakDay;
+        if (typeof data.streakCount === 'number') this._streakCount = data.streakCount;
+        // registeredIds are re-linked lazily by _assignAttrs ordering on next scans;
+        // vehicle identity itself is owned by the live scene objects.
+        this._updateChip();
+    }
+
+    destroy() {
+        window.removeEventListener('keydown', this._onKeyDown);
+        window.removeEventListener('keyup', this._onKeyUp);
+        this.phoneBtn?.remove();
+        this.phonePanel?.remove();
+        this.chipEl?.remove();
+        if (this.game) {
+            this.game._focusActive = false;
+            if (this.game.criminalProfile === this.profile) delete this.game.criminalProfile;
+        }
+    }
+}

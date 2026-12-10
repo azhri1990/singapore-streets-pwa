@@ -1,0 +1,737 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { ProceduralTextures } from './ProceduralTextures.js';
+
+/**
+ * GraphicsUpgradeSystem — visual overhaul on top of RealisticGraphics:
+ *  - Gradient sky dome (follows camera) + drifting instanced clouds
+ *  - Real PMREM environment (RoomEnvironment) for PBR reflections
+ *  - Dedupes the double lighting rig (RealisticGraphics + Atmosphere both added lights)
+ *  - Player-following shadow camera at quality-preset resolution (was fixed 8192px)
+ *  - Slow tropical day cycle: sun orbit, sky tint, fog colour, hemisphere intensity
+ *  - Animated expansion water textures
+ */
+export class GraphicsUpgradeSystem {
+    constructor(game) {
+        this.game = game;
+        this.scene = game.scene;
+        this._time = 0;
+        // Definitive-style "Classic Lighting" toggle (PS2-era fog/colour palettes).
+        // Default ON for the GTA look unless the player turned it off.
+        try { this.classicLighting = localStorage.getItem('sg-classic-lighting') !== '0'; }
+        catch (e) { this.classicLighting = true; }
+        this.waterTextures = [];
+        this.sky = null;
+        this.clouds = null;
+        this.sun = null;
+        this.hemi = null;
+        this._autoResScale = 1;
+        this._fpsFrames = 0;
+        this._fpsTime = 0;
+        this._lastResChangeAt = 0;
+        this._hlLights = [];
+        this._hlVehicle = null;
+        this._weatherTimer = 50;
+        this._isRaining = false;
+        this.rainFx = null;
+        // Hyper-real surface pass state (normal maps, anisotropy, wet sheen)
+        this._hyperQueue = [];
+        this._hyperSeen = new Set();
+        this._wetMats = new Set();
+        this._nightGlowMats = new Set();
+        this._lastHyperAt = 0;
+        this._lastDiscoverAt = 0;
+        this._maxAniso = 16;
+
+        try { this._setupEnvironment(); } catch (e) { console.warn('[GraphicsUpgrade] env failed:', e); }
+        try { this._setupSkyAndClouds(); } catch (e) { console.warn('[GraphicsUpgrade] sky failed:', e); }
+        try { this._normalizeLights(); } catch (e) { console.warn('[GraphicsUpgrade] lights failed:', e); }
+        try { this._tagWaterTextures(); } catch (e) { console.warn('[GraphicsUpgrade] water failed:', e); }
+        try { this._polishRenderer(); } catch (e) { console.warn('[GraphicsUpgrade] renderer failed:', e); }
+        try { this._optimizeShadowCasters(); } catch (e) { console.warn('[GraphicsUpgrade] shadow opt failed:', e); }
+        try {
+            this.scene.traverse((o) => { if (o.name === 'SingaporeFlyerWheel') this.flyerWheel = o; });
+        } catch (e) { /* ignore */ }
+    }
+
+    // Definitive-style Classic Lighting: denser coloured fog + warmer grade
+    // (PS2-era palettes) vs modern flat look. Persisted to localStorage.
+    setClassicLighting(on) {
+        this.classicLighting = !!on;
+        try { localStorage.setItem('sg-classic-lighting', on ? '1' : '0'); } catch (e) { /* ignore */ }
+        if (this.scene.fog) this.scene.fog.density = on ? 0.0048 : 0.0022;
+        this._applyCanvasGrade();
+    }
+
+    // SkyGFX-style PS2 grade (PostFx gain/saturation/contrast multipliers)
+    // approximated with a cheap canvas filter — zero extra WebGL passes.
+    _applyCanvasGrade() {
+        try {
+            const c = this.game.renderer?.domElement;
+            if (c) {
+                const base = this.classicLighting
+                    ? 'saturate(1.22) contrast(1.07) sepia(0.14) brightness(1.02)'
+                    : 'saturate(1.06) contrast(1.03) brightness(1.01)';
+                c.style.filter = this._isRaining
+                    ? (base ? base + ' brightness(0.92)' : 'brightness(0.92)')
+                    : base;
+            }
+        } catch (e) { /* ignore */ }
+    }
+
+    // Synthetic sky env scene for PMREM image-based lighting (vertex-color
+    // gradient dome + bright sun ball so standard materials pick up sky
+    // reflections and hemisphere-style ambient response).
+    _buildEnvScene() {
+        const scene = new THREE.Scene();
+        const geo = new THREE.SphereGeometry(50, 24, 16);
+        const pos = geo.getAttribute('position');
+        const colors = new Float32Array(pos.count * 3);
+        const top = new THREE.Color(0x5f97c8);
+        const mid = new THREE.Color(0xcfe0ea);
+        const bot = new THREE.Color(0x3c4148);
+        const c = new THREE.Color();
+        for (let i = 0; i < pos.count; i++) {
+            const y = pos.getY(i) / 50;
+            if (y > 0) c.lerpColors(mid, top, Math.min(1, y * 1.6));
+            else c.lerpColors(mid, bot, Math.min(1, -y * 2));
+            colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+        }
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        const dome = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true }));
+        scene.add(dome);
+        const sunBall = new THREE.Mesh(new THREE.SphereGeometry(2.4, 12, 8),
+            new THREE.MeshBasicMaterial({ color: 0xfff1cf }));
+        sunBall.position.set(26, 34, 12);
+        scene.add(sunBall);
+        return scene;
+    }
+
+    _envIntensityFor(dayF, raining = false) {
+        const base = 0.06 + Math.max(0, Math.min(1, dayF)) * 0.5;
+        return Math.min(0.9, base * (raining ? 1.5 : 1)); // wet surfaces reflect more
+    }
+
+    // Visible sun disc sprite placed along the sun direction each frame.
+    _ensureSunSprite() {
+        if (this.sunSprite) return this.sunSprite;
+        if (typeof document === 'undefined') return null;
+        try {
+            const cv = document.createElement('canvas');
+            cv.width = 128; cv.height = 128;
+            const c2d = cv.getContext('2d');
+            const grd = c2d.createRadialGradient(64, 64, 2, 64, 64, 62);
+            grd.addColorStop(0, 'rgba(255,250,230,1)');
+            grd.addColorStop(0.25, 'rgba(255,240,200,0.85)');
+            grd.addColorStop(1, 'rgba(255,240,200,0)');
+            c2d.fillStyle = grd;
+            c2d.fillRect(0, 0, 128, 128);
+            const tex = new THREE.CanvasTexture(cv);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+            this.sunSprite = new THREE.Sprite(mat);
+            this.sunSprite.scale.set(190, 190, 1);
+            this.sunSprite.frustumCulled = false;
+            this.scene.add(this.sunSprite);
+        } catch (e) { return null; }
+        return this.sunSprite;
+    }
+
+    _ensureEnvironment() {
+        if (this._envDone) return;
+        this._envDone = true;
+        try {
+            const r = this.game?.renderer;
+            if (!r || !this.scene) return;
+            const pmrem = new THREE.PMREMGenerator(r);
+            const rt = pmrem.fromScene(this._buildEnvScene(), 0.06);
+            this.scene.environment = rt.texture;
+            pmrem.dispose();
+        } catch (e) { /* ignore */ }
+    }
+
+    _polishRenderer() {
+        const r = this.game.renderer;
+        if (!r) return;
+        r.toneMapping = THREE.ACESFilmicToneMapping;
+        r.toneMappingExposure = 1.12;
+        // Final word on shadow filtering (RealisticGraphics used to downgrade
+        // this to hard PCF after SingaporeGame requested PCFSoft).
+        if (r.shadowMap) r.shadowMap.type = THREE.PCFSoftShadowMap;
+        try { this._maxAniso = Math.min(16, r.capabilities.getMaxAnisotropy?.() || 8); } catch (e) { this._maxAniso = 8; }
+        // Context-loss recovery: without this, a GPU process restart (phone
+        // driver reset, thermal kill) leaves a permanent white screen.
+        try {
+            const cvs = r.domElement;
+            if (cvs && !this._ctxHandlerBound) {
+                this._ctxHandlerBound = true;
+                cvs.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this._ctxLost = true; this._ctxLostAt = performance.now(); });
+                cvs.addEventListener('webglcontextrestored', () => {
+                    this._ctxLost = false;
+                    try {
+                        if (r.shadowMap) r.shadowMap.needsUpdate = true;
+                        this.scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.needsUpdate = true; }); });
+                    } catch (err) { /* ignore */ }
+                });
+            }
+        } catch (e) { /* ignore */ }
+        if (r.outputColorSpace !== undefined) r.outputColorSpace = THREE.SRGBColorSpace;
+        // Shadow maps re-render on demand only (sun snapped to a 4-unit grid in
+        // update()) instead of every frame — big mobile GPU saving.
+        if (r.shadowMap) r.shadowMap.autoUpdate = false;
+        this._ensureEnvironment();
+        this._applyCanvasGrade();
+        // Persisted resolution scale (Graphics app) — applied every boot.
+        try {
+            const scale = parseFloat(localStorage.getItem('sg-res-scale') || '1');
+            if (scale && scale !== 1) {
+                const base = Math.min(window.devicePixelRatio || 1, this.game.qualityManager?.get()?.dpr || 2);
+                r.setPixelRatio(base * scale * (this._autoResScale || 1));
+                // Composer was built before this persisted scale applied —
+                // sync its buffers or the post chain renders at the wrong size.
+                try { this.game.realisticGraphics?.syncComposer?.(); } catch (e) { /* ignore */ }
+            }
+        } catch (e) { /* ignore */ }
+    }
+
+    // Small detail meshes (HDB windows, balconies, props) cost a draw call each
+    // in the shadow pass but cast invisible shadows — disable their casting.
+    _optimizeShadowCasters() {
+        let disabled = 0;
+        const box = new THREE.Box3();
+        const size = new THREE.Vector3();
+        this.scene.traverse((o) => {
+            if (!o.isMesh || !o.castShadow || o.isInstancedMesh) return;
+            try {
+                o.geometry?.computeBoundingBox?.();
+                if (!o.geometry?.boundingBox) return;
+                box.copy(o.geometry.boundingBox).transform(o.matrixWorld);
+                box.getSize(size);
+                if (Math.max(size.x, size.y, size.z) < 2.5) { o.castShadow = false; disabled++; }
+            } catch (e) { /* ignore */ }
+        });
+        if (disabled) console.log(`[GraphicsUpgrade] shadow casters trimmed: ${disabled} small meshes`);
+        this._shadowDisabledCount = disabled;
+    }
+
+    _setupEnvironment() {
+        // Outdoor IBL from our own sky dome + ground + sun disc (PMREM), so PBR
+        // reflections match the visible sky instead of a studio room.
+        const pmrem = new THREE.PMREMGenerator(this.game.renderer);
+        let envTex = null;
+        try {
+            const envScene = new THREE.Scene();
+            const sky = new THREE.Mesh(
+                new THREE.SphereGeometry(50, 24, 14),
+                new THREE.MeshBasicMaterial({ map: ProceduralTextures.sky(), side: THREE.BackSide })
+            );
+            envScene.add(sky);
+            const ground = new THREE.Mesh(
+                new THREE.CircleGeometry(48, 20),
+                new THREE.MeshBasicMaterial({ color: 0x4d6d30 })
+            );
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -3;
+            envScene.add(ground);
+            const sunBall = new THREE.Mesh(
+                new THREE.SphereGeometry(3, 10, 8),
+                new THREE.MeshBasicMaterial({ color: 0xfff2cc })
+            );
+            sunBall.position.set(22, 32, 12);
+            envScene.add(sunBall);
+            envTex = pmrem.fromScene(envScene, 0.04).texture;
+        } catch (e) {
+            envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        }
+        this.scene.environment = envTex;
+        this.scene.environmentIntensity = 0.35;
+        pmrem.dispose();
+        this._envDone = true; // skip the second PMREM in _polishRenderer
+    }
+
+    // Physical-gradient sky: zenith/horizon mix by sun elevation, sunset
+    // warmth around the sun azimuth, sun disc + halo, moonlit night.
+    // Tonemapping/colorspace chunks make it correct in both the direct
+    // renderer path and the composer+OutputPass path.
+    _buildSkyMaterial() {
+        return new THREE.ShaderMaterial({
+            side: THREE.BackSide,
+            depthWrite: false,
+            fog: false,
+            toneMapped: false,
+            uniforms: {
+                uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+                uDayF: { value: 1 },
+                uNightF: { value: 0 },
+                uRain: { value: 0 },
+            },
+            vertexShader: `
+                varying vec3 vDir;
+                void main() {
+                    vDir = position;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }`,
+            fragmentShader: `
+                varying vec3 vDir;
+                uniform vec3 uSunDir;
+                uniform float uDayF;
+                uniform float uNightF;
+                uniform float uRain;
+                void main() {
+                    vec3 d = normalize(vDir);
+                    float h = pow(clamp(d.y, 0.0, 1.0), 0.55);
+                    vec3 zen = mix(vec3(0.020, 0.035, 0.085), vec3(0.145, 0.340, 0.650), uDayF);
+                    vec3 hor = mix(vec3(0.055, 0.080, 0.150), vec3(0.720, 0.830, 0.900), uDayF);
+                    vec3 col = mix(hor, zen, h);
+                    float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
+                    float sunsetBand = pow(sunAmt, 3.0) * (1.0 - abs(d.y));
+                    col += vec3(1.0, 0.52, 0.22) * sunsetBand * (1.0 - uDayF * 0.55) * step(-0.08, uSunDir.y);
+                    float disc = smoothstep(0.99930, 0.99965, sunAmt);
+                    float halo = pow(sunAmt, 24.0) * 0.30 + pow(sunAmt, 320.0) * 0.55;
+                    float sunVis = uDayF * (1.0 - uRain * 0.85);
+                    col += (vec3(1.0, 0.96, 0.88) * disc * 3.0 + vec3(1.0, 0.88, 0.66) * halo) * sunVis;
+                    col += vec3(0.35, 0.45, 0.70) * pow(sunAmt, 48.0) * uNightF * 0.22;
+                    col = mix(col, col * vec3(0.80, 0.87, 0.94), uRain * 0.55);
+                    gl_FragColor = vec4(col, 1.0);
+                }`,
+        });
+    }
+
+    // --- Hyper-real surface pass -------------------------------------------
+    // Rolling discovery (scene is built incrementally): every ~300ms process
+    // a small batch — attach Sobel normal maps to textured standard
+    // materials, max anisotropy on diffuse maps, env boost for paint/glass,
+    // and cache dry roughness for the rain-wet toggle.
+    _discoverHyperMaterials() {
+        const found = [];
+        try {
+            this.scene.traverse((o) => {
+                const m = o.material;
+                if (!m) return;
+                const mats = Array.isArray(m) ? m : [m];
+                for (const mat of mats) {
+                    if (mat?.isMeshStandardMaterial && !this._hyperSeen.has(mat.uuid)) found.push(mat);
+                }
+            });
+        } catch (e) { /* ignore */ }
+        this._lastDiscoverAt = performance.now();
+        return found;
+    }
+
+    _processHyperBatch(queue, budget = 8) {
+        let n = 0;
+        const rest = [];
+        for (const mat of queue) {
+            if (n >= budget) { rest.push(mat); continue; }
+            n++;
+            this._hyperSeen.add(mat.uuid);
+            try {
+                if (mat.map) mat.map.anisotropy = this._maxAniso || 16;
+                if (mat.emissiveMap) mat.emissiveMap.anisotropy = this._maxAniso || 16;
+                const isWater = mat.map && this.waterTextures.some((t) => t === mat.map);
+                if (!isWater && mat.map && !mat.normalMap) {
+                    const nt = ProceduralTextures.normalFromTexture(mat.map, 1.0);
+                    if (nt) {
+                        mat.normalMap = nt;
+                        const s = mat.metalness >= 0.6 ? 0.30 : 0.50;
+                        mat.normalScale.set(s, s);
+                        mat.needsUpdate = true;
+                    }
+                }
+                if (mat.metalness >= 0.6 && mat.roughness <= 0.5) mat.envMapIntensity = 1.4;
+                if (mat.userData.nightGlow) this._nightGlowMats.add(mat);
+                if (mat.userData._dryRough === undefined) mat.userData._dryRough = mat.roughness;
+                this._wetMats.add(mat);
+            } catch (e) { /* ignore */ }
+        }
+        return rest;
+    }
+
+    _setWet(on) {
+        try {
+            for (const mat of this._wetMats) {
+                const dry = mat.userData._dryRough;
+                if (dry === undefined || !mat.map || mat.metalness >= 0.4) continue;
+                mat.roughness = on ? Math.max(0.08, dry * 0.35) : dry;
+            }
+        } catch (e) { /* ignore */ }
+    }
+
+    _setupSkyAndClouds() {
+        const skyMat = this._buildSkyMaterial();
+        this.sky = new THREE.Mesh(new THREE.SphereGeometry(850, 32, 16), skyMat);
+        this.sky.renderOrder = -10;
+        this.sky.frustumCulled = false;
+        this.scene.add(this.sky);
+
+        // Instanced clouds: flattened puffs in clusters
+        const count = 130;
+        const geo = new THREE.SphereGeometry(1, 10, 8);
+        const mat = new THREE.MeshStandardMaterial({
+            color: 0xffffff, roughness: 1, metalness: 0,
+            transparent: true, opacity: 0.88, fog: false,
+            emissive: 0xffffff, emissiveIntensity: 0.32,
+        });
+        const clouds = new THREE.InstancedMesh(geo, mat, count);
+        clouds.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+        const dummy = new THREE.Object3D();
+        let seed = 1234;
+        const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+        let idx = 0;
+        for (let cluster = 0; cluster < 18 && idx < count; cluster++) {
+            const cx = (rnd() - 0.5) * 800, cz = (rnd() - 0.5) * 800, cy = 130 + rnd() * 45;
+            const puffs = 5 + Math.floor(rnd() * 4);
+            for (let p = 0; p < puffs && idx < count; p++, idx++) {
+                dummy.position.set(
+                    cx + (rnd() - 0.5) * 46,
+                    cy + (rnd() - 0.5) * 5,
+                    cz + (rnd() - 0.5) * 24
+                );
+                dummy.scale.set(11 + rnd() * 20, 2 + rnd() * 2.4, 6 + rnd() * 9);
+                dummy.rotation.set(0, rnd() * Math.PI, 0);
+                dummy.updateMatrix();
+                clouds.setMatrixAt(idx, dummy.matrix);
+            }
+        }
+        clouds.count = idx;
+        clouds.instanceMatrix.needsUpdate = true;
+        clouds.frustumCulled = false;
+        this.clouds = clouds;
+        this.scene.add(clouds);
+    }
+
+    _normalizeLights() {
+        const lights = [];
+        this.scene.traverse((o) => { if (o.isLight) lights.push(o); });
+        let sun = null, hemiSeen = 0, ambientSeen = 0;
+        const toRemove = [];
+        for (const l of lights) {
+            const type = l.type;
+            if (type === 'DirectionalLight' && l.castShadow && !sun) {
+                sun = l;
+            } else if (type === 'DirectionalLight' && l.castShadow) {
+                l.castShadow = false; // second shadow-casting sun = wasted GPU
+            }
+            if (type === 'HemisphereLight') {
+                hemiSeen++;
+                if (hemiSeen === 1) this.hemi = l; else toRemove.push(l);
+            }
+            if (type === 'AmbientLight') {
+                ambientSeen++;
+                if (ambientSeen > 1) toRemove.push(l);
+            }
+            if (type === 'DirectionalLight' && !l.castShadow && l !== sun) {
+                l.intensity = Math.min(l.intensity, 0.4); // fill light only
+            }
+        }
+        for (const l of toRemove) this.scene.remove(l);
+        if (!sun) return;
+        this.sun = sun;
+        const size = this.game.qualityManager?.get()?.shadowMapSize || 2048;
+        const capped = Math.min(Math.max(size, 1024), 4096); // 8192 was a mobile GPU killer; Ultra preset opts into 4096
+        if (sun.shadow.mapSize.x !== capped) {
+            sun.shadow.mapSize.set(capped, capped);
+            if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+        }
+        // Tighter 150m span (was 190m): sharper texels around the player.
+        sun.shadow.camera.left = -75;
+        sun.shadow.camera.right = 75;
+        sun.shadow.camera.top = 75;
+        sun.shadow.camera.bottom = -75;
+        sun.shadow.camera.near = 20;
+        sun.shadow.camera.far = 520;
+        sun.shadow.camera.updateProjectionMatrix();
+        sun.shadow.bias = -0.0004;
+        sun.shadow.normalBias = 0.03;
+        sun.intensity = 2.6;
+        if (sun.target && !sun.target.parent) this.scene.add(sun.target);
+        if (this.hemi) this.hemi.intensity = 0.55;
+    }
+
+    _applyResScale() {
+        try {
+            const user = parseFloat(localStorage.getItem('sg-res-scale') || '1');
+            const base = Math.min(window.devicePixelRatio || 1, this.game.qualityManager?.get()?.dpr || 2);
+            this.game.renderer?.setPixelRatio(base * (isNaN(user) ? 1 : user) * (this._autoResScale || 1));
+            // Keep composer buffers matched or the hyper-real chain blurs/stretches.
+            try { this.game.realisticGraphics?.syncComposer?.(); } catch (e) { /* ignore */ }
+        } catch (e) { /* ignore */ }
+    }
+
+    _ensureHeadlights(vehicle) {
+        if (this._hlVehicle === vehicle && (vehicle === null || this._hlLights.length)) return;
+        for (const l of this._hlLights) {
+            try { l.parent?.remove(l); l.target?.parent?.remove(l.target); } catch (e) { /* ignore */ }
+        }
+        for (const cone of this._hlCones || []) {
+            try { cone.parent?.remove(cone); cone.geometry?.dispose(); cone.material?.dispose(); } catch (e) { /* ignore */ }
+        }
+        this._hlLights = [];
+        this._hlCones = [];
+        this._hlVehicle = vehicle;
+        if (!vehicle) return;
+        for (const dz of [-0.55, 0.55]) {
+            const spot = new THREE.SpotLight(0xfff2cc, 0, 48, 0.55, 0.5, 1.2);
+            spot.position.set(2.4, 0.95, dz);
+            const tgt = new THREE.Object3D();
+            tgt.position.set(15, 0.1, dz * 2.2);
+            vehicle.add(tgt);
+            spot.target = tgt;
+            vehicle.add(spot);
+            this._hlLights.push(spot);
+            // Volumetric-feel beam cone (additive, apex at the lamp)
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(1.7, 9, 18, 1, true),
+                new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+            cone.rotation.z = Math.PI / 2; // apex toward -X (lamp), base forward +X
+            cone.position.set(2.4 + 4.5, 0.95, dz);
+            cone.renderOrder = 5;
+            vehicle.add(cone);
+            this._hlCones.push(cone);
+        }
+    }
+
+    _tagWaterTextures() {
+        const seen = new Set();
+        this.scene.traverse((o) => {
+            if (o.name === 'ExpansionWater' && o.material?.map && !seen.has(o.material.map.uuid)) {
+                seen.add(o.material.map.uuid);
+                this.waterTextures.push(o.material.map);
+            }
+        });
+    }
+
+    _playerPos(out) {
+        const p = this.game.player;
+        const src = (p?.isInVehicle && p.currentVehicle) ? p.currentVehicle.position : p?.position;
+        if (src) out.copy(src); else out.set(0, 0, 0);
+        return out;
+    }
+
+    _tmp = new THREE.Vector3();
+    _warm = new THREE.Color(1, 0.86, 0.66);
+    _noon = new THREE.Color(1, 1, 1);
+    _fogWarm = new THREE.Color(0xf2ddba);
+    _fogNoon = new THREE.Color(0xcfe6f2);
+    _nightSky = new THREE.Color(0.22, 0.3, 0.52);
+    _fogNight = new THREE.Color(0x2a3550);
+    _moonCol = new THREE.Color(0x9db8e8);
+    _col = new THREE.Color();
+
+    // Night stars: upper-hemisphere point dome that follows the camera and
+    // fades in with the night factor (created lazily, shared forever).
+    _ensureStars() {
+        if (this.stars) return this.stars;
+        try {
+            const N = 420;
+            const pos = new Float32Array(N * 3);
+            let seed = 1234567;
+            const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+            for (let i = 0; i < N; i++) {
+                const th = rnd() * Math.PI * 2;
+                const y = 0.08 + rnd() * 0.92;
+                const r = Math.sqrt(Math.max(0, 1 - y * y)) * 800;
+                pos[i * 3] = Math.cos(th) * r;
+                pos[i * 3 + 1] = y * 800;
+                pos[i * 3 + 2] = Math.sin(th) * r;
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false });
+            this.stars = new THREE.Points(geo, mat);
+            this.stars.frustumCulled = false;
+            this.scene.add(this.stars);
+        } catch (e) { return null; }
+        return this.stars;
+    }
+
+    update(dt = 1 / 60) {
+        this._time += dt;
+        const now = performance.now();
+        // Retry context restore every ~3s while lost (driver resets recover).
+        if (this._ctxLost && now - (this._ctxLostAt || 0) > 3000) {
+            this._ctxLostAt = now;
+            try { this.game.renderer?.forceContextRestore?.(); } catch (e) { /* ignore */ }
+        }
+
+        // Full day cycle (12 minutes): sunrise -> noon -> sunset -> night -> sunrise.
+        // GTA-style: sun dips below horizon, moonlight/lamps/headlights take over.
+        const phase = (now / 720000) % 1;
+        const az = phase * Math.PI * 2;
+        const elevSin = Math.sin(az - Math.PI / 2);
+        const elev = 0.12 + elevSin * 0.75;                                // -0.63..0.87 rad
+        const dayF = Math.max(0, Math.min(1, elevSin * 1.6));              // 0 at/below horizon
+        const nightF = Math.max(0, Math.min(1, -elevSin * 2));             // 1 deep night
+        const dirX = Math.cos(az) * Math.cos(elev);
+        const dirZ = Math.sin(az) * Math.cos(elev);
+        const dirY = Math.sin(elev);
+
+        const pp = this._playerPos(this._tmp);
+        if (this.sun) {
+            // Snap the shadow frustum centre to a 4-unit grid: the shadow map only
+            // re-renders when the snapped cell (or sun direction bucket) changes,
+            // instead of every frame while moving.
+            const snapX = Math.round(pp.x / 4) * 4;
+            const snapZ = Math.round(pp.z / 4) * 4;
+            const azBucket = Math.round(az * 20);
+            const snapKey = `${snapX},${snapZ},${azBucket}`;
+            this.sun.position.set(snapX + dirX * 220, pp.y + dirY * 220, snapZ + dirZ * 220);
+            if (this.sun.target) {
+                this.sun.target.position.set(snapX, pp.y, snapZ);
+                this.sun.target.updateMatrixWorld();
+            }
+            if (snapKey !== this._lastSnapKey) {
+                this._lastSnapKey = snapKey;
+                const r = this.game.renderer;
+                if (r?.shadowMap) r.shadowMap.needsUpdate = true;
+            }
+            this.sun.intensity = elev > 0.02 ? 2.6 + dayF * 0.6 : 0.35;
+            this.sun.color.setHex(0xfff5e6).lerp(this._warm, (1 - dayF) * 0.6);
+            if (nightF > 0) this.sun.color.lerp(this._moonCol, Math.min(1, nightF * 1.4));
+        }
+        if (this.hemi) this.hemi.intensity = (0.3 + dayF * 0.5) * (this.classicLighting ? 0.75 : 1);
+        try {
+            if (this.scene.environmentIntensity !== undefined) this.scene.environmentIntensity = this._envIntensityFor(dayF, this._isRaining);
+        } catch (e) { /* ignore */ }
+
+        // Dynamic resolution: hold ~60 fps by scaling pixel ratio down/up
+        // (auto scale multiplies any manual Graphics-app scale; 5s cooldown).
+        this._fpsFrames++;
+        this._fpsTime += dt;
+        if (this._fpsTime >= 2) {
+            const fps = this._fpsFrames / this._fpsTime;
+            this._fpsFrames = 0;
+            this._fpsTime = 0;
+            const nowMs = performance.now();
+            if (nowMs - this._lastResChangeAt > 4000) {
+                if (fps < 50 && this._autoResScale > 0.6) {
+                    this._autoResScale = Math.max(0.6, this._autoResScale - 0.15);
+                    this._lastResChangeAt = nowMs;
+                    this._applyResScale();
+                } else if (fps > 59 && this._autoResScale < 1) {
+                    this._autoResScale = Math.min(1, this._autoResScale + 0.1);
+                    this._lastResChangeAt = nowMs;
+                    this._applyResScale();
+                }
+            }
+        }
+
+        // Dusk vehicle headlights (attach to whatever vehicle the player is in)
+        try {
+            const veh = this.game.player?.isInVehicle ? this.game.player.currentVehicle : null;
+            this._ensureHeadlights(veh || null);
+            const dusk = Math.max(0, (0.55 - dayF)) / 0.55;
+            for (const l of this._hlLights) l.intensity = dusk * 140;
+            for (const cone of this._hlCones || []) cone.material.opacity = dusk * 0.16 * (this._isRaining ? 1.6 : 1);
+        } catch (e) { /* ignore */ }
+
+        if (this.sky) {
+            const cam = this.game.camera;
+            if (cam) this.sky.position.copy(cam.position);
+            const u = this.sky.material.uniforms;
+            if (u) {
+                u.uSunDir.value.set(dirX, dirY, dirZ);
+                u.uDayF.value = dayF;
+                u.uNightF.value = nightF;
+                u.uRain.value = this._isRaining ? 1 : 0;
+            }
+            if (cam) {
+                const stars = this._ensureStars();
+                if (stars) {
+                    stars.position.copy(cam.position);
+                    stars.material.opacity = nightF * 0.9;
+                }
+                const sunSpr = this._ensureSunSprite();
+                if (sunSpr) {
+                    sunSpr.position.set(cam.position.x + dirX * 780, cam.position.y + dirY * 780, cam.position.z + dirZ * 780);
+                    sunSpr.material.opacity = Math.max(0, elevSin) * (this._isRaining ? 0.25 : 0.95);
+                }
+            }
+        }
+        if (this.clouds) {
+            const drift = (now * 0.0022) % 900;
+            this.clouds.position.set(drift - 450 + pp.x * 0, 0, pp.z * 0);
+            // keep clouds centred roughly on the playfield while drifting in +x
+            this.clouds.position.z = 0;
+            try {
+                this.clouds.material.opacity = 0.45 + dayF * 0.4 * (this._isRaining ? 1.15 : 1);
+                this.clouds.material.emissiveIntensity = 0.04 + dayF * 0.28;
+            } catch (e) { /* ignore */ }
+        }
+        // Night windows: emissive facades fade in with nightF (bloom picks
+        // them up on the High composer chain; direct path still glows softly).
+        try { for (const m of this._nightGlowMats) m.emissiveIntensity = nightF * 1.15; } catch (e) { /* ignore */ }
+        // Streetlights: dim heads by day, brighten + glow halo at night.
+        try {
+            if (!this._lampMatsFound) {
+                const hObj = this.scene.getObjectByName('StreetlightHeads');
+                const gObj = this.scene.getObjectByName('StreetlightGlow');
+                if (hObj?.material) this._lampHeadMat = hObj.material;
+                if (gObj?.material) this._lampGlowMat = gObj.material;
+                if (this._lampHeadMat || this._lampGlowMat) this._lampMatsFound = true;
+            }
+            if (this._lampHeadMat) this._lampHeadMat.emissiveIntensity = 0.12 + nightF * 1.9;
+            if (this._lampGlowMat) this._lampGlowMat.opacity = nightF * 0.5;
+        } catch (e) { /* ignore */ }
+        // Dynamic exposure: brighter at noon, moodier at dusk/night/rain
+        // (multiplied by the user's Graphics-app brightness).
+        try {
+            const r = this.game.renderer;
+            if (r) r.toneMappingExposure = (0.98 + dayF * 0.18) * (this._isRaining ? 0.94 : 1) * (this.game.qualityManager?.brightness || 1);
+        } catch (e) { /* ignore */ }
+        // Hyper-real surface pass: rolling batches after load, then periodic
+        // rediscovery for late-spawned objects (traffic, props).
+        if (this._time > 0.4 && now - this._lastHyperAt > 300) {
+            this._lastHyperAt = now;
+            if (!this._hyperQueue.length && now - this._lastDiscoverAt > 20000) {
+                this._hyperQueue = this._discoverHyperMaterials();
+            }
+            if (this._hyperQueue.length) {
+                this._hyperQueue = this._processHyperBatch(this._hyperQueue, 8);
+                if (!this._hyperQueue.length && this._isRaining) this._setWet(true);
+            }
+        }
+        if (this.scene.fog) {
+            this.scene.fog.density = (this.classicLighting ? 0.0048 : 0.0022) * (this._isRaining ? 1.7 : 1);
+            if (this.classicLighting) {
+                // Classic PS2-style fog: bluish noon -> amber haze at low sun
+                this._fogClassicNoon = this._fogClassicNoon || new THREE.Color(0xa8c8e0);
+                this._fogClassicWarm = this._fogClassicWarm || new THREE.Color(0xf0b27a);
+                this.scene.fog.color.copy(this._col.lerpColors(this._fogClassicWarm, this._fogClassicNoon, dayF));
+            } else {
+                this.scene.fog.color.copy(this._col.lerpColors(this._fogWarm, this._fogNoon, dayF));
+            }
+            if (nightF > 0) this.scene.fog.color.lerp(this._fogNight, Math.min(1, nightF * 1.3));
+        }
+        // Weather cycle: dry spells broken by ~25s rain showers (fog thickens, grade dims)
+        this._weatherTimer -= dt;
+        if (this._weatherTimer <= 0) {
+            this._isRaining = !this._isRaining;
+            this._weatherTimer = this._isRaining ? 25 : 70 + Math.random() * 60;
+            if (this._isRaining && !this.rainFx) {
+                try { this.rainFx = this.game.atmosphere?.createRainEffect?.(0.6); } catch (e) { this.rainFx = null; }
+            }
+            this._applyCanvasGrade();
+            this._setWet(this._isRaining);
+        }
+        if (this._isRaining && this.rainFx) {
+            try {
+                this.rainFx.update(dt);
+                if (this.rainFx.points) this.rainFx.points.position.set(pp.x, 0, pp.z);
+            } catch (e) { /* ignore */ }
+        }
+
+        for (const tex of this.waterTextures) {
+            tex.offset.y -= dt * 0.03;
+            tex.offset.x += dt * 0.008;
+        }
+        if (this.flyerWheel) this.flyerWheel.rotation.z += dt * 0.07;
+    }
+
+    serialize() { return {}; }
+    restore() { return; }
+    destroy() {
+        this.sky?.geometry.dispose();
+        this.sky?.material.dispose();
+        this.clouds?.geometry.dispose();
+        this.clouds?.material.dispose();
+    }
+}

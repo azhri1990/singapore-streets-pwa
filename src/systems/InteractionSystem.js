@@ -15,6 +15,19 @@ export class InteractionSystem {
         document.body.appendChild(this.prompt);
     }
 
+    _getVehicles() {
+        const now = performance.now();
+        if (!this._vehCache || now - (this._vehCacheAt || 0) > 1000) {
+            const list = [];
+            this.game.scene.traverse((object) => {
+                if (object.userData?.type?.includes('Vehicle')) list.push(object);
+            });
+            this._vehCache = list;
+            this._vehCacheAt = now;
+        }
+        return this._vehCache;
+    }
+
     update() {
         const player = this.game.player;
         if (!player?.position) return;
@@ -26,11 +39,12 @@ export class InteractionSystem {
         if (player.isInVehicle) {
             offer(0, 'E  Exit vehicle', () => player.exitVehicle());
         } else {
-            this.game.scene.traverse((object) => {
-                if (object.userData?.type?.includes('Vehicle')) {
-                    offer(player.position.distanceTo(object.position), 'E  Enter vehicle', () => player.enterVehicle(object));
-                }
-            });
+            // Vehicle scan cached for 1s: a full scene traverse every frame
+            // (10k+ objects) was the main loop's hidden hitch. References
+            // stay live (positions update), spawns appear within 1s.
+            for (const object of this._getVehicles()) {
+                offer(player.position.distanceTo(object.position), 'E  Enter vehicle', () => player.enterVehicle(object));
+            }
         }
         const mission = this.game.missionSystem;
         if (!mission?.activeMission) {

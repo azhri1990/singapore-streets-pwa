@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ProceduralTextures } from '../systems/ProceduralTextures.js';
 
 // HDB Building Generator based on real Singapore HDB data
 export class HDBBuildingGenerator {
@@ -19,13 +21,18 @@ export class HDBBuildingGenerator {
 
         const mainColor = hdbColors[Math.floor(Math.random() * hdbColors.length)];
 
-        // Main building structure - with setback for realistic HDB architecture
+        // Main building structure - concrete grain texture over the tint (weathered, not flat)
         const buildingGeo = new THREE.BoxGeometry(width, blockHeight, depth);
+        if (!HDBBuildingGenerator._concreteTex) {
+            HDBBuildingGenerator._concreteTex = ProceduralTextures.concrete(41);
+            HDBBuildingGenerator._concreteTex.repeat.set(3, 6);
+        }
         const buildingMat = new THREE.MeshStandardMaterial({
             color: mainColor,
+            map: HDBBuildingGenerator._concreteTex,
             roughness: 0.9,
             metalness: 0.0,
-            envMapIntensity: 0.8
+            envMapIntensity: 0.5
         });
         const building = new THREE.Mesh(buildingGeo, buildingMat);
         building.position.y = blockHeight / 2;
@@ -70,51 +77,67 @@ export class HDBBuildingGenerator {
             });
         }
 
-        // Windows - realistic grid with frames
+        // Windows — merged into ONE geometry per block (was ~450 meshes/block,
+        // ~3,600 draw calls for 8 blocks: the main mobile FPS killer).
         const windowMat = new THREE.MeshStandardMaterial({
-            color: 0xBFD6E8,
-            roughness: 0.4,
-            metalness: 0.1,
-            envMapIntensity: 0.6
+            color: 0x9fc3dd,
+            roughness: 0.35,
+            metalness: 0.2,
+            envMapIntensity: 0.9
         });
 
         const windowSize = 1.0;
         const windowSpacing = 1.8;
         const windowHeight = 1.8;
-        const windowsPerFloor = Math.floor(width / windowSpacing);
-        const windowRows = floors;
+        const windowGeos = [];
+        const _m4 = new THREE.Matrix4();
+        const _q = new THREE.Quaternion();
+        const _e = new THREE.Euler();
+        const _p = new THREE.Vector3();
+        const _s = new THREE.Vector3(1, 1, 1);
 
         const addWindowsOnFace = (face) => {
-            const rotationY = face === 'front' ? -Math.PI / 2 : face === 'back' ? Math.PI / 2 : 0;
-            const normal = face === 'front' ? 1 : face === 'back' ? -1 : 0;
-            const normalZ = face === 'left' ? -1 : face === 'right' ? 1 : 0;
-
+            // Correct outward normals: front +Z, back -Z, right +X, left -X
+            const rotationY = face === 'front' ? 0 : face === 'back' ? Math.PI
+                : face === 'right' ? Math.PI / 2 : -Math.PI / 2;
             const faceWidth = face === 'front' || face === 'back' ? width : depth;
-            const faceDepth = face === 'front' || face === 'back' ? depth : width;
+            const count = Math.max(1, Math.floor(faceWidth / windowSpacing));
 
-            for (let floor = 0; floor < windowRows; floor++) {
-                for (let win = 0; win < windowsPerFloor; win++) {
-                    const x = (win - windowsPerFloor / 2) * windowSpacing + windowSpacing / 2;
+            for (let floor = 0; floor < floors; floor++) {
+                for (let win = 0; win < count; win++) {
+                    const along = (win - count / 2) * windowSpacing + windowSpacing / 2;
                     const y = 2 + floor * 3 + windowHeight / 2;
-                    const z = face === 'front' ? depth / 2 + 0.01 : face === 'back' ? -depth / 2 - 0.01 : faceDepth / 2 + 0.01;
-
                     if (Math.random() > 0.88) continue;
 
-                    const winGeo = new THREE.PlaneGeometry(windowSize, windowHeight);
-                    const winMesh = new THREE.Mesh(winGeo, windowMat);
-                    winMesh.position.set(x, y, z);
-                    winMesh.rotation.y = rotationY;
-                    winMesh.castShadow = false;
-                    group.add(winMesh);
+                    if (face === 'front') _p.set(along, y, depth / 2 + 0.02);
+                    else if (face === 'back') _p.set(along, y, -depth / 2 - 0.02);
+                    else if (face === 'right') _p.set(width / 2 + 0.02, y, along);
+                    else _p.set(-width / 2 - 0.02, y, along);
+
+                    const geo = new THREE.PlaneGeometry(windowSize, windowHeight);
+                    _e.set(0, rotationY, 0);
+                    _q.setFromEuler(_e);
+                    _m4.compose(_p, _q, _s);
+                    geo.applyMatrix4(_m4);
+                    windowGeos.push(geo);
                 }
             }
         };
 
-        // Add windows to all faces
         addWindowsOnFace('front');
         addWindowsOnFace('back');
         addWindowsOnFace('left');
         addWindowsOnFace('right');
+
+        if (windowGeos.length) {
+            const merged = mergeGeometries(windowGeos, false);
+            windowGeos.forEach(g => g.dispose());
+            if (merged) {
+                const windowsMesh = new THREE.Mesh(merged, windowMat);
+                windowsMesh.receiveShadow = true;
+                group.add(windowsMesh);
+            }
+        }
 
         // Balconies - typical of Singapore HDB - with AC units
         if (blockHeight > 18) {

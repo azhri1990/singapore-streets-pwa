@@ -463,6 +463,403 @@ export class AudioManager {
         setTimeout(() => this.spatialAudio?.unregisterSound('collision'), 400);
     }
 
+    // ============ SHARED NOISE BUFFER (skid / door / impacts) ============
+
+    _noiseBuffer() {
+        if (this._noiseBuf) return this._noiseBuf;
+        const ctx = this.audioContext;
+        const len = Math.floor(ctx.sampleRate * 0.5);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        this._noiseBuf = buf;
+        return buf;
+    }
+
+    // ============ TYRE SKID (handbrake) ============
+
+    playSkid(position = [0, 0, 0]) {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const src = ctx.createBufferSource();
+            src.buffer = this._noiseBuffer();
+            const f = ctx.createBiquadFilter();
+            f.type = 'bandpass';
+            f.frequency.value = 950;
+            f.Q.value = 1.4;
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.0, now);
+            g.gain.linearRampToValueAtTime(0.16, now + 0.05);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.start(now, Math.random() * 0.1, 0.45);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ DOOR THUNK (enter/exit vehicle) ============
+
+    playDoorThunk(position = [0, 0, 0]) {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            // Low thump
+            const osc = ctx.createOscillator();
+            const og = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(95, now);
+            osc.frequency.exponentialRampToValueAtTime(48, now + 0.12);
+            og.gain.setValueAtTime(0.32, now);
+            og.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.connect(og); og.connect(ctx.destination);
+            osc.start(now); osc.stop(now + 0.18);
+            // Click transient
+            const src = ctx.createBufferSource();
+            src.buffer = this._noiseBuffer();
+            const f = ctx.createBiquadFilter();
+            f.type = 'lowpass';
+            f.frequency.value = 700;
+            const ng = ctx.createGain();
+            ng.gain.setValueAtTime(0.18, now);
+            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            src.connect(f); f.connect(ng); ng.connect(ctx.destination);
+            src.start(now, Math.random() * 0.1, 0.09);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ FOOTSTEP (on-foot stride tick) ============
+
+    playFootstep(position = [0, 0, 0]) {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const src = ctx.createBufferSource();
+            src.buffer = this._noiseBuffer();
+            src.playbackRate.value = 0.85 + Math.random() * 0.3;
+            const f = ctx.createBiquadFilter();
+            f.type = 'lowpass';
+            f.frequency.value = 420;
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.07, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.start(now, Math.random() * 0.2, 0.08);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ CASH REGISTER (purchase cha-ching) ============
+
+    playCashRegister() {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            [1568, 2093].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                const at = now + i * 0.07;
+                g.gain.setValueAtTime(0.14, at);
+                g.gain.exponentialRampToValueAtTime(0.001, at + 0.22);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(at); osc.stop(at + 0.25);
+            });
+            const src = ctx.createBufferSource();
+            src.buffer = this._noiseBuffer();
+            const f = ctx.createBiquadFilter();
+            f.type = 'highpass';
+            f.frequency.value = 3000;
+            const ng = ctx.createGain();
+            ng.gain.setValueAtTime(0.06, now);
+            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            src.connect(f); f.connect(ng); ng.connect(ctx.destination);
+            src.start(now, Math.random() * 0.1, 0.06);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ REVERSE BEEP ============
+
+    playReverseBeep(position = [0, 0, 0]) {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.value = 880;
+            g.gain.setValueAtTime(0.1, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            osc.connect(g); g.connect(ctx.destination);
+            osc.start(now); osc.stop(now + 0.13);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ INDICATOR TICK ============
+
+    playIndicatorTick() {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.value = 1250;
+            g.gain.setValueAtTime(0.045, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+            osc.connect(g); g.connect(ctx.destination);
+            osc.start(now); osc.stop(now + 0.045);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ ENGINE STARTER CRANK ============
+
+    playStarter() {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            [[150, 0, 0.09], [130, 0.13, 0.09], [170, 0.26, 0.2]].forEach(([freq, off, dur]) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(freq, now + off);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.7), now + off + dur);
+                g.gain.setValueAtTime(0.1, now + off);
+                g.gain.exponentialRampToValueAtTime(0.001, now + off + dur);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(now + off); osc.stop(now + off + dur + 0.02);
+            });
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ CAR ALARM (forced entry) ============
+
+    playCarAlarm(position = [0, 0, 0]) {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            for (let i = 0; i < 4; i++) {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.value = i % 2 ? 880 : 660;
+                const at = now + i * 0.16;
+                g.gain.setValueAtTime(0.11, at);
+                g.gain.exponentialRampToValueAtTime(0.001, at + 0.13);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(at); osc.stop(at + 0.15);
+            }
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ LASER HIT (VR arena) ============
+
+    playLaserHit() {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(920, now);
+            osc.frequency.exponentialRampToValueAtTime(280, now + 0.09);
+            g.gain.setValueAtTime(0.12, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            osc.connect(g); g.connect(ctx.destination);
+            osc.start(now); osc.stop(now + 0.12);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ COOKING SIZZLE ============
+
+    playSizzle() {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const src = ctx.createBufferSource();
+            src.buffer = this._noiseBuffer();
+            const f = ctx.createBiquadFilter();
+            f.type = 'highpass';
+            f.frequency.value = 2600;
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.14, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.start(now, Math.random() * 0.05, 0.45);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ SPLASH (prawning catch) ============
+
+    playSplash() {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const src = ctx.createBufferSource();
+            src.buffer = this._noiseBuffer();
+            const f = ctx.createBiquadFilter();
+            f.type = 'lowpass';
+            f.frequency.setValueAtTime(1400, now);
+            f.frequency.exponentialRampToValueAtTime(500, now + 0.18);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.16, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.start(now, Math.random() * 0.06, 0.25);
+            const osc = ctx.createOscillator();
+            const og = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(130, now + 0.14);
+            og.gain.setValueAtTime(0.08, now);
+            og.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.connect(og); og.connect(ctx.destination);
+            osc.start(now); osc.stop(now + 0.18);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ BOARD CLICK (chess / jigsaw) ============
+
+    playBoardClick() {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.value = 290;
+            g.gain.setValueAtTime(0.13, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+            osc.connect(g); g.connect(ctx.destination);
+            osc.start(now); osc.stop(now + 0.055);
+            const src = ctx.createBufferSource();
+            src.buffer = this._noiseBuffer();
+            const f = ctx.createBiquadFilter();
+            f.type = 'highpass';
+            f.frequency.value = 1800;
+            const ng = ctx.createGain();
+            ng.gain.setValueAtTime(0.07, now);
+            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+            src.connect(f); f.connect(ng); ng.connect(ctx.destination);
+            src.start(now, Math.random() * 0.05, 0.04);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ MISSION COMPLETE FANFARE ============
+
+    playMissionComplete() {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            [523, 659, 784].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.value = freq;
+                const at = now + i * 0.12;
+                g.gain.setValueAtTime(0.16, at);
+                g.gain.exponentialRampToValueAtTime(0.001, at + 0.3);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(at); osc.stop(at + 0.34);
+            });
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ CHECKPOINT BLIP ============
+
+    playCheckpoint() {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            [990, 1320].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                const at = now + i * 0.07;
+                g.gain.setValueAtTime(0.13, at);
+                g.gain.exponentialRampToValueAtTime(0.001, at + 0.16);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(at); osc.stop(at + 0.19);
+            });
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ MISSION FAIL BUZZ ============
+
+    playFailBuzz() {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(170, now);
+            osc.frequency.exponentialRampToValueAtTime(85, now + 0.28);
+            g.gain.setValueAtTime(0.13, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.connect(g); g.connect(ctx.destination);
+            osc.start(now); osc.stop(now + 0.32);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ COLLECTIBLE SPARKLE ============
+
+    playCollect() {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            [1319, 1568, 1760, 2093].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                const at = now + i * 0.05;
+                g.gain.setValueAtTime(0.1, at);
+                g.gain.exponentialRampToValueAtTime(0.001, at + 0.18);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(at); osc.stop(at + 0.2);
+            });
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ CAMERA SHUTTER (Snapmatic) ============
+
+    playCameraShutter() {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            [0, 0.07].forEach((off) => {
+                const src = ctx.createBufferSource();
+                src.buffer = this._noiseBuffer();
+                const f = ctx.createBiquadFilter();
+                f.type = 'highpass';
+                f.frequency.value = 2200;
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0.16, now + off);
+                g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.04);
+                src.connect(f); f.connect(g); g.connect(ctx.destination);
+                src.start(now + off, Math.random() * 0.1, 0.06);
+            });
+        } catch (e) { /* ignore */ }
+    }
+
     // ============ HORN ============
 
     playHorn(position = [0, 0, 0]) {

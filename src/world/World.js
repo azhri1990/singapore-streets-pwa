@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WeatherSystem } from '../systems/WeatherSystem.js';
+import { ProceduralTextures } from '../systems/ProceduralTextures.js';
 
 export class World {
     constructor(scene) {
@@ -9,6 +10,8 @@ export class World {
         this.createRoads();
         this.createBuildings();
         this.createLandmarks();
+        this.createStreetLights();
+        this.createFlyer();
         this.createVegetation();
     }
 
@@ -20,92 +23,142 @@ export class World {
 
     createGround() {
         const groundGeo = new THREE.PlaneGeometry(500, 500);
-        const groundMat = new THREE.MeshStandardMaterial({ 
-            color: 0x3a5f0b, 
-            roughness: 0.9, 
-            metalness: 0.0 
+        const grassTex = ProceduralTextures.terrainNoise(37);
+        grassTex.repeat.set(70, 70);
+        const groundMat = new THREE.MeshStandardMaterial({
+            map: grassTex,
+            roughness: 1.0,
+            metalness: 0.0
         });
         const ground = new THREE.Mesh(groundGeo, groundMat);
         ground.rotation.x = -Math.PI / 2;
         ground.receiveShadow = true;
         this.scene.add(ground);
+
+        // Urban core: concrete ground under the city districts (grass only at the edges)
+        const urbanTex = ProceduralTextures.concreteNoise(43);
+        urbanTex.repeat.set(80, 80);
+        const urban = new THREE.Mesh(
+            new THREE.PlaneGeometry(440, 440),
+            new THREE.MeshStandardMaterial({ map: urbanTex, roughness: 0.95, metalness: 0.0 })
+        );
+        urban.rotation.x = -Math.PI / 2;
+        urban.position.y = 0.005;
+        urban.receiveShadow = true;
+        this.scene.add(urban);
     }
 
     createRoads() {
-        // Main roads - Singapore style grid with wider roads
-        const roadMat = new THREE.MeshStandardMaterial({ 
-            color: 0x2a2a2a, 
-            roughness: 0.95, 
-            metalness: 0.0 
-        });
-        const lineMat = new THREE.MeshStandardMaterial({ 
-            color: 0xFFFF00, 
-            roughness: 0.9, 
-            metalness: 0.0 
-        });
+        // Textured asphalt with worn centre dashes + edge lines (in the tile)
+        const roadTexNS = ProceduralTextures.roadNoise(47);
+        roadTexNS.repeat.set(28, 1);
+        const roadMatNS = new THREE.MeshStandardMaterial({ map: roadTexNS, roughness: 0.82, metalness: 0.0 });
+        const roadTexEW = roadTexNS.clone();
+        roadTexEW.center.set(0.5, 0.5);
+        roadTexEW.rotation = Math.PI / 2;
+        roadTexEW.repeat.set(1, 28);
+        roadTexEW.needsUpdate = true;
+        const roadMatEW = new THREE.MeshStandardMaterial({ map: roadTexEW, roughness: 0.82, metalness: 0.0 });
 
-        // Expressway running north-south
-        const expresswayGeo = new THREE.PlaneGeometry(300, 20);
-        const expressway = new THREE.Mesh(expresswayGeo, roadMat);
-        expressway.rotation.x = -Math.PI / 2;
-        expressway.position.set(0, 0.01, 0);
-        expressway.receiveShadow = true;
-        this.scene.add(expressway);
+        const walkTex = ProceduralTextures.concreteNoise(43);
+        walkTex.repeat.set(46, 1);
+        const walkMat = new THREE.MeshStandardMaterial({ map: walkTex, roughness: 0.88, metalness: 0.0 });
 
-        // Road marking lines
-        const lineGeo = new THREE.PlaneGeometry(300, 0.5);
-        const centerLine = new THREE.Mesh(lineGeo, lineMat);
-        centerLine.rotation.x = -Math.PI / 2;
-        centerLine.position.set(0, 0.02, 0);
-        this.scene.add(centerLine);
+        const addPlane = (w, d, x, z, mat, y = 0.01) => {
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+            m.rotation.x = -Math.PI / 2;
+            m.position.set(x, y, z);
+            m.receiveShadow = true;
+            this.scene.add(m);
+            return m;
+        };
 
-        // Expressway running east-west
-        const crossExpresswayGeo = new THREE.PlaneGeometry(20, 300);
-        const crossExpressway = new THREE.Mesh(crossExpresswayGeo, roadMat);
-        crossExpressway.rotation.x = -Math.PI / 2;
-        crossExpressway.position.set(0, 0.01, 0);
-        crossExpressway.receiveShadow = true;
-        this.scene.add(crossExpressway);
-
-        // Cross road marking lines
-        const crossLineGeo = new THREE.PlaneGeometry(0.5, 300);
-        const crossCenterLine = new THREE.Mesh(crossLineGeo, lineMat);
-        crossCenterLine.rotation.x = -Math.PI / 2;
-        crossCenterLine.position.set(0, 0.02, 0);
-        this.scene.add(crossCenterLine);
+        // Expressway running north-south (along X in map space) + sidewalks
+        addPlane(300, 20, 0, 0, roadMatNS);
+        addPlane(20, 300, 0, 0, roadMatEW);
+        for (const side of [-1, 1]) {
+            addPlane(300, 3, 0, side * 11.5, walkMat, 0.015);
+            addPlane(3, 300, side * 11.5, 0, walkMat, 0.015);
+        }
     }
 
     createBuildings() {
+        // Window-facade materials by height bucket + shared roof material
+        const roofTex = ProceduralTextures.roof(53);
+        roofTex.repeat.set(3, 3);
+        const roofMat = new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.95, metalness: 0.0 });
+        const facadeMat = (base, floors, cols, seed) => {
+            const tex = ProceduralTextures.facade({ base, floors, cols, seed });
+            const m = new THREE.MeshStandardMaterial({
+                map: tex,
+                // Night windows glow via the companion emissive canvas
+                // (intensity driven per-frame by GraphicsUpgradeSystem).
+                emissiveMap: tex.emissiveCanvasTex || null,
+                emissive: new THREE.Color(0xffc27a),
+                emissiveIntensity: 0,
+                roughness: 0.85, metalness: 0.05, envMapIntensity: 0.6,
+            });
+            m.userData.nightGlow = true;
+            return m;
+        };
+        const buckets = [
+            { max: 42, mat: facadeMat('#d8cfc0', 10, 8, 101) },
+            { max: 72, mat: facadeMat('#c4ccd4', 16, 9, 202) },
+            { max: 115, mat: facadeMat('#9fb2c3', 24, 10, 303) },
+            { max: Infinity, mat: facadeMat('#8fa3b8', 34, 12, 404) },
+        ];
+        const pickFacade = (h) => buckets.find(b => h <= b.max).mat;
+        const matsFor = (h) => { const f = pickFacade(h); return [f, f, roofMat, roofMat, f, f]; };
+
+        // Lot placement: keep buildings off the two expressways (|x|<16 / |z|<16
+        // are road corridors) and spaced out — no more towers in the carriageway.
+        const placed = [];
+        const lotPos = (x0, x1, z0, z1) => {
+            for (let attempt = 0; attempt < 24; attempt++) {
+                const x = x0 + Math.random() * (x1 - x0);
+                const z = z0 + Math.random() * (z1 - z0);
+                if (Math.abs(x) < 16 || Math.abs(z) < 16) continue;
+                if (placed.some(p => Math.hypot(p.x - x, p.z - z) < 24)) continue;
+                placed.push({ x, z });
+                return { x, z };
+            }
+            return { x: x0 + Math.random() * (x1 - x0), z: z0 + Math.random() * (z1 - z0) };
+        };
+
         // HDB blocks
         for (let i = 0; i < 50; i++) {
             const width = 20 + Math.random() * 10;
             const depth = 20 + Math.random() * 10;
             const height = 30 + Math.random() * 50;
-            
+
             const buildingGeo = new THREE.BoxGeometry(width, height, depth);
-            const buildingMat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
-            const building = new THREE.Mesh(buildingGeo, buildingMat);
-            
-            const x = -200 + Math.random() * 400;
-            const z = -200 + Math.random() * 400;
+            const building = new THREE.Mesh(buildingGeo, matsFor(height));
+
+            const { x, z } = lotPos(-200, 200, -200, 200);
             building.position.set(x, height / 2, z);
             building.castShadow = true;
             building.receiveShadow = true;
             this.scene.add(building);
         }
 
-        // CBD skyscrapers
+        // CBD skyscrapers — reflective glass curtain walls
+        const glassTex = ProceduralTextures.glassCurtain(97);
+        glassTex.repeat.set(2, 7);
+        const glassMat = new THREE.MeshStandardMaterial({
+            map: glassTex, roughness: 0.18, metalness: 0.75, envMapIntensity: 1.3,
+            emissiveMap: glassTex.emissiveCanvasTex || null,
+            emissive: new THREE.Color(0xffd9a0), emissiveIntensity: 0,
+        });
+        glassMat.userData.nightGlow = true;
         for (let i = 0; i < 15; i++) {
             const width = 15 + Math.random() * 10;
             const depth = 15 + Math.random() * 10;
             const height = 80 + Math.random() * 120;
-            
+
             const buildingGeo = new THREE.BoxGeometry(width, height, depth);
-            const buildingMat = new THREE.MeshStandardMaterial({ color: 0x8888ff });
-            const building = new THREE.Mesh(buildingGeo, buildingMat);
-            
-            const x = -100 + Math.random() * 200;
-            const z = 100 + Math.random() * 200;
+            const building = new THREE.Mesh(buildingGeo, [glassMat, glassMat, roofMat, roofMat, glassMat, glassMat]);
+
+            const { x, z } = lotPos(-100, 100, 100, 300);
             building.position.set(x, height / 2, z);
             building.castShadow = true;
             building.receiveShadow = true;
@@ -114,14 +167,47 @@ export class World {
     }
 
     createLandmarks() {
-        // Marina Bay Sands style skyscraper
+        // Marina Bay Sands style skyscraper — glass tower + skypark slab on top
+        const mbsTex = ProceduralTextures.glassCurtain(131);
+        mbsTex.repeat.set(3, 12);
         const mbsGeo = new THREE.BoxGeometry(25, 150, 25);
-        const mbsMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+        const mbsMat = new THREE.MeshStandardMaterial({
+            map: mbsTex, roughness: 0.15, metalness: 0.8, envMapIntensity: 1.4,
+            emissiveMap: mbsTex.emissiveCanvasTex || null,
+            emissive: new THREE.Color(0xffd9a0), emissiveIntensity: 0,
+        });
+        mbsMat.userData.nightGlow = true;
         const mbs = new THREE.Mesh(mbsGeo, mbsMat);
         mbs.position.set(0, 75, 150);
         mbs.castShadow = true;
         mbs.receiveShadow = true;
         this.scene.add(mbs);
+        const skypark = new THREE.Mesh(
+            new THREE.BoxGeometry(34, 3, 30),
+            new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.6, metalness: 0.2 })
+        );
+        skypark.position.set(0, 151.5, 150);
+        skypark.castShadow = true; skypark.receiveShadow = true;
+        this.scene.add(skypark);
+        // Skypark light strip: glowing slab line under the skypark at night.
+        const stripMat = new THREE.MeshStandardMaterial({
+            color: 0x67e8f9, emissive: new THREE.Color(0x67e8f9), emissiveIntensity: 0,
+            roughness: 0.4, metalness: 0.1,
+        });
+        stripMat.userData.nightGlow = true;
+        const skyStrip = new THREE.Mesh(new THREE.BoxGeometry(34.4, 0.35, 30.4), stripMat);
+        skyStrip.position.set(0, 150.05, 150);
+        this.scene.add(skyStrip);
+
+        // Jewel Changi Airport — glass dome torus at Changi
+        const jewel = new THREE.Mesh(
+            new THREE.TorusGeometry(11, 3.2, 12, 36),
+            new THREE.MeshStandardMaterial({ color: 0x9fd4e8, roughness: 0.12, metalness: 0.7, envMapIntensity: 1.4 })
+        );
+        jewel.rotation.x = Math.PI / 2;
+        jewel.position.set(200, 7, 0);
+        jewel.castShadow = true; jewel.receiveShadow = true;
+        this.scene.add(jewel);
 
         // Supertree Grove
         for (let i = 0; i < 12; i++) {
@@ -136,18 +222,160 @@ export class World {
         }
     }
 
+    createStreetLights() {
+        // Instanced lamp posts along both expressways (pole + glowing head each)
+        const spots = [];
+        for (let x = -140; x <= 140; x += 28) { spots.push([x, 12, 'z']); spots.push([x, -12, 'z']); }
+        for (let z = -140; z <= 140; z += 28) { spots.push([12, z, 'x']); spots.push([-12, z, 'x']); }
+        const poleGeo = new THREE.CylinderGeometry(0.09, 0.15, 6, 6);
+        const headGeo = new THREE.SphereGeometry(0.34, 8, 6);
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.6, metalness: 0.6 });
+        const headMat = new THREE.MeshStandardMaterial({ color: 0x554411, emissive: 0xffc978, emissiveIntensity: 1.6, roughness: 0.4 });
+        const poles = new THREE.InstancedMesh(poleGeo, poleMat, spots.length);
+        const heads = new THREE.InstancedMesh(headGeo, headMat, spots.length);
+        poles.castShadow = true;
+        const dummy = new THREE.Object3D();
+        spots.forEach(([x, z, side], i) => {
+            dummy.rotation.set(0, 0, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.position.set(x, 3, z);
+            dummy.updateMatrix();
+            poles.setMatrixAt(i, dummy.matrix);
+            // head overhangs the road toward the centre line
+            const hx = side === 'x' ? x - Math.sign(x) * 1.4 : x;
+            const hz = side === 'z' ? z - Math.sign(z) * 1.4 : z;
+            dummy.position.set(hx, 6, hz);
+            dummy.updateMatrix();
+            heads.setMatrixAt(i, dummy.matrix);
+        });
+        poles.instanceMatrix.needsUpdate = true;
+        heads.instanceMatrix.needsUpdate = true;
+        this.scene.add(poles);
+        heads.name = 'StreetlightHeads';
+        this.scene.add(heads);
+        // One-draw-call glow halo over every lamp head (opacity driven by
+        // nightF in GraphicsUpgradeSystem; replaces noon-glowing lamps).
+        try {
+            const glowCv = document.createElement('canvas');
+            glowCv.width = 64; glowCv.height = 64;
+            const gx = glowCv.getContext('2d');
+            const grd = gx.createRadialGradient(32, 32, 2, 32, 32, 30);
+            grd.addColorStop(0, 'rgba(255,220,160,1)');
+            grd.addColorStop(0.35, 'rgba(255,200,120,0.45)');
+            grd.addColorStop(1, 'rgba(255,190,110,0)');
+            gx.fillStyle = grd; gx.fillRect(0, 0, 64, 64);
+            const glowTex = new THREE.CanvasTexture(glowCv);
+            const glowPos = new Float32Array(spots.length * 3);
+            spots.forEach(([x, z, side], i) => {
+                glowPos[i * 3] = side === 'x' ? x - Math.sign(x) * 1.4 : x;
+                glowPos[i * 3 + 1] = 6;
+                glowPos[i * 3 + 2] = side === 'z' ? z - Math.sign(z) * 1.4 : z;
+            });
+            const glowGeo = new THREE.BufferGeometry();
+            glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
+            const glowMat = new THREE.PointsMaterial({
+                map: glowTex, color: 0xffd9a0, size: 4.2, sizeAttenuation: true,
+                transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
+            });
+            const glow = new THREE.Points(glowGeo, glowMat);
+            glow.name = 'StreetlightGlow';
+            glow.frustumCulled = false;
+            this.scene.add(glow);
+        } catch (e) { /* ignore */ }
+    }
+
+    createFlyer() {
+        // Singapore Flyer observation wheel at Marina Bay (rotated in GraphicsUpgradeSystem)
+        const group = new THREE.Group();
+        group.position.set(90, 0, 185);
+        const wheel = new THREE.Group();
+        wheel.name = 'SingaporeFlyerWheel';
+        wheel.position.y = 18;
+        const steel = new THREE.MeshStandardMaterial({ color: 0xd7dde6, roughness: 0.35, metalness: 0.7 });
+        // Flyer rim: LED-lit at night (cyan emissive, intensity = nightF x1.15
+        // via GraphicsUpgradeSystem nightGlow collection).
+        const rimMat = steel.clone();
+        rimMat.emissive = new THREE.Color(0x22d3ee);
+        rimMat.emissiveIntensity = 0;
+        rimMat.userData.nightGlow = true;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(16, 0.45, 10, 48), rimMat);
+        rim.castShadow = true;
+        wheel.add(rim);
+        for (let i = 0; i < 4; i++) {
+            const spoke = new THREE.Mesh(new THREE.BoxGeometry(31.5, 0.18, 0.18), steel);
+            spoke.rotation.z = (i * Math.PI) / 4;
+            wheel.add(spoke);
+        }
+        const hub = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 10), steel);
+        wheel.add(hub);
+        const gondolaColors = [0xef4444, 0x3b82f6, 0x22c55e, 0xf59e0b, 0xa855f7];
+        for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * Math.PI * 2;
+            const gCol = gondolaColors[i % gondolaColors.length];
+            const gMat = new THREE.MeshStandardMaterial({
+                color: gCol, roughness: 0.4, metalness: 0.2,
+                emissive: new THREE.Color(gCol), emissiveIntensity: 0,
+            });
+            gMat.userData.nightGlow = true; // capsules glow softly at night
+            const gondola = new THREE.Mesh(
+                new THREE.BoxGeometry(1.7, 1.5, 1.7), gMat
+            );
+            gondola.position.set(Math.cos(a) * 16, Math.sin(a) * 16, 0);
+            gondola.castShadow = true;
+            wheel.add(gondola);
+        }
+        group.add(wheel);
+        for (const sx of [-1, 1]) {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 21, 8), steel);
+            leg.position.set(sx * 5, 9, 0);
+            leg.rotation.z = sx * -0.5;
+            leg.castShadow = true;
+            group.add(leg);
+        }
+        this.scene.add(group);
+        this.flyerWheel = wheel;
+    }
+
     createVegetation() {
-        // Simple trees along roads
-        for (let i = 0; i < 100; i++) {
-            const treeGeo = new THREE.ConeGeometry(2, 8, 8);
-            const treeMat = new THREE.MeshStandardMaterial({ color: 0x2d8a2d });
-            const tree = new THREE.Mesh(treeGeo, treeMat);
-            
+        // Roadside trees: instanced trunk + canopy blobs (cones read as toys — dropped)
+        const canopyMats = [0x2d6a2d, 0x3a7a35, 0x2a5f30, 0x41703a].map(c =>
+            new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, metalness: 0.0, flatShading: true }));
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 0.95, metalness: 0.0 });
+        const COUNT = 100;
+        const canopyGeo = new THREE.IcosahedronGeometry(2.6, 0);
+        const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 4.4, 6);
+        const canopies = canopyMats.map(m => {
+            const im = new THREE.InstancedMesh(canopyGeo, m, COUNT);
+            im.castShadow = true; im.receiveShadow = true;
+            return im;
+        });
+        const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, COUNT);
+        trunks.castShadow = true; trunks.receiveShadow = true;
+        const counts = [0, 0, 0, 0];
+        const dummy = new THREE.Object3D();
+        for (let i = 0; i < COUNT; i++) {
+            const bucket = i % canopyMats.length;
             const x = -200 + Math.random() * 400;
             const z = -200 + Math.random() * 400;
-            tree.position.set(x, 4, z);
-            this.scene.add(tree);
+            const s = 0.8 + Math.random() * 0.6;
+            dummy.rotation.set(0, Math.random() * Math.PI * 2, 0);
+            dummy.position.set(x, 2.2 * s, z);
+            dummy.scale.set(s, s, s);
+            dummy.updateMatrix();
+            trunks.setMatrixAt(i, dummy.matrix);
+            dummy.position.set(x, (4.4 + 1.6) * s, z);
+            dummy.scale.set(s, s * (0.7 + Math.random() * 0.3), s);
+            dummy.updateMatrix();
+            canopies[bucket].setMatrixAt(counts[bucket]++, dummy.matrix);
         }
+        trunks.count = COUNT;
+        trunks.instanceMatrix.needsUpdate = true;
+        this.scene.add(trunks);
+        canopies.forEach((im, i) => {
+            im.count = counts[i];
+            im.instanceMatrix.needsUpdate = true;
+            this.scene.add(im);
+        });
     }
 
     update(delta) {

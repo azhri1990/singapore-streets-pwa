@@ -122,6 +122,65 @@ export class SingaporeRealismSystem {
         return gantry;
     }
 
+    // ERP 2 (from 1 Jan 2027): no physical gantry — satellite charging marked by
+    // blue oval road markings + "ERP Charge Zone" sign. Gantries are being
+    // removed Oct 2026–Jun 2027 across Singapore.
+    createERP2Zone(position, zone) {
+        zone = zone || 'cbd';
+        // Blue oval road marking texture with ERP text
+        const canvas = document.createElement('canvas');
+        canvas.width = 256; canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, 256, 128);
+        ctx.beginPath();
+        ctx.ellipse(128, 64, 118, 54, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fill();
+        ctx.lineWidth = 8; ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 52px Arial, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('ERP', 128, 66);
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+
+        const group = new THREE.Group();
+        // Three ovals per lane direction (expressway style) stretched across the road
+        for (const dx of [-4, 0, 4]) {
+            const oval = new THREE.Mesh(
+                new THREE.PlaneGeometry(3.4, 1.7),
+                new THREE.MeshBasicMaterial({ map: tex, transparent: true })
+            );
+            oval.rotation.x = -Math.PI / 2;
+            oval.rotation.z = Math.PI / 2;
+            oval.position.set(dx, 0.03, 0);
+            group.add(oval);
+        }
+        // Charge-zone sign on a pole at the roadside
+        const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.09, 0.09, 3.4, 8),
+            new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.5, metalness: 0.6 })
+        );
+        pole.position.set(7.5, 1.7, 0);
+        pole.castShadow = true;
+        group.add(pole);
+        const sign = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.6, 1.3),
+            new THREE.MeshStandardMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+        );
+        sign.position.set(7.5, 3.1, 0);
+        sign.castShadow = true;
+        group.add(sign);
+        group.position.copy(position);
+        this.game.scene.add(group);
+
+        const zoneObj = { position: position.clone(), zone, price: this.erpPrices[zone] || 2.0, active: true, lastCharge: 0, mesh: group, system: 'ERP2' };
+        (this.erp2Zones = this.erp2Zones || []).push(zoneObj);
+        return zoneObj;
+    }
+
     // Check if player passes through ERP
     checkERP(position, vehicleType) {
         vehicleType = vehicleType || 'car';

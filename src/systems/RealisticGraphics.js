@@ -1,7 +1,9 @@
 /**
  * Realistic 8K Graphics System
- * PBR materials, HDR, post-processing, advanced lighting, GPU Path Tracing
- * Integrates: three-mesh-bvh (accelerated raycasting), three-gpu-pathtracer (WebGPU path tracing)
+ * PBR materials, HDR, post-processing, advanced lighting
+ * Integrates: three-mesh-bvh (accelerated raycasting)
+ * (v2.00: WebGPU path-tracer was dead code — never called — and dragged
+ * ~1MB of lazy chunks into every APK; removed.)
  */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -9,86 +11,38 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { SSAOPass } from 'three/examples/jsm/postprocessing/SSAOPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { MeshBVH, acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
-
-// Optional WebGPU path tracer (requires WebGPU support) - lazily loaded
-let WebGPUPathTracer = null;
-let BlurredEnvMapGenerator = null;
 
 // Extend Three.js with BVH acceleration
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
-async function loadWebGPUPathTracer() {
-    try {
-        const pathtracer = await import('three-gpu-pathtracer/webgpu');
-        WebGPUPathTracer = pathtracer.WebGPUPathTracer;
-        BlurredEnvMapGenerator = pathtracer.BlurredEnvMapGenerator;
-        return true;
-    } catch (e) {
-        console.info('three-gpu-pathtracer not available (WebGPU not supported or not installed)');
-        return false;
-    }
-}
-
 export class RealisticGraphics {
     constructor(game) {
         this.game = game;
-        this.webGPURenderer = null;
-        this.webGPUPathTracer = null;
-        this.pathtracerEnabled = false;
 
         this.setupRenderer();
         this.setupLighting();
-        if (this.game.qualityManager?.get()?.postProcessing) {
-            this.setupPostProcessing();
-        }
+        // Always build the composer (cheap until rendered); SingaporeGame
+        // picks per-frame via quality.postProcessing, so Graphics-app preset
+        // switches to High enable the hyper-real chain without a restart.
+        try { this.setupPostProcessing(); } catch (e) { console.warn('[RealisticGraphics] post failed:', e); this.composer = null; }
         this.setupEnvironment();
         this.setupLOD();
         this.setupShadows();
-    }
-
-    async initWebGPUPathTracer() {
-        if (this.pathtracerEnabled) return;
-        await loadWebGPUPathTracer();
-        if (!WebGPUPathTracer) return;
-        try {
-            const { WebGPURenderer } = await import(/* @vite-ignore */ 'three/webgpu');
-
-            const adapter = await navigator.gpu.requestAdapter();
-            if (!adapter) {
-                console.info('WebGPU adapter not available');
-                return;
-            }
-            const device = await adapter.requestDevice();
-            this.webGPURenderer = new WebGPURenderer();
-            this.webGPURenderer.toneMapping = THREE.ACESFilmicToneMapping;
-            await this.webGPURenderer.init();
-            this.webGPUPathTracer = new WebGPUPathTracer(this.webGPURenderer);
-            this.webGPUPathTracer.setScene(this.game.scene, this.game.camera);
-            this.pathtracerEnabled = true;
-            console.log('GPU Path Tracer initialized');
-        } catch (e) {
-            console.info('WebGPU path tracer init failed:', e.message);
-        }
-    }
-
-    renderWebGPU() {
-        if (this.pathtracerEnabled && this.webGPUPathTracer && this.webGPURenderer) {
-            this.webGPUPathTracer.renderSample();
-            this.webGPURenderer.render(this.game.scene, this.game.camera);
-        }
     }
 
     async setupRenderer() {
         const renderer = this.game.renderer;
         const quality = this.game.qualityManager?.get() || { dpr: 2, shadows: true, antialias: true, msaa: false };
 
-        // Quality-adaptive settings
+        // Hyper-real grade: ACES filmic (matches GraphicsUpgrade polish +
+        // composer OutputPass) and soft PCF shadows (PCF aliased badly).
         renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = quality.pbr ? THREE.ACESFilmicToneMapping : THREE.ReinhardToneMapping;
-        renderer.toneMappingExposure = 1.2;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
         renderer.shadowMap.enabled = quality.shadows;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.shadowMap.autoUpdate = true;
@@ -120,8 +74,10 @@ export class RealisticGraphics {
         const sun = new THREE.DirectionalLight(0xFFF5E6, 2.5);
         sun.position.set(100, 150, 100);
         sun.castShadow = true;
-        sun.shadow.mapSize.width = 8192;
-        sun.shadow.mapSize.height = 8192;
+        const quality = this.game.qualityManager?.get() || {};
+        const shadowSize = Math.min(Math.max(quality.shadowMapSize || 2048, 1024), 2048);
+        sun.shadow.mapSize.width = shadowSize;
+        sun.shadow.mapSize.height = shadowSize;
         sun.shadow.camera.near = 0.5;
         sun.shadow.camera.far = 1000;
         sun.shadow.camera.left = -500;
@@ -151,30 +107,67 @@ export class RealisticGraphics {
         const camera = this.game.camera;
         const renderer = this.game.renderer;
 
-        // EffectComposer
+        // EffectComposer (HalfFloat HDR buffer; pixel ratio synced with the
+        // dynamic-resolution scaler in GraphicsUpgradeSystem).
         this.composer = new EffectComposer(renderer);
+        this.composer.setPixelRatio(renderer.getPixelRatio());
         this.composer.setSize(window.innerWidth, window.innerHeight);
+        // 4K-quality MSAA inside the HDR buffer (WebGL2): geometry edges are
+        // resolved before bloom/OutputPass. SMAA below is the fallback path.
+        this.useMSAA = !!renderer.capabilities?.isWebGL2;
+        if (this.useMSAA) {
+            try {
+                // Adaptive: at native-res/supersample pixel ratios, 2x MSAA
+                // keeps bandwidth sane; 4x at lower internal resolutions.
+                const msaaSamples = renderer.getPixelRatio() >= 2.25 ? 2 : 4;
+                this.composer.renderTarget1.samples = msaaSamples;
+                this.composer.renderTarget2.samples = msaaSamples;
+                this.composer.setSize(window.innerWidth, window.innerHeight);
+            } catch (e) { /* ignore */ }
+        }
 
         // Render Pass
         this.renderPass = new RenderPass(scene, camera);
         this.composer.addPass(this.renderPass);
 
-        // Bloom
+        // Bloom — gentle, thresholded so only emissives/neon bloom (was 0.8/1.0/0.5: whole sky bloomed)
         this.bloomPass = new UnrealBloomPass(
             new THREE.Vector2(window.innerWidth, window.innerHeight),
-            0.8,
-            1.0,
-            0.5
+            0.32,
+            0.55,
+            0.82
         );
         this.composer.addPass(this.bloomPass);
 
-        // SSAO
-        this.ssaoPass = new SSAOPass(scene, camera, window.innerWidth, window.innerHeight);
-        this.composer.addPass(this.ssaoPass);
+        // SSAO is desktop-Ultra only (mobile presets keep bloom+SMAA; SSAO costs
+        // a full extra depth/AO render at phone resolutions).
+        if (this.game.qualityManager?.get()?.ssao) {
+            this.ssaoPass = new SSAOPass(scene, camera, window.innerWidth, window.innerHeight);
+            this.composer.addPass(this.ssaoPass);
+        }
 
-        // SMAA antialiasing
-        this.smaaPass = new SMAAPass(window.innerWidth, window.innerHeight);
-        this.composer.addPass(this.smaaPass);
+        // SMAA antialiasing — only when hardware MSAA is unavailable
+        // (WebGL1); on WebGL2 the composer's 4x MSAA above resolves edges.
+        if (!this.useMSAA) {
+            this.smaaPass = new SMAAPass(window.innerWidth, window.innerHeight);
+            this.composer.addPass(this.smaaPass);
+        }
+
+        // OutputPass LAST: applies renderer tone mapping + sRGB conversion.
+        // Without it the composer chain outputs linear HDR (washed/dark).
+        this.outputPass = new OutputPass();
+        this.composer.addPass(this.outputPass);
+    }
+
+    // Keep composer buffers matched to the renderer's (dynamic) pixel ratio.
+    syncComposer() {
+        if (!this.composer) return;
+        try {
+            this.composer.setPixelRatio(this.game.renderer.getPixelRatio());
+            const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
+            const h = typeof window !== 'undefined' ? window.innerHeight : 720;
+            this.composer.setSize(w, h);
+        } catch (e) { /* ignore */ }
     }
 
     resize() {
@@ -336,20 +329,33 @@ export class RealisticGraphics {
         // Already implemented via SSAOPass in post processing
     }
 
-    // Create high-quality shadow
+    // Create high-quality shadow (capped at 4096 for Ultra — 8192 was a mobile GPU killer)
     setupShadows() {
         const renderer = this.game.renderer;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        const size = Math.min(Math.max(this.game.qualityManager?.get()?.shadowMapSize || 2048, 1024), 4096);
 
         // Increase shadow quality
         this.game.scene.traverse((obj) => {
             if (obj.isLight && obj.castShadow) {
-                obj.shadow.mapSize.width = 8192;
-                obj.shadow.mapSize.height = 8192;
-                obj.shadow.bias = -0.0001;
-                obj.shadow.normalBias = 0.02;
+                obj.shadow.mapSize.width = size;
+                obj.shadow.mapSize.height = size;
+                if (obj.shadow.map) { obj.shadow.map.dispose(); obj.shadow.map = null; }
+                obj.shadow.bias = -0.0004;
+                obj.shadow.normalBias = 0.03;
             }
         });
+    }
+
+    // LOD hook: distance-based LOD itself lives in ModelLODManager (created by
+    // SingaporeGame); here we only record the configured LOD distance so the
+    // constructor's setupLOD() call is valid. (This method was called but never
+    // defined, which crashed init after earlier fixes let execution reach it.)
+    setupLOD() {
+        const quality = this.game.qualityManager?.get() || {};
+        this.lodEnabled = true;
+        this.lodDistance = quality.lodDistance || 100;
+        this.lodObjects = [];
     }
 
     // Update graphics settings

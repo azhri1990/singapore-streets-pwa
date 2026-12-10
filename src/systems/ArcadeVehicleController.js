@@ -7,6 +7,13 @@ import * as THREE from 'three';
 export class ArcadeVehicleController {
     constructor(game) {
         this.game = game;
+        this._engineId = 'playerEngine';
+        this._engineOn = false;
+        this._engineRetry = 0;
+        this._wasInVehicle = false;
+        this._skidCooldown = 0;
+        this._beepCooldown = 0;
+        this._tickCooldown = 0;
         this.velocity = new THREE.Vector3();
         this.forward = new THREE.Vector3();
         this.right = new THREE.Vector3();
@@ -26,7 +33,24 @@ export class ArcadeVehicleController {
     update(delta) {
         const player = this.game.player;
         const vehicle = player?.currentVehicle;
-        if (!player?.isInVehicle || !vehicle) return;
+        if (!player?.isInVehicle || !vehicle) {
+            if (this._wasInVehicle) {
+                this._wasInVehicle = false;
+                try {
+                    const pp = vehicle?.position || player?.position;
+                    this.game.audioManager?.playDoorThunk?.(pp ? [pp.x, pp.y, pp.z] : [0, 0, 0]);
+                } catch (e) { /* ignore */ }
+            }
+            if (this._engineOn) {
+                this._engineOn = false;
+                try { this.game.audioManager?.stopEngineSound(this._engineId); } catch (e) { /* ignore */ }
+            }
+            try {
+                const cam = this.game.camera;
+                if (cam && Math.abs(cam.fov - 75) > 0.05) { cam.fov += (75 - cam.fov) * Math.min(1, delta * 4); cam.updateProjectionMatrix(); }
+            } catch (e) { /* ignore */ }
+            return;
+        }
         this.initialise(vehicle);
         const state = vehicle.userData.drive;
         const spec = vehicle.userData.spec || { maxSpeed: 26, accel: 9, grip: 5, turn: 2 };
@@ -52,6 +76,55 @@ export class ArcadeVehicleController {
         const steeringTarget = (input.steer || 0) * sensitivity;
         const steerResponse = settings.assist === false ? 9 : 13;
         state.steering = THREE.MathUtils.damp(state.steering, steeringTarget, steerResponse, delta);
+        // Procedural engine audio via the existing AudioManager chain
+        try {
+            const am = this.game.audioManager;
+            if (am?.audioContext && am?.spatialAudio) {
+                if (!this._engineOn) {
+                    this._engineRetry -= delta;
+                    if (this._engineRetry <= 0) {
+                        const typeKey = String(vehicle.userData.type || '').replace('Vehicle_', '');
+                        const started = am.createEngineSound(this._engineId, typeKey, [vehicle.position.x, vehicle.position.y, vehicle.position.z]);
+                        this._engineOn = !!started;
+                        this._engineRetry = 1.5;
+                    }
+                }
+                if (this._engineOn) {
+                    const rpm = THREE.MathUtils.clamp(0.18 + speedRatio * 0.82 + (input.throttle ? 0.12 : 0), 0, 1);
+                    am.setEngineRPM(this._engineId, rpm);
+                    am.spatialAudio.updateSoundPosition?.(this._engineId, [vehicle.position.x, vehicle.position.y, vehicle.position.z]);
+                }
+            }
+        } catch (e) { /* ignore */ }
+        // Speed FOV kick: widen slightly with speed for a sense of velocity
+        try {
+            const cam = this.game.camera;
+            if (cam) {
+                const targetFov = 75 + speedRatio * 8;
+                if (Math.abs(cam.fov - targetFov) > 0.05) { cam.fov += (targetFov - cam.fov) * Math.min(1, delta * 4); cam.updateProjectionMatrix(); }
+            }
+        } catch (e) { /* ignore */ }
+        // Door thunk on hop-in + tyre skid while handbraking at speed
+        if (!this._wasInVehicle) {
+            this._wasInVehicle = true;
+            try { this.game.audioManager?.playDoorThunk?.([vehicle.position.x, vehicle.position.y, vehicle.position.z]); } catch (e) { /* ignore */ }
+            try { this.game.audioManager?.playStarter?.(); } catch (e) { /* ignore */ }
+        }
+        this._skidCooldown -= delta;
+        if (input.handbrake && Math.abs(state.speed) > 8 && this._skidCooldown <= 0) {
+            this._skidCooldown = 0.45;
+            try { this.game.audioManager?.playSkid?.([vehicle.position.x, vehicle.position.y, vehicle.position.z]); } catch (e) { /* ignore */ }
+        }
+        this._tickCooldown -= delta;
+        if (Math.abs(state.steering) > 0.15 && this._tickCooldown <= 0) {
+            this._tickCooldown = 0.4;
+            try { this.game.audioManager?.playIndicatorTick?.(); } catch (e) { /* ignore */ }
+        }
+        this._beepCooldown -= delta;
+        if (state.speed < -0.5 && this._beepCooldown <= 0) {
+            this._beepCooldown = 0.55;
+            try { this.game.audioManager?.playReverseBeep?.([vehicle.position.x, vehicle.position.y, vehicle.position.z]); } catch (e) { /* ignore */ }
+        }
         const turnRate = (spec.turn || 2) * lowSpeedTurn;
         if (Math.abs(state.speed) > 0.06) vehicle.rotation.y -= state.steering * turnRate * delta * (state.speed < 0 ? -0.65 : 1);
 
@@ -66,6 +139,13 @@ export class ArcadeVehicleController {
         vehicle.userData.speed = state.speed;
 
         this.updateVisuals(vehicle, state, input);
+        // Suspension pitch/roll (smoothed): squat under acceleration, lean in turns
+        const accelNow = (state.speed - (state._prevSpeed || 0)) / Math.max(delta, 0.001);
+        state._prevSpeed = state.speed;
+        const pitchT = THREE.MathUtils.clamp(accelNow * 0.004, -0.06, 0.06);
+        const rollT = THREE.MathUtils.clamp(-state.steering * Math.min(1, Math.abs(state.speed) / (spec.maxSpeed || 26)) * 0.07 + (state.condition < 20 && Math.abs(state.speed) > 2 ? Math.sin(state.distance * 2.0) * 0.035 : 0), -0.11, 0.11);
+        vehicle.rotation.x += (pitchT - vehicle.rotation.x) * Math.min(1, delta * 6);
+        vehicle.rotation.z += (rollT - vehicle.rotation.z) * Math.min(1, delta * 6);
         this.checkBounds(vehicle, state);
     }
 
@@ -74,6 +154,27 @@ export class ArcadeVehicleController {
             if (child.geometry?.type === 'CylinderGeometry' && child.position.y < 0.6) {
                 child.rotation.z -= state.speed * 0.08;
                 if (child.position.x > 0) child.rotation.y = -state.steering * 0.42;
+            }
+            if (child.name === 'TailLight' && child.material) {
+                try { child.material.emissiveIntensity = input.brake ? 3.4 : 1.1; } catch (e) { /* ignore */ }
+            }
+            if (child.name === 'ReverseLight' && child.material) {
+                try { child.material.emissiveIntensity = (input.brake && state.speed < 0.5) ? 2.4 : 0.12; } catch (e) { /* ignore */ }
+            }
+            if ((child.name === 'RoofLightL' || child.name === 'RoofLightR') && child.material) {
+                try {
+                    const phase = Math.floor(performance.now() / 300) % 2;
+                    const on = child.name === 'RoofLightL' ? phase === 0 : phase === 1;
+                    child.material.emissiveIntensity = on ? 2.8 : 0.2;
+                } catch (e) { /* ignore */ }
+            }
+            if ((child.name === 'IndicatorL' || child.name === 'IndicatorR') && child.material) {
+                try {
+                    const steer = input.steer || 0;
+                    const active = child.name === 'IndicatorL' ? steer < -0.1 : steer > 0.1;
+                    const blinkOn = Math.floor(performance.now() / 400) % 2 === 0;
+                    child.material.emissiveIntensity = (active && blinkOn) ? 2.6 : 0.15;
+                } catch (e) { /* ignore */ }
             }
         });
         if (input.handbrake && Math.abs(state.speed) > 8) this.game.drivingSettings?.vibrate(10);

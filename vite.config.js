@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  // Relative asset paths so the build works from any mount point:
+  // GitHub Pages subpath (/singapore-streets-pwa/) AND inside the Android TWA/APK WebView.
+  base: './',
   plugins: [],
   build: {
     target: 'es2022',
@@ -11,10 +14,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           three: ['three'],
-          physics: ['cannon-es'],
-          animation: ['gsap'],
           bvh: ['three-mesh-bvh'],
-          pathtracer: ['three-gpu-pathtracer'],
           core: [
             './src/core/GameLoop.js',
             './src/core/Input.js',
@@ -31,6 +31,7 @@ export default defineConfig({
             './src/systems/DisguiseStealthSystem.js',
             './src/systems/SmartNationHackingSystem.js',
           ],
+          expansion: ['./src/systems/GTAExpansionSystem.js'],
           controls: [
             './src/controls/DesktopControls.js',
             './src/improvements/ControllerSupport.js',
@@ -45,7 +46,7 @@ export default defineConfig({
     reportCompressedSize: true,
   },
   optimizeDeps: {
-    include: ['three', 'cannon-es', 'gsap', 'three-mesh-bvh'],
+    include: ['three', 'three-mesh-bvh'],
   },
   server: {
     host: true,

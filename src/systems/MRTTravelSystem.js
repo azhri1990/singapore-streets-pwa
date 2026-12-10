@@ -9,7 +9,8 @@ export const MRTLines = {
     'CCL': { name: 'Circle Line', color: 0xFF9900, operator: 'SMRT' },
     'NEL': { name: 'North East Line', color: 0x800080, operator: 'SBS Transit' },
     'DTL': { name: 'Downtown Line', color: 0x0000FF, operator: 'SBS Transit' },
-    'TEL': { name: 'Thomson-East Coast Line', color: 0x8B4513, operator: 'SMRT' }
+    'TEL': { name: 'Thomson-East Coast Line', color: 0x8B4513, operator: 'SMRT' },
+    'RTS': { name: 'RTS Link (Singapore–Johor Bahru)', color: 0x0ea5e9, operator: 'SMRT / RTS Ops' }
 };
 
 export const MRTStations = [
@@ -46,7 +47,25 @@ export const MRTStations = [
     { name: 'Bugis', lines: ['EWL', 'DTL'], x: 50, z: 25 },
     { name: 'Promenade', lines: ['CCL', 'DTL'], x: 10, z: 40 },
     { name: 'Bayfront', lines: ['CCL', 'DTL'], x: 5, z: 50 },
-    { name: 'Marina South Pier', lines: ['NSL'], x: 0, z: 60 }
+    { name: 'Marina South Pier', lines: ['NSL'], x: 0, z: 60 },
+    { name: 'Maxwell', lines: ['TEL'], x: -8, z: 38 },
+    { name: 'Shenton Way', lines: ['TEL'], x: -2, z: 42 },
+    { name: 'Marina South', lines: ['TEL'], x: 5, z: 58 },
+    { name: 'Gardens by the Bay', lines: ['TEL'], x: 12, z: 72 },
+    { name: 'Tanjong Rhu', lines: ['TEL'], x: 70, z: 45 },
+    { name: 'Marine Parade', lines: ['TEL'], x: 110, z: 35 },
+    { name: 'Siglap', lines: ['TEL'], x: 140, z: 28 },
+    { name: 'Bayshore', lines: ['TEL'], x: 160, z: 22 },
+    // Circle Line Stage 6 — opened 12 Jul 2026, completing the full circle loop
+    { name: 'Keppel', lines: ['CCL'], x: -35, z: 45 },
+    { name: 'Cantonment', lines: ['CCL'], x: -15, z: 48 },
+    { name: 'Prince Edward Road', lines: ['CCL'], x: -5, z: 44 },
+    // TEL Stage 5 + Downtown Line 3 Extension — open 26 Dec 2026
+    { name: 'Bedok South', lines: ['TEL'], x: 168, z: 26 },
+    { name: 'Sungei Bedok', lines: ['TEL', 'DTL'], x: 188, z: 32 },
+    { name: 'Xilin', lines: ['DTL'], x: 178, z: 18 },
+    // RTS Link to Johor Bahru — opens Jan 2027
+    { name: 'Woodlands North', lines: ['RTS'], x: -115, z: -235 }
 ];
 
 export class MRTTravelSystem {

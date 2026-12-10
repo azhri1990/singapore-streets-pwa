@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import { ThirdPersonCamera } from '../world/SingaporeMap.js';
 
+// Reused hot-path temporaries (zero allocation per frame)
+const _ccInput = new THREE.Vector3();
+const _ccFwd = new THREE.Vector3();
+const _ccRight = new THREE.Vector3();
+const _ccMoveDir = new THREE.Vector3();
+const _ccTargetVel = new THREE.Vector3();
+const _ccEuler = new THREE.Euler();
+
 /**
  * GTA-Style Character Controller
  * On-foot movement, running, jumping, swimming
@@ -57,13 +65,14 @@ export class CharacterController {
     createMesh() {
         // Simple character mesh (GTA-style)
         const group = new THREE.Group();
+        group.rotation.order = 'YXZ'; // yaw first, then pitch lean stays facing travel direction
         
         // Body
         const bodyGeo = new THREE.CapsuleGeometry(0.3, 1.2, 8, 16);
-        const bodyMat = new THREE.MeshStandardMaterial({ 
-            color: 0x2a4a8a, 
-            roughness: 0.7, 
-            metalness: 0.0 
+        const bodyMat = new THREE.MeshStandardMaterial({
+            color: 0x2a4a8a,
+            roughness: 0.82,
+            metalness: 0.0
         });
         const body = new THREE.Mesh(bodyGeo, bodyMat);
         body.position.y = 0.9;
@@ -73,10 +82,11 @@ export class CharacterController {
         
         // Head
         const headGeo = new THREE.SphereGeometry(0.25, 16, 12);
-        const headMat = new THREE.MeshStandardMaterial({ 
-            color: 0xeac8a8, 
-            roughness: 0.9, 
-            metalness: 0.0 
+        const headMat = new THREE.MeshStandardMaterial({
+            color: 0xeac8a8,
+            roughness: 0.55,
+            metalness: 0.0,
+            envMapIntensity: 0.7
         });
         const head = new THREE.Mesh(headGeo, headMat);
         head.position.y = 1.7;
@@ -107,10 +117,10 @@ export class CharacterController {
         
         // Legs
         const legGeo = new THREE.CapsuleGeometry(0.12, 0.7, 4, 8);
-        const legMat = new THREE.MeshStandardMaterial({ 
-            color: 0x1a2a4a, 
-            roughness: 0.7, 
-            metalness: 0.0 
+        const legMat = new THREE.MeshStandardMaterial({
+            color: 0x1a2a4a,
+            roughness: 0.85,
+            metalness: 0.0
         });
         const leftLeg = new THREE.Mesh(legGeo, legMat);
         leftLeg.position.set(-0.15, 0.35, 0);
@@ -125,6 +135,11 @@ export class CharacterController {
         group.add(rightLeg);
         
         this.mesh = group;
+        this._armL = leftArm;
+        this._armR = rightArm;
+        this._legL = leftLeg;
+        this._legR = rightLeg;
+        this._walkPhase = 0;
         this.mesh.position.copy(this.position);
         this.scene.add(this.mesh);
     }
@@ -153,7 +168,16 @@ export class CharacterController {
         
         this.boundClick = () => {
             if (!this.isPointerLocked && !this.isInVehicle) {
-                document.body.requestPointerLock();
+                // Only fine-pointer (mouse) devices use pointer lock; on touch
+                // WebView it rejects with an unhandled UnknownError promise.
+                const finePointer = (typeof window.matchMedia === 'function')
+                    ? window.matchMedia('(pointer: fine)').matches
+                    : true;
+                if (!finePointer) return;
+                try {
+                    const p = document.body.requestPointerLock();
+                    if (p && typeof p.catch === 'function') p.catch(() => {});
+                } catch (e) { /* ignore */ }
             }
         };
         
@@ -193,7 +217,9 @@ export class CharacterController {
     enterVehicle(vehicle) {
         this.isInVehicle = true;
         this.currentVehicle = vehicle;
-        this.mesh.visible = false;
+        // Quick shrink transition instead of instant hide (0.22s hop-in)
+        this._scaleAnim = { t: 0.22, mode: 'in' };
+        if (this.mesh) this.mesh.visible = true;
         // Reset the arcade drivetrain for a predictable start.
         vehicle.userData.drive = vehicle.userData.drive || { speed: 0, steering: 0, condition: 100, distance: 0 };
     }
@@ -205,6 +231,8 @@ export class CharacterController {
         const exitOffset = new THREE.Vector3(1.8, 1, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.currentVehicle.rotation.y);
         this.position.copy(this.currentVehicle.position).add(exitOffset);
         this.mesh.visible = true;
+        if (this.mesh) this.mesh.scale.setScalar(0.01);
+        this._scaleAnim = { t: 0.22, mode: 'out' };
         this.currentVehicle = null;
     }
     
@@ -212,6 +240,10 @@ export class CharacterController {
         this.exitVehicle();
     }
     
+    playAttackAnim() {
+        this._attackT = 0.25;
+    }
+
     jump() {
         if (this.onGround) {
             this.velocity.y = this.jumpForce;
@@ -231,14 +263,36 @@ export class CharacterController {
 
     update(delta) {
         if (!this.mesh || !this.scene) return;
-        
+
+        if (this.inputLocked) {
+            this.velocity.set(0, 0, 0);
+            this.mesh.position.copy(this.position);
+            this.mesh.rotation.y = this.rotation.y;
+            this.updateCamera();
+            return;
+        }
+
+        // Hop-in/hop-out scale transition (0.22s)
+        if (this._scaleAnim && this.mesh) {
+            const anim = this._scaleAnim;
+            anim.t -= delta;
+            const p = Math.max(0, Math.min(1, 1 - anim.t / 0.22));
+            this.mesh.scale.setScalar(Math.max(0.01, anim.mode === 'in' ? 1 - p : p));
+            this.mesh.position.copy(this.position);
+            if (anim.t <= 0) {
+                this.mesh.scale.setScalar(1);
+                if (anim.mode === 'in') this.mesh.visible = false;
+                this._scaleAnim = null;
+            }
+        }
+
         if (this.isInVehicle) {
             this.updateInVehicle(delta);
             return;
         }
         
-        // Movement input
-        const input = new THREE.Vector3();
+        // Movement input (reused temp — no per-frame allocation)
+        const input = _ccInput.set(0, 0, 0);
         if (this.externalMoveInput.lengthSq() > 0) {
             input.copy(this.externalMoveInput);
         } else {
@@ -256,10 +310,11 @@ export class CharacterController {
         }
         
         // Apply rotation to input
-        const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(0, this.rotation.y, 0));
-        const right = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, this.rotation.y, 0));
-        
-        const moveDir = new THREE.Vector3();
+        _ccEuler.set(0, this.rotation.y, 0);
+        const forward = _ccFwd.set(0, 0, -1).applyEuler(_ccEuler);
+        const right = _ccRight.set(1, 0, 0).applyEuler(_ccEuler);
+
+        const moveDir = _ccMoveDir.set(0, 0, 0);
         moveDir.addScaledVector(forward, -input.z);
         moveDir.addScaledVector(right, input.x);
         
@@ -279,17 +334,23 @@ export class CharacterController {
         this.position.y += this.velocity.y * delta;
         this.position.z += this.velocity.z * delta;
         
-        // Ground collision
-        if (this.position.y <= 1) {
-            this.position.y = 1;
+        // Ground collision (supports platforms / climb tops / water via injected helpers)
+        const groundY = typeof this.getGroundHeight === 'function' ? this.getGroundHeight(this.position) : 1;
+        if (this.position.y <= groundY) {
+            this.position.y = groundY;
             this.velocity.y = 0;
             this.onGround = true;
         } else {
             this.onGround = false;
         }
-        
-        // Swimming check
-        if (this.position.y < 0.5) {
+
+        // Swimming check (water zones injected by GTAExpansionSystem)
+        const inWater = typeof this.isInWater === 'function' && this.isInWater(this.position);
+        if (inWater) {
+            this.isSwimming = true;
+            this.velocity.y = Math.max(this.velocity.y, -this.swimSpeed);
+            if (this.position.y < groundY) this.position.y = groundY;
+        } else if (this.position.y < 0.5) {
             this.isSwimming = true;
             this.velocity.y = Math.max(this.velocity.y, -this.swimSpeed);
         } else {
@@ -303,7 +364,40 @@ export class CharacterController {
         // Update mesh
         this.mesh.position.copy(this.position);
         this.mesh.rotation.y = this.rotation.y;
-        
+
+        // Walk-cycle limb swing (GTA-style stride, speed-scaled; decays to idle)
+        const horizSpeed = Math.hypot(this.velocity.x, this.velocity.z);
+        if (this._armL && this._armR && this._legL && this._legR) {
+            if (horizSpeed > 0.3 && this.onGround) {
+                this._walkPhase += delta * horizSpeed * 1.7;
+                const swing = Math.sin(this._walkPhase) * 0.55 * Math.min(1, horizSpeed / 6);
+                this._armL.rotation.x = swing;
+                this._armR.rotation.x = -swing;
+                this._legL.rotation.x = -swing;
+                this._legR.rotation.x = swing;
+            } else {
+                this._armL.rotation.x *= 0.8;
+                this._armR.rotation.x *= 0.8;
+                this._legL.rotation.x *= 0.8;
+                this._legR.rotation.x *= 0.8;
+            }
+        }
+        // Sprint lean: torso pitches forward with speed (negative X = toward -Z facing)
+        const leanT = horizSpeed > 0.3 ? (isRunning ? -0.22 : -0.08) : 0;
+        this.mesh.rotation.x += (leanT - this.mesh.rotation.x) * Math.min(1, delta * 6);
+
+        // Attack punch overlay (decays over 0.25s, overrides right-arm swing)
+        if (this._attackT > 0 && this._armR) {
+            this._attackT -= delta;
+            const p = Math.max(0, 1 - this._attackT / 0.25);
+            this._armR.rotation.x = -Math.sin(p * Math.PI) * 1.15;
+        }
+        // Aim pose: both arms raised forward while aiming
+        if (this._aimPose && this._armL && this._armR) {
+            this._armL.rotation.x = -1.25;
+            this._armR.rotation.x = -1.25;
+        }
+
         // Update camera
         this.updateCamera();
     }

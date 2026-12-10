@@ -49,7 +49,11 @@ export class NPCPathfinding {
                 
                 // 8-connected diagonals (only if 4-costs are valid)
                 dirs8.forEach(([dx, dz]) => {
-                    if ((Math.abs(dx) === 1 && Math.abs(dz) === 1) && 
+                    // Bounds check first: without it, corner/edge cells computed
+                    // negative or out-of-range neighbour indexes (adjacency[-101]
+                    // -> "Cannot read properties of undefined (reading 'nodes')").
+                    if (!(x + dx >= 0 && x + dx < this.width && z + dz >= 0 && z + dz < this.depth)) return;
+                    if ((Math.abs(dx) === 1 && Math.abs(dz) === 1) &&
                         (this.edgeCost(x, z, x + dx, z + dz) < this.cellSize / 2)) {
                         const nIdx = (x + dx) + (z + dz) * this.width;
                         const cost = Math.SQRT2 * this.edgeCost(x, z, x + dx, z + dz);
@@ -149,7 +153,7 @@ export class NPCPathfinding {
             let currentF = Infinity;
             let currentNodeStr = null;
             openSet.forEach(k => {
-                const fs = fScore.get(k) || Infinity;
+                const fs = fScore.get(k) ?? Infinity;
                 if (fs < currentF) {
                     currentF = fs;
                     currentNodeStr = k;
@@ -167,39 +171,28 @@ export class NPCPathfinding {
             
             openSet.delete(currentNodeStr);
             
-            // Explore neighbors
-            this.adjacency[cx + cz * this.width].forEach(({ node, cost }) => {
-                const neighborKey = node + ',' + (node % this.width);
-                const tCost = cx + node % this.width;
-                const neighborZ = (tCost % this.width) / this.width * this.depth;
-                // Simplified neighbor coordinate
-                const nZ = cz + (node - cx) / this.width; // This is wrong, need to fix
-                
-                // Actually, let me rebuild adjacency properly
-                // The node index format is x + z * width
-                const nIndex = node;
-                const nx = Math.floor(nIndex / this.width);
-                const nz = nIndex % this.width;
-                
-                const neighborKeyActual = nx + ',' + nz;
-                
+            // Explore neighbors.
+            // Adjacency entries are {nodes:[{node,cost}], cost} objects (not arrays),
+            // and node indexes encode x + z*width — decode nx = idx % width,
+            // nz = floor(idx / width). (The old code called .forEach on the object
+            // and swapped the axes, so A* crashed / never reached the target.)
+            const cell = this.adjacency[cx + cz * this.width];
+            const neighbors = Array.isArray(cell) ? cell : (cell?.nodes || []);
+            neighbors.forEach(({ node, cost }) => {
+                const nx = node % this.width;
+                const nz = Math.floor(node / this.width);
                 if (nx < 0 || nx >= this.width || nz < 0 || nz >= this.depth) return;
-                
-                const tentativeG = (gScore.get(currentNodeStr) || Infinity) + cost;
-                
-                if (!openSet.has(neighborKeyActual)) {
-                    // Not evaluated yet
-                    if (tentativeG < gScore.get(neighborKeyActual)) {
-                        cameFrom.set(neighborKeyActual, currentNodeStr);
-                        gScore.set(neighborKeyActual, tentativeG);
-                        fScore.set(neighborKeyActual, tentativeG + this.heuristic(nx, nz, tx, tz));
-                        openSet.add(neighborKeyActual);
-                    }
-                } else if (tentativeG < (gScore.get(neighborKeyActual) || Infinity)) {
-                    // Better path found
-                    cameFrom.set(neighborKeyActual, currentNodeStr);
-                    gScore.set(neighborKeyActual, tentativeG);
-                    fScore.set(neighborKeyActual, tentativeG + this.heuristic(nx, nz, tx, tz));
+
+                const neighborKey = nx + ',' + nz;
+                // NOTE: `gScore.get(...) || Infinity` turns a legit 0 into Infinity
+                // (0 is falsy) so no neighbour ever expanded — use ?? instead.
+                const tentativeG = (gScore.get(currentNodeStr) ?? Infinity) + cost;
+
+                if (tentativeG < (gScore.get(neighborKey) ?? Infinity)) {
+                    cameFrom.set(neighborKey, currentNodeStr);
+                    gScore.set(neighborKey, tentativeG);
+                    fScore.set(neighborKey, tentativeG + this.heuristic(nx, nz, tx, tz));
+                    openSet.add(neighborKey);
                 }
             });
         }

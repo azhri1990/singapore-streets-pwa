@@ -39,8 +39,10 @@ export class SpatialAudioSystem {
 
             this.compressor.connect(this.audioContext.destination);
 
-            // Resume audio context on user interaction
+            // Resume audio context on user interaction (click + pointerdown:
+            // touch drags can begin without a preceding click in WebView)
             document.body.addEventListener('click', () => this.resume(), { once: true });
+            document.body.addEventListener('pointerdown', () => this.resume(), { once: true });
         } catch (e) {
             console.warn('Web Audio API not supported:', e);
         }
@@ -48,7 +50,9 @@ export class SpatialAudioSystem {
 
     resume() {
         if (this.audioContext && this.audioContext.state === 'suspended') {
-            this.audioContext.resume();
+            // resume() returns a promise; unhandled rejection can surface as a
+            // Chromium "UnknownError" in WebView — always catch it.
+            try { const p = this.audioContext.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
         }
     }
 

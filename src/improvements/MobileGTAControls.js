@@ -1,4 +1,10 @@
 import * as THREE from 'three';
+
+// Reused hot-path temporaries (zero allocation per frame)
+const _mgFwd = new THREE.Vector3();
+const _mgRight = new THREE.Vector3();
+const _mgMoveDir = new THREE.Vector3();
+const _mgEuler = new THREE.Euler();
 /**
  * Mobile GTA-Style Controls for Singapore Streets
  * Touch-based controls optimized for mobile gameplay
@@ -35,6 +41,14 @@ export class MobileGTAControls {
         this.applySettings();
     }
 
+    // Definitive-style aiming/camera schemes: 'modern' = auto-follow camera
+    // behind movement; 'classic' = manual camera only.
+    setControlScheme(scheme) {
+        this._settings.controlScheme = scheme === 'classic' ? 'classic' : 'modern';
+        this.saveSettings();
+        try { this.game.showNotification?.('🎮 CONTROLS', scheme === 'classic' ? 'Classic scheme' : 'Modern scheme (auto camera)'); } catch (e) { /* ignore */ }
+    }
+
     applySettings() {
         if (this.joystick) {
             const size = this._settings.joystickSize || 120;
@@ -57,7 +71,9 @@ export class MobileGTAControls {
         if (this.actionButtons) {
             const scale = this._settings.buttonScale || 1.0;
             const opacity = this._settings.buttonOpacity ?? 0.7;
-            this.actionButtons.forEach(btn => {
+            // actionButtons is a container <div> of buttons (see createActionButtons),
+            // not an array — iterate its child buttons.
+            this.actionButtons.querySelectorAll('button').forEach(btn => {
                 btn.style.width = `${60 * scale}px`;
                 btn.style.height = `${60 * scale}px`;
                 btn.style.background = `rgba(0, 0, 0, ${opacity})`;
@@ -198,20 +214,76 @@ export class MobileGTAControls {
         this.drivingButtons = {};
         const pad = document.createElement('div');
         pad.id = 'mobile-driving-controls';
-        pad.style.cssText = 'position:fixed;right:26px;bottom:30px;z-index:1002;display:none;grid-template-columns:repeat(2,58px);gap:8px;touch-action:none;';
-        const addButton = (label, action) => {
+        // GTA SA mobile driving layout: steering bottom-left, pedals bottom-right.
+        pad.style.cssText = 'position:fixed;left:0;right:0;bottom:18px;z-index:1002;display:none;pointer-events:none;touch-action:none;height:110px;';
+        const addButton = (label, action, css) => {
             const button = document.createElement('button');
             button.textContent = label;
-            button.style.cssText = 'width:58px;height:58px;border:2px solid rgba(0,229,255,.55);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:18px;touch-action:none;';
+            button.style.cssText = 'position:absolute;pointer-events:auto;border:2px solid rgba(0,229,255,.55);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:20px;touch-action:none;' + css;
             const set = (active) => { this.drivingButtons[action] = active; button.style.background = active ? 'rgba(0,188,212,.75)' : 'rgba(0,0,0,.72)'; };
             button.addEventListener('touchstart', (event) => { event.preventDefault(); set(true); }, { passive: false });
             button.addEventListener('touchend', (event) => { event.preventDefault(); set(false); }, { passive: false });
             button.addEventListener('touchcancel', () => set(false));
+            button.addEventListener('mousedown', (event) => { event.preventDefault(); set(true); });
+            button.addEventListener('mouseup', () => set(false));
             pad.appendChild(button);
         };
-        addButton('◀', 'left'); addButton('▲', 'throttle'); addButton('▼', 'brake'); addButton('⏹', 'handbrake');
+        addButton('◀', 'left', 'left:26px;bottom:8px;width:68px;height:68px;');
+        addButton('▶', 'right', 'left:106px;bottom:8px;width:68px;height:68px;');
+        addButton('▼', 'brake', 'right:116px;bottom:8px;width:72px;height:72px;');
+        addButton('▲', 'throttle', 'right:26px;bottom:18px;width:80px;height:80px;font-size:24px;');
+        addButton('⏹', 'handbrake', 'right:120px;bottom:92px;width:52px;height:52px;font-size:16px;');
+        // Tilt steering toggle (SA mobile tri-mode: buttons / tilt)
+        const tiltBtn = document.createElement('button');
+        tiltBtn.textContent = '📐';
+        tiltBtn.title = 'Tilt steering';
+        tiltBtn.style.cssText = 'position:absolute;left:186px;bottom:8px;width:52px;height:52px;pointer-events:auto;border:2px solid rgba(0,229,255,.55);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:18px;touch-action:none;';
+        tiltBtn.addEventListener('touchstart', (event) => { event.preventDefault(); this._toggleTilt(); }, { passive: false });
+        pad.appendChild(tiltBtn);
+        const hornBtn = document.createElement('button');
+        hornBtn.textContent = '📯';
+        hornBtn.title = 'Horn';
+        hornBtn.style.cssText = 'position:absolute;left:186px;bottom:72px;width:52px;height:52px;pointer-events:auto;border:2px solid rgba(0,229,255,.55);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:18px;touch-action:none;';
+        hornBtn.addEventListener('touchstart', (event) => {
+            event.preventDefault();
+            try {
+                const v = this.game.player?.currentVehicle;
+                if (v) this.game.audioManager?.playHorn?.([v.position.x, v.position.y, v.position.z]);
+            } catch (e) { /* ignore */ }
+        }, { passive: false });
+        pad.appendChild(hornBtn);
         document.body.appendChild(pad);
         this.drivingPad = pad;
+    }
+
+    // SA-mobile tri-mode driving: buttons (default) or device tilt steering.
+    _toggleTilt() {
+        const mode = this._settings.driveMode === 'tilt' ? 'buttons' : 'tilt';
+        this._settings.driveMode = mode;
+        this.saveSettings();
+        try { this.game.showNotification?.('📐 STEERING', mode === 'tilt' ? 'Tilt steering ON — tilt your phone to steer' : 'Button steering ON'); } catch (e) { /* ignore */ }
+        if (mode === 'buttons') {
+            if (this.drivingButtons) { this.drivingButtons.left = false; this.drivingButtons.right = false; }
+            return;
+        }
+        const enable = () => this._bindTilt();
+        try {
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                DeviceOrientationEvent.requestPermission().then((res) => { if (res === 'granted') enable(); }).catch(() => {});
+            } else enable();
+        } catch (e) { enable(); }
+    }
+
+    _bindTilt() {
+        if (this._tiltBound) return;
+        this._tiltBound = true;
+        window.addEventListener('deviceorientation', (e) => {
+            if (this._settings.driveMode !== 'tilt') return;
+            if (!this.game.player?.isInVehicle || !this.drivingButtons) return;
+            const gamma = e.gamma || 0;
+            this.drivingButtons.right = gamma > 12;
+            this.drivingButtons.left = gamma < -12;
+        });
     }
 
     createCameraControl() {
@@ -229,17 +301,24 @@ export class MobileGTAControls {
         document.body.appendChild(this.cameraArea);
 
         let lastTouch = null;
+        let camTouchId = null;
         this.cameraArea.addEventListener('touchstart', (e) => {
-            lastTouch = e.touches[0];
+            const t = e.changedTouches[0];
+            if (t && camTouchId === null) { camTouchId = t.identifier; lastTouch = t; }
         });
 
         this.cameraArea.addEventListener('touchmove', (e) => {
-            if (!lastTouch) return;
-            const touch = e.touches[0];
+            if (!lastTouch || camTouchId === null) return;
+            let touch = null;
+            for (let i = 0; i < e.touches.length; i++) {
+                if (e.touches[i].identifier === camTouchId) { touch = e.touches[i]; break; }
+            }
+            if (!touch) return;
             const deltaX = touch.clientX - lastTouch.clientX;
             const deltaY = touch.clientY - lastTouch.clientY;
 
             if (this.game.player) {
+                this._lastCamTouchAt = performance.now();
                 this.game.player.rotation.y -= deltaX * 0.005;
                 this.game.player.rotation.x -= deltaY * 0.005;
                 this.game.player.rotation.x = Math.max(-Math.PI/3, Math.min(Math.PI/3, this.game.player.rotation.x));
@@ -248,9 +327,13 @@ export class MobileGTAControls {
             lastTouch = touch;
         });
 
-        this.cameraArea.addEventListener('touchend', () => {
-            lastTouch = null;
-        });
+        const camEnd = (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === camTouchId) { camTouchId = null; lastTouch = null; }
+            }
+        };
+        this.cameraArea.addEventListener('touchend', camEnd);
+        this.cameraArea.addEventListener('touchcancel', camEnd);
     }
 
     createActionButtons() {
@@ -284,13 +367,14 @@ export class MobileGTAControls {
 
         const sprintBtn = this.createButton('🏃', 'sprint', null, true);
         sprintBtn.addEventListener('touchstart', () => {
-            if (this.game.player) this.game.player.isRunning = true;
+            this._sprintHeld = true;
             sprintBtn.style.background = 'rgba(255, 0, 255, 0.8)';
         });
         sprintBtn.addEventListener('touchend', () => {
-            if (this.game.player) this.game.player.isRunning = false;
+            this._sprintHeld = false;
             sprintBtn.style.background = 'rgba(0, 0, 0, 0.7)';
         });
+        sprintBtn.addEventListener('touchcancel', () => { this._sprintHeld = false; });
 
         this.actionButtons.appendChild(jumpBtn);
         enterBtn.title = 'Interact';
@@ -359,11 +443,39 @@ export class MobileGTAControls {
         this.weaponWheel.textContent = '⚔️';
         this.weaponWheel.addEventListener('touchstart', (e) => {
             e.preventDefault();
-            if (this.game.combatSystem) {
-                this.game.combatSystem.cycleWeapon(1);
-            }
+            this._toggleWeaponWheel();
         });
         document.body.appendChild(this.weaponWheel);
+
+        // Radial-style weapon wheel panel (tap a weapon to equip it)
+        const panel = document.createElement('div');
+        panel.id = 'mobile-weapon-panel';
+        panel.style.cssText = 'position:fixed;right:14px;top:84px;z-index:1003;display:none;flex-direction:column;gap:6px;background:rgba(6,14,26,.94);border:2px solid rgba(255,0,255,.5);border-radius:12px;padding:10px;min-width:170px;';
+        document.body.appendChild(panel);
+        this._weaponPanel = panel;
+    }
+
+    _toggleWeaponWheel() {
+        const panel = this._weaponPanel;
+        const combat = this.game?.combatSystem;
+        if (!panel || !combat) return;
+        if (panel.style.display === 'flex') { panel.style.display = 'none'; return; }
+        panel.innerHTML = '';
+        Object.keys(combat.weapons).forEach((name) => {
+            const w = combat.weapons[name];
+            const b = document.createElement('button');
+            b.textContent = `${name === combat.currentWeapon ? '▶ ' : ''}${name.toUpperCase()} · ${w.ammo === Infinity ? '∞' : w.ammo} ammo`;
+            b.style.cssText = 'padding:9px 10px;border-radius:8px;border:1px solid #86198f;background:' +
+                (name === combat.currentWeapon ? 'rgba(0,188,212,.55)' : 'rgba(0,0,0,.7)') +
+                ';color:#fff;font:inherit;cursor:pointer;text-align:left;';
+            b.onclick = () => {
+                combat.currentWeapon = name;
+                try { this.game.showNotification?.('🔫 WEAPON', name.toUpperCase()); } catch (e) { /* ignore */ }
+                panel.style.display = 'none';
+            };
+            panel.appendChild(b);
+        });
+        panel.style.display = 'flex';
     }
 
     createSettingsButton() {
@@ -398,45 +510,55 @@ export class MobileGTAControls {
     }
 
     setupTouchEvents() {
-        let joystickTouch = null;
-        const joystickRect = this.joystick.getBoundingClientRect();
-        const centerX = joystickRect.left + joystickRect.width / 2;
-        const centerY = joystickRect.top + joystickRect.height / 2;
-        const maxDist = 40;
+        // GTA SA mobile style: track the joystick touch by identifier and recompute
+        // the stick centre from the live element rect on every move (the old code
+        // captured the centre once at setup, breaking after layout/settings changes).
+        let joystickTouchId = null;
+        const maxDist = 48;
+
+        const touchById = (list, id) => {
+            for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
+            return null;
+        };
 
         this.joystick.addEventListener('touchstart', (e) => {
             e.preventDefault();
-            joystickTouch = e.touches[0];
-            this.joystickActive = true;
-        });
+            const t = e.changedTouches[0];
+            if (t) { joystickTouchId = t.identifier; this.joystickActive = true; }
+        }, { passive: false });
 
         this.joystick.addEventListener('touchmove', (e) => {
             e.preventDefault();
-            if (!joystickTouch) return;
-
-            const touch = e.touches[0];
+            if (joystickTouchId === null) return;
+            const touch = touchById(e.touches, joystickTouchId);
+            if (!touch) return;
+            const rect = this.joystick.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
             const dx = touch.clientX - centerX;
             const dy = touch.clientY - centerY;
             const dist = Math.sqrt(dx * dx + dy * dy);
             const clampedDist = Math.min(dist, maxDist);
             const angle = Math.atan2(dy, dx);
-
             const knobX = Math.cos(angle) * clampedDist;
             const knobY = Math.sin(angle) * clampedDist;
-
             this.joystickKnob.style.transform = `translate(calc(-50% + ${knobX}px), calc(-50% + ${knobY}px))`;
+            this.joystickInput.x = knobX / maxDist;
+            this.joystickInput.y = knobY / maxDist;
+        }, { passive: false });
 
-            this.joystickInput.x = (knobX / maxDist);
-            this.joystickInput.y = (knobY / maxDist);
-        });
-
-        this.joystick.addEventListener('touchend', (e) => {
-            e.preventDefault();
-            joystickTouch = null;
-            this.joystickActive = false;
-            this.joystickInput = { x: 0, y: 0 };
-            this.joystickKnob.style.transform = 'translate(-50%, -50%)';
-        });
+        const endTouch = (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === joystickTouchId) {
+                    joystickTouchId = null;
+                    this.joystickActive = false;
+                    this.joystickInput = { x: 0, y: 0 };
+                    this.joystickKnob.style.transform = 'translate(-50%, -50%)';
+                }
+            }
+        };
+        this.joystick.addEventListener('touchend', endTouch);
+        this.joystick.addEventListener('touchcancel', endTouch);
     }
 
     update(delta) {
@@ -444,7 +566,9 @@ export class MobileGTAControls {
 
         const player = this.game.player;
         const driving = player.isInVehicle;
-        if (this.drivingPad) this.drivingPad.style.display = driving ? 'grid' : 'none';
+        if (this.drivingPad) this.drivingPad.style.display = driving ? 'block' : 'none';
+        // GTA mobile layout: on-foot buttons hide while driving
+        if (this.actionButtons) this.actionButtons.style.display = driving ? 'none' : 'flex';
         if (driving) {
             this.game.actionInput?.setTouchDriving({
                 throttle: this.drivingButtons.throttle ? 1 : 0,
@@ -456,14 +580,29 @@ export class MobileGTAControls {
         }
         this.game.actionInput?.setTouchDriving({ throttle: 0, brake: 0, steer: 0, handbrake: false });
         if (this.joystickActive) {
-            const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(0, player.rotation.y, 0));
-            const right = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, player.rotation.y, 0));
-            const moveDir = new THREE.Vector3();
+            _mgEuler.set(0, player.rotation.y, 0);
+            const forward = _mgFwd.set(0, 0, -1).applyEuler(_mgEuler);
+            const right = _mgRight.set(1, 0, 0).applyEuler(_mgEuler);
+            const moveDir = _mgMoveDir.set(0, 0, 0);
             moveDir.addScaledVector(forward, -this.joystickInput.y);
             moveDir.addScaledVector(right, this.joystickInput.x);
-            const speed = player.isRunning ? player.runSpeed : player.walkSpeed;
+            // Auto-sprint: push the stick to the edge (GTA SA mobile style) or hold 🏃
+            const stickMag = Math.hypot(this.joystickInput.x, this.joystickInput.y);
+            const sprinting = this._sprintHeld || stickMag > 0.92;
+            player.isRunning = sprinting;
+            const speed = sprinting ? player.runSpeed : player.walkSpeed;
             player.velocity.x = moveDir.x * speed;
             player.velocity.z = moveDir.z * speed;
+            // Modern scheme: camera slowly centres behind movement direction
+            // (only when the player hasn't manually dragged the camera recently)
+            if (this._settings.controlScheme !== 'classic'
+                && performance.now() - (this._lastCamTouchAt || 0) > 2000
+                && (moveDir.x !== 0 || moveDir.z !== 0)) {
+                const targetYaw = Math.atan2(-moveDir.x, -moveDir.z);
+                let diff = targetYaw - player.rotation.y;
+                diff = ((diff + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+                player.rotation.y += diff * Math.min(1, delta * 3.5);
+            }
         }
     }
 
@@ -533,6 +672,20 @@ export class MobileGTAControls {
         return btn;
     }
 
+    // Called every frame by SingaporeGame.animateStep — must exist. Updates the
+    // mobile health-bar fill created in createMobileHUD().
+    updateHUD() {
+        try {
+            const fill = this._healthFill || document.getElementById('mobile-health-fill');
+            if (!fill) return;
+            this._healthFill = fill;
+            const p = this.game?.player;
+            const pct = p ? Math.max(0, Math.min(100, (p.health ?? 100) / (p.maxHealth || 100) * 100)) : 100;
+            fill.style.width = pct + '%';
+            fill.style.background = pct > 50 ? '#00ff00' : pct > 25 ? '#ff8800' : '#ff0000';
+        } catch (e) { /* HUD is cosmetic — never break the render loop */ }
+    }
+
     createMobileHUD() {
         const hud = document.createElement('div');
         hud.id = 'mobile-hud';
@@ -560,6 +713,7 @@ export class MobileGTAControls {
         const healthFill = document.createElement('div');
         healthFill.id = 'mobile-health-fill';
         healthFill.style.cssText = 'width:100%;height:100%;background:#00ff00;transition:width .2s;';
+        this._healthFill = healthFill;
         healthBar.appendChild(healthFill);
         hud.appendChild(healthBar);
         document.body.appendChild(hud);

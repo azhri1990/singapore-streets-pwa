@@ -25,11 +25,12 @@ let backendInstance = null;
 async function initGame() {
     console.log('[Launcher] Initializing Singapore Streets...');
 
-    // Layer 3: Backend provider
-    const backend = new WebBackend({ isMobile: true });
+    // Layer 3: Backend provider (fdx wired up after Fdx creation below)
+    const backend = new WebBackend(null, { isMobile: true });
 
     // Layer 1: Typed runtime root
     const fdx = new Fdx({ backend });
+    backend.setFdx(fdx);
 
     // Initialize backend
     await backend.init();
@@ -45,6 +46,8 @@ async function initGame() {
 
     // Layer 4: Launcher - create game with Fdx dependency injection
     const game = new SingaporeGame(fdx);
+    window.__gameReady = true;
+    clearTimeout(window.__bootWatchdog);
 
     // Store instances (explicitly owned, no globals)
     fdxInstance = fdx;
@@ -61,6 +64,11 @@ async function initGame() {
 // Initialize the game
 initGame().catch((error) => {
     console.error('[Launcher] Game initialization failed:', error);
+    if (typeof window !== 'undefined') {
+        window.__bootErrors = window.__bootErrors || [];
+        window.__bootErrors.push('Launcher init failed: ' + (error && error.message ? error.message : error));
+        window.showBootErrors?.();
+    }
 });
 
 // Export for testing/debugging

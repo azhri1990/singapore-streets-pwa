@@ -31,7 +31,7 @@ export class SceneGraph {
         this._renderer.setAnimationLoop(null);
         this._renderer.setSize(window.innerWidth, window.innerHeight);
         this._renderer.shadowMap.enabled = options.shadowMap !== false;
-        this._renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this._renderer.shadowMap.type = THREE.PCFShadowMap;
         document.body.appendChild(this._renderer.domElement);
         this._rendererReady = true;
         return this._renderer;

@@ -13,9 +13,9 @@ export class QualityManager {
       pbr: false,
       particles: false,
       postProcessing: false,
+      ssao: false,
       fog: true,
-      fpsCap: 30,
-      textures: '512',
+      fpsCap: 60,
       lodDistance: 50,
       systems: ['core','world','player'],
       maxDrawCalls: 100
@@ -28,24 +28,42 @@ export class QualityManager {
       pbr: true,
       particles: true,
       postProcessing: false,
+      ssao: false,
       fog: true,
-      fpsCap: 45,
-      textures: '1024',
+      fpsCap: 60,
       lodDistance: 100,
       systems: ['core','world','player','jobs','combat'],
       maxDrawCalls: 250
     },
     high: {
-      dpr: 2,
+      dpr: 1.5,
       shadows: true,
       shadowMapSize: 2048,
       antialias: true,
       pbr: true,
       particles: true,
+      // Hyper-real chain (bloom + SMAA + OutputPass ACES); dynamic-res
+      // scaler in GraphicsUpgradeSystem sheds DPR if fps drops.
       postProcessing: true,
+      ssao: false,
       fog: true,
       fpsCap: 60,
-      textures: '2048',
+      lodDistance: 200,
+      systems: 'all',
+      maxDrawCalls: 500
+    },
+    // Desktop-class preset (never auto-selected on mobile): adds SSAO + 4K shadows.
+    ultra: {
+      dpr: 2,
+      shadows: true,
+      shadowMapSize: 4096,
+      antialias: true,
+      pbr: true,
+      particles: true,
+      postProcessing: true,
+      ssao: true,
+      fog: true,
+      fpsCap: 60,
       lodDistance: 200,
       systems: 'all',
       maxDrawCalls: 500
@@ -57,6 +75,16 @@ export class QualityManager {
     const saved = this.loadQuality();
     this.quality = saved ? saved : this.detectQuality();
     this.preset = { ...QualityManager.PRESETS[this.quality] };
+    // 4K-mobile lift: on high-DPR (>=2.5) 6+ core phones, render at (near)
+    // native panel resolution instead of the 1.5x cap (which rendered at
+    // ~46% of native width/axis on 520-dpi panels). The dynamic-res scaler
+    // in GraphicsUpgradeSystem sheds DPR if fps drops below 50.
+    try {
+      const dprNow = window.devicePixelRatio || 1;
+      if (this.quality === 'high' && dprNow >= 2.5 && (navigator.hardwareConcurrency || 4) >= 6) {
+        this.preset.dpr = Math.min(dprNow, 3.25);
+      }
+    } catch (e) { /* ignore */ }
     this.brightness = 1.0;
     this.applyPreset();
     this.createUI();
@@ -246,6 +274,31 @@ export class QualityManager {
     this.applyPreset();
     this.saveQuality(level);
     this.updateIndicator();
+  }
+
+  // Per-frame hook called by SingaporeGame.animateStep. This method did not
+  // exist, so every frame threw "update is not a function" before render.
+  // Adaptive: if sustained FPS is well below the preset cap, step quality down
+  // a level (at most once every 5s, never below 'low'). Never auto-upgrades.
+  update(delta) {
+    if (!delta || delta <= 0) return;
+    this._fpsFrames = (this._fpsFrames || 0) + 1;
+    this._fpsTime = (this._fpsTime || 0) + delta;
+    if (this._fpsTime < 2) return;
+    const fps = this._fpsFrames / this._fpsTime;
+    this._fpsFrames = 0;
+    this._fpsTime = 0;
+    this._lastFps = fps;
+    const now = performance.now();
+    if (this._lastDowngradeAt && now - this._lastDowngradeAt < 5000) return;
+    const target = this.preset?.fpsCap || 60;
+    if (fps >= target * 0.55) return;
+    const order = ['low', 'mid', 'high', 'ultra'];
+    const idx = order.indexOf(this.quality);
+    if (idx > 0) {
+      this._lastDowngradeAt = now;
+      try { this.setQuality(order[idx - 1]); } catch (e) { console.warn('[QualityManager] adaptive downgrade failed:', e); }
+    }
   }
 
   destroy() {

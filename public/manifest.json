@@ -1,7 +1,7 @@
 {
   "name": "Singapore Streets",
   "short_name": "SG Streets",
-  "description": "An original open-world game inspired by GTA: San Andreas, set in Singapore with authentic local architecture, vehicles, and road infrastructure.",
+  "description": "Open-world Three.js game set in Singapore 2026 — Circle Line completed, TEL5/DTL3e opening, ERP 2 satellite charging, Tengah new town.",
   "start_url": "./",
   "display": "fullscreen",
   "orientation": "landscape",
@@ -11,36 +11,6 @@
     "fullscreen",
     "standalone",
     "minimal-ui"
-  ],
-  "protocol_handlers": [
-    {
-      "protocol": "singapore",
-      "url": "/?game=%s"
-    }
-  ],
-  "share_target": {
-    "action": "/",
-    "method": "POST",
-    "enctype": "multipart/form-data",
-    "params": {
-      "title": "title",
-      "text": "text",
-      "url": "url",
-      "files": [
-        {
-          "name": "sharefile",
-          "accept": ["image/*", "application/pdf", "text/*"]
-        }
-      ]
-    }
-  },
-  "file_handlers": [
-    {
-      "action": "/",
-      "accept": {
-        "image/*": [".sgmap", ".png", ".jpg", ".jpeg"]
-      }
-    }
   ],
   "icons": [
     {
@@ -57,18 +27,6 @@
     }
   ],
   "categories": ["games", "entertainment"],
-  "screenshots": [
-    {
-      "src": "screenshot-1.png",
-      "sizes": "1280x720",
-      "type": "image/png"
-    },
-    {
-      "src": "screenshot-2.png",
-      "sizes": "1280x720",
-      "type": "image/png"
-    }
-  ],
   "prefer_related_applications": false,
   "related_applications": [
     {

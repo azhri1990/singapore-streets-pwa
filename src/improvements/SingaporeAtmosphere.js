@@ -17,12 +17,12 @@ export class SingaporeAtmosphere {
         const dirLight = new THREE.DirectionalLight(0xFFF5E6, 1.3);
         dirLight.position.set(60, 100, 60);
         dirLight.castShadow = true;
-        dirLight.shadow.mapSize.width = 4096;
-        dirLight.shadow.mapSize.height = 4096;
-        dirLight.shadow.camera.left = -80;
-        dirLight.shadow.camera.right = 80;
-        dirLight.shadow.camera.top = 80;
-        dirLight.shadow.camera.bottom = -80;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.left = -180;
+        dirLight.shadow.camera.right = 180;
+        dirLight.shadow.camera.top = 180;
+        dirLight.shadow.camera.bottom = -180;
         this.scene.add(dirLight);
         
         // Ambient for humidity haze
@@ -31,8 +31,9 @@ export class SingaporeAtmosphere {
     }
     
     createHumidityHaze() {
-        // Fog for tropical humidity
-        this.scene.fog = new THREE.FogExp2(0x87CEEB, 0.02);
+        // Fog for tropical humidity — light haze only (0.0035 keeps the skyline visible;
+        // the old 0.02 density fogged out everything beyond ~50m)
+        this.scene.fog = new THREE.FogExp2(0xd7ecf7, 0.0035);
     }
     
     createRainEffect(rainIntensity = 0.3) {
@@ -64,6 +65,7 @@ export class SingaporeAtmosphere {
         
         // Update loop
         return {
+            points: rain,
             update: (delta) => {
                 const positions = rainGeo.attributes.position.array;
                 for (let i = 0; i < rainCount; i++) {
@@ -80,31 +82,44 @@ export class SingaporeAtmosphere {
     }
     
     createGreenery() {
-        // Singapore is the Garden City - lots of vegetation
-        const treeMat = new THREE.MeshStandardMaterial({ color: 0x228B22, roughness: 0.8, metalness: 0.0 });
+        // Singapore is the Garden City — rebuilt with InstancedMesh:
+        // 600 individual meshes (300 trunks + 300 canopies) -> 2 draw calls.
         const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8B4513, roughness: 0.9, metalness: 0.0 });
-        
-        // Create more lush vegetation
-        for (let i = 0; i < 300; i++) {
+        const treeMat = new THREE.MeshStandardMaterial({ color: 0x2f6633, roughness: 0.9, metalness: 0.0, flatShading: true });
+
+        const trunkGeo = new THREE.CylinderGeometry(0.25, 0.35, 5);
+        const leavesGeo = new THREE.SphereGeometry(3, 8, 6);
+        const COUNT = 250;
+        const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, COUNT);
+        const leaves = new THREE.InstancedMesh(leavesGeo, treeMat, COUNT);
+        trunks.castShadow = true; trunks.receiveShadow = true;
+        leaves.castShadow = true; leaves.receiveShadow = true;
+
+        const dummy = new THREE.Object3D();
+        let placed = 0;
+        let guard = 0;
+        while (placed < COUNT && guard++ < COUNT * 4) {
             const x = (Math.random() - 0.5) * 600;
             const z = (Math.random() - 0.5) * 600;
             if (Math.abs(x) < 40 && Math.abs(z) < 40) continue;
-            
-            // Tropical trees - taller
-            const trunkGeo = new THREE.CylinderGeometry(0.25, 0.35, 5);
-            const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-            trunk.castShadow = true;
-            trunk.receiveShadow = true;
-            trunk.position.set(x, 2.5, z);
-            this.scene.add(trunk);
-            
-            const leavesGeo = new THREE.SphereGeometry(3, 8, 6);
-            const leaves = new THREE.Mesh(leavesGeo, treeMat);
-            leaves.castShadow = true;
-            leaves.receiveShadow = true;
-            leaves.position.set(x, 5, z);
-            this.scene.add(leaves);
+            const s = 0.8 + Math.random() * 0.5;
+            dummy.rotation.set(0, Math.random() * Math.PI * 2, 0);
+            dummy.position.set(x, 2.5 * s, z);
+            dummy.scale.set(s, s, s);
+            dummy.updateMatrix();
+            trunks.setMatrixAt(placed, dummy.matrix);
+            dummy.position.set(x, 5 * s, z);
+            dummy.scale.set(s, s * (0.8 + Math.random() * 0.4), s);
+            dummy.updateMatrix();
+            leaves.setMatrixAt(placed, dummy.matrix);
+            placed++;
         }
+        trunks.count = placed;
+        leaves.count = placed;
+        trunks.instanceMatrix.needsUpdate = true;
+        leaves.instanceMatrix.needsUpdate = true;
+        this.scene.add(trunks);
+        this.scene.add(leaves);
     }
     
     createRoadMarkings() {

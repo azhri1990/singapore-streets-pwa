@@ -26,6 +26,10 @@ export class SaveSystem {
                 health: this.game.player.health,
                 armor: this.game.player.armor,
                 money: this.game.player.money || 0,
+                tattoos: this.game.player.tattoos || [],
+                currentTattoo: this.game.player.currentTattoo || null,
+                hairStyle: this.game.player.hairStyle || 'bald',
+                hairStyles: this.game.player.hairStyles || ['bald'],
                 wantedLevel: this.game.wantedSystem ? this.game.wantedSystem.wantedLevel : 0
             },
             vehicles: this.getVehicleStates(),
@@ -33,6 +37,13 @@ export class SaveSystem {
                 active: this.game.aiMissionDirector ? this.game.aiMissionDirector.activeMissions : [],
                 completed: this.game.aiMissionDirector ? this.game.aiMissionDirector.completedMissions : [],
                 city: this.game.missionSystem ? this.game.missionSystem.serialize() : null
+            },
+            // Extended systems (GTA VI pass) — cloud-save export includes these too
+            systems: {
+                gtaVI: this.game.gtaVI?.serialize?.() || null,
+                gtaStandard: this.game.gtaStandard?.serialize?.() || null,
+                gtaExpansion: this.game.gtaExpansion?.serialize?.() || null,
+                classicLighting: this.game.graphicsUpgrade?.classicLighting ?? null,
             },
             settings: {
                 volume: this.game.audioManager ? 1 : 1,
@@ -61,10 +72,20 @@ export class SaveSystem {
                 this.game.player.health = saveData.player.health;
                 this.game.player.armor = saveData.player.armor;
                 this.game.player.money = saveData.player.money;
+                if (Array.isArray(saveData.player.tattoos)) this.game.player.tattoos = saveData.player.tattoos;
+                if (saveData.player.currentTattoo) this.game.player.currentTattoo = saveData.player.currentTattoo;
+                if (saveData.player.hairStyle) this.game.player.hairStyle = saveData.player.hairStyle;
+                if (Array.isArray(saveData.player.hairStyles)) this.game.player.hairStyles = saveData.player.hairStyles;
+                try {
+                    if (this.game.player.currentTattoo) this.game.gtaExpansion?._applyTattooMesh?.(this.game.player.currentTattoo);
+                    if (this.game.player.hairStyle) this.game.gtaExpansion?._applyHair?.(this.game.player.hairStyle);
+                } catch (e) { /* cosmetics are best-effort */ }
                 
                 if (this.game.wantedSystem) {
-                    this.game.wantedSystem.wantedLevel = saveData.player.wantedLevel;
-                    this.game.wantedSystem.updateUI();
+                    const lvl = saveData.player.wantedLevel || 0;
+                    if (typeof this.game.wantedSystem.setWanted === 'function') this.game.wantedSystem.setWanted(lvl);
+                    else this.game.wantedSystem.wantedLevel = lvl;
+                    this.game.wantedSystem.updateUI?.();
                 }
             }
             
@@ -76,6 +97,15 @@ export class SaveSystem {
             if (saveData.missions?.city && this.game.missionSystem) {
                 this.game.missionSystem.restore(saveData.missions.city);
             }
+
+            // Restore extended systems (profile/bank/weapons/graphics mode)
+            try {
+                const s = saveData.systems || {};
+                if (s.gtaStandard?.restore) this.game.gtaStandard?.restore?.(s.gtaStandard);
+                if (s.gtaExpansion?.restore) this.game.gtaExpansion?.restore?.(s.gtaExpansion);
+                if (s.gtaVI?.restore) this.game.gtaVI?.restore?.(s.gtaVI);
+                if (typeof s.classicLighting === 'boolean') this.game.graphicsUpgrade?.setClassicLighting?.(s.classicLighting);
+            } catch (e) { console.warn('Extended restore failed:', e); }
             
             if (this.game.showNotification) {
                 this.game.showNotification('💾 LOADED', 'Game loaded successfully');

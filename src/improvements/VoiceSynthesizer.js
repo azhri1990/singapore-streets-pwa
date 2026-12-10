@@ -5,18 +5,28 @@
 
 export class VoiceSynthesizer {
     constructor() {
-        this.synth = window.speechSynthesis;
+        // speechSynthesis is undefined in Android WebView (no TTS engine) and some
+        // embedded browsers — never let that kill module load / game init.
+        this.synth = (typeof window !== 'undefined' && 'speechSynthesis' in window)
+            ? window.speechSynthesis
+            : null;
         this.voices = [];
         this.currentVoice = null;
-        
-        this.loadVoices();
-        if (this.synth.onvoiceschanged !== undefined) {
-            this.synth.onvoiceschanged = () => this.loadVoices();
+
+        if (this.synth) {
+            try { this.loadVoices(); } catch (e) { this.voices = []; }
+            try {
+                if ('onvoiceschanged' in this.synth) {
+                    this.synth.onvoiceschanged = () => this.loadVoices();
+                }
+            } catch (e) { /* ignore */ }
         }
     }
-    
+
     loadVoices() {
-        this.voices = this.synth.getVoices();
+        if (!this.synth) { this.voices = []; return; }
+        try { this.voices = this.synth.getVoices() || []; }
+        catch (e) { this.voices = []; }
     }
     
     // Find best voice for a profile
@@ -54,7 +64,7 @@ export class VoiceSynthesizer {
     
     // Speak with a specific profile
     speak(text, profile = 'chinese_singaporean', options = {}) {
-        if (!this.synth) return;
+        if (!this.synth || typeof SpeechSynthesisUtterance === 'undefined') return null;
         
         // Cancel any ongoing speech
         this.synth.cancel();

@@ -53,13 +53,17 @@ export const SingaporeCurrentState = {
     
     transport: {
         mrt_lines: 6,
-        mrt_stations: 140,
+        mrt_stations: 148,
+        rail_network_km: 275,
         bus_services: 350,
         taxi_fleet: 12000,
         private_hire: 70000,
         coe_category_a: 90000,
         coe_category_b: 110000,
-        erp_gantries: 90,
+        erp_gantries: 33,
+        erp_note: '33 operational gantries charge until 31 Dec 2026; all 95 removed/modified by Jun 2027',
+        erp2_transition: '2027-01-01',
+        erp2_system: 'Satellite (GNSS) charging, OBU mandatory, blue oval markings replace gantries',
         autonomous_vehicles: 'trial_phase'
     },
     
@@ -67,9 +71,9 @@ export const SingaporeCurrentState = {
         'tengah': {
             name: 'Tengah New Town',
             type: 'hdb_new_town',
-            status: 'under_construction',
-            description: 'Singapore\'s 24th HDB town, first car-free town centre',
-            completion: 2027
+            status: 'residents_moving_in',
+            description: 'Singapore\'s newest HDB town (~28k residents by late 2026, 57k by ~2028); new bus services 873/874 (Oct 2026) + City Direct 674',
+            completion: 2028
         },
         'jurong_lake_district': {
             name: 'Jurong Lake District',
@@ -103,8 +107,32 @@ export const SingaporeCurrentState = {
             name: 'Jurong Region Line',
             type: 'mrt',
             status: 'under_construction',
-            description: 'New MRT line in western Singapore',
-            completion: 2029
+            description: 'New MRT line in western Singapore (Stage 1 opening mid-2028, delayed ~6 months; interim shuttle buses from 2H 2027)',
+            completion: 2028
+        },
+        'circle_line_stage_6': {
+            name: 'Circle Line Stage 6',
+            type: 'mrt',
+            status: 'opened_2026-07-12',
+            description: 'Keppel, Cantonment & Prince Edward Road stations complete the full Circle Line loop (HarbourFront–Marina Bay)'
+        },
+        'tel5_dtl3e': {
+            name: 'Thomson-East Coast Line Stage 5 + Downtown Line 3 Extension',
+            type: 'mrt',
+            status: 'opening_2026-12-26',
+            description: 'Bedok South (TE30), Sungei Bedok interchange (TE31/DT37) & Xilin (DT36) — TEL completes at 29 stations/42.8km, DTL at 37 stations'
+        },
+        'rts_link': {
+            name: 'RTS Link — Woodlands North to Johor Bahru',
+            type: 'rail',
+            status: 'opening_2027-01',
+            description: 'Cross-border MRT link to JB Sentral; supported by new bus service 968'
+        },
+        'erp2': {
+            name: 'ERP 2 Satellite Road Pricing',
+            type: 'road_pricing',
+            status: 'transition_2027-01-01',
+            description: 'GNSS-based charging replaces physical gantries (removed Oct 2026–Jun 2027); blue oval markings + OBU alerts'
         }
     },
     
@@ -170,16 +198,16 @@ export const SingaporeCurrentState = {
     },
     
     current_news_2026: [
-        'Singapore GDP grows 2.5% in Q1 2026',
-        'New MRT stations open on TEL',
-        'HDB launches 15,000 BTO flats',
-        'Singapore hosts World Cities Summit',
-        'ERP 2.0 rollout begins',
+        'Circle Line Stage 6 opens 12 Jul 2026 — full circle loop completed (Keppel, Cantonment, Prince Edward Road)',
+        'TEL Stage 5 + Downtown Line 3 Extension open 26 Dec 2026: Bedok South, Sungei Bedok interchange, Xilin',
+        'ERP gantries come down: satellite ERP 2 charging begins 1 Jan 2027, blue oval markings replace gantries',
+        'New Tengah bus services 873/874 launch Oct 2026 for Singapore\'s newest HDB town',
+        'RTS Link Woodlands North to Johor Bahru set to open Jan 2027',
+        'Jurong Region Line Stage 1 opening mid-2028; interim shuttle buses from 2H 2027',
+        'Cross Island Line Phase 1 on track for 2030 — Singapore\'s longest fully underground MRT line',
         'Changi Airport Terminal 5 construction on track',
-        'Singapore ranks #1 in global competitiveness',
-        'New hawker centres open in Tengah',
-        'Foreign worker dormitory standards upgraded',
-        'Singapore Green Plan 2030 on track'
+        'Singapore F1 Grand Prix 2026 at Marina Bay',
+        'New hawker centres open in Tengah'
     ]
 };
 

@@ -64,6 +64,7 @@ export class CombatSystem {
     toggleAim() {
         this.isAiming = !this.isAiming;
         this.crosshair.style.display = this.isAiming ? 'block' : 'none';
+        try { this.game.player._aimPose = this.isAiming; } catch (e) { /* ignore */ }
     }
     
     cycleWeapon(direction) {
@@ -105,6 +106,7 @@ export class CombatSystem {
         }
         
         this.lastAttackTime = now;
+        try { this.game.player?.playAttackAnim?.(); } catch (e) { /* ignore */ }
         
         if (weapon.ammo !== Infinity) {
             weapon.ammo--;

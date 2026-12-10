@@ -13,6 +13,7 @@ export class WebBackend {
     }
 
     fdx() { return this._fdx; }
+    setFdx(fdx) { this._fdx = fdx; }
 
     async init() {
         if (this._initPromise) return this._initPromise;
@@ -30,13 +31,24 @@ export class WebBackend {
         console.log('[WebBackend] initialized');
     }
 
+    // Forward platform input to the Fdx input system when available; never throw.
+    // (Called from keyboard/touch/gamepad listeners registered in _init*.)
+    _notifyInput(type, data) {
+        try {
+            const input = this._fdx?.input?.();
+            if (input && typeof input.handleExternalInput === 'function') {
+                input.handleExternalInput(type, data);
+            }
+        } catch (e) { /* input forwarding is best-effort only */ }
+    }
+
     _setupEventListeners() {
         window.addEventListener('resize', () => {
-            if (this._fdx.scene()) this._fdx.scene().resize();
+            try { this._fdx?.scene?.()?.resize?.(); } catch (e) { /* ignore */ }
         });
 
         window.addEventListener('beforeunload', () => {
-            if (this._fdx) this._fdx.dispose();
+            try { this._fdx?.dispose?.(); } catch (e) { /* ignore */ }
         });
     }
 
@@ -102,17 +114,20 @@ export class WebBackend {
 
     _connectGamepad(gp) {
         const gamepad = gp;
-        gamepad.on('button', (buttonIndex, isPressed) => {
-            const action = this._fdx.input()._keyMap.get(`GP${buttonIndex}`);
-            if (action) this._fdx.input()._inputState.keys.add(action);
-        });
-        gamepad.on('axis', (axis, value) => {
-            // Handle axis input
-        });
+        if (typeof gamepad.on !== 'function') return; // standard Gamepad API has no .on()
+        try {
+            gamepad.on('button', (buttonIndex, isPressed) => {
+                const action = this._fdx?.input?.()?._keyMap?.get(`GP${buttonIndex}`);
+                if (action) this._fdx.input()._inputState.keys.add(action);
+            });
+            gamepad.on('axis', (axis, value) => {
+                // Handle axis input
+            });
+        } catch (e) { /* ignore non-standard gamepad objects */ }
     }
 
     // Public API for Fdx
-    getInput() { return this._fdx.input(); }
-    getScene() { return this._fdx.scene(); }
-    getInputState() { return this._fdx.input()._inputState; }
+    getInput() { return this._fdx?.input?.(); }
+    getScene() { return this._fdx?.scene?.(); }
+    getInputState() { return this._fdx?.input?.()?._inputState; }
 }

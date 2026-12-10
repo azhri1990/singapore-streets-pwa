@@ -327,26 +327,114 @@ export class AITrafficSystem {
             'grab': { aggressive: 0.6, laneChange: 0.7, speedLimit: 1.05 }
         };
 
-        const behavior = behaviors[vehicle.type] || behaviors.private;
-        
+        // Vehicles pushed by SingaporeGame are plain objects ({...userData, mesh})
+        // without changeLane()/distanceToZone() methods — normalise the type key
+        // (e.g. 'singaporeTaxi' -> 'taxi') instead of assuming class instances.
+        const rawType = String(vehicle.type || 'private').toLowerCase();
+        const typeKey = rawType.includes('taxi') ? 'taxi'
+            : rawType.includes('police') ? 'police'
+            : rawType.includes('bus') ? 'bus'
+            : rawType.includes('grab') ? 'grab' : 'private';
+        const behavior = behaviors[typeKey] || behaviors.private;
+
         // Apply behavior
-        vehicle.targetSpeed = vehicle.maxSpeed * behavior.speedLimit;
-        
+        vehicle.targetSpeed = (vehicle.maxSpeed || 20) * behavior.speedLimit;
+
+        // Drive the route loop (skipped for the player's own vehicle)
+        const mesh = vehicle.mesh;
+        if (mesh && mesh.position && Array.isArray(vehicle.route) && vehicle.route.length
+            && gameState?.player?.currentVehicle !== mesh) {
+            const target = vehicle.route[vehicle.routeIdx || 0];
+            const dx = target.x - mesh.position.x;
+            const dz = target.z - mesh.position.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 3) {
+                vehicle.routeIdx = ((vehicle.routeIdx || 0) + 1) % vehicle.route.length;
+            } else {
+                const speed = Math.min(vehicle.targetSpeed * 0.45, 16);
+                mesh.position.x += (dx / dist) * speed * delta;
+                mesh.position.z += (dz / dist) * speed * delta;
+                mesh.rotation.y = Math.atan2(-dz, dx);
+                // Roll the wheels while driving; brake lights glow into turns,
+                // indicators blink while approaching a turn waypoint
+                vehicle._blinkT = (vehicle._blinkT || 0) + delta;
+                mesh.children.forEach(c => {
+                    if (c.geometry?.type === 'CylinderGeometry' && c.position.y < 0.6) c.rotation.z -= speed * delta * 1.8;
+                    if (c.name === 'TailLight' && c.material) {
+                        try { c.material.emissiveIntensity = dist < 16 ? 3.2 : 1.1; } catch (e) { /* ignore */ }
+                    }
+                    if ((c.name === 'RoofLightL' || c.name === 'RoofLightR') && c.material) {
+                        try {
+                            const phase = Math.floor((vehicle._blinkT || 0) / 0.3) % 2;
+                            const on = c.name === 'RoofLightL' ? phase === 0 : phase === 1;
+                            c.material.emissiveIntensity = on ? 2.8 : 0.2;
+                        } catch (e) { /* ignore */ }
+                    }
+                    if ((c.name === 'IndicatorL' || c.name === 'IndicatorR') && c.material) {
+                        try {
+                            const on = dist < 20 && Math.floor((vehicle._blinkT || 0) / 0.4) % 2 === 0;
+                            c.material.emissiveIntensity = on ? 2.6 : 0.15;
+                        } catch (e) { /* ignore */ }
+                    }
+                });
+            }
+        }
+
         // ERP avoidance
         if (this.approachingERP(vehicle) && Math.random() < 0.3) {
-            vehicle.changeLane('avoid_erp');
+            this._changeLane(vehicle, 'avoid_erp');
         }
 
         // Random lane changes
         if (Math.random() < 0.001 * behavior.laneChange) {
-            vehicle.changeLane(Math.random() > 0.5 ? 'left' : 'right');
+            this._changeLane(vehicle, Math.random() > 0.5 ? 'left' : 'right');
+        }
+    }
+
+    // Vehicles are plain data objects; perform the lane shift on their mesh.
+    _changeLane(vehicle, dir) {
+        if (typeof vehicle.changeLane === 'function') { vehicle.changeLane(dir); return; }
+        vehicle.lane = (vehicle.lane || 0) + (dir === 'left' ? -1 : 1);
+        const mesh = vehicle.mesh;
+        if (mesh && mesh.position) {
+            mesh.position.z += dir === 'left' ? -2.2 : 2.2;
         }
     }
 
     approachingERP(vehicle) {
-        return this.erpZones.some(zone => 
-            zone.active && vehicle.distanceToZone(zone) < 500
-        );
+        const pos = vehicle.mesh?.position || vehicle.position;
+        if (!pos) return false;
+        const zonePos = {
+            'Orchard': { x: -50, z: -50 }, 'CBD': { x: 0, z: 30 },
+            'CTE': { x: 0, z: 0 }, 'PIE': { x: 200, z: 0 },
+        };
+        return this.erpZones.some(zone => {
+            if (!zone.active) return false;
+            const zp = zonePos[zone.name];
+            const target = (typeof vehicle.distanceToZone === 'function')
+                ? vehicle.distanceToZone(zone)
+                : (zp ? Math.hypot(pos.x - zp.x, pos.z - zp.z) : Infinity);
+            return target < 60;
+        });
+    }
+
+    // Called by SingaporeAuthorities/Crimes/Realism systems — did not exist before,
+    // so any police response threw "spawnPolice is not a function".
+    spawnPolice(position) {
+        const entry = {
+            type: 'police',
+            maxSpeed: 35,
+            mesh: null,
+            position: position ? { x: position.x || 0, z: position.z || 0 } : { x: 0, z: 0 },
+            lane: 0,
+        };
+        this.vehicles.push(entry);
+        this.policePresence = (this.policePresence || 0) + 1;
+        return entry;
+    }
+
+    increasePolicePresence(amount = 1) {
+        this.policePresence = (this.policePresence || 0) + amount;
     }
 }
 

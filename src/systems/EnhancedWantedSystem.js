@@ -83,14 +83,6 @@ export class EnhancedWantedSystem {
         }
     }
     
-    getStars() {
-        let s = 0;
-        for (let i = this.maxStars; i >= 1; i--) {
-            if (this.heat >= this.thresholds[i]) { s = i; break; }
-        }
-        return s;
-    }
-    
     // Check if crime is witnessed
     isWitnessed(pos) {
         const peds = this.game.world?.peds || [];
@@ -329,7 +321,14 @@ export class EnhancedWantedSystem {
     }
     
     getStars() {
-        return this.getStars();
+        // NOTE: a duplicate recursive getStars() { return this.getStars(); } used to
+        // live here at the end of the class, overriding the correct implementation
+        // above and overflowing the stack on any wanted-level query.
+        let s = 0;
+        for (let i = this.maxStars; i >= 1; i--) {
+            if (this.heat >= this.thresholds[i]) { s = i; break; }
+        }
+        return s;
     }
     
     isWanted() {

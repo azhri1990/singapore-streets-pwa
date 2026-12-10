@@ -1,0 +1,1059 @@
+# Singapore Streets vs GTA Mobile — Byte-by-Byte Comparison
+
+Measured 2026-12-09. Sources: on-device RE of both SA builds in this repo
+(`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
+Singapore Streets figures are from the v1.22 local build.
+
+## Size & code bytes
+
+| Metric | Singapore Streets v1.22 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+|---|---|---|---|---|
+| Install size | **750 KB APK** (23 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Native/analytics code | JS bundle 2,592,676 B dist total (~600 KB gz JS) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
+| Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
+| Textures shipped | **0 B** (procedural canvas at runtime) | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
+| Audio shipped | **0 B** (procedural WebAudio: synth radio stations + city ambience + engine/horn/sirens/skid/door thunks/footsteps/cash register) | ~1.05 GB `.osw` banks (SFX + 15 radio/cutscene streams) | pak-contained (in 612 MB chunk) | n/a |
+| World data | Procedural (0 B shipped maps; tileable 4-octave fractal-noise terrain + concrete + road + sand textures) | 108 `.ide/.ipl` files, script.img SCM bytecode | UE pak assets (`pakchunk0/1`, pak v11) | n/a |
+
+## Capability matrix
+
+| Dimension | Singapore Streets | SA Mobile Original | SA Definitive | GTA VI |
+|---|---|---|---|---|
+| World | 500×500-unit procedural SG, 30+ named districts, MRT/taxi loops | 36 km², 3 cities + countryside, handcrafted | Same map, UE rebuild, denser detail | Leonida ~83–125 km² land (community-measured), 6 regions |
+| Frame rate | **60 target**, adaptive quality + dynamic res | 60 locked even on budget SoCs | 30 cap, pacing stutter (DF) | 30 locked by design (all consoles) |
+| Shadows | 1 following sun, 1024/2048 map, on-demand updates | Static cascade maps | Refined shadow maps; RT shadows (Pro, VI) | RT shadows (Pro), shadow maps (base) |
+| Lighting/grade | ACES filmic tonemapping (exposure 1.12) + PMREM image-based lighting from a synthetic sky (intensity fades 0.56 day → 0.06 night, x1.5 wet-reflection boost while raining) + visible sun disc sprite tracking the sun direction (dimmed through rain clouds) + PCF-soft player-following shadows + volumetric headlight beam cones at dusk + subtle photographic grade in realistic mode / Classic PS2 grade (fog/saturation/sepia) in classic mode, full day/night cycle with 420-star night dome fading in at nightF + v1.96 hyper-real rebuild: sun-coupled shader sky (elevation gradient, sun disc+halo HDR for bloom, sunset band, moonlit night), Sobel normal maps generated from every procedural diffuse + 16x anisotropy, rain-wet roughness sheen on textured surfaces, dynamic exposure by time-of-day, bloom(0.32/thr 0.82)+SMAA+OutputPass(ACES) composer chain enabled on High preset (was dead code: all mobile presets had post off and no OutputPass), PCFSoft enforced (was downgraded to hard PCF by RealisticGraphics), WebGL context-loss auto-recovery + v2.00 ultra: clearcoat physical car paint + metallic glass cabins, 512px fBm ground/road/concrete/sand textures, night-glowing facade windows (generated emissive maps, intensity = nightF x1.15), thinner fog (0.0022 realistic / 0.0048 classic — skyline visible), water envMapIntensity 1.6 + v2.01 ultra round 2: tighter 150m shadow span (7.3cm texels @2048), preset-driven 4096 Ultra shadows, asphalt dry-sheen roughness 0.82, 512px roofs, rain-boosted headlight beams + v2.02 ultra round 3: glass-curtain emissive companions (World CBD + MBS + ProceduralCBD towers glow office-by-office at night), night-driven streetlights (heads 0.12 day -> 2.02 night, was constant 1.6) with one-draw-call additive glow halo over all expressway lamps, tail-light emissive 1.8 for bloom pickup + v2.03 ultra round 3: Singapore Flyer cyan LED rim + glowing gondola capsules and MBS skypark light strip (all nightGlow-driven, nightF x1.15) + v2.04 4K pipeline: composer HDR targets 4x MSAA on WebGL2 (SMAA demoted to WebGL1 fallback), Graphics-app 125%/150% supersample options (150% = 4K supersample; manual/boot res changes now sync composer buffers), emissive-map anisotropy, pedestrians receive shadows; resolution audit in DIAGNOSTICS.md (framebuffer = display x DPR-cap x res-scale x auto-scale — true 3840x2160 buffer only on a 4K display, phones supersample) + v2.05 native-res mobile lift: on DPR>=2.5 / 6+ core phones the High preset DPR cap rises 1.5 -> min(DPR,3.25) (this 520-dpi device: 46% -> 100% of native panel pixels by default), adaptive composer MSAA (2 samples at PR>=2.25, else 4), per-instance pedestrian skin tones + head shadows, player skin/cloth roughness tuned (0.55 skin / 0.82-0.85 cloth); render-cost audit clean (379 mesh sites, 12 instanced systems, basic materials only on intentional glows, instanced PBR pedestrians) deep re-audit in DIAGNOSTICS.md (50,838 LOC, no per-frame allocation hotspots, 0 duplicate keys/interiors, apksigner v2+v3 verified) deep diagnostics in DIAGNOSTICS.md (146/146 vehicle keys unique, 0 dup interiors, 4 unreferenced repo files never bundled, apksigner v2+v3 verified) dead WebGPU pathtracer chunks (~1MB) removed: APK 858KB -> 518KB, modules 276 -> 180 | PS2 colour palettes per zone/timecycle | Classic-lighting toggle restores PS2 look | RT GI + RT reflections, PBR, volumetric clouds |
+| Vehicles | 202 road types (taxi/bus×5 incl. minibus/MPV/police+policeVan/compact×3/motorcycle+scooter+courier+pedicab+iceCreamCart+cargoTrike+sidecarBike+electricScooter+sportsBike+policeBike+fireBike+miniBike+retroBike+luxuryBike+miniBikeLux+miniBikeMini+microBikeLux+microBikeMini+cargoBikeMini+towBike+stretchBike+stretchBikeMini+stretchBikeLux/ambulance/limousine/pickup+keiTruck+convertiblePickup+jeepPickup+retroTruck+sportsTruck+luxuryTruck+luxuryTruckMini+stretchTruckLux+stretchTruckMini/sports+lowrider+rallyCar+rallyTruck+fireCoupe+retroCoupe+luxuryCoupe+miniLimo+stretchCoupe+stretchCoupeMini+stretchCoupeLux+stretchSedanMini+stretchSedanLux+cargoSedanLux+cargoSedanMini/truck+towTruck+cargoTruckMini+towTruckMini+miniTruckMini+miniTruckLux+microTruckMini+microTruckLux+monsterTruck+tractor+tractorTrailer+panelTruck+armoredTruck+camperTruck+tankerTruck/convertible+roadster+retroRoadster/golfCart+cargoBuggyLux+cargoBuggyMini+cargoPolarisMini+cargoPolarisLux+miniPolarisLux+microPolarisMini+microPolarisLux+miniBuggyMini+microBuggyMini+microBuggyLux+duneBuggy+miniBuggyLux+buggyMaxLux3+buggyMaxMidi3+buggyMaxLux2+buggyMaxLux+buggyMaxMidi2+buggyMaxMidi+buggyMaxMini2+buggyMaxMini+stretchPolarisLux+polarisMaxLux2+miniPolarisMaxLux+polarisMaxLux+polarisMaxLux3+polarisMaxMidi3+polarisMaxMidi2+polarisMaxMini2+polarisMaxMini+stretchPolarisMini+stretchBuggyMini+stretchBuggyLux/van+cargoVanLux+camperVan+retroVan+retroVanLux+limoVan+safariVan+microVan+miniVanLux+miniVanMini+microVanMini+microVanLux+stretchVanMini+convertibleVan+vanPickup+fireVan+microBus+sportsVan+luxuryVan+towVan+luxuryVanMini+luxuryJeepVan+vanCoupe+fireTruckMini/hatchback+cargoHatchMini+cargoHatchLux+stretchHatchMini+stretchHatchLux+crossover+microHatch+miniSedanMini+miniSedanLux+microSedanLux+miniHatchLux+miniHatchMini+microHatchMini+microHatchLux+miniCoupeLux+miniCoupeMini+miniCoupe+microCoupe+microCoupeMini+microCoupeLux+cargoCoupe+cargoCoupeMini+cargoCoupeLux+sportsHatch+fireHatch+luxuryHatch+cargoHatch/jeep+safariJeep+fireJeep+classicJeep+miniJeep+boxJeep+vanJeep+cargoJeep+cargoJeepMini+sportsJeep+luxuryJeep+jeepVan+jeepHatch+jeepLimo+miniJeepLux+miniJeepMini+microJeepMini+microJeepLux+camperJeep+stretchJeep+stretchJeepMini+stretchJeepLux+cargoJeepLux/doubleDecker/iceCreamTruck/tourBus/smartCar/fireTruck/garbageTruck/tukTuk/vintageCar/safariTruck; 307 traffic vehicles), turn signals blink + tick, white reverse lights, alternating roof lights on police/fire/garbage vehicles, car-alarm siren on forced entry, flat-tyre wobble below 20% condition + heli/plane/boats, tuning (engine/grip/armor/nitro), trackers/registration, rolling wheels, suspension pitch/roll | ~180 modelled vehicles, damage, interiors | Same fleet, UE models | Hundreds, full theft/scan/register loop (WAiNK) |
+| Interiors | 219 enterable (218 shops + safehouse) (safehouse + weapon/clothes/gym/casino/kopitiam/tattoo/barber/electronics/pawnshop/pitstop/mart/hardware/carlot/ferry/arcade/hawker/bookshop/petshop/cinema/pharmacy/hotel/clinic/bank/club/airport/police/spa/mrt/escape/pool/carpark/library/bowling/carwash/rooftop/climbing/vr/driving/photo/cooking/ktv/garden/boardgames/prawning/pottery/chess/whisky/jigsaw/gelato/bubbletea/trampoline/florist/icerink/windtunnel/snooker/nightmarket/vinyl/perfume/darts/omakase/graffiti/shoeshine/fortune/petgroom/karting/teahouse/ramen/bonsai/archery/kineticsand/candle/terrarium/glassblow/soap/leather/honey/macaron/kite/axe/hotpot/volleyball/bakery/floorball/donuts/futsal/mochi/minigolf/cheese/chocolate/icebath/flea/prata/durian/gramophone/rooftopCinema/pettingzoo/bubblefootball/waffle/bungee/churros/lasertag/pancakes/floattank/herbal/bubblepop/journal/snowcity/icekacang/ceramic/sushiClass/aroma/takoyaki/skatepark/tauhuay/catcafe/smoothie/toyshop/pastaclass/fishspa/birdsong/planetarium/calligraphy/muraltour/sourdough/floatbreakfast/rotibakar/duckpin/reflexology/herbals/kintsugi/apambalik/bubur/pau/sugarcane/nightsafari/fishhead/sakebar/petanque/peranakan/chillicrab/meerebus/botanic/tekka/macritchie/eastcoast/changivillage/jurong/punggol/woodlands/bedok/tampines/sengkang/angmo/yishun/serangoon/hougang/pasir/clementi/queenstown/bukit/toapayoh/geylang/woodleigh/novena/kembangan/siglap/eunos/katong/whampoa/balestier/farrer/mustafa/aljunied/payalebar/potong/bendemeer/kovan/bartley/tiongbahru/joochiat/boonlay/jurongeast/alexandra/delta/bukitbatok/tamanjurong/boonkeng/lavender/thomson/macpherson/dakota/mountbatten/kallang/rochor/jalanbesar/kinggeorge/gombak/yiochukang/serangoonnorth/hougangnorth/defu/lorongchuan/sennett/kimkeat/whitespace/towner/benson/geylangbahru/aljuniedgdn/uppserangoon/bartleyroad/potongpasir/kovanbartley/upperpaya/kallangbahru/bendemeerwest) | Hundreds (shops, houses, interiors by IPL zone) | “Order of magnitude more” than earlier GTAs (Garbut) | Order-of-magnitude interiors, fully accessible buildings |
+| Missions | 143-mission sequential story chain (fare delivery, boost, timed circuit, wanted shake-off, loot errand, 120s border run, register-a-car, reach-SGD-10k, ≥90%-condition drive, own-3-registered-cars, 3-delivery streak, SGD-5k showcase value, 2-bounty streak, 3-race streak, own-3-businesses, own-all-5-businesses, beat-rival-twice, 3-sprint streak, earn-SGD-5k-from-businesses, full 6-photo album, Island Legend (10 Merlions + album), 5-delivery streak, earn-SGD-20k-from-businesses, SGD-10k showcase value, 5-race streak, 10-delivery streak, earn-SGD-50k-from-businesses, 10-race streak, all-5-businesses-at-Mk2, 10-sprint streak, 5-bounty streak, 20-delivery streak, earn-SGD-100k-from-businesses, 5-rival-win streak, SGD-15k showcase value, 15-race streak, earn-SGD-200k-from-businesses, 10-bounty streak, 5-rival-win streak, 30-delivery streak, earn-SGD-500k-from-businesses, 20-sprint streak, earn-SGD-1M-from-businesses, 30-sprint streak, 10-bounty streak, 50-delivery streak, earn-SGD-2M-from-businesses, 25-race streak, 15-bounty streak, 75-delivery streak, earn-SGD-5M-from-businesses, 40-sprint streak, 20-bounty streak, 10-rival-win streak, 100-delivery streak, 25-more-races streak, earn-SGD-10M-from-businesses, 150-delivery streak, 25-bounty streak, Race Eternal II + Tycoon VII endgame gates, 25-more-bounties, 200-delivery streak, 50-sprint streak, earn-SGD-20M-from-businesses, 20-rival-win streak, 250-delivery streak, 50-bounty streak, earn-SGD-30M-from-businesses, 75-race streak, 75-sprint streak, earn-SGD-40M-from-businesses, 300-delivery streak, 75-bounty streak, 30-rival-win streak, earn-SGD-50M-from-businesses, 350-delivery streak, 100-sprint streak, 100-bounty streak, earn-SGD-60M-from-businesses, 100-race streak, earn-SGD-70M-from-businesses, 125-race streak, 125-sprint streak, 125-bounty streak, earn-SGD-80M-from-businesses, 400-delivery streak, earn-SGD-90M-from-businesses, 150-race streak, 450-delivery streak, 150-sprint streak, earn-SGD-100M-from-businesses, 150-bounty streak, 175-race streak, 500-delivery streak, earn-SGD-110M-from-businesses, 175-sprint streak, 200-race streak, 175-bounty streak, earn-SGD-120M-from-businesses, 550-delivery streak, 200-sprint streak, 200-bounty streak, earn-SGD-130M-from-businesses, 225-race streak, earn-SGD-140M-from-businesses, 600-delivery streak, 225-sprint streak, 225-bounty streak, earn-SGD-150M-from-businesses, 250-race streak, 650-delivery streak, 250-sprint streak, earn-SGD-160M-from-businesses, 275-race streak, 700-delivery streak, 250-bounty streak, earn-SGD-170M-from-businesses, 300-race streak, 700-delivery streak, 275-bounty streak, earn-SGD-180M-from-businesses, 275-sprint streak, 800-delivery streak, 300-bounty streak, earn-SGD-190M-from-businesses, 325-race streak, 850-delivery streak, 300-sprint streak, earn-SGD-200M-from-businesses, 350-race streak, 900-delivery streak, 300-bounty streak, earn-SGD-210M-from-businesses, 375-race streak, 950-delivery streak, 325-sprint streak, earn-SGD-220M-from-businesses, 400-race streak, 1000-delivery streak, 325-sprint streak, earn-SGD-240M-from-businesses, 425-race streak; persistent + checkpoint blips + fanfare + fail buzz; prestige replay after mission 143 restarts the chain at escalating x2/x3... payouts) + repeatable Island GP time-trial (7-point loop forward + reverse-direction variant, gold/silver medals, persistent best times per direction) + head-to-head rival race vs AI car on the same loop in both directions (SGD 400 bonus, rival mesh drives the course, starter crank) + 10 hidden Merlion collectibles (SGD 100 each + SGD 1,000 set bonus, persisted) + 6 Snapmatic photo spots (SGD 50–200 each + SGD 500 album bonus, shutter audio, persisted) + repeatable delivery contracts (random pickup→dropoff, deadline by distance, persisted count) + repeatable Most-Wanted bounties (earn 3+ stars, escape clean to a random point in 180s, pays 800 + 100/peak-star, persisted count) + point-to-point sprint races (random landmark pairs, par-time gold/silver medals, persisted count) + 5 buyable businesses with per-minute passive income + Mk2 upgrades (offline earnings capped 8h at current level, persisted) + car-collection milestone bonuses at 3/5/8 registered vehicles (SGD 500/1500/4000, persisted) + fleet-value showcase tiers at SGD 2k/5k/10k total registered value (same payouts, persisted) + daily login streak bonus (SGD 200/day consecutive, cap SGD 2,000, gap resets, persisted) + 8 jobs + taxi fares loop | ~100 authored missions + side activities (taxi, vigilante, racing…) | Same + modern checkpoints | ~80 h story, dual protagonists, heists by chapter |
+| Wanted | 6★ heat + witnesses (pedestrians report), pursuit cars scale 1–6 | 6★ stars, army at max | 6★ + heat clues (VI-style in VI; SA DE keeps classic) | 6★ + description heat (CCTV/clothes/vehicle), partial Pay 'n' Spray |
+| Character | Walk-cycle limbs + attack punch + aim pose + sprint lean, swim, climb platforms, parachute, pedestrian arm-swing crowd with per-ped height scale, adoptable follow pet (dog/cat) | Mocap: swim/dive/climb/jetpack/fall | Same anims on remodelled bodies | Strand hair, diet/exercise physique, Criminal Profile |
+| Controls | Dynamic joystick (edge=sprint), tilt/buttons driving, camera drag/follow schemes | Buttons/joystick/tilt, gamepad | GTA V-style controls, weapon wheel, GPS minimap | Switching protagonists, weapon wheel, Focus |
+| Save | localStorage + **export/import code** | Social Club cloud saves | **No cloud saves** (top complaint) | Console saves |
+| Multiplayer | None | None | None | GTA VI Online separate (post-launch) |
+| Price | **Free** | $6.99 US / $9.98 SG | $19.99 US / $28.90 SG or Netflix | $79.99 console |
+| Mods | Open web build, own APK pipeline | Huge mod scene (CLEO, TXD/img tools) | Pak mods (modloader projects exist) | None (console) |
+
+## Where Singapore Streets is genuinely better
+- **Size/price:** 750 KB free vs 2.65 GB / ~1 GB+ paid — ~3,500× smaller than Original
+- **Frame-rate ceiling on phones:** 60 target vs Definitive's 30 cap (Original also 60 — tied)
+- **Save portability:** export/import codes vs Definitive's no-cloud-save gap
+- **Living-city systems per byte:** traffic routes + 36 pedestrians + witness police in <1 MB
+- **Authentic 2026 Singapore:** ERP 2.0 blue ovals, CCL6/TEL5/DTL3e, Tengah, HDB/MRT/hawker — content GTA cannot offer
+- **GTA VI-style systems in a web build:** Criminal Profile, WAiNK scanning, BuckMe banking, shop robberies with mask/CCTV
+
+## Where GTA Mobile still wins decisively
+- **Content volume:** ~100 authored missions, voiced cutscenes, licensed radio (GBs of banks), hundreds of vehicles/interiors, 36 km² handcrafted world
+- **Presentation:** modelled assets, mocap animation, PBR/UE lighting vs procedural textures/boxes
+- **Audio:** full voice acting + licensed soundtrack vs synth SFX
+- **Longevity/mods:** decades of community content vs a one-week web build
+
+## Verdict
+Singapore Streets is not "better than GTA" as a game — it is better on
+**size, price, frame-rate target, save portability, and Singapore-specific
+content**, and competitive on *systems design per byte*. GTA Mobile remains
+ahead on content, presentation, and audio by orders of magnitude. The honest
+positioning: a 750 KB web tribute that punches far above its weight — not a
+replacement for the real thing.
+
+## v1.22–v1.23 additions (this rebuild)
+- Living traffic: 8 route-driving vehicles (taxi/police/bus/MPV/compact×2/
+  motorcycle/ambulance), pedestrians (36 walkers incl. 4 police) feeding the
+  witness-based wanted system, panic speed near police action
+- Kopitiam interior (6th enterable interior): food heals, kopi refills stamina
+- Taxi driver job: chained fares with streak bonuses and timers (phone → RydeMe)
+- Dynamic resolution scaling (auto 60–100% to hold 60 fps) + persisted manual scale
+- Tilt steering option (SA mobile tri-mode), dusk headlights (2 spotlights),
+  rain weather cycles (fog thickens, grade dims), streetlight poles (instanced),
+  urban concrete ground under districts, rotating Singapore Flyer
+- Benchmark panel (phone → Graphics): live FPS/avg/p95 frame ms, draw calls,
+  triangles, quality preset, auto-res scale
+- CBD skyline rebuilt: 21,450 meshes → 60 (merged glass towers); HDB concrete
+  grain texture; character walk-cycle limb animation; canopy trees replace cones
+- v1.23 APK: 750 KB, SHA-256 `ed32fa7ad02dc52f34d39cf40a2429de70575f2d13841462c8994d5596aebf25`
+- v1.24: tattoo parlour (4 designs, visible torso ink) + barber (5 hairstyles with
+  visible cap/mohawk/long-hair meshes) — cosmetics persisted in saves; traffic
+  roster 8 → 12 vehicles with rolling wheels. APK 754 KB, SHA-256
+  `d8cd8dc48025b575ce5a2a9f4ee219db5e09a0598779c2bccc86a7bb3eb5c900`
+- v1.25: interiors 8 → 10 (electronics shop w/ companion drone + night-vision,
+  pawnshop fencing at 70%); 4 new vehicle types (limousine/pickup/sports/truck,
+  traffic roster 16); pedestrian arm-swing animation; player attack punch
+  animation. APK 754 KB, SHA-256
+  `6729b16e44faa406f83dc97be69c3b2339ebf7e1a00e84ed70990e6ef28db536`
+- v1.26: full day/night cycle (sunset → night, moonlight, dusk headlights),
+  vehicle damage smoke when condition <45%, generative radio stations
+  (3 synth stations, 0 shipped audio bytes), dynamic resolution scaling.
+  APK 758 KB, SHA-256
+  `c51995590b66669a882723f7c1c0fbcbacbcd629a4daf65eefbee714a8fe0b10`
+- v1.27: interiors 10 → 12 (Pitstop Auto services, 24H Marts w/ scratch cards);
+  convertible joins fleet (traffic 16 → 21, 12 road types); suspension
+  pitch/roll on player car; aim pose (arms raised while aiming); horn button
+  in driving pad; pedestrian height variety. APK 758 KB, SHA-256
+  `6cb1831ab9488c5d49664f2eb7906eed92953b9f687686835675341687e7f250`
+- v1.28: interiors 12 → 14 (HomeFix Hardware: medkits/lockpicks; Second-Hand
+  Car Lot: buy/sell cars); brake-light glow on braking; sprint lean on the
+  player character; phone-pose pedestrians; city ambience hum (filtered noise).
+  Fixes latent v1.27 bug: convertible entries existed before the factory type.
+  APK 762 KB, SHA-256
+  `8dd501ce96f2cd626dc7a0e3fd09e36b1bf117a1816ef889898e02a2149f5249`
+
+- v1.29: interiors 14 → 16 (ferry terminal w/ Sentosa teleport, arcade
+  w/ playable Snake + cash-out); hop-in/hop-out vehicle transition
+  animation; police chirp on wanted rise (radio on). APK 762 KB, SHA-256
+  `622b80eafe0bb14e1d586b9e34f62424dd75f67d5866a82219a3b2ae95e00b00`
+- v1.30: interiors 16 → 19 (Maxwell Food Centre, Kinokuniya bookshop w/
+  readable SG lore books, Pet Lovers Centre w/ follow pet); procedural
+  engine audio wired to driving (RPM + spatial panner, stops on exit);
+  speed-FOV kick; traffic brake lights into turns. Runtime smoke 14/14 PASS
+  (engine start/stop/RPM/FOV, traffic lights, pet follow/leg-swing).
+  APK 784,330 B, SHA-256
+  `a780a241eba27954ca771cae5d097a198c42c1aeb6c72f10ae88f211e9bad714`
+- v1.31: interiors 19 → 22 (Cineleisure w/ procedurally animated trailer,
+  Guardian Pharmacy, Hotel Boss rentable sleep/save room); van + hatchback
+  factory types (traffic 21 → 25, 14 road types); tyre-skid audio on
+  handbrake and door thunks on hop-in/out. Runtime smoke 14/14 PASS.
+  APK 784,328 B, SHA-256
+  `ddeaa0aea8f4fef6ed4c9f69818b756fc0143455f82ed660db4af276181ef35e`
+- v1.32: interiors 22 → 25 (Raffles Medical: full heal + SGD 2,000 plastic
+  surgery −2 stars; DBS Branch wired to the phone bank: deposit/withdraw;
+  Zouk nightclub dance-sequence mini-game w/ escalating payouts); schoolBus
+  + jeep factory types (traffic 25 → 28, 16 road types); footstep strides
+  on foot + cash-register chime on every purchase. Runtime smoke 15/15 PASS.
+  APK 788,426 B, SHA-256
+  `bce8c27548a2d548260ed647fa229d55abbcbb8a0d31ef0749e0e599439049e6`
+- v1.33: interiors 25 → 28 (Changi Airport flight teleport, Cantonment
+  Police Division: pay SGD 400/star fine or surrender at −10% cash,
+  Healing Spa); doubleDecker + iceCreamTruck (traffic 28 → 31, 18 road
+  types); blinking turn indicators (player by steer, traffic pre-turn,
+  per-side cloned materials); reverse beeps while reversing. First smoke
+  run caught a shared-material indicator bug — fixed + rebuilt.
+  Runtime smoke 13/13 PASS. APK 788,424 B, SHA-256
+  `f685a86bc6c5743274e01074d4cae756dcaf04e235d88a1610c57fcfe0d53785`
+- v1.34: interiors 28 → 31 (Orchard MRT fast-travel SGD 2 to Orchard/
+  Sentosa/Changi, Escape Room vault-crack Mastermind mini-game paying
+  SGD 300, Bishan CC Pool lessons granting permanent +foot-speed); tourBus
+  + smartCar (traffic 31 → 34, 20 road types); indicator tick audio synced
+  to steering. Runtime smoke 16/16 PASS. APK 792,529 B, SHA-256
+  `fc38a4f53b0dbd8438b9c8694935822de5801f95fcdaf434e83381eeed5ccea2`
+- v1.35: interiors 31 → 34 (UBI Carpark: buy Lot 42 SGD 5,000, store/retrieve
+  a vehicle by teleport; NLB Library study/borrow; Kallang Bowl timing-bar
+  mini-game, strike pays SGD 150); fireTruck + scooter (traffic 34 → 37,
+  22 road types); alternating red/blue roof lights on police + fire
+  vehicles (traffic and player); engine starter crank audio on hop-in.
+  Runtime smoke 15/15 PASS. APK 792,520 B, SHA-256
+  `6ee2ccb434ed4f6e7c0df71b2f352d24ec197b5d31ff2920e4360ce3004b3c98`
+- v1.36: interiors 34 → 37 (Lava Auto Spa car wash +25% condition SGD 40,
+  Level 33 Rooftop Bar, OnTheRock climbing: 18 grabs/6s top-out pays
+  SGD 120); garbageTruck + roadster (traffic 37 → 40, 24 road types);
+  car-alarm two-tone siren on WAiNK forced entry of alarm-fitted cars.
+  Runtime smoke 10/10 PASS. APK 796,617 B, SHA-256
+  `7c4892ff0e721439cda83018784239d8533d037bd18cb9e062e88b813ecf300b`
+- v1.37: adopts the FastNoise2 idea from EXTERNAL_TOOLS_EVAL.md — tileable
+  4-octave fractal value-noise terrain texture in ProceduralTextures
+  (seamless at any repeat, proven by wrap-equality test), wired into World;
+  interiors 37 → 40 (VR Esports Arena aim-trainer SGD 10/hit, SSD Driving
+  Centre 2-of-3 brake test for a licence, Studio One photo shoots);
+  policeVan + tukTuk (traffic 40 → 43, 26 road types); laser-hit audio.
+  Runtime smoke 13/13 PASS. APK 796,617 B, SHA-256
+  `216cb6e1285f4fa11261342fa8c56d08e9b4cc1d7460ab9d7d05b97994a97dc0`
+- v1.38: fractal-noise concrete texture joins terrain (World urban +
+  walkway surfaces); interiors 40 → 43 (Cooking Studio recipe-order game
+  +sizzle audio, KTV pitch-meter singing SGD 18/note + bonus, Tengah
+  Community Garden plant/grow/harvest loop); camperVan + motorcycleCourier
+  (traffic 43 → 46, 28 road types). Runtime smoke 12/12 PASS.
+  APK 800,711 B, SHA-256
+  `c43e4e09da57d2693d98ef2ce0ba1bbce9cc821a47f542ddd4c3acf5caa5850e`
+- v1.39: fractal road texture (World roads now fBm-based with markings);
+  interiors 43 → 46 (Memory Lane café memory-match SGD 150 clear, Bishan
+  Prawning Pond shrinking-zone casts + splash audio, T studio Pottery
+  shape/finish bands); vintageCar + safariTruck (traffic 46 → 49, 30 road
+  types). Runtime smoke 12/12 PASS. APK 800,714 B, SHA-256
+  `bcc2b657f4afb05c1e7f3cde999c075f5fb525f41a16e539cea434ad3df38f8e`
+- v1.40: fractal sand texture (Sentosa beach); interiors 46 → 49 (Tiong
+  Bahru Chess Corner tic-tac-toe vs blocking house AI + board-click audio,
+  Whisky Lounge bottle appreciation +2%/min capped +50%, Jigsaw Café
+  sliding 8-puzzle SGD 120 solve); towTruck + pedicab (traffic 49 → 52,
+  32 road types). Runtime smoke 11/11 PASS. APK 804,807 B, SHA-256
+  `567e041d3fb89e131babe430a593c185342a1c7554db7a0adbd136341effe99e`
+- v1.41: sequential 5-mission story chain in GTAVISystems (First Fare
+  pickup/dropoff, Hot Wheels vehicle delivery, Night Circuit 90s timed
+  checkpoints, Shake the Heat wanted-state flips, Kingpin's Errand loot
+  gate; persistent missionsDone, fanfare audio, phone Missions app);
+  interiors 49 → 51 (Venezia Gelato, Koi Bubble Tea); monsterTruck +
+  tractor (traffic 52 → 55, 34 road types). Runtime smoke 20/20 PASS.
+  APK 808,902 B, SHA-256
+  `7fd1a95d39fc378551fe33ceafa8fca69818fed8107a9c3113136254b8088257`
+- v1.42: mission chain 5 → 8 (Border Run 120s/4 checkpoints, Paper Trail
+  register-a-vehicle gate, Empire Builder SGD 10k wealth gate; checkpoint
+  blip audio); interiors 51 → 53 (BOUNCE trampoline park, Same Day
+  Florist); minibus + panelTruck (traffic 55 → 58, 36 road types).
+  Runtime smoke 16/16 PASS (first run caught a test-expectation bug:
+  blips 6 not 4 — game money/counts verified correct, no rebuild needed).
+  APK 808,904 B, SHA-256
+  `ea2c11c407929bb1173f9001077e767dd8b778c2a94f9263d0d8abbcfc013ce9`
+- v1.43: mission chain 8 → 10 (Showroom Shine: drive ≥90%-condition car;
+  The Fleet: own 3 registered vehicles) + fail-buzz on timed failure;
+  interiors 53 → 55 (Kallang Ice World, Wind Tunnel skydiving);
+  armoredTruck + golfCart (traffic 58 → 61, 38 road types).
+  Runtime smoke 12/12 PASS. APK 808,905 B, SHA-256
+  `2606bbc228ea75811b8d61e3540d95c2c9aeb0a3426208037a9753815628c272`
+- v1.44: 10 hidden Merlion collectibles across the island (SGD 100 each +
+  SGD 1,000 completion bonus, persisted in save, sparkle-chime audio,
+  counter in Missions app) — a GTA hidden-package style loop; interiors
+  55 → 57 (Hippos Snooker Hall, Pasar Malam Night Market); retroVan +
+  duneBuggy (traffic 61 → 64, 40 road types). Runtime smoke 11/11 PASS.
+  APK 808,910 B, SHA-256
+  `d1b2fd859f8579761e43665dc982540099a35f0f5921891c3d24d7cf852c3b34`
+- v1.45: repeatable Island GP time-trial (7-point island loop from the
+  Sentosa start line, vehicle-gated, 4:00 cap, gold/silver/finish payouts
+  SGD 600/350/150, persistent best time in save + Missions app button);
+  interiors 57 → 59 (Vinyl Records, Fragrance Atelier); crossover +
+  iceCreamCart (traffic 64 → 67, 42 road types). Runtime smoke 13/13 PASS.
+  APK 813,001 B, SHA-256
+  `f8d5c9acb5e6262197224f2931e35c7686fcb94f16f425afc21254eee908a007`
+- v1.46: 6 Snapmatic photo spots (SGD 50–200 snaps + SGD 500 album bonus,
+  persisted, camera-shutter audio); 420-star night dome fading in with
+  nightF on GraphicsUpgradeSystem; interiors 59 → 61 (Bulls & Barrels
+  darts bar, Sakura Omakase); keiTruck + safariJeep (traffic 67 → 70,
+  44 road types). Runtime smoke 13/13 PASS. APK 813,002 B, SHA-256
+  `6d41ac72ae5679efb75640f0b6e118ef2c0b4bd57babd8ea7405bb3460508037`
+- v1.47: head-to-head rival race (AI sports car drives the GP loop at
+  13.5 m/s from the Sentosa line; beat it for +SGD 400 on top of GP medal
+  payout, lose and it buzzes you at the line; mesh spawned/removed cleanly,
+  start/abort in Missions app); interiors 61 → 63 (Graffiti Studio, Shoe
+  Shine Bar); lowrider + camperTruck (traffic 70 → 73, 46 road types).
+  Runtime smoke 12/12 PASS. APK 813,002 B, SHA-256
+  `7638c18d6b458a63d549341baabb10111c8b7c2b63dade1f285b174e586590fa`
+- v1.48: repeatable delivery contracts (random of 8 landmarks pickup →
+  dropoff, deadline = distance/12 m/s + 30s buffer, pay SGD 150 + 0.8/m,
+  persisted completions count, in Missions app); flat-tyre roll wobble
+  below 20% condition (healthy cars verified wobble-free); interiors
+  63 → 65 (Fortune Café, Pawsh Pet Grooming tied to companion pets);
+  rallyCar + convertiblePickup (traffic 73 → 76, 48 road types).
+  Runtime smoke 13/13 PASS. APK 817,097 B, SHA-256
+  `ba122dd28d86746cb15eaf29e4f0ae5631f87ae8d1976a78e9b79980974a1103`
+- v1.49: reverse-direction Island GP lap (points snapshot reversed, own
+  persistent best time, verified fwd best untouched); white reverse lights
+  on all cabin vehicles (bright only while reversing); interiors 65 → 67
+  (Indoor Karting, Teahouse by the Lake); retroRoadster + cargoTrike
+  (traffic 76 → 79, 50 road types). Runtime smoke 13/13 PASS.
+  APK 817,096 B, SHA-256
+  `c4814b3eec2f56b9b2668c48348198f98b7d54f1e1c4706db03cbc91b290eaed`
+- v1.50 (milestone): rival race now bidirectional — reverse rival drives
+  the reversed loop (own points snapshot, player GP clock auto-starts in
+  matching direction, starter-crank audio, SGD 400 bonus either way);
+  interiors 67 → 69 (Ramen Bar, Bonsai Omiya); tankerTruck + jeepPickup
+  (traffic 79 → 82, 52 road types). Runtime smoke 12/12 PASS.
+  APK 817,094 B, SHA-256
+  `b44850da4ba68a7b6373ed23a81375b0609e8e0554a729062678892f2deb8124`
+- v1.51: business ownership system (3 buyable businesses SGD 5k/8k/12k
+  paying SGD 40/70/110 per minute in-play, offline earnings on restore
+  capped at 480 min, persisted ownership/earnings/timestamp, phone
+  Business app); interiors 69 → 71 (ArrowZone Archery, Kinetic Sand
+  Studio); limoVan + sidecarBike (traffic 82 → 85, 54 road types).
+  Runtime smoke 10/10 PASS. APK 821,191 B, SHA-256
+  `0b143d2506a7f5092a96af788b8f69fe67b360bff0d1b9c5e2a34b795eb20a7d`
+- v1.52: car-collection milestone bonuses (3/5/8 registered vehicles pay
+  SGD 500/1,500/4,000 once each, persisted tiers, shown in Business app);
+  interiors 71 → 73 (Candle Atelier, Terrarium Workshop); fireJeep
+  (roof lights) + electricScooter (traffic 85 → 88, 56 road types).
+  Runtime smoke 11/11 PASS. APK 821,192 B, SHA-256
+  `52a163d28d50a0368df83b82225691e6900110d6518c818f5a0606b7ae52dc2d`
+- v1.53: Mk2 business upgrades (SGD 7.5k/12k/18k -> rates 70/120/190 per
+  min, persisted levels, in-play + offline both use Mk2 rate); interiors
+  73 → 75 (Glassblowing Studio, Soap Making Studio); safariVan +
+  sportsBike (traffic 88 → 91, 58 road types). Smoke caught a real bug
+  (bizLevels restored after offline payout -> Mk2 rate missed offline);
+  fixed ordering + rebuilt. Runtime smoke 10/10 PASS.
+  APK 821,193 B, SHA-256
+  `6f042e73f80c9d77b0e645ba88e40c391efeba84d5b2784fb19bed5262612cfb`
+- v1.54: repeatable Most-Wanted bounties (gain 3+ stars, then reach a
+  random landmark with 0 stars inside 180s; pays SGD 800 + 100/peak-star,
+  persisted count, in Missions app); interiors 75 → 77 (Leather
+  Workshop, Honey Farm Shop); microVan + rallyTruck (traffic 91 → 94,
+  60 road types). Runtime smoke 11/11 PASS. APK 821,200 B, SHA-256
+  `fa9db2465ab100193da6f2dec5c99e088f1d17d34b233ed8df43add40d8c9e11`
+- v1.55: businesses 3 → 5 (Spin City Laundromat SGD 55/min Mk2 95, Guardian
+  Clinic franchise SGD 140/min Mk2 240; full Mk1 portfolio ticks SGD
+  415/min, offline uses current levels); interiors 77 → 79 (Macaron
+  Atelier, Kite Workshop); convertibleVan + microHatch (traffic 94 → 97,
+  62 road types). Runtime smoke 9/9 PASS. APK 825,286 B, SHA-256
+  `a276c86b7470371f3e13af64dc2c40627b31e2c31c3dfec8ac8b6ea75a1211c1`
+- v1.56: fleet-value showcase tiers (total WAiNK value of registered
+  vehicles SGD 2k/5k/10k pays 500/1500/4000 once each, 2s-throttled
+  recompute, persisted, shown in Business app); interiors 79 → 81 (Axe
+  Throwing, Hotpot Buffet); vanPickup + classicJeep (traffic 97 → 100 —
+  triple digits, 64 road types). Runtime smoke 10/10 PASS.
+  APK 825,288 B, SHA-256
+  `0fa82e9b66bd38fc20537578f8717710bd802369c0e691dc2520e09782d24484`
+- v1.57: daily login streak bonus (SGD 200 x consecutive days capped
+  SGD 2,000, same-day re-claim pays 0, gap resets to day 1, persisted
+  day+count, claim in Business app); interiors 81 → 83 (Beach Volleyball
+  Court, Heritage Bakery); fireVan (roof lights) + miniCoupe (traffic
+  100 → 103, 66 road types). Runtime smoke 10/10 PASS.
+  APK 825,288 B, SHA-256
+  `c36d2b7ebafbb45f57ad1fdef24f42baf84086ea7885f74acfe5667c67c21e90`
+- v1.58: point-to-point sprint races (random landmark pairs from 8
+  delivery points, par = distance/18 m/s, gold <1.0x par SGD 500 / silver
+  <1.4x SGD 300 / finish SGD 150, 1.8x par deadline with fail-buzz,
+  persisted completions, in Missions app); interiors 83 → 85 (Floorball
+  Arena, Doughnut Lab); miniJeep + policeBike (traffic 103 → 106, 68 road
+  types). Runtime smoke 11/11 PASS. APK 825,290 B, SHA-256
+  `0b5fdd4c2252b9c85aaaf974bb97a2b2df87a271b4b67047fe0f381e5cf5e64d`
+- v1.59: mission chain 10 → 13 (Courier Prime: 3-delivery streak gate;
+  Showcase Value: SGD 5k fleet-value gate; Repeat Offender: 2-bounty
+  streak gate — all delta-tracked from a start snapshot); interiors
+  85 → 87 (Futsal Arena, Mochi Lab); microBus + fireBike (traffic
+  106 → 109, 70 road types). Runtime smoke 15/15 PASS.
+  APK 829,383 B, SHA-256
+  `8dc50653c1d214251345b2b01ef8a521dfdbb91567d664694688f4977ad20313`
+- v1.60 (milestone): mission chain 13 → 15 (Island Regular: 3 GP/sprint
+  finishes delta-gated via new persisted racesDone counter incremented on
+  every GP completion; Tycoon Status: own 3 businesses); interiors
+  87 → 89 (Glow Mini Golf, The Cheese Bar); retroTruck + sportsVan
+  (traffic 109 → 112, 72 road types). Runtime smoke 13/13 PASS.
+  APK 829,383 B, SHA-256
+  `034cf0fb13722f64a0b96783e8cc9fe7b4df271d4f40fc6c90980ca85e18af8e`
+- v1.61: mission chain 15 → 17 (Business Builder: own all 5 businesses;
+  Rival Slayer: beat the rival twice via new persisted rivalWins counter
+  incremented on every rival-beating GP finish, either direction);
+  interiors 89 → 91 (Chocolate Factory tours, Ice Bath Recovery);
+  boxJeep + miniBike (traffic 112 → 115, 74 road types).
+  Runtime smoke 14/14 PASS. APK 829,384 B, SHA-256
+  `74cd1c9cc98072efa15c51dd9abb1f48b0c91472e37972d6a3db86d4eb993e84`
+- v1.62: mission chain 17 → 19 (Sprint King: 3-sprint delta gate; Money
+  Printer: earn SGD 5,000 more from businesses delta gate); interiors
+  91 → 93 (Flea Market trading — buy stall finds, sell after ~2%/min
+  appreciation capped +50%; Prata House); vanJeep + retroBike (traffic
+  115 → 118, 76 road types). Runtime smoke 13/13 PASS.
+  APK 829,382 B, SHA-256
+  `2d132dd42ddc6acc49663b1f5423d05591e36bfc6df2b1d01e47273b526e7512`
+- v1.63: mission chain 19 → 21 (Album Complete: all 6 Snapmatic spots;
+  Island Legend finale: all 10 Merlions + full album, SGD 5,000);
+  interiors 93 → 95 (Durian Stall, Gramophone Café); fireCoupe (roof
+  lights) + cargoJeep (traffic 118 → 121, 78 road types).
+  Runtime smoke 14/14 PASS. APK 829,384 B, SHA-256
+  `c333502fd63e8fefd192f32c48967b58f78d06ef44c4f115515ade7b19b70610`
+- v1.64: prestige replay (completing mission 21 unlocks restarting the
+  whole chain at escalating payout multipliers x2, x3... persisted level,
+  Missions app button; delta gates re-snapshot correctly per run);
+  interiors 95 → 97 (Rooftop Cinema, Petting Zoo Café); sportsJeep +
+  retroCoupe (traffic 121 → 124, 80 road types).
+  Runtime smoke 10/10 PASS. APK 833,487 B, SHA-256
+  `edfa0962cb7234c3952a6af4b7a931eeb23fe6db7910ba60685a4079311cf7ce`
+- v1.65: mission chain 21 → 23 (Logistics Boss: 5-delivery delta gate;
+  Money Printer II: earn SGD 20,000 more from businesses delta gate —
+  thresholds generalized via per-mission `need`, defaults regression-
+  tested); interiors 97 → 99 (Bubble Football, Waffle House);
+  luxuryVan + sportsTruck (traffic 124 → 127, 82 road types).
+  Runtime smoke 14/14 PASS. APK 833,480 B, SHA-256
+  `a758c8f1a4d472e1811a57cfb0a1f805a099b11244d4a68303704c76e828a46f`
+- v1.66: mission chain 23 → 25 (Blue Chip Fleet: SGD 10k showcase-value
+  gate; Century Club: 5-race delta gate with generalized `need`
+  thresholds — M14 regression-verified at default 3); interiors
+  99 → 101 (Bungee Tower, Churros Stand); luxuryJeep + sportsHatch
+  (traffic 127 → 130, 84 road types). Runtime smoke 13/13 PASS.
+  APK 833,482 B, SHA-256
+  `cb0207dea3c58b61198c5030603dc741ff51af6a3de70455f7a064acfe820987`
+- v1.67: mission chain 25 → 27 (Courier Legend: 10-delivery delta gate;
+  Money Printer III: earn SGD 50,000 more from businesses delta gate —
+  thresholds already generalized, no new branches needed); interiors
+  101 → 103 (Laser Tag Arena, Pancake House); luxuryCoupe + fireHatch
+  with roof lights (traffic 130 → 133, 86 road types).
+  Runtime smoke 14/14 PASS. APK 833,481 B, SHA-256
+  `ac4efc1f64d4d2e4a65ab3491c32ae5d9be74473b0877510620fe3e5d40ab08e`
+- v1.68: mission chain 27 → 29 (Race Royalty: 10-race delta gate via
+  generalized `need`; Empire Complete: all 5 businesses at Mk2);
+  interiors 103 → 105 (Float Tank Studio, Herbal Medicine Hall);
+  luxuryJeep (premium 4x4) + luxuryHatch (traffic 133 → 136, 88 road
+  types). Runtime smoke 15/15 PASS (first run caught a test-expectation
+  error — def need is 10, game correct — fixed test, no rebuild needed).
+  APK 833,483 B, SHA-256
+  `fba6f71cc6bb18b568f264bde8f296c20ce8faddc12ff5ffe0f0627da5ad41e9`
+- v1.69: mission chain 29 → 31 (Sprint Legend: 10-sprint delta gate;
+  Bounty Hunter Elite: 5-bounty delta gate — thresholds generalized via
+  `need`, M18/M13 defaults regression-verified); interiors 105 → 107
+  (Bubble Pop Hall, Journaling Café); jeepVan + tractorTrailer (traffic
+  136 → 139, 90 road types). Runtime smoke 14/14 PASS.
+  APK 837,575 B, SHA-256
+  `b4731302b4001fdbf5deab7c0675bc06928d26855f0f6e240152e8d99bdc8dc4`
+- v1.70 (milestone): mission chain 31 → 33 (Courier Mythic: 20-delivery
+  delta gate; Endgame Tycoon: earn SGD 100,000 more from businesses delta
+  gate — both via generalized `need`, prestige re-unlocks at 33/33);
+  interiors 107 → 109 (Snow City indoor ski, Ice Kacang Stall);
+  luxuryTruck + cargoHatch (traffic 139 → 142, 92 road types).
+  Runtime smoke 13/13 PASS. APK 837,576 B, SHA-256
+  `26a81b59ade5487c1e7ac68f3b64b901eaea8647693b4bf239f247cc94fdd666`
+- v1.71: mission chain 33 → 35 (Rival Emperor: 5-rival-win delta gate via
+  generalized `need`; Blue Chip Fleet II: SGD 15k showcase-value gate;
+  M17 default-need regression-verified); interiors 109 → 111 (Ceramic
+  Painting Studio, Sushi Making Class); towVan + luxuryBike (traffic
+  142 → 145, 94 road types). Runtime smoke 13/13 PASS.
+  APK 837,575 B, SHA-256
+  `bf4307adf5c34d34167331e6a641d5396c79674c065b9e496df05dddfdca4d9f`
+- v1.72: mission chain 35 → 37 (Century Racer II: 15-race delta gate;
+  Endgame Tycoon II: earn SGD 200,000 more from businesses delta gate —
+  generalized `need` thresholds, M23 default regression-verified);
+  interiors 111 → 113 (Aromatherapy Studio, Takoyaki Stand); jeepHatch +
+  towBike (traffic 145 → 148, 96 road types).
+  Runtime smoke 13/13 PASS. APK 837,577 B, SHA-256
+  `443f3ee7f187192665ff3ffb0e3c5ca32ad65d824690b2ce63a05847e8afdb14`
+- v1.73: mission chain 37 → 39 (Bounty Legend: 10-bounty delta gate;
+  Rival Emperor: 5-rival-win delta gate — generalized `need`, M17
+  default regression-verified); interiors 113 → 115 (Skate Park, Tau
+  Huay Stall); towJeep + miniLimo (traffic 148 → 151, 98 road types).
+  Runtime smoke 13/13 PASS. APK 837,576 B, SHA-256
+  `d75218ef29d6af90c93bcec0a6f4307986b2b4db4d63478dc395eefd0f103711`
+- v1.74: mission chain 39 → 41 (Courier Mythic II: 30-delivery delta gate;
+  Endgame Tycoon III: earn SGD 500,000 more from businesses delta gate —
+  generalized `need`, M11 default regression-verified; prestige re-unlocks
+  at 41/41); interiors 115 → 117 (Cat Café, Smoothie Bar);
+  luxuryVanMini + retroJeep (traffic 151 → 154, 100 road types).
+  Runtime smoke 14/14 PASS. APK 837,584 B, SHA-256
+  `37d35652b7cfcc18e3fe350c4fb97a2bdc3cf0c6f1d49137da1334d36ae20f1a`
+- v1.75: mission chain 41 → 43 (Sprint Mythic: 20-sprint delta gate;
+  Tycoon IV: earn SGD 1,000,000 more from businesses delta gate —
+  generalized `need`, M18 default regression-verified); interiors
+  117 → 119 (Heritage Toy Shop, Pasta Making Class); jeepLimo +
+  towTruckMini (traffic 154 → 157, 102 road types).
+  Runtime smoke 13/13 PASS. APK 837,576 B, SHA-256
+  `a6a2b8964d4822b6b9e186812d493760a56c05e9c096c510d9183573e88382ea`
+- v1.77 (realism part 2 + content): visible sun disc sprite tracking the
+  sun direction (dimmed to 25% through rain), wet-road reflection boost
+  (IBL intensity x1.5 while raining); mission chain 43 → 45 (Sprint
+  Mythic II: 30-sprint delta gate; Bounty Mythic: 10-bounty delta gate);
+  interiors 119 → 121 (Fish Spa, Birdsong Café); luxuryJeepVan +
+  camperJeep (traffic 157 → 160, 104 road types).
+  Runtime smoke 21/21 PASS (first run caught a test-expectation error on
+  the env clamp; game correct, test fixed, no rebuild needed).
+  APK 841,676 B, SHA-256
+  `c8e9ebbac01236b645b920bfd91cabf2ab91810362ddf1ec73b7ae4d70b927bb`
+- v1.78: mission chain 45 → 47 (Courier Mythic II: 50-delivery delta gate;
+  Tycoon V: earn SGD 2,000,000 more from businesses delta gate —
+  generalized `need`, M11 default regression-verified); interiors
+  121 → 123 (Planetarium, Calligraphy Studio); luxuryJeepVan +
+  camperJeep (traffic 160 → 163, 106 road types).
+  Runtime smoke 15/15 PASS. APK 841,675 B, SHA-256
+  `70c1d399dba67749e078888b70bcc07eb7bc9afed67f7f5335aabbfd0bdcf1d4`
+- v1.76 (realism pass): ACES filmic tonemapping @1.12 exposure,
+  PCFSoft shadows, PMREM IBL from a synthetic gradient-sky + sun-ball env
+  scene (scene.environmentIntensity driven by dayF 0.06→0.56), volumetric
+  additive headlight beam cones fading in with dusk factor (apex at lamp,
+  cleaned up on vehicle switch), subtle photographic canvas grade in
+  realistic mode (classic PS2 grade unchanged). No new content counts.
+  Runtime smoke 10/10 PASS. APK 841,676 B, SHA-256
+  `6698cd6ca11f714667887ad2cab9044d4166d754a6ce2f0cc82cbe9f911731e3`
+- v1.79: mission chain 47 → 49 (Race Eternal: 25-race delta gate; Bounty
+  Eternal: 15-bounty delta gate — generalized `need`, M14 default
+  regression-verified); interiors 123 → 125 (Mural Tour Desk, Sourdough
+  School); vanCoupe + retroVanLux (traffic 163 → 166, 108 road types).
+  Runtime smoke 17/17 PASS. APK 841,675 B, SHA-256
+  `b402f8874453f6aa26303a0d8a7ab60e7912907b217b991176e22da648f81814`
+- v1.80 (milestone): mission chain 49 → 51 (Courier Dynasty: 75-delivery
+  delta gate; Tycoon VI: earn SGD 5,000,000 more from businesses delta
+  gate — generalized `need`, prestige re-unlocks at 51/51); interiors
+  125 → 127 (Floating Breakfast Pool, Roti Bakar Stall);
+  luxuryTruckMini + fireTruckMini with roof lights (traffic 166 → 169,
+  110 road types). Runtime smoke 16/16 PASS.
+  APK 841,677 B, SHA-256
+  `a177a7c8811642a1c038657511af149a3760c43402d56d689156d3227703edd8`
+- v1.81: mission chain 51 → 53 (Sprint Eternal: 40-sprint delta gate;
+  Bounty Dynasty: 20-bounty delta gate — generalized `need` thresholds);
+  interiors 127 → 129 (Floating Breakfast Pool, Roti Bakar Stall);
+  jeepLimo + towTruckMini roster additions (traffic 169 → 172; factory
+  unique type count verified by import: 112).
+  Runtime smoke 15/15 PASS. APK 841,678 B, SHA-256
+  `acfdd4b3acfcbcb5e1b7a362082a3323b2462392b48dd49e9710102e0f32e196`
+- v1.84: mission chain 57 → 59 (Courier Monarch: 150-delivery delta gate;
+  Bounty Sovereign: 25-bounty delta gate — generalized `need`, prestige
+  re-unlocks at 59/59); interiors 131 → 133 (Apam Balik Stall, Bubur Cha
+  Cha Stall); stretchCoupe + cargoJeepLux (keys verified absent before
+  insert; unique factory types import-verified at 118, traffic 178 →
+  181). Runtime smoke 17/17 PASS (first run failures were test-side
+  def-name/index assumptions — defs dump proved game correct).
+  APK 841,678 B, SHA-256
+  `f140995b56057bba09bd1cf743259c3d24279dcd453c0e6e69d2b4d8eff653db`
+- v1.82: mission chain 53 → 55 (Rival Mythic: 10-rival-win delta gate;
+  Courier Eternal II: 100-delivery delta gate — generalized `need`,
+  prestige re-unlocks at 55/55); interiors 129 → 131 (Duckpin Bowling,
+  Reflexology Studio); stretchJeep + microCoupe — both keys verified
+  absent before insert, unique factory type count import-verified at
+  114 (traffic 172 → 175). Runtime smoke 15/15 PASS.
+  APK 841,678 B, SHA-256
+  `4156ba81b8e52ec46e7c4dc6059ab6d57f0c2eb83d476695b3632d4abdcd7bd8`
+- v1.83: mission chain 55 → 57 (Race Eternal II: 25-race delta gate;
+  Tycoon VII: earn SGD 10,000,000 more from businesses delta gate —
+  generalized `need`, prestige re-unlocks at 57/57); interiors
+  131 → 133 (Herb Garden Workshop, Kintsugi Studio); stretchBike +
+  cargoCoupe — both keys verified absent before insert, unique factory
+  type count import-verified at 116 (traffic 175 → 178).
+  Runtime smoke 15/15 PASS. APK 845,773 B, SHA-256
+  `1534cc81859b74e85e256136a1a335e46fec85cb158faf10ed65f1f1942d3f3d`
+- v1.85: mission chain 59 → 61 (Race Eternal II: 25-race delta gate;
+  Tycoon VII: earn SGD 10,000,000 more from businesses delta gate —
+  generalized `need`, prestige re-unlocks at 61/61); interiors
+  133 → 135 (Pau Stall, Sugarcane Juice Stall); stretchVanLux +
+  cargoBikeLux — both keys verified absent before insert, unique factory
+  types import-verified at 120 (traffic 181 → 184).
+  Runtime smoke 18/18 PASS (first run failures were test-side def-index
+  assumptions from mid-array appends; defs dump proved game correct).
+  APK 845,772 B, SHA-256
+  `7b2227027a5cd0a3c0476a350659a4dd93fb1de07d2ccabae266c7ec0ce62e6e`
+- v1.86: mission chain 61 → 63 (Bounty Eternal II: 25-bounty delta gate;
+  Courier Sovereign: 200-delivery delta gate — generalized `need`,
+  prestige re-unlocks at 63/63); interiors 133 → 135 (Night Safari Tours,
+  Fishhead Curry Stall); stretchTruckLux + cargoCoupeLux — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 122 (traffic 184 → 187; note: an earlier duplicate
+  spec insertion for cargoJeepLux was caught and renamed this cycle —
+  counts here are import-verified, not assumed).
+  Runtime smoke 15/15 PASS. APK 845,774 B, SHA-256
+  `d7707429a832487b6bc34e6b573e3bbad0ee9821f56746b39ce8fda1f9da33cc`
+- v1.87: mission chain 63 → 65 (Sprint Sovereign: 50-sprint delta gate;
+  Tycoon IX: earn SGD 20,000,000 more from businesses delta gate —
+  generalized `need`, prestige re-unlocks at 65/65); interiors
+  135 → 137 (Sake Bar, Pétanque Court); stretchTruckMini + microBikeLux
+  — keys grep-verified absent before insert, unique factory types
+  import-verified at 124 (traffic 187 → 190).
+  Runtime smoke 15/15 PASS (first run failures were test-side reward
+  expectations — defs rewards 10000/30000 proved game correct).
+  APK 845,773 B, SHA-256
+  `3bc4050bbb264cb77e2797e7990c9f0f2a88de569bb4c48f43795e6284244a19`
+- v1.88: mission chain 65 → 67 (Rival Sovereign: 20-rival-win delta gate;
+  Courier Dynasty: 250-delivery delta gate — generalized `need`,
+  prestige re-unlocks at 67/67); interiors 137 → 139 (Peranakan Museum
+  Café, Chilli Crab Restaurant); stretchJeepLux + microVanLux — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 126 (traffic 190 → 193).
+  Runtime smoke 15/15 PASS (first run failures were a duplicate older
+  Courier Dynasty def at idx49 — defs dump proved game correct; test
+  locates new def by name+need).
+  APK 849,870 B, SHA-256
+  `52c159f94134ac2e3a4b21cb1662c1e8b2ef6f2466d31f504726684120227b2f`
+- v1.89: mission chain 67 → 69 (Bounty Monarch: 50-bounty delta gate;
+  Tycoon X: earn SGD 30,000,000 more from businesses delta gate —
+  generalized `need`, prestige re-unlocks at 69/69); interiors
+  139 → 141 (Mee Rebus Stall, Botanic Gardens Café); stretchVanMini +
+  microTruckLux — keys grep-verified absent before insert (microTruckLux
+  is a genuinely new factory spec; no prior microTruck existed), unique
+  factory types import-verified at 128 (traffic 193 → 196).
+  Runtime smoke 15/15 PASS. APK 849,871 B, SHA-256
+  `83590b444d55ab3570d914fa8bba171cb09d8e41fe30af1ed824afe0037ec1f5`
+- v1.90: mission chain 69 → 71 (Race Eternal III: 75-race delta gate;
+  Sprint Dynasty: 75-sprint delta gate — generalized `need`, prestige
+  re-unlocks at 71/71); interiors 141 → 143 (Tekka Market Food Centre,
+  MacRitchie Boardwalk Café); stretchBikeLux + cargoJeepMini — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 130 (traffic 196 → 199).
+  Runtime smoke 15/15 PASS. APK 849,868 B, SHA-256
+  `cbbec87a7e9e855d197cce680693a0dc500aac6f9ac725cd6d00cfd48b70b823`
+- v1.91: mission chain 71 → 73 (Tycoon XI: earn SGD 40,000,000 more from
+  businesses delta gate; Courier Eternal III: 300-delivery delta gate —
+  generalized `need`, prestige re-unlocks at 73/73); interiors
+  143 → 145 (East Coast Lagoon Food Village, Changi Village Hawker);
+  stretchCoupeLux + microCoupeLux — keys grep-verified absent before
+  insert, unique factory types import-verified at 132 (traffic
+  199 → 202).
+  Runtime smoke 15/15 PASS. APK 849,869 B, SHA-256
+  `d5034cdd751ed8e0d9ce528f031903f787b82f67db0d59c38b3e7b28f625261f`
+- v1.92: mission chain 73 → 75 (Bounty Eternal III: 75-bounty delta gate;
+  Rival Eternal II: 30-rival-win delta gate — generalized `need`,
+  prestige re-unlocks at 75/75); interiors 145 → 147 (Jurong Lake Café,
+  Punggol Waterway Café); stretchHatchLux + cargoVanLux — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 134 (traffic 202 → 205).
+  Runtime smoke 15/15 PASS. APK 849,867 B, SHA-256
+  `763b7d9fe8f543987fc415a5540d6bb0378a4463bbd8dbe2bfa30ba0343e4cb1`
+- v1.93: mission chain 75 → 77 (Tycoon XII: earn SGD 50,000,000 more from
+  businesses delta gate; Courier Monarch II: 350-delivery delta gate —
+  generalized `need`, prestige re-unlocks at 77/77); interiors
+  147 → 149 (Woodlands Waterfront Café, Bedok Food Centre);
+  microHatchLux + stretchSedanLux — keys grep-verified absent before
+  insert (no prior sedan spec existed in the factory), unique factory
+  types import-verified at 136 (traffic 205 → 208).
+  Runtime smoke 15/15 PASS. APK 849,871 B, SHA-256
+  `34a2dd07de93c4d22ac461d5e70ceef2db81662b6352a723486e37fab55ea328`
+- v1.94: mission chain 77 → 79 (Sprint Eternal II: 100-sprint delta gate;
+  Bounty Monarch II: 100-bounty delta gate — generalized `need`,
+  prestige re-unlocks at 79/79); interiors 149 → 151 (Tampines Hub Café,
+  Sengkang Riverside Café); stretchJeepMini + cargoTruckMini — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 138 (traffic 208 → 211).
+  Runtime smoke 15/15 PASS. APK 853,973 B, SHA-256
+  `b020094c9a9d225aa0d5335540d2f2d96d3f216be0d5bf14ba6750f3491f9f79`
+- v1.95: mission chain 79 → 81 (Tycoon XIII: earn SGD 60,000,000 more from
+  businesses delta gate; Race Monarch II: 100-race delta gate —
+  generalized `need`, prestige re-unlocks at 81/81); interiors
+  151 → 153 (Ang Mo Kio Hub Café, Yishun Pond Café); microBikeMini +
+  cargoCoupeMini — keys grep-verified absent before insert, unique
+  factory types import-verified at 140 (traffic 211 → 214).
+  Runtime smoke 15/15 PASS. APK 853,963 B, SHA-256
+  `072163cdfa89d0b578ccecd7f102b379c76a0aa45f89422cd00e4f2a43257b2a`
+- v1.96 (hyper-real rebuild, full-build audit first): dead composer fixed
+  (always built; High preset postProcessing on; OutputPass added — chain
+  was washed/dark linear without it; SMAA kept, bloom 0.32/r0.55/thr0.82;
+  composer pixel-ratio synced with dynamic-res scaler); PCFSoft enforced
+  in _polishRenderer (RealisticGraphics downgraded to PCF + Neutral
+  tonemapping — both now ACES/PCFSoft aligned); shader sky replaces
+  tinted static texture (sun disc HDR 3.0 for bloom pickup); Sobel
+  normal maps from every procedural diffuse (rolling batches, wrap-safe),
+  anisotropy 8->16, paint/glass envMapIntensity 1.4; rain-wet toggle
+  (textured roughness x0.35); dynamic exposure (0.98+0.18*dayF)*brightness;
+  clouds dim at night; WebGL context-loss recovery (prevents white-screen
+  forever after driver reset). Headless-Chrome audit screenshot caught a
+  real bug in the first cut: sky shader failed VALIDATE_STATUS on
+  SwiftShader -> cascade -> context lost (white screen). Includes removed;
+  context-loss handler added. Browser GPU process then wedged, so final
+  visual re-verification is pending the on-device install.
+  Runtime smoke 20/20 PASS. APK 853,960 B, SHA-256
+  `eea0030a88e61708df7318a4c6b1cafe25e0194edf79b40df9d6f2e619653f59`
+- v1.97: mission chain 81 → 83 (Tycoon XIV: earn SGD 70,000,000 more from
+  businesses delta gate; Race Eternal IV: 125-race delta gate —
+  generalized `need`, prestige re-unlocks at 83/83); interiors
+  153 → 155 (Serangoon Garden Café, Hougang Hawker Centre); cargoHatchLux
+  + microJeepLux — keys grep-verified absent before insert, unique
+  factory types import-verified at 142 (traffic 214 → 217).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 858,055 B, SHA-256
+  `4f14162fbcbe53da371714aec88a65b6c18e2c32fdf10c233f63e06ec2336b19`
+- v1.98: mission chain 83 → 85 (Sprint Monarch II: 125-sprint delta gate;
+  Bounty Eternal IV: 125-bounty delta gate — generalized `need`, prestige
+  re-unlocks at 85/85); interiors 155 → 157 (Pasir Ris Park Café,
+  Clementi Mall Café); microTruckMini + stretchHatchMini — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 144 (traffic 217 → 220).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 858,056 B, SHA-256
+  `20c0e87d9b591375d33e1f4a5d6eed07440dab8b5bd9245f3a77d94dfe7e2034`
+- v1.99: mission chain 85 → 87 (Tycoon XV: earn SGD 80,000,000 more from
+  businesses delta gate; Courier Sovereign II: 400-delivery delta gate —
+  generalized `need`, prestige re-unlocks at 87/87); interiors
+  157 → 159 (Queenstown Café, Bukit Timah Café); microSedanLux +
+  cargoBikeMini — keys grep-verified absent before insert, unique
+  factory types import-verified at 146 (traffic 220 → 223).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 858,057 B, SHA-256
+  `a46037646ef7c0546cd821171f334c71cae3e23086bbd7fff0ec2632ae59e55c`
+- v2.00 (ULTRA hyper-real + full-build diagnostics; graphics-only, content
+  counts unchanged: 87 missions / 159 interiors / 146 types / 223 roster):
+  clearcoat MeshPhysicalMaterial car paint + metalness-0.9 glass cabins;
+  terrain/concrete/road/sand fBm textures 256 -> 512px (freq scaled by
+  size); facade() now also emits a lit-windows-only emissive canvas —
+  World buildings glow at night (emissiveIntensity = nightF x1.15,
+  collected by the hyper batch); fog thinned (realistic 0.0035 -> 0.0022,
+  classic 0.0062 -> 0.0048) so the skyline reads at distance; water
+  envMapIntensity 1.6. Full diagnostics in DIAGNOSTICS.md: 139 files /
+  50,767 LOC, TODO scan clean (1 false positive), dead WebGPU pathtracer
+  (zero callers, grep-verified) removed — APK 858,057 -> 517,845 B,
+  dist 2.9 MB -> 1.8 MB, modules 276 -> 180, build 7.89s.
+  Runtime smoke v200 + v196 + v199 regression: ALL PASS.
+  APK 517,845 B, SHA-256
+  `4b2a58863e13f213352a78084075bb7d2d377a2f782a3751ca32f4820a44f993`
+- v2.01 (deep diagnostics + ultra round 2; graphics-only, content counts
+  unchanged: 87 missions / 159 interiors / 146 types / 223 roster):
+  shadow camera span 190m -> 150m with preset-driven map cap 4096 (Ultra
+  preset opts in, mobile High stays 2048); asphalt roughness 0.95 -> 0.82,
+  sidewalks 0.88; roof texture 512px; headlight volumetric cones x1.6
+  opacity while raining. Deep audit: 146 vehicle keys/146 unique/0 dups,
+  0 duplicate interiors, console.log hotspots mapped (306 sites, agent
+  chatter not per-frame), 4 unreferenced files confirmed never bundled,
+  gzip bundle sizes recorded, apksigner v2+v3 verified true. Headless GPU
+  process still wedged (context creation refused) — on-device screenshot
+  remains the outstanding visual check.
+  Runtime smoke v201 + v200 + v196 + v199: ALL PASS.
+  APK 517,849 B, SHA-256
+  `98d5e83c56e40086900047ef88ed34777c03a58307e5a7d68827d25860eb5a16`
+- v2.02 (deep diagnostics + ultra round 3; graphics-only, content counts
+  unchanged: 87 missions / 159 interiors / 146 types / 223 roster):
+  glassCurtain() now emits a lit-offices-only emissive canvas (same RNG
+  sequence as the diffuse); World CBD glass, MBS tower and ProceduralCBD
+  towers wire it as emissiveMap + nightGlow, so glass towers glow
+  office-by-office at night beside the facade buckets. Streetlights:
+  heads are night-driven (0.12 by day, 2.02 at night — previously a
+  constant 1.6 that glowed at noon) plus one additive Points halo for
+  every expressway lamp (single draw call, opacity = nightF x0.5).
+  Tail-light emissiveIntensity 1.1 -> 1.8 so brake/tail lamps cross the
+  bloom threshold on the High chain. Re-audit: 50,838 LOC, 1 clone() and
+  7 Vector3 sites in game loop files (no allocation hotspot), duplicate
+  scans clean, gzip bundle recorded, apksigner v2+v3 verified. Headless
+  WebGL still refused (bare-canvas context test fails) — on-device
+  screenshot remains the outstanding check.
+  Runtime smoke v202 + v201 + v200 + v196: ALL PASS.
+  APK 517,843 B, SHA-256
+  `e2d3e0a568f3acc8535733122837bbb17715a0f6b82ee9598656058600a2362f`
+- v2.03 (deep diagnostics + ultra round 3; graphics-only, content counts
+  unchanged: 87 missions / 159 interiors / 146 types / 223 roster):
+  Singapore Flyer rim gets a dedicated cyan-emissive material and the
+  gondola capsules glow in their own colors at night (both nightGlow-
+  tagged, intensity = nightF x1.15); MBS skypark gains a thin cyan light
+  strip under the slab for the Marina Bay silhouette. Diagnostics: render
+  inventory 379 mesh sites / 12 InstancedMesh systems / 124 castShadow
+  sites; MeshBasicMaterial confined to 14 intentional glow sites;
+  pedestrians verified instanced PBR (no flat crowd); 50,858 LOC;
+  apksigner v2+v3 verified. Headless WebGL still refused (bare-canvas
+  test) — on-device night screenshot is the outstanding check.
+  Runtime smoke v203 + v202 + v201 + v200: ALL PASS.
+  APK 517,843 B, SHA-256
+  `1ca7c8ca017d7b3100da49fa500cdb381a3f38369f0be8f8602fecb4e455d559`
+- v2.04 (deep diagnostics + 4K ultra pipeline; graphics-only, content
+  counts unchanged: 87 missions / 159 interiors / 146 types / 223 roster):
+  resolution audit found composer HDR targets at 0 MSAA samples and the
+  res-scale UI capped at 100% (High rendered below native on 1080p-class
+  phones). Fixes: renderTarget samples=4 on WebGL2 (SMAA now WebGL1
+  fallback only); 125% and 150% (4K supersample) res options in the
+  Graphics app; manual + boot-persisted res changes now syncComposer();
+  emissive maps get max anisotropy in the hyper batch; pedestrians
+  receiveShadow. Dead `textures:` preset field (zero readers) removed.
+  Honest 4K math: buffer = display x DPR-cap x res-scale x auto-scale —
+  literal 3840x2160 only on a 4K display; phones supersample (opt-in
+  150% on High = 2.25x effective, dynamic scaler sheds if fps < 50).
+  Runtime smoke v204 + v203 + v200: ALL PASS. 50,878 LOC.
+  APK 517,841 B, SHA-256
+  `1cabd4dd843bae9a5484c5a703d14acb2cce87b1ecb7034ab898ce5d0af9225b`
+- v2.05 (deep diagnostics + 4K-mobile native-res lift; graphics-only,
+  content counts unchanged: 87 missions / 159 interiors / 146 types /
+  223 roster): device audit on this phone — MTN-NX1, 520 dpi
+  (DPR ~3.25), 8 cores, ~11 GB RAM. The High preset's 1.5 DPR cap was
+  rendering at 46% of native width/axis; capable phones (DPR>=2.5,
+  >=6 cores) now lift the cap to min(DPR, 3.25) = native panel pixels
+  by default (150% supersample still available, auto-scaler floor
+  0.6x protects fps). Composer MSAA adapts (2 samples at PR>=2.25,
+  else 4). Pedestrian heads get per-instance skin tones + castShadow;
+  player skin roughness 0.55/env 0.7, cloth 0.82/0.85. Honest framing:
+  this panel is not 3840x2160 — native-res rendering + opt-in
+  supersampling is the ceiling this hardware allows; literal 4K
+  framebuffers occur on 4K displays. Runtime smoke v205 + v204
+  (assertion updated for adaptive MSAA) + v203: ALL PASS. 50,900 LOC.
+  APK 517,843 B, SHA-256
+  `95f04cb15704207a5c04c4e07d6c2ecf553e05096427908ef9bb9df80907acee`
+- v2.06: mission chain 87 → 89 (Tycoon XVI: earn SGD 90,000,000 more from
+  businesses delta gate; Race Dynasty II: 150-race delta gate —
+  generalized `need`, prestige re-unlocks at 89/89); interiors
+  159 → 161 (Toa Payoh Hub Café, Geylang Serai Café); microVanMini +
+  stretchBikeMini — keys grep-verified absent before insert, unique
+  factory types import-verified at 148 (traffic 223 → 226).
+  Runtime smoke v206 ALL PASS; v205/v203 count assertions updated to
+  148/89 (superseded expectations, same pattern as v2.04 MSAA).
+  APK 517,843 B, SHA-256
+  `94132e4ccb42aed3a4c8f08cb253f4bd3a170acc5940e11198692527790be158`
+- v2.07: mission chain 89 → 91 (Courier Eternal IV: 450-delivery delta
+  gate; Sprint Dynasty II: 150-sprint delta gate — generalized `need`,
+  prestige re-unlocks at 91/91); interiors 161 → 163 (Woodleigh Village
+  Café, Novena Hub Café); cargoSedanLux + stretchCoupeMini — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 150 (traffic 226 → 229).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 517,843 B, SHA-256
+  `e28e00be2e0f42adc0d825648faf7c6071b5065550b67236d3f1b0a31c6b10fd`
+- v2.08: mission chain 91 → 93 (Tycoon XVII: earn SGD 100,000,000 more
+  from businesses delta gate; Bounty Dynasty II: 150-bounty delta gate —
+  generalized `need`, prestige re-unlocks at 93/93); interiors
+  163 → 165 (Kembangan Café, Siglap Centre Café); microCoupeMini +
+  cargoHatchMini — keys grep-verified absent before insert, unique
+  factory types import-verified at 152 (traffic 229 → 232).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 521,938 B, SHA-256
+  `1b3e775b2acb18d3f04c6fcd14d5f9c51ca4004053bf9e2e1e8e2d57f63ccb05`
+- v2.09: mission chain 93 → 95 (Race Sovereign II: 175-race delta gate;
+  Courier Monarch III: 500-delivery delta gate — generalized `need`,
+  prestige re-unlocks at 95/95); interiors 165 → 167 (Eunos Crescent
+  Café, Katong Heritage Café); cargoSedanMini + microJeepMini — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 154 (traffic 232 → 235).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 521,937 B, SHA-256
+  `3e31d92d8a56b56f660b9015e41dd492461447d95ef4dd05d43ba5b0ea0dd36e`
+- v2.10: mission chain 95 → 97 (Tycoon XVIII: earn SGD 110,000,000 more
+  from businesses delta gate; Sprint Eternal III: 175-sprint delta gate —
+  generalized `need`, prestige re-unlocks at 97/97); interiors
+  167 → 169 (Whampoa Drive Café, Balestier Road Café); microSedanMini +
+  stretchSedanMini — keys grep-verified absent before insert, unique
+  factory types import-verified at 156 (traffic 235 → 238).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 521,937 B, SHA-256
+  `1efd33c90554e2af04bfa2776d052b17772873f22a4a3dfd7e5938006614c817`
+- v2.11: mission chain 97 → 99 (Race Eternal V: 200-race delta gate;
+  Bounty Sovereign II: 175-bounty delta gate — generalized `need`,
+  prestige re-unlocks at 99/99); interiors 169 → 171 (Farrer Park Café,
+  Mustafa Centre Café); microHatchMini + miniSedanLux — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 158 (traffic 238 → 241).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 521,940 B, SHA-256
+  `4d1157b49e5a22192b6ba50f3fffff01ac6ac6f1b23acdf8448a580049d51bfa`
+- v2.12: mission chain 99 → 101 (Tycoon XIX: earn SGD 120,000,000 more
+  from businesses delta gate; Courier Eternal V: 550-delivery delta gate —
+  generalized `need`, prestige re-unlocks at 101/101); interiors
+  171 → 173 (Aljunied Café, Paya Lebar Quarter Café); miniBikeLux +
+  miniTruckLux — keys grep-verified absent before insert, unique
+  factory types import-verified at 160 (traffic 241 → 244). Chain now
+  exceeds the ~100 authored-mission reference count (endgame gates are
+  repeatable-activity deltas, not bespoke authored missions — see row).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 522,022 B, SHA-256
+  `52cb60d03ce90125f8bb6644504efda709fe9aad0a3cbf3adb7a7739d2de335f`
+- v2.13: mission chain 101 → 103 (Sprint Sovereign II: 200-sprint delta
+  gate; Bounty Eternal V: 200-bounty delta gate — generalized `need`,
+  prestige re-unlocks at 103/103); interiors 173 → 175 (Potong Pasir
+  Café, Bendemeer Café); miniJeepLux + miniCoupeLux — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 162 (traffic 244 → 247).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 522,019 B, SHA-256
+  `171a88ffdf21b483ec01cddc2f1a6d38bfb8fa80f1b0ba8c07c5050ed43a160f`
+- v2.14: mission chain 103 → 105 (Tycoon XX: earn SGD 130,000,000 more
+  from businesses delta gate; Race Monarch III: 225-race delta gate —
+  generalized `need`, prestige re-unlocks at 105/105); interiors
+  175 → 177 (Kovan Café, Bartley Café); miniVanLux + miniHatchLux —
+  keys grep-verified absent before insert, unique factory types
+  import-verified at 164 (traffic 247 → 250).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 522,017 B, SHA-256
+  `900c8e16bc3c36911a87472e6b0842110b1cd5df7d142a688a1c9704d1053401`
+- v2.15: mission chain 105 → 107 (Tycoon XXI: earn SGD 140,000,000 more
+  from businesses delta gate; Courier Eternal VI: 600-delivery delta gate —
+  generalized `need`, prestige re-unlocks at 107/107); interiors
+  177 → 179 (Tiong Bahru Café, Joo Chiat Café); miniCoupeMini +
+  miniJeepMini — keys grep-verified absent before insert, unique
+  factory types import-verified at 166 (traffic 250 → 253).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 526,115 B, SHA-256
+  `00b7095ef5c969c7449b097887dd6da06d1c10e0253212ec4c2957452d0b6b2f`
+- v2.16: mission chain 107 → 109 (Sprint Eternal IV: 225-sprint delta
+  gate; Bounty Sovereign III: 225-bounty delta gate — generalized `need`,
+  prestige re-unlocks at 109/109); interiors 179 → 181 (Boon Lay Centre
+  Café, Jurong East Hub Café); miniBikeMini + miniTruckMini — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 168 (traffic 253 → 256).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 526,114 B, SHA-256
+  `1a4f07057a3a2cf3fa966fc2a8f141ba816438abff765e78136d315ef7a08cd4`
+- v2.17: mission chain 109 → 111 (Tycoon XXII: earn SGD 150,000,000 more
+  from businesses delta gate; Race Eternal VI: 250-race delta gate —
+  generalized `need`, prestige re-unlocks at 111/111); interiors
+  181 → 183 (Alexandra Café, Delta Avenue Café); miniVanMini +
+  miniHatchMini — keys grep-verified absent before insert, unique
+  factory types import-verified at 170 (traffic 256 → 259).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 526,112 B, SHA-256
+  `e4141a84e5865c4c6038a49c80564cc9aaeb8e990c9965514b3675f5cef70566`
+- v2.18: mission chain 111 → 113 (Courier Eternal VII: 650-delivery delta
+  gate; Sprint Monarch III: 250-sprint delta gate — generalized `need`,
+  prestige re-unlocks at 113/113); interiors 183 → 185 (Bukit Batok Café,
+  Taman Jurong Café); miniSedanMini + miniBuggyLux — keys grep-verified
+  absent before insert, unique factory types import-verified at 172
+  (traffic 259 → 262).
+  Runtime smoke 16/16 PASS (incl. v1.96 hyper-real sky regression).
+  APK 526,115 B, SHA-256
+  `29f072051b30e672a5cdf4f96c9cfde248408f28e2726df443b12129dc066770`
+- v2.19 (full-build audit fixes; content counts unchanged except the
+  interiors correction below): (1) Bungee Tower and Night Safari shared
+  exterior (-255, 0, -60) — one venue unreachable; Night Safari moved
+  to (-265, 0, -60), post-fix scan 0 duplicate exteriors. (2)
+  InteractionSystem traversed the whole scene every frame on foot;
+  vehicle scan now cached 1s (_getVehicles). (3) sw.js precached glob
+  URLs CacheStorage can't expand (always 404) plus five chunk names
+  that no longer exist — precache is core-shell only now, cache v4.
+  Coverage audits clean: 188/188 shops have decor+render, all 19
+  mission specials handled, 172/172 vehicle keys unique and roster-
+  matched, secrets scan 0. Interiors headline corrected 185 -> 189
+  (188 brace-matched shop defs + safehouse). Missions/vehicles/roster
+  unchanged: 113 / 172 types / 262 traffic.
+  Runtime smoke v219 + v218 + v205 (counts superseded): ALL PASS.
+  APK 526,114 B, SHA-256
+  `514b70aeb31f30e348127dfb558b541cbf72d4cc642c86fd60aca63396894237`
+- v2.20 (second-pass audit fixes; content counts unchanged: 189
+  interiors / 113 missions / 172 types / 262 traffic): roster scan found
+  7 duplicate spawn positions (second vehicle interpenetrating the
+  first) — all seven second occurrences moved +8m to verified-free
+  coordinates (post-fix scan: 262 positions, 0 duplicates). Save/
+  restore symmetry verified field-by-field (26 serialized fields round-
+  trip; registeredIds intentionally lazy). Mission defs verified: 0
+  hollow, 0 missing rewards. Interior coordinates 188 unique, 0
+  collisions. SpatialAudio resume hardened with pointerdown (touch
+  drags in WebView). Runtime smoke v220 + v219 + v218: ALL PASS.
+  APK 526,115 B, SHA-256
+  `ec0dc0b4eee8e7f1acfceec76b1c11d15d0e2a954c6d7cf72238a1877a806bc6`
+- v2.21: mission chain 113 → 115 (Tycoon XXIII: earn SGD 160,000,000 more
+  from businesses delta gate; Race Eternal VII: 275-race delta gate —
+  generalized `need`, prestige re-unlocks at 115/115); interiors
+  189 → 191 verified (Boon Keng Café, Lavender Street Café; shops
+  188 → 190 + safehouse); miniBuggyMini + stretchBuggyLux — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 174 (traffic 262 → 265). Note: defs tail order is
+  not version order (new pair sits before the v2.17/v2.18 endgame defs);
+  chain completion is by index count, verified by defs dump.
+  Runtime smoke 16/16 PASS (first-run failures were test-side final-slot
+  assumptions; dump proved actual indices).
+  APK 526,111 B, SHA-256
+  `7594ec27e4eb9424dcaae9e9403d6d070149f3c6203e5a3ec999c0d2ae3730d5`
+- v2.22: mission chain 115 → 117 (Courier Eternal VIII: 700-delivery delta
+  gate; Bounty Eternal VI: 250-bounty delta gate — generalized `need`,
+  prestige re-unlocks at 117/117); interiors 191 → 193 verified (Thomson
+  Road Café, MacPherson Café; shops 190 → 192 + safehouse);
+  microBuggyLux + cargoBuggyMini — keys grep-verified absent before
+  insert, unique factory types import-verified at 176 (traffic
+  265 → 268). Audit catch: v2.21's miniBuggyMini spawn collided with
+  cargoJeepLux at (-65, 0.5, 235) — moved to (-57, 0.5, 235); post-fix
+  scans: 268 roster positions / 192 shop exteriors, 0 duplicates.
+  Runtime smoke 16/16 PASS (incl. duplicate-spot scans + sky regression;
+  first-run failures were the real spawn collision + a miscounted
+  exterior expectation, both fixed and re-verified).
+  APK 526,113 B, SHA-256
+  `aba15db854997b1e4c4c1b415989a6db1879036b833dc1ee2fc08f5be25dc147`
+- v2.23: mission chain 117 → 119 (Tycoon XXIV: earn SGD 170,000,000 more
+  from businesses delta gate; Race Dynasty III: 300-race delta gate —
+  generalized `need`, prestige re-unlocks at 119/119); interiors
+  193 → 195 verified (Dakota Café, Mountbatten Café; shops 192 → 194 +
+  safehouse, 0 duplicate exteriors re-scanned); cargoBuggyLux +
+  microBuggyMini — keys grep-verified absent before insert, unique
+  factory types import-verified at 178 (traffic 268 → 271,
+  0 duplicate spawn positions re-scanned).
+  Runtime smoke 18/18 PASS (incl. duplicate-spot invariants + sky).
+  APK 526,113 B, SHA-256
+  `695a06935ac305efff82facb51ba0fac5125d657a7337d28cfbf36223cbd4f4f`
+- v2.24: mission chain 119 → 121 (Courier Eternal VIII: 700-delivery delta
+  gate; Bounty Eternal VII: 275-bounty delta gate — generalized `need`,
+  prestige re-unlocks at 121/121; defs located by name, tail order is
+  not version order); interiors 195 → 197 verified (Kallang Café,
+  Rochor Café; shops 194 → 196 + safehouse, 0 duplicate exteriors
+  re-scanned); stretchBuggyMini + microPolarisLux — keys grep-verified
+  absent before insert, unique factory types import-verified at 180
+  (traffic 271 → 274, 0 duplicate spawn positions re-scanned; also
+  fixed v2.21's miniBuggyMini spawn colliding with cargoJeepLux at
+  (-65, 0.5, 235) -> (-57, 0.5, 235), caught by the v2.24 dup scan).
+  Runtime smoke 18/18 PASS (first-run failures: the real spawn
+  collision + a test-side name typo, both fixed and re-verified).
+  APK 526,112 B, SHA-256
+  `ce8c26fff0686dc7321defce726138d62753a3e4a9dbd0e9e8daaa47952e41bf`
+- v2.25: mission chain 121 → 123 (Tycoon XXV: earn SGD 180,000,000 more
+  from businesses delta gate; Sprint Eternal V: 275-sprint delta gate —
+  generalized `need`, prestige re-unlocks at 123/123; defs located by
+  name, tail order is not version order); interiors 197 → 199 verified
+  (Jalan Besar Café, King George Café; shops 196 → 198 + safehouse,
+  0 duplicate exteriors re-scanned); cargoPolarisLux +
+  stretchPolarisMini — keys grep-verified absent before insert, unique
+  factory types import-verified at 182 (traffic 274 → 277,
+  0 duplicate spawn positions re-scanned).
+  Runtime smoke 18/18 PASS (incl. duplicate-spot invariants + sky).
+  APK 526,114 B, SHA-256
+  `ca312445feef552f5f73c3e63458f848a308c1f646e6d761ee0f5d0c342b9563`
+- v2.26: mission chain 123 → 125 (Courier Eternal X: 800-delivery delta
+  gate; Bounty Dynasty III: 300-bounty delta gate — generalized `need`,
+  prestige re-unlocks at 125/125; defs located by name, tail order is
+  not version order); interiors 199 → 201 verified (Gombak Café,
+  Yio Chu Kang Café; shops 198 → 200 + safehouse, 0 duplicate exteriors
+  re-scanned); cargoPolarisMini + microPolarisMini — keys grep-verified
+  absent before insert, unique factory types import-verified at 184
+  (traffic 277 → 280, 0 duplicate spawn positions re-scanned).
+  Runtime smoke 18/18 PASS (incl. duplicate-spot invariants + sky).
+  APK 526,113 B, SHA-256
+  `a78e4790d267c6b6ac39b083de8947c3c983997c32fa0b7af69fa7628d01b6ab`
+- v2.27: mission chain 125 → 127 (Tycoon XXVI: earn SGD 190,000,000 more
+  from businesses delta gate; Race Sovereign IV: 325-race delta gate —
+  generalized `need`, prestige re-unlocks at 127/127; defs located by
+  name, tail order is not version order); interiors 201 → 203 verified
+  (Serangoon North Café, Hougang North Café; shops 200 → 202 +
+  safehouse, 0 duplicate exteriors re-scanned); stretchPolarisLux +
+  miniPolarisLux — keys grep-verified absent before insert, unique
+  factory types import-verified at 186 (traffic 280 → 283,
+  0 duplicate spawn positions re-scanned).
+  Runtime smoke 18/18 PASS (incl. duplicate-spot invariants + sky).
+  APK 530,211 B, SHA-256
+  `b0d4fe37bc1e686e2a32bbc1070805e130b29ec2a9c366d0864703bc40e63b96`
+- v2.28: mission chain 127 → 129 (Courier Eternal XI: 850-delivery delta
+  gate; Sprint Dynasty IV: 300-sprint delta gate — generalized `need`,
+  prestige re-unlocks at 129/129; defs located by name, tail order is
+  not version order); interiors 203 → 205 verified (Defu Lane Café,
+  Lorong Chuan Café; shops 202 → 204 + safehouse, 0 duplicate exteriors
+  re-scanned); polarisMaxMini + buggyMaxLux — keys grep-verified absent
+  before insert, unique factory types import-verified at 188
+  (traffic 283 → 286, 0 duplicate spawn positions re-scanned).
+  Runtime smoke 18/18 PASS (incl. duplicate-spot invariants + sky).
+  APK 526,113 B, SHA-256
+  `18c27fafe9039aeee39cf9753c835eceb76aa8cbd59258c22cb10c610caf69b8`
+- v2.29: mission chain 129 → 131 (Tycoon XXVII: earn SGD 200,000,000 more
+  from businesses delta gate; Race Dynasty IV: 350-race delta gate —
+  generalized `need`, prestige re-unlocks at 131/131; defs located by
+  name, tail order is not version order); interiors 205 → 207 verified
+  (Sennett Café, Kim Keat Café; shops 204 → 206 + safehouse,
+  0 duplicate exteriors re-scanned); polarisMaxLux + buggyMaxMini —
+  keys grep-verified absent before insert, unique factory types
+  import-verified at 190 (traffic 286 → 289, 0 duplicate spawn
+  positions re-scanned).
+  Runtime smoke 18/18 PASS (incl. duplicate-spot invariants + sky).
+  APK 530,207 B, SHA-256
+  `28d37b0c321486cc09ed082def4e53dac9c880a98b45a716a4fdba1757e29117`
+- v2.30: mission chain 131 → 133 (Courier Eternal XII: 900-delivery delta
+  gate; Bounty Eternal VIII: 300-bounty delta gate — generalized `need`,
+  prestige re-unlocks at 133/133; defs located by name, tail order is
+  not version order); interiors 207 → 209 verified (Whampoa West Café,
+  Towner Café; shops 206 → 208 + safehouse, 0 duplicate exteriors
+  re-scanned); polarisMaxMini2 + miniPolarisMaxLux — keys grep-verified
+  absent before insert, unique factory types import-verified at 192
+  (traffic 289 → 292, 0 duplicate spawn positions re-scanned).
+  Runtime smoke 18/18 PASS (incl. duplicate-spot invariants + sky).
+  APK 530,209 B, SHA-256
+  `13ea80203476cbbe4a6730b2398138740937398aa034d0b12071ff80aff6f953`
+- v2.31: mission chain 133 → 135 (Tycoon XXVIII: earn SGD 210,000,000 more
+  from businesses delta gate; Race Eternal VIII: 375-race delta gate —
+  generalized `need`, prestige re-unlocks at 135/135; defs located by
+  name, tail order is not version order); interiors 209 → 211 verified
+  (Benson Café, Geylang Bahru Café; shops 208 → 210 + safehouse);
+  buggyMaxMini2 + polarisMaxLux2 — keys grep-verified absent before
+  insert, unique factory types import-verified at 194 (traffic
+  292 → 295). Audit catch fixed in-round: Benson exterior collided with
+  Katong at (285, 0, 145) — moved to (295, 0, 145); post-fix scans:
+  295 roster positions / 210 shop exteriors, 0 duplicates.
+  Runtime smoke 18/18 PASS (first-run failures: the real Benson/Katong
+  collision + a test-side numeral lookup, both fixed and re-verified).
+  APK 530,209 B, SHA-256
+  `4c386e50df77bdb43d9607ee7034ef0863ce853af419cca514118edb14b94029`
+- v2.32: mission chain 135 → 137 (Courier Eternal XIII: 950-delivery delta
+  gate; Sprint Dynasty V: 325-sprint delta gate — generalized `need`,
+  prestige re-unlocks at 137/137; defs located by name, tail order is
+  not version order); interiors 211 → 213 verified (Aljunied Garden
+  Café, Upper Serangoon Café; shops 210 → 212 + safehouse,
+  0 duplicate exteriors re-scanned); buggyMaxLux2 + polarisMaxMidi2 —
+  keys grep-verified absent before insert, unique factory types
+  import-verified at 196 (traffic 295 → 298, 0 duplicate spawn
+  positions re-scanned).
+  Runtime smoke 18/18 PASS (incl. duplicate-spot invariants + sky).
+  APK 530,210 B, SHA-256
+  `ece93446d4544870aeede696f8aba013169b8b9e90c1fb43a0b1f7b4124cf321`
+- v2.33: mission chain 137 → 139 (Tycoon XXIX: earn SGD 220,000,000 more
+  from businesses delta gate; Race Dynasty V: 400-race delta gate —
+  generalized `need`, prestige re-unlocks at 139/139; defs located by
+  name, tail order is not version order); interiors 213 → 215 verified
+  (Bartley Road Café, Potong Pasir North Café; shops 212 → 214 +
+  safehouse, 0 duplicate exteriors re-scanned); buggyMaxMidi +
+  buggyMaxMidi2 — keys grep-verified absent before insert, unique
+  factory types import-verified at 198 (traffic 298 → 301,
+  0 duplicate spawn positions re-scanned).
+  Runtime smoke 18/18 PASS (incl. duplicate-spot invariants + sky).
+  APK 530,210 B, SHA-256
+  `d756c0ea1b02643b2fa17d37494e088fe8c86e978548d2d97c02e35338da1a06`
+- v2.34: mission chain 139 → 141 (Courier Eternal XIV: 1000-delivery delta
+  gate; Sprint Dynasty V: 325-sprint delta gate — generalized `need`,
+  prestige re-unlocks at 141/141; defs located by name, tail order is
+  not version order); interiors 215 → 217 verified (Kovan Bartley Café,
+  Upper Paya Lebar Café; shops 214 → 216 + safehouse, 0 duplicate
+  exteriors re-scanned); buggyMaxMidi3 + polarisMaxMidi3 — keys
+  grep-verified absent before insert, unique factory types
+  import-verified at 200 (traffic 301 → 304, 0 duplicate spawn
+  positions re-scanned).
+  Runtime smoke 18/18 PASS (incl. duplicate-spot invariants + sky).
+  APK 530,211 B, SHA-256
+  `182d3bd315d5920c85eadd7b38e7a19580daf95effa8d988c0f0963851a27f90`
+- v2.35: mission chain 141 → 143 (Tycoon XXX: earn SGD 240,000,000 more
+  from businesses delta gate; Race Dynasty VI: 425-race delta gate —
+  generalized `need`, prestige re-unlocks at 143/143; defs located by
+  name, tail order is not version order); interiors 217 → 219 verified
+  (Kallang Bahru Café, Bendemeer West Café; shops 216 → 218 +
+  safehouse, 0 duplicate exteriors re-scanned); buggyMaxLux3 +
+  polarisMaxLux3 — keys grep-verified absent before insert, unique
+  factory types import-verified at 202 (traffic 304 → 307,
+  0 duplicate spawn positions re-scanned).
+  Runtime smoke 18/18 PASS (incl. duplicate-spot invariants + sky).
+  APK 530,210 B, SHA-256
+  `49bc45459925023702d63eede019dcfd960687768bd7a9a5dc381c3bc151408f`

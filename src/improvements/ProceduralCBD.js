@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ProceduralTextures } from '../systems/ProceduralTextures.js';
 
 /**
  * Procedural CBD Skyscraper Generator
@@ -10,11 +12,10 @@ export class ProceduralCBD {
     static createMarinaBaySkyline(position = new THREE.Vector3(0, 0, 0), count = 50) {
         const group = new THREE.Group();
         
-        // Singapore CBD building colors - glass and steel
+        // Singapore CBD building colors - glass and steel tints (multiplied over glass texture)
         const buildingColors = [
-            0x1a2a3a, 0x2a3a4a, 0x3a4a5a, 0x4a5a6a,
-            0x1e5a8a, 0x2e6a9a, 0x3e7aaa, 0x4e8aba,
-            0x2c3e50, 0x34495e, 0x415a77
+            0xbfd4e6, 0xa8c4dc, 0x8fa9c4, 0xd6e4f0,
+            0x9fb8d8, 0x7d9cbd, 0xb4c9dd, 0x93a9c0
         ];
         
         for (let i = 0; i < count; i++) {
@@ -27,9 +28,10 @@ export class ProceduralCBD {
             const depth = 15 + Math.random() * 25;
             const height = 80 + Math.random() * 200; // 80-280m skyscrapers
             
-            // Create building
+            // Create building (floors are built from y=0 up — group sits on the ground;
+            // previously positioned at height/2, leaving towers floating in the air)
             const building = this.createSkyscraper(width, height, depth, buildingColors);
-            building.position.set(x, height/2, z);
+            building.position.set(x, 0, z);
             group.add(building);
         }
         
@@ -39,39 +41,46 @@ export class ProceduralCBD {
     
     static createSkyscraper(width, height, depth, colors) {
         const group = new THREE.Group();
-        
-        // Main tower
+
+        // Glass curtain-wall material (shared texture; tint multiplies over it)
+        if (!ProceduralCBD._glassTex) {
+            ProceduralCBD._glassTex = ProceduralTextures.glassCurtain(97);
+            ProceduralCBD._glassTex.repeat.set(3, 1);
+        }
         const color = colors[Math.floor(Math.random() * colors.length)];
-        const mainMat = new THREE.MeshStandardMaterial({ 
-            color, 
-            roughness: 0.7, 
-            metalness: 0.1, 
-            envMapIntensity: 1.0 
+        const mainMat = new THREE.MeshStandardMaterial({
+            color,
+            map: ProceduralCBD._glassTex,
+            roughness: 0.28,
+            metalness: 0.55,
+            envMapIntensity: 1.5,
+            emissiveMap: ProceduralCBD._glassTex.emissiveCanvasTex || null,
+            emissive: new THREE.Color(0xffd9a0),
+            emissiveIntensity: 0
         });
-        
-        // Create building with setbacks (Singapore skyscrapers often have setbacks)
+        mainMat.userData.nightGlow = true;
+
+        // Setback tower merged into ONE mesh (was: one mesh per floor plus
+        // hundreds of individual window planes — ~700 meshes/tower, 21k total)
         const floors = Math.floor(height / 4);
-        
+        const floorGeos = [];
         for (let floor = 0; floor < floors; floor++) {
             const floorHeight = 4;
-            const floorY = floor * floorHeight + floorHeight/2;
-            
-            // Setback - buildings get smaller at higher floors
+            const floorY = floor * floorHeight + floorHeight / 2;
             const setback = floor / floors * 0.3;
             const currentWidth = width * (1 - setback);
             const currentDepth = depth * (1 - setback);
-            
             const geo = new THREE.BoxGeometry(currentWidth, floorHeight, currentDepth);
-            const mesh = new THREE.Mesh(geo, mainMat);
-            mesh.position.y = floorY;
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            group.add(mesh);
-            
-            // Windows
-            if (floor > 0 && floor % 2 === 0) {
-                this.addWindowsToFloor(group, currentWidth, currentDepth, floorY);
-            }
+            geo.translate(0, floorY, 0);
+            floorGeos.push(geo);
+        }
+        const merged = mergeGeometries(floorGeos, false);
+        floorGeos.forEach(g => g.dispose());
+        if (merged) {
+            const tower = new THREE.Mesh(merged, mainMat);
+            tower.castShadow = true;
+            tower.receiveShadow = true;
+            group.add(tower);
         }
         
         // Rooftop
@@ -89,13 +98,13 @@ export class ProceduralCBD {
     }
     
     static addWindowsToFloor(group, width, depth, y) {
-        const windowMat = new THREE.MeshStandardMaterial({ 
-            color: 0x87CEEB, 
-            transparent: true, 
-            opacity: 0.6,
-            roughness: 0.3,
-            metalness: 0.2,
-            envMapIntensity: 1.5
+        const windowMat = new THREE.MeshStandardMaterial({
+            color: 0x2c4a63,
+            transparent: true,
+            opacity: 0.85,
+            roughness: 0.15,
+            metalness: 0.6,
+            envMapIntensity: 1.6
         });
         
         const windowSize = 0.8;

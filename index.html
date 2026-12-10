@@ -103,17 +103,51 @@
             border-left: 3px solid #00ffff;
         }
     </style>
+  <script>
+    // Silence chatty console.log in production builds (set localStorage sg-debug=1 to re-enable).
+    // console.warn/error stay live — the boot overlay and APK error mirror rely on them.
+    try { if (!localStorage.getItem('sg-debug')) console.log = function () {}; } catch (e) { console.log = function () {}; }
+    // Boot diagnostics: surface JS/module errors on-screen (visible in the Android APK)
+    window.__bootErrors = [];
+    window.showBootErrors = function () {
+      var d = document.getElementById('boot-errors');
+      if (!d) {
+        d = document.createElement('div');
+        d.id = 'boot-errors';
+        d.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483647;max-width:92vw;max-height:60vh;overflow:auto;background:rgba(0,0,0,.88);color:#fca5a5;font:12px monospace;padding:10px;border:2px solid #f00;white-space:pre-wrap;';
+        document.body.appendChild(d);
+      }
+      d.textContent = 'BOOT ERRORS:\n' + window.__bootErrors.join('\n');
+    };
+    window.addEventListener('error', function (e) {
+      var target = e.target && e.target.src ? ' RESOURCE: ' + e.target.src : '';
+      var firstLine = 'Error: ' + (e.message || 'script/resource error') + target + ' ' + (e.filename || '') + ':' + (e.lineno || '');
+      window.__bootSeen = window.__bootSeen || {};
+      if (window.__bootSeen[firstLine]) { window.__bootSeen[firstLine]++; return; }
+      window.__bootSeen[firstLine] = 1;
+      var extra = '';
+      try {
+        var st = e.error && e.error.stack ? String(e.error.stack).split('\n').slice(0, 5).join('\n') : '';
+        if (st) extra = '\n' + st;
+      } catch (err) { /* ignore */ }
+      window.__bootErrors.push(firstLine + extra);
+      window.showBootErrors();
+    }, true);
+    window.addEventListener('unhandledrejection', function (e) {
+      var msg = String((e.reason && e.reason.message) || e.reason);
+      // Chromium-internal WebView rejections (pointer-lock/audio) are non-fatal noise.
+      if (msg.indexOf('report this bug to chromium') !== -1 || msg.indexOf('UnknownError') !== -1) return;
+      window.__bootErrors.push('Unhandled rejection: ' + msg);
+      window.showBootErrors();
+    });
+    window.__bootWatchdog = setTimeout(function () {
+      if (!window.__gameReady) {
+        window.__bootErrors.push('Watchdog: game did not finish init within 15s (module failed or hung). Captured errors: ' + window.__bootErrors.length);
+        window.showBootErrors();
+      }
+    }, 15000);
+  </script>
   <script type="module" crossorigin src="./src/main.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/three-CGeqZeRz.js">
-  <link rel="modulepreload" crossorigin href="./assets/world-C3j_fBeF.js">
-  <link rel="modulepreload" crossorigin href="./assets/core-A8d7NVrh.js">
-  <link rel="modulepreload" crossorigin href="./assets/ui-IiqegvZQ.js">
-  <link rel="modulepreload" crossorigin href="./assets/systems-CnWkS8xh.js">
-  <link rel="modulepreload" crossorigin href="./assets/entities-zrCH9ED0.js">
-  <link rel="modulepreload" crossorigin href="./assets/combat-CkMb0wNe.js">
-  <link rel="modulepreload" crossorigin href="./assets/gangs-p4zr-7QN.js">
-  <link rel="modulepreload" crossorigin href="./assets/comms-C4eSOgSN.js">
-  <link rel="modulepreload" crossorigin href="./assets/jobs-Df0MLAC7.js">
 </head>
 <body>
     <!-- Adult content gate - violent gore sexual content restricted -->
@@ -133,9 +167,11 @@
     
     <!-- PWA Service Worker Registration -->
     <script>
-        if ('serviceWorker' in navigator) {
+        // No service worker on the local APK server (127.0.0.1/localhost): assets are
+        // already local, and a SW cache there can serve stale bundles after updates.
+        if ('serviceWorker' in navigator && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js')
+                navigator.serviceWorker.register('./sw.js')
                     .then(registration => {
                         console.log('Service Worker registered:', registration.scope);
                     })

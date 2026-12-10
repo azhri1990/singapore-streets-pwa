@@ -12,7 +12,6 @@ import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
 import { HDBBuildingGenerator } from '../improvements/HDBBuildings.js';
 import { SingaporeAtmosphere } from '../improvements/SingaporeAtmosphere.js';
 import { ProceduralCBD } from '../improvements/ProceduralCBD.js';
-import { MobileControls, MobileUI } from '../improvements/MobileControls.js';
 import { MobileGTAControls, isMobileDevice } from '../improvements/MobileGTAControls.js';
 import { SettingsOverlay } from '../ui/SettingsOverlay.js';
 import { ControllerSupport } from '../improvements/ControllerSupport.js';
@@ -32,6 +31,7 @@ import { EnhancedVehiclePhysics } from '../improvements/EnhancedVehiclePhysics.j
 import { NPCPathfinding } from '../improvements/NPCPathfinding.js';
 import { BehaviorTrees } from '../improvements/BehaviorTree.js';
 import { AudioDSP } from '../improvements/AudioDSP.js';
+import { AudioManager } from '../improvements/AudioManager.js';
 import { ModelLODManager } from '../improvements/ModelLODManager.js';
 import { ParticleEffectsSystem } from '../improvements/ParticleEffects.js';
 import { CharacterController } from '../entities/CharacterController.js';
@@ -74,6 +74,10 @@ import { DrivingSettings } from '../systems/DrivingSettings.js';
 import { ActionInput } from '../systems/ActionInput.js';
 import { ArcadeVehicleController } from '../systems/ArcadeVehicleController.js';
 import { DrivingHUD } from '../systems/DrivingHUD.js';
+import { GTAStandardSystem } from '../systems/GTAStandardSystem.js';
+import { GTAExpansionSystem } from '../systems/GTAExpansionSystem.js';
+import { GTAVISystems } from '../systems/GTAVISystems.js';
+import { GraphicsUpgradeSystem } from '../systems/GraphicsUpgradeSystem.js';
 
 export class SingaporeGame {
     constructor(fdx) {
@@ -140,6 +144,8 @@ export class SingaporeGame {
         
         // Make quality accessible globally for UI and debugging
         window.qualityManager = this.qualityManager;
+        window.renderer = this.renderer;
+        window.scene = this.scene;
         window.eventBus = this.eventBus;
         window.tuning = this.tuning;
         window.__game = this; // Debug API for automated testing (Playwright)
@@ -283,6 +289,10 @@ export class SingaporeGame {
         this.phoneSystem = new PhoneCallSystem(this);
         this.propertySystem = new PropertySystem(this);
         this.missionSystem = new MissionSystem(this);
+        this.gtaStandard = new GTAStandardSystem(this);
+        this.gtaExpansion = new GTAExpansionSystem(this);
+        this.gtaVI = new GTAVISystems(this);
+        this.graphicsUpgrade = new GraphicsUpgradeSystem(this);
         this.interactionSystem = new InteractionSystem(this);
         this.drivingSettings = new DrivingSettings(this);
         this.actionInput = new ActionInput(this);
@@ -306,9 +316,10 @@ export class SingaporeGame {
         this.changiAirport.initAirport();
         this.rides.initRides();
         
-        // Create ERP gantries
-        this.singaporeRealism.createERPGantry(new THREE.Vector3(0, 0, 50), 'cbd');
-        this.singaporeRealism.createERPGantry(new THREE.Vector3(100, 0, 0), 'orchard');
+        // ERP 2 charge zones (Dec 2026: physical gantries being removed; satellite
+        // charging with blue oval markings takes over from 1 Jan 2027)
+        this.singaporeRealism.createERP2Zone(new THREE.Vector3(0, 0, 50), 'cbd');
+        this.singaporeRealism.createERP2Zone(new THREE.Vector3(100, 0, 0), 'orchard');
         
         // Create red light district
         if (this.sexualContent.nsfwEnabled) {
@@ -388,14 +399,515 @@ export class SingaporeGame {
             'singaporeTaxi': { mass: 1450, maxSpeed: 80, color: 0x3a7c },
             'cityBus': { mass: 12000, maxSpeed: 60, color: 0xff9900 },
             'mpv': { mass: 1800, maxSpeed: 95, color: 0xff6600 },
-            'singaporePolice': { mass: 1600, maxSpeed: 90, color: 0x0055ff }
+            'singaporePolice': { mass: 1600, maxSpeed: 90, color: 0x0055ff },
+            'compact': { mass: 1100, maxSpeed: 88, color: 0x888888 },
+            'singaporeMotorcycle': { mass: 220, maxSpeed: 105, color: 0x222222 },
+            'singaporeAmbulance': { mass: 2600, maxSpeed: 78, color: 0xffffff },
+            'limousine': { mass: 2400, maxSpeed: 72, color: 0x111827 },
+            'pickup': { mass: 1900, maxSpeed: 80, color: 0x7f1d1d },
+            'sportsCar': { mass: 1250, maxSpeed: 115, color: 0xdc2626 },
+            'truck': { mass: 4200, maxSpeed: 62, color: 0xd6d3d1 },
+            'convertible': { mass: 1350, maxSpeed: 102, color: 0xf8fafc },
+            'van': { mass: 2100, maxSpeed: 68, color: 0xf8fafc },
+            'hatchback': { mass: 1150, maxSpeed: 92, color: 0xf97316 },
+            'schoolBus': { mass: 9000, maxSpeed: 55, color: 0xfacc15 },
+            'jeep': { mass: 1900, maxSpeed: 84, color: 0x365314 },
+            'doubleDecker': { mass: 11000, maxSpeed: 58, color: 0xdc2626 },
+            'iceCreamTruck': { mass: 2400, maxSpeed: 66, color: 0xfbcfe8 },
+            'tourBus': { mass: 9500, maxSpeed: 62, color: 0xf8fafc },
+            'smartCar': { mass: 800, maxSpeed: 98, color: 0xef4444 },
+            'fireTruck': { mass: 6000, maxSpeed: 70, color: 0xdc2626 },
+            'scooter': { mass: 180, maxSpeed: 80, color: 0xfbcfe8 },
+            'garbageTruck': { mass: 8000, maxSpeed: 60, color: 0x16a34a },
+            'roadster': { mass: 1100, maxSpeed: 118, color: 0xfacc15 },
+            'policeVan': { mass: 2300, maxSpeed: 72, color: 0xf8fafc },
+            'tukTuk': { mass: 700, maxSpeed: 74, color: 0x2563eb },
+            'camperVan': { mass: 2200, maxSpeed: 66, color: 0xfef3c7 },
+            'motorcycleCourier': { mass: 200, maxSpeed: 88, color: 0x22c55e },
+            'vintageCar': { mass: 1300, maxSpeed: 80, color: 0xf5f0e1 },
+            'safariTruck': { mass: 2900, maxSpeed: 68, color: 0x365314 },
+            'towTruck': { mass: 5200, maxSpeed: 66, color: 0xfacc15 },
+            'pedicab': { mass: 160, maxSpeed: 48, color: 0xef4444 },
+            'monsterTruck': { mass: 3800, maxSpeed: 74, color: 0x111827 },
+            'tractor': { mass: 3400, maxSpeed: 52, color: 0x16a34a },
+            'minibus': { mass: 3200, maxSpeed: 70, color: 0x14b8a6 },
+            'panelTruck': { mass: 4600, maxSpeed: 66, color: 0xf8fafc },
+            'armoredTruck': { mass: 7000, maxSpeed: 64, color: 0x374151 },
+            'golfCart': { mass: 450, maxSpeed: 50, color: 0xf8fafc },
+            'retroVan': { mass: 1750, maxSpeed: 72, color: 0xf5f0e1 },
+            'duneBuggy': { mass: 900, maxSpeed: 96, color: 0xf97316 },
+            'crossover': { mass: 1750, maxSpeed: 84, color: 0x94a3b8 },
+            'iceCreamCart': { mass: 150, maxSpeed: 42, color: 0xfbcfe8 },
+            'keiTruck': { mass: 850, maxSpeed: 80, color: 0xf8fafc },
+            'safariJeep': { mass: 2000, maxSpeed: 80, color: 0xf59e0b },
+            'lowrider': { mass: 1550, maxSpeed: 88, color: 0xa855f7 },
+            'camperTruck': { mass: 4800, maxSpeed: 64, color: 0xf8fafc },
+            'rallyCar': { mass: 1250, maxSpeed: 106, color: 0x2563eb },
+            'convertiblePickup': { mass: 1900, maxSpeed: 86, color: 0x0f766e },
+            'retroRoadster': { mass: 1150, maxSpeed: 94, color: 0xa7f3d0 },
+            'cargoTrike': { mass: 220, maxSpeed: 58, color: 0xf8fafc },
+            'tankerTruck': { mass: 6500, maxSpeed: 62, color: 0xf8fafc },
+            'jeepPickup': { mass: 2050, maxSpeed: 84, color: 0x365314 },
+            'limoVan': { mass: 2600, maxSpeed: 76, color: 0x111827 },
+            'sidecarBike': { mass: 260, maxSpeed: 84, color: 0xdc2626 },
+            'fireJeep': { mass: 2100, maxSpeed: 86, color: 0xdc2626 },
+            'electricScooter': { mass: 140, maxSpeed: 64, color: 0x14b8a6 },
+            'safariVan': { mass: 2450, maxSpeed: 72, color: 0x365314 },
+            'sportsBike': { mass: 210, maxSpeed: 104, color: 0x22d3ee },
+            'microVan': { mass: 1050, maxSpeed: 78, color: 0xf8fafc },
+            'rallyTruck': { mass: 2300, maxSpeed: 90, color: 0x2563eb },
+            'convertibleVan': { mass: 2300, maxSpeed: 78, color: 0xf5f0e1 },
+            'microHatch': { mass: 950, maxSpeed: 86, color: 0xdc2626 },
+            'vanPickup': { mass: 2100, maxSpeed: 82, color: 0x0ea5e9 },
+            'classicJeep': { mass: 1850, maxSpeed: 80, color: 0xf5f0e1 },
+            'microBus': { mass: 2900, maxSpeed: 74, color: 0xf97316 },
+            'fireBike': { mass: 220, maxSpeed: 100, color: 0xdc2626 },
+            'retroTruck': { mass: 2000, maxSpeed: 82, color: 0xf5f0e1 },
+            'sportsVan': { mass: 2300, maxSpeed: 86, color: 0x111827 },
+            'boxJeep': { mass: 1950, maxSpeed: 82, color: 0x365314 },
+            'miniBike': { mass: 130, maxSpeed: 70, color: 0xa7f3d0 },
+            'vanJeep': { mass: 2150, maxSpeed: 84, color: 0x365314 },
+            'retroBike': { mass: 190, maxSpeed: 96, color: 0xf5f0e1 },
+            'fireCoupe': { mass: 1350, maxSpeed: 112, color: 0xdc2626 },
+            'cargoJeep': { mass: 2150, maxSpeed: 82, color: 0x365314 },
+            'luxuryJeepVan': { mass: 2400, maxSpeed: 88, color: 0x111827 },
+            'camperJeep': { mass: 2250, maxSpeed: 84, color: 0x365314 },
+            'sidecarJeep': { mass: 2050, maxSpeed: 86, color: 0xdc2626 },
+            'cargoVanMini': { mass: 1750, maxSpeed: 80, color: 0xf8fafc },
+            'vanCoupe': { mass: 2100, maxSpeed: 92, color: 0xc0c0c0 },
+            'retroVanLux': { mass: 2350, maxSpeed: 84, color: 0xf5f0e1 },
+            'stretchCoupe': { mass: 1600, maxSpeed: 118, color: 0x111827 },
+            'cargoJeepLux': { mass: 2400, maxSpeed: 88, color: 0x111827 },
+            'stretchVanLux': { mass: 2700, maxSpeed: 84, color: 0x111827 },
+            'cargoBikeLux': { mass: 230, maxSpeed: 72, color: 0x111827 },
+            'stretchTruckLux': { mass: 2500, maxSpeed: 90, color: 0x111827 },
+            'cargoCoupeLux': { mass: 1650, maxSpeed: 92, color: 0x111827 },
+            'stretchTruckMini': { mass: 1750, maxSpeed: 84, color: 0x365314 },
+            'microBikeLux': { mass: 165, maxSpeed: 86, color: 0xd4af37 },
+            'stretchJeepLux': { mass: 2450, maxSpeed: 94, color: 0x111827 },
+            'microVanLux': { mass: 1450, maxSpeed: 82, color: 0x111827 },
+            'stretchVanMini': { mass: 1950, maxSpeed: 80, color: 0x2563eb },
+            'microTruckLux': { mass: 1650, maxSpeed: 84, color: 0x111827 },
+            'stretchBikeLux': { mass: 240, maxSpeed: 96, color: 0x111827 },
+            'cargoJeepMini': { mass: 1850, maxSpeed: 80, color: 0xf97316 },
+            'stretchCoupeLux': { mass: 1650, maxSpeed: 121, color: 0x111827 },
+            'microCoupeLux': { mass: 1050, maxSpeed: 86, color: 0x111827 },
+            'stretchHatchLux': { mass: 1550, maxSpeed: 96, color: 0x111827 },
+            'cargoVanLux': { mass: 2550, maxSpeed: 86, color: 0x111827 },
+            'microHatchLux': { mass: 1000, maxSpeed: 88, color: 0x111827 },
+            'stretchSedanLux': { mass: 1700, maxSpeed: 105, color: 0x111827 },
+            'stretchJeepMini': { mass: 1950, maxSpeed: 82, color: 0x365314 },
+            'cargoTruckMini': { mass: 2250, maxSpeed: 80, color: 0xf8fafc },
+            'microBikeMini': { mass: 150, maxSpeed: 74, color: 0x38bdf8 },
+            'cargoCoupeMini': { mass: 1450, maxSpeed: 84, color: 0x7c3aed },
+            'cargoHatchLux': { mass: 1600, maxSpeed: 90, color: 0x111827 },
+            'microJeepLux': { mass: 1750, maxSpeed: 84, color: 0x111827 },
+            'microTruckMini': { mass: 1550, maxSpeed: 80, color: 0xfacc15 },
+            'stretchHatchMini': { mass: 1500, maxSpeed: 90, color: 0x0ea5e9 },
+            'microSedanLux': { mass: 1250, maxSpeed: 92, color: 0x111827 },
+            'cargoBikeMini': { mass: 210, maxSpeed: 68, color: 0x0ea5e9 },
+            'microVanMini': { mass: 1350, maxSpeed: 78, color: 0x0ea5e9 },
+            'stretchBikeMini': { mass: 220, maxSpeed: 88, color: 0xef4444 },
+            'cargoSedanLux': { mass: 1750, maxSpeed: 100, color: 0x111827 },
+            'stretchCoupeMini': { mass: 1550, maxSpeed: 100, color: 0x7c3aed },
+            'microCoupeMini': { mass: 1000, maxSpeed: 84, color: 0x0ea5e9 },
+            'cargoHatchMini': { mass: 1500, maxSpeed: 88, color: 0xef4444 },
+            'cargoSedanMini': { mass: 1550, maxSpeed: 94, color: 0x0ea5e9 },
+            'microJeepMini': { mass: 1600, maxSpeed: 80, color: 0xf97316 },
+            'microSedanMini': { mass: 1200, maxSpeed: 88, color: 0xf97316 },
+            'stretchSedanMini': { mass: 1600, maxSpeed: 98, color: 0x365314 },
+            'microHatchMini': { mass: 980, maxSpeed: 84, color: 0x22c55e },
+            'miniSedanLux': { mass: 1400, maxSpeed: 96, color: 0x111827 },
+            'miniBikeLux': { mass: 190, maxSpeed: 92, color: 0x111827 },
+            'miniTruckLux': { mass: 1850, maxSpeed: 90, color: 0x111827 },
+            'miniJeepLux': { mass: 2000, maxSpeed: 92, color: 0x111827 },
+            'miniCoupeLux': { mass: 1500, maxSpeed: 104, color: 0x111827 },
+            'miniVanLux': { mass: 2600, maxSpeed: 88, color: 0x111827 },
+            'miniHatchLux': { mass: 1500, maxSpeed: 96, color: 0x111827 },
+            'miniCoupeMini': { mass: 1450, maxSpeed: 98, color: 0x7c3aed },
+            'miniJeepMini': { mass: 1650, maxSpeed: 82, color: 0xf97316 },
+            'miniBikeMini': { mass: 140, maxSpeed: 72, color: 0x14b8a6 },
+            'miniTruckMini': { mass: 1750, maxSpeed: 78, color: 0xef4444 },
+            'miniBuggyMini': { mass: 1100, maxSpeed: 80, color: 0x14b8a6 },
+            'stretchBuggyLux': { mass: 1600, maxSpeed: 92, color: 0xf97316 },
+            'microBuggyLux': { mass: 1250, maxSpeed: 96, color: 0xd4af37 },
+            'cargoBuggyMini': { mass: 1400, maxSpeed: 84, color: 0x14b8a6 },
+            'cargoBuggyLux': { mass: 1500, maxSpeed: 90, color: 0xd4af37 },
+            'microBuggyMini': { mass: 1150, maxSpeed: 90, color: 0xef4444 },
+            'stretchBuggyMini': { mass: 1500, maxSpeed: 88, color: 0x14b8a6 },
+            'microPolarisLux': { mass: 1350, maxSpeed: 94, color: 0xd4af37 },
+            'cargoPolarisLux': { mass: 1700, maxSpeed: 90, color: 0xd4af37 },
+            'stretchPolarisMini': { mass: 1500, maxSpeed: 88, color: 0x14b8a6 },
+            'cargoPolarisMini': { mass: 1600, maxSpeed: 86, color: 0x14b8a6 },
+            'microPolarisMini': { mass: 1250, maxSpeed: 90, color: 0xef4444 },
+            'stretchPolarisLux': { mass: 1650, maxSpeed: 92, color: 0xd4af37 },
+            'miniPolarisLux': { mass: 1450, maxSpeed: 94, color: 0x111827 },
+            'polarisMaxMini': { mass: 1550, maxSpeed: 97, color: 0x111827 },
+            'buggyMaxLux': { mass: 1500, maxSpeed: 96, color: 0xd4af37 },
+            'polarisMaxLux': { mass: 1700, maxSpeed: 100, color: 0xd4af37 },
+            'buggyMaxMini': { mass: 1400, maxSpeed: 92, color: 0x7c3aed },
+            'buggyMaxMini2': { mass: 1450, maxSpeed: 95, color: 0x14b8a6 },
+            'polarisMaxLux2': { mass: 1750, maxSpeed: 104, color: 0xd4af37 },
+            'buggyMaxLux2': { mass: 1600, maxSpeed: 99, color: 0xd4af37 },
+            'polarisMaxMidi2': { mass: 1550, maxSpeed: 97, color: 0x7c1d1d },
+            'buggyMaxMidi': { mass: 1500, maxSpeed: 94, color: 0x0ea5e9 },
+            'buggyMaxMidi2': { mass: 1550, maxSpeed: 97, color: 0xd4af37 },
+            'buggyMaxMidi3': { mass: 1550, maxSpeed: 97, color: 0x7c1d1d },
+            'polarisMaxMidi3': { mass: 1550, maxSpeed: 97, color: 0x7c3aed },
+            'buggyMaxLux3': { mass: 1650, maxSpeed: 101, color: 0x7c1d1d },
+            'polarisMaxLux3': { mass: 1750, maxSpeed: 106, color: 0xd4af37 },
+            'polarisMaxMini2': { mass: 1450, maxSpeed: 96, color: 0x7c3aed },
+            'miniPolarisMaxLux': { mass: 1550, maxSpeed: 98, color: 0xd4af37 },
+            'miniVanMini': { mass: 2050, maxSpeed: 82, color: 0x2563eb },
+            'miniHatchMini': { mass: 1350, maxSpeed: 84, color: 0xf97316 },
+            'miniSedanMini': { mass: 1400, maxSpeed: 90, color: 0x64748b },
+            'miniBuggyLux': { mass: 1200, maxSpeed: 84, color: 0xf97316 },
+            'sportsJeep': { mass: 2000, maxSpeed: 92, color: 0xdc2626 },
+            'retroCoupe': { mass: 1300, maxSpeed: 98, color: 0xf5f0e1 },
+            'luxuryVan': { mass: 2550, maxSpeed: 80, color: 0x111827 },
+            'sportsTruck': { mass: 2100, maxSpeed: 94, color: 0xf97316 },
+            'luxuryJeep': { mass: 2250, maxSpeed: 90, color: 0x111827 },
+            'sportsHatch': { mass: 1250, maxSpeed: 108, color: 0x22d3ee },
+            'jeepVan': { mass: 2300, maxSpeed: 86, color: 0x365314 },
+            'tractorTrailer': { mass: 7200, maxSpeed: 68, color: 0x16a34a },
+            'luxuryTruck': { mass: 2400, maxSpeed: 92, color: 0x111827 },
+            'cargoHatch': { mass: 1400, maxSpeed: 90, color: 0xf8fafc },
+            'towVan': { mass: 2500, maxSpeed: 78, color: 0xfacc15 },
+            'luxuryBike': { mass: 240, maxSpeed: 108, color: 0x111827 },
+            'jeepHatch': { mass: 2050, maxSpeed: 88, color: 0x365314 },
+            'towBike': { mass: 215, maxSpeed: 92, color: 0xfacc15 },
+            'towJeep': { mass: 2150, maxSpeed: 86, color: 0xfacc15 },
+            'miniLimo': { mass: 1700, maxSpeed: 90, color: 0x111827 },
+            'luxuryVanMini': { mass: 1900, maxSpeed: 82, color: 0x111827 },
+            'retroJeep': { mass: 1850, maxSpeed: 82, color: 0xf5f0e1 },
+            'jeepLimo': { mass: 2400, maxSpeed: 88, color: 0x111827 },
+            'towTruckMini': { mass: 3400, maxSpeed: 74, color: 0xfacc15 },
+            'stretchJeep': { mass: 2300, maxSpeed: 86, color: 0x111827 },
+            'microCoupe': { mass: 1050, maxSpeed: 94, color: 0xfacc15 },
+            'stretchBike': { mass: 240, maxSpeed: 100, color: 0x111827 },
+            'cargoCoupe': { mass: 1500, maxSpeed: 88, color: 0xf8fafc },
+            'luxuryTruckMini': { mass: 1650, maxSpeed: 86, color: 0x111827 },
+            'fireTruckMini': { mass: 3800, maxSpeed: 72, color: 0xdc2626 },
+            'cargoTruckLux': { mass: 5600, maxSpeed: 70, color: 0x111827 },
+            'sportsVanLux': { mass: 2500, maxSpeed: 90, color: 0xc0c0c0 },
+            'luxuryCoupe': { mass: 1500, maxSpeed: 116, color: 0x111827 },
+            'fireHatch': { mass: 1400, maxSpeed: 100, color: 0xdc2626 },
+            'luxuryHatch': { mass: 1350, maxSpeed: 102, color: 0x111827 },
+            'cargoBike': { mass: 180, maxSpeed: 62, color: 0xf97316 },
+            'fireVan': { mass: 2600, maxSpeed: 78, color: 0xdc2626 },
+            'miniCoupe': { mass: 1000, maxSpeed: 90, color: 0xfacc15 },
+            'miniJeep': { mass: 1200, maxSpeed: 78, color: 0xdc2626 },
+            'policeBike': { mass: 230, maxSpeed: 102, color: 0x2563eb }
         };
-        
+
         const vehicles = [
             { pos: [5, 0.5, 5], type: 'singaporeTaxi', specKey: 'singaporeTaxi' },
             { pos: [-10, 0.5, -5], type: 'singaporePolice', specKey: 'singaporePolice' },
             { pos: [15, 0.5, -15], type: 'cityBus', specKey: 'cityBus' },
-            { pos: [25, 0.5, 10], type: 'mpv', specKey: 'mpv' }
+            { pos: [25, 0.5, 10], type: 'mpv', specKey: 'mpv' },
+            { pos: [40, 0.5, -30], type: 'compact', specKey: 'compact' },
+            { pos: [-35, 0.5, 25], type: 'compact', specKey: 'compact' },
+            { pos: [0, 0.5, 60], type: 'singaporeMotorcycle', specKey: 'singaporeMotorcycle' },
+            { pos: [60, 0.5, 40], type: 'singaporeAmbulance', specKey: 'singaporeAmbulance' },
+            { pos: [-70, 0.5, -40], type: 'mpv', specKey: 'mpv' },
+            { pos: [85, 0.5, -70], type: 'cityBus', specKey: 'cityBus' },
+            { pos: [-120, 0.5, 60], type: 'singaporeTaxi', specKey: 'singaporeTaxi' },
+            { pos: [130, 0.5, 90], type: 'compact', specKey: 'compact' },
+            { pos: [-90, 0.5, -90], type: 'limousine', specKey: 'limousine' },
+            { pos: [150, 0.5, 30], type: 'pickup', specKey: 'pickup' },
+            { pos: [-20, 0.5, 110], type: 'sportsCar', specKey: 'sportsCar' },
+            { pos: [190, 0.5, -40], type: 'truck', specKey: 'truck' },
+            { pos: [30, 0.5, -110], type: 'convertible', specKey: 'convertible' },
+            { pos: [-150, 0.5, -20], type: 'convertible', specKey: 'convertible' },
+            { pos: [110, 0.5, 150], type: 'singaporeTaxi', specKey: 'singaporeTaxi' },
+            { pos: [-60, 0.5, 130], type: 'compact', specKey: 'compact' },
+            { pos: [170, 0.5, -180], type: 'cityBus', specKey: 'cityBus' },
+            { pos: [-140, 0.5, -60], type: 'van', specKey: 'van' },
+            { pos: [80, 0.5, 170], type: 'van', specKey: 'van' },
+            { pos: [-40, 0.5, -170], type: 'hatchback', specKey: 'hatchback' },
+            { pos: [200, 0.5, 60], type: 'hatchback', specKey: 'hatchback' },
+            { pos: [-160, 0.5, 40], type: 'schoolBus', specKey: 'schoolBus' },
+            { pos: [45, 0.5, -80], type: 'jeep', specKey: 'jeep' },
+            { pos: [-95, 0.5, 155], type: 'jeep', specKey: 'jeep' },
+            { pos: [120, 0.5, -140], type: 'doubleDecker', specKey: 'doubleDecker' },
+            { pos: [-60, 0.5, 60], type: 'doubleDecker', specKey: 'doubleDecker' },
+            { pos: [10, 0.5, 200], type: 'iceCreamTruck', specKey: 'iceCreamTruck' },
+            { pos: [-180, 0.5, -20], type: 'tourBus', specKey: 'tourBus' },
+            { pos: [55, 0.5, 95], type: 'smartCar', specKey: 'smartCar' },
+            { pos: [-25, 0.5, -135], type: 'smartCar', specKey: 'smartCar' },
+            { pos: [150, 0.5, -90], type: 'fireTruck', specKey: 'fireTruck' },
+            { pos: [85, 0.5, -25], type: 'scooter', specKey: 'scooter' },
+            { pos: [-70, 0.5, 95], type: 'scooter', specKey: 'scooter' },
+            { pos: [-110, 0.5, -110], type: 'garbageTruck', specKey: 'garbageTruck' },
+            { pos: [20, 0.5, -60], type: 'roadster', specKey: 'roadster' },
+            { pos: [160, 0.5, 110], type: 'roadster', specKey: 'roadster' },
+            { pos: [-150, 0.5, -170], type: 'policeVan', specKey: 'policeVan' },
+            { pos: [35, 0.5, 120], type: 'tukTuk', specKey: 'tukTuk' },
+            { pos: [-180, 0.5, 180], type: 'tukTuk', specKey: 'tukTuk' },
+            { pos: [90, 0.5, -60], type: 'camperVan', specKey: 'camperVan' },
+            { pos: [-35, 0.5, 45], type: 'motorcycleCourier', specKey: 'motorcycleCourier' },
+            { pos: [140, 0.5, 30], type: 'motorcycleCourier', specKey: 'motorcycleCourier' },
+            { pos: [-45, 0.5, -55], type: 'vintageCar', specKey: 'vintageCar' },
+            { pos: [175, 0.5, -30], type: 'vintageCar', specKey: 'vintageCar' },
+            { pos: [-112, 0.5, 60], type: 'safariTruck', specKey: 'safariTruck' },
+            { pos: [65, 0.5, -45], type: 'towTruck', specKey: 'towTruck' },
+            { pos: [-15, 0.5, 75], type: 'pedicab', specKey: 'pedicab' },
+            { pos: [105, 0.5, 145], type: 'pedicab', specKey: 'pedicab' },
+            { pos: [190, 0.5, 170], type: 'monsterTruck', specKey: 'monsterTruck' },
+            { pos: [-60, 0.5, -190], type: 'tractor', specKey: 'tractor' },
+            { pos: [140, 0.5, -190], type: 'tractor', specKey: 'tractor' },
+            { pos: [-85, 0.5, -25], type: 'minibus', specKey: 'minibus' },
+            { pos: [45, 0.5, 185], type: 'minibus', specKey: 'minibus' },
+            { pos: [-155, 0.5, 25], type: 'panelTruck', specKey: 'panelTruck' },
+            { pos: [70, 0.5, -35], type: 'armoredTruck', specKey: 'armoredTruck' },
+            { pos: [0, 0.5, 215], type: 'golfCart', specKey: 'golfCart' },
+            { pos: [-100, 0.5, 120], type: 'golfCart', specKey: 'golfCart' },
+            { pos: [30, 0.5, 160], type: 'retroVan', specKey: 'retroVan' },
+            { pos: [-70, 0.5, 230], type: 'duneBuggy', specKey: 'duneBuggy' },
+            { pos: [150, 0.5, 220], type: 'duneBuggy', specKey: 'duneBuggy' },
+            { pos: [-25, 0.5, -70], type: 'crossover', specKey: 'crossover' },
+            { pos: [115, 0.5, 85], type: 'crossover', specKey: 'crossover' },
+            { pos: [-50, 0.5, 205], type: 'iceCreamCart', specKey: 'iceCreamCart' },
+            { pos: [25, 0.5, -150], type: 'keiTruck', specKey: 'keiTruck' },
+            { pos: [-140, 0.5, 190], type: 'safariJeep', specKey: 'safariJeep' },
+            { pos: [185, 0.5, -95], type: 'safariJeep', specKey: 'safariJeep' },
+            { pos: [-20, 0.5, 140], type: 'lowrider', specKey: 'lowrider' },
+            { pos: [130, 0.5, -160], type: 'lowrider', specKey: 'lowrider' },
+            { pos: [-170, 0.5, -60], type: 'camperTruck', specKey: 'camperTruck' },
+            { pos: [-55, 0.5, 95], type: 'rallyCar', specKey: 'rallyCar' },
+            { pos: [95, 0.5, -125], type: 'rallyCar', specKey: 'rallyCar' },
+            { pos: [15, 0.5, 60], type: 'convertiblePickup', specKey: 'convertiblePickup' },
+            { pos: [100, 0.5, -50], type: 'retroRoadster', specKey: 'retroRoadster' },
+            { pos: [-45, 0.5, 160], type: 'cargoTrike', specKey: 'cargoTrike' },
+            { pos: [155, 0.5, 55], type: 'cargoTrike', specKey: 'cargoTrike' },
+            { pos: [185, 0.5, 120], type: 'tankerTruck', specKey: 'tankerTruck' },
+            { pos: [-35, 0.5, -120], type: 'jeepPickup', specKey: 'jeepPickup' },
+            { pos: [90, 0.5, 165], type: 'jeepPickup', specKey: 'jeepPickup' },
+            { pos: [-60, 0.5, -140], type: 'limoVan', specKey: 'limoVan' },
+            { pos: [40, 0.5, -20], type: 'sidecarBike', specKey: 'sidecarBike' },
+            { pos: [-130, 0.5, 105], type: 'sidecarBike', specKey: 'sidecarBike' },
+            { pos: [160, 0.5, -60], type: 'fireJeep', specKey: 'fireJeep' },
+            { pos: [20, 0.5, 110], type: 'electricScooter', specKey: 'electricScooter' },
+            { pos: [-85, 0.5, 175], type: 'electricScooter', specKey: 'electricScooter' },
+            { pos: [-25, 0.5, -105], type: 'safariVan', specKey: 'safariVan' },
+            { pos: [150, 0.5, 180], type: 'sportsBike', specKey: 'sportsBike' },
+            { pos: [-95, 0.5, 45], type: 'sportsBike', specKey: 'sportsBike' },
+            { pos: [60, 0.5, -95], type: 'microVan', specKey: 'microVan' },
+            { pos: [-145, 0.5, -45], type: 'microVan', specKey: 'microVan' },
+            { pos: [175, 0.5, 95], type: 'rallyTruck', specKey: 'rallyTruck' },
+            { pos: [-30, 0.5, 185], type: 'convertibleVan', specKey: 'convertibleVan' },
+            { pos: [85, 0.5, -175], type: 'microHatch', specKey: 'microHatch' },
+            { pos: [-160, 0.5, -95], type: 'microHatch', specKey: 'microHatch' },
+            { pos: [70, 0.5, 45], type: 'vanPickup', specKey: 'vanPickup' },
+            { pos: [-115, 0.5, -155], type: 'classicJeep', specKey: 'classicJeep' },
+            { pos: [195, 0.5, -75], type: 'classicJeep', specKey: 'classicJeep' },
+            { pos: [-95, 0.5, -145], type: 'luxuryJeepVan', specKey: 'luxuryJeepVan' },
+            { pos: [135, 0.5, 175], type: 'camperJeep', specKey: 'camperJeep' },
+            { pos: [-215, 0.5, 165], type: 'camperJeep', specKey: 'camperJeep' },
+            { pos: [155, 0.5, -205], type: 'sidecarJeep', specKey: 'sidecarJeep' },
+            { pos: [-45, 0.5, 225], type: 'cargoVanMini', specKey: 'cargoVanMini' },
+            { pos: [215, 0.5, 85], type: 'cargoVanMini', specKey: 'cargoVanMini' },
+            { pos: [-125, 0.5, 215], type: 'stretchJeep', specKey: 'stretchJeep' },
+            { pos: [85, 0.5, -215], type: 'microCoupe', specKey: 'microCoupe' },
+            { pos: [-45, 0.5, 245], type: 'stretchBike', specKey: 'stretchBike' },
+            { pos: [145, 0.5, -195], type: 'cargoCoupe', specKey: 'cargoCoupe' },
+            { pos: [-215, 0.5, -175], type: 'cargoCoupe', specKey: 'cargoCoupe' },
+            { pos: [-215, 0.5, -45], type: 'microCoupe', specKey: 'microCoupe' },
+            { pos: [-105, 0.5, -235], type: 'luxuryTruckMini', specKey: 'luxuryTruckMini' },
+            { pos: [65, 0.5, -85], type: 'fireTruckMini', specKey: 'fireTruckMini' },
+            { pos: [-195, 0.5, 195], type: 'fireTruckMini', specKey: 'fireTruckMini' },
+            { pos: [75, 0.5, -225], type: 'cargoTruckLux', specKey: 'cargoTruckLux' },
+            { pos: [-145, 0.5, -65], type: 'sportsVanLux', specKey: 'sportsVanLux' },
+            { pos: [215, 0.5, 165], type: 'sportsVanLux', specKey: 'sportsVanLux' },
+            { pos: [-35, 0.5, 235], type: 'vanCoupe', specKey: 'vanCoupe' },
+            { pos: [145, 0.5, -215], type: 'retroVanLux', specKey: 'retroVanLux' },
+            { pos: [-235, 0.5, -95], type: 'retroVanLux', specKey: 'retroVanLux' },
+            { pos: [-45, 0.5, -175], type: 'microBus', specKey: 'microBus' },
+            { pos: [165, 0.5, -125], type: 'fireBike', specKey: 'fireBike' },
+            { pos: [-155, 0.5, 145], type: 'fireBike', specKey: 'fireBike' },
+            { pos: [85, 0.5, -195], type: 'sportsJeep', specKey: 'sportsJeep' },
+            { pos: [-205, 0.5, -75], type: 'retroCoupe', specKey: 'retroCoupe' },
+            { pos: [175, 0.5, 145], type: 'retroCoupe', specKey: 'retroCoupe' },
+            { pos: [-85, 0.5, -195], type: 'luxuryHatch', specKey: 'luxuryHatch' },
+            { pos: [65, 0.5, 135], type: 'cargoBike', specKey: 'cargoBike' },
+            { pos: [-165, 0.5, 115], type: 'cargoBike', specKey: 'cargoBike' },
+            { pos: [-15, 0.5, -185], type: 'luxuryVan', specKey: 'luxuryVan' },
+            { pos: [125, 0.5, 115], type: 'sportsTruck', specKey: 'sportsTruck' },
+            { pos: [-195, 0.5, -115], type: 'sportsTruck', specKey: 'sportsTruck' },
+            { pos: [-35, 0.5, -90], type: 'fireVan', specKey: 'fireVan' },
+            { pos: [115, 0.5, -15], type: 'miniCoupe', specKey: 'miniCoupe' },
+            { pos: [-145, 0.5, 65], type: 'miniCoupe', specKey: 'miniCoupe' },
+            { pos: [55, 0.5, -165], type: 'retroTruck', specKey: 'retroTruck' },
+            { pos: [-65, 0.5, 95], type: 'sportsVan', specKey: 'sportsVan' },
+            { pos: [165, 0.5, 145], type: 'sportsVan', specKey: 'sportsVan' },
+            { pos: [-105, 0.5, -85], type: 'luxuryJeep', specKey: 'luxuryJeep' },
+            { pos: [35, 0.5, -135], type: 'sportsHatch', specKey: 'sportsHatch' },
+            { pos: [-175, 0.5, 155], type: 'sportsHatch', specKey: 'sportsHatch' },
+            { pos: [45, 0.5, -105], type: 'jeepVan', specKey: 'jeepVan' },
+            { pos: [-135, 0.5, -185], type: 'tractorTrailer', specKey: 'tractorTrailer' },
+            { pos: [185, 0.5, 65], type: 'tractorTrailer', specKey: 'tractorTrailer' },
+            { pos: [-75, 0.5, -225], type: 'luxuryTruck', specKey: 'luxuryTruck' },
+            { pos: [115, 0.5, -65], type: 'cargoHatch', specKey: 'cargoHatch' },
+            { pos: [-205, 0.5, 135], type: 'cargoHatch', specKey: 'cargoHatch' },
+            { pos: [85, 0.5, 185], type: 'towVan', specKey: 'towVan' },
+            { pos: [-35, 0.5, -25], type: 'luxuryBike', specKey: 'luxuryBike' },
+            { pos: [155, 0.5, -185], type: 'luxuryBike', specKey: 'luxuryBike' },
+            { pos: [-115, 0.5, -235], type: 'jeepHatch', specKey: 'jeepHatch' },
+            { pos: [25, 0.5, 205], type: 'towBike', specKey: 'towBike' },
+            { pos: [-185, 0.5, -165], type: 'towBike', specKey: 'towBike' },
+            { pos: [95, 0.5, -95], type: 'towJeep', specKey: 'towJeep' },
+            { pos: [-55, 0.5, 215], type: 'miniLimo', specKey: 'miniLimo' },
+            { pos: [205, 0.5, 35], type: 'miniLimo', specKey: 'miniLimo' },
+            { pos: [-125, 0.5, -225], type: 'luxuryVanMini', specKey: 'luxuryVanMini' },
+            { pos: [55, 0.5, 225], type: 'retroJeep', specKey: 'retroJeep' },
+            { pos: [-225, 0.5, 55], type: 'retroJeep', specKey: 'retroJeep' },
+            { pos: [115, 0.5, 195], type: 'jeepLimo', specKey: 'jeepLimo' },
+            { pos: [-65, 0.5, -155], type: 'towTruckMini', specKey: 'towTruckMini' },
+            { pos: [195, 0.5, -25], type: 'towTruckMini', specKey: 'towTruckMini' },
+            { pos: [105, 0.5, -205], type: 'luxuryCoupe', specKey: 'luxuryCoupe' },
+            { pos: [-25, 0.5, 155], type: 'fireHatch', specKey: 'fireHatch' },
+            { pos: [185, 0.5, -155], type: 'fireHatch', specKey: 'fireHatch' },
+            { pos: [-85, 0.5, -215], type: 'boxJeep', specKey: 'boxJeep' },
+            { pos: [45, 0.5, 195], type: 'miniBike', specKey: 'miniBike' },
+            { pos: [-175, 0.5, 85], type: 'miniBike', specKey: 'miniBike' },
+            { pos: [75, 0.5, -185], type: 'vanJeep', specKey: 'vanJeep' },
+            { pos: [-45, 0.5, 125], type: 'retroBike', specKey: 'retroBike' },
+            { pos: [145, 0.5, 205], type: 'retroBike', specKey: 'retroBike' },
+            { pos: [-55, 0.5, -205], type: 'fireCoupe', specKey: 'fireCoupe' },
+            { pos: [125, 0.5, -85], type: 'cargoJeep', specKey: 'cargoJeep' },
+            { pos: [-185, 0.5, -15], type: 'cargoJeep', specKey: 'cargoJeep' },
+            { pos: [65, 0.5, -255], type: 'stretchTruckMini', specKey: 'stretchTruckMini' },
+            { pos: [-145, 0.5, 245], type: 'microBikeLux', specKey: 'microBikeLux' },
+            { pos: [245, 0.5, 155], type: 'microBikeLux', specKey: 'microBikeLux' },
+            { pos: [-175, 0.5, -235], type: 'stretchJeepLux', specKey: 'stretchJeepLux' },
+            { pos: [123, 0.5, 195], type: 'microVanLux', specKey: 'microVanLux' },
+            { pos: [-55, 0.5, -255], type: 'stretchJeepLux', specKey: 'stretchJeepLux' },
+            { pos: [185, 0.5, 85], type: 'stretchVanMini', specKey: 'stretchVanMini' },
+            { pos: [-205, 0.5, 165], type: 'microTruckLux', specKey: 'microTruckLux' },
+            { pos: [35, 0.5, -265], type: 'microTruckLux', specKey: 'microTruckLux' },
+            { pos: [-95, 0.5, 255], type: 'stretchBikeLux', specKey: 'stretchBikeLux' },
+            { pos: [215, 0.5, -65], type: 'cargoJeepMini', specKey: 'cargoJeepMini' },
+            { pos: [-255, 0.5, 45], type: 'cargoJeepMini', specKey: 'cargoJeepMini' },
+            { pos: [145, 0.5, -235], type: 'stretchCoupeLux', specKey: 'stretchCoupeLux' },
+            { pos: [-65, 0.5, 185], type: 'microCoupeLux', specKey: 'microCoupeLux' },
+            { pos: [255, 0.5, -145], type: 'microCoupeLux', specKey: 'microCoupeLux' },
+            { pos: [-135, 0.5, -215], type: 'stretchHatchLux', specKey: 'stretchHatchLux' },
+            { pos: [75, 0.5, 225], type: 'cargoVanLux', specKey: 'cargoVanLux' },
+            { pos: [-245, 0.5, -75], type: 'cargoVanLux', specKey: 'cargoVanLux' },
+            { pos: [195, 0.5, 155], type: 'microHatchLux', specKey: 'microHatchLux' },
+            { pos: [-185, 0.5, -245], type: 'stretchSedanLux', specKey: 'stretchSedanLux' },
+            { pos: [45, 0.5, 265], type: 'stretchSedanLux', specKey: 'stretchSedanLux' },
+            { pos: [-105, 0.5, -165], type: 'stretchJeepMini', specKey: 'stretchJeepMini' },
+            { pos: [225, 0.5, 65], type: 'cargoTruckMini', specKey: 'cargoTruckMini' },
+            { pos: [-235, 0.5, 205], type: 'cargoTruckMini', specKey: 'cargoTruckMini' },
+            { pos: [115, 0.5, -195], type: 'microBikeMini', specKey: 'microBikeMini' },
+            { pos: [-165, 0.5, 85], type: 'cargoCoupeMini', specKey: 'cargoCoupeMini' },
+            { pos: [265, 0.5, 195], type: 'cargoCoupeMini', specKey: 'cargoCoupeMini' },
+            { pos: [-75, 0.5, -255], type: 'cargoHatchLux', specKey: 'cargoHatchLux' },
+            { pos: [185, 0.5, -85], type: 'microJeepLux', specKey: 'microJeepLux' },
+            { pos: [-205, 0.5, 255], type: 'microJeepLux', specKey: 'microJeepLux' },
+            { pos: [95, 0.5, -235], type: 'microTruckMini', specKey: 'microTruckMini' },
+            { pos: [-145, 0.5, -95], type: 'stretchHatchMini', specKey: 'stretchHatchMini' },
+            { pos: [235, 0.5, 245], type: 'stretchHatchMini', specKey: 'stretchHatchMini' },
+            { pos: [-45, 0.5, -275], type: 'microSedanLux', specKey: 'microSedanLux' },
+            { pos: [165, 0.5, 115], type: 'cargoBikeMini', specKey: 'cargoBikeMini' },
+            { pos: [-255, 0.5, -165], type: 'cargoBikeMini', specKey: 'cargoBikeMini' },
+            { pos: [55, 0.5, 245], type: 'microVanMini', specKey: 'microVanMini' },
+            { pos: [-185, 0.5, -205], type: 'stretchBikeMini', specKey: 'stretchBikeMini' },
+            { pos: [245, 0.5, -35], type: 'stretchBikeMini', specKey: 'stretchBikeMini' },
+            { pos: [-115, 0.5, 215], type: 'cargoSedanLux', specKey: 'cargoSedanLux' },
+            { pos: [175, 0.5, -155], type: 'stretchCoupeMini', specKey: 'stretchCoupeMini' },
+            { pos: [-235, 0.5, 75], type: 'stretchCoupeMini', specKey: 'stretchCoupeMini' },
+            { pos: [85, 0.5, -185], type: 'microCoupeMini', specKey: 'microCoupeMini' },
+            { pos: [-155, 0.5, 175], type: 'cargoHatchMini', specKey: 'cargoHatchMini' },
+            { pos: [255, 0.5, 105], type: 'cargoHatchMini', specKey: 'cargoHatchMini' },
+            { pos: [-65, 0.5, -245], type: 'cargoSedanMini', specKey: 'cargoSedanMini' },
+            { pos: [135, 0.5, 185], type: 'microJeepMini', specKey: 'microJeepMini' },
+            { pos: [-207, 0.5, -45], type: 'microJeepMini', specKey: 'microJeepMini' },
+            { pos: [25, 0.5, -265], type: 'microSedanMini', specKey: 'microSedanMini' },
+            { pos: [-125, 0.5, 235], type: 'stretchSedanMini', specKey: 'stretchSedanMini' },
+            { pos: [205, 0.5, -125], type: 'stretchSedanMini', specKey: 'stretchSedanMini' },
+            { pos: [-45, 0.5, 255], type: 'microHatchMini', specKey: 'microHatchMini' },
+            { pos: [115, 0.5, -215], type: 'miniSedanLux', specKey: 'miniSedanLux' },
+            { pos: [-185, 0.5, 125], type: 'miniSedanLux', specKey: 'miniSedanLux' },
+            { pos: [73, 0.5, -255], type: 'miniBikeLux', specKey: 'miniBikeLux' },
+            { pos: [-225, 0.5, 155], type: 'miniTruckLux', specKey: 'miniTruckLux' },
+            { pos: [255, 0.5, -55], type: 'miniTruckLux', specKey: 'miniTruckLux' },
+            { pos: [-95, 0.5, -235], type: 'miniJeepLux', specKey: 'miniJeepLux' },
+            { pos: [165, 0.5, 135], type: 'miniCoupeLux', specKey: 'miniCoupeLux' },
+            { pos: [-245, 0.5, -115], type: 'miniCoupeLux', specKey: 'miniCoupeLux' },
+            { pos: [53, 0.5, 265], type: 'miniVanLux', specKey: 'miniVanLux' },
+            { pos: [-175, 0.5, -175], type: 'miniHatchLux', specKey: 'miniHatchLux' },
+            { pos: [215, 0.5, 75], type: 'miniHatchLux', specKey: 'miniHatchLux' },
+            { pos: [-35, 0.5, -255], type: 'miniCoupeMini', specKey: 'miniCoupeMini' },
+            { pos: [155, 0.5, 225], type: 'miniJeepMini', specKey: 'miniJeepMini' },
+            { pos: [-255, 0.5, -125], type: 'miniJeepMini', specKey: 'miniJeepMini' },
+            { pos: [35, 0.5, -275], type: 'miniBikeMini', specKey: 'miniBikeMini' },
+            { pos: [-175, 0.5, 195], type: 'miniTruckMini', specKey: 'miniTruckMini' },
+            { pos: [245, 0.5, -65], type: 'miniTruckMini', specKey: 'miniTruckMini' },
+            { pos: [-57, 0.5, 235], type: 'miniBuggyMini', specKey: 'miniBuggyMini' },
+            { pos: [185, 0.5, -195], type: 'stretchBuggyLux', specKey: 'stretchBuggyLux' },
+            { pos: [-225, 0.5, -35], type: 'stretchBuggyLux', specKey: 'stretchBuggyLux' },
+            { pos: [-85, 0.5, 245], type: 'microBuggyLux', specKey: 'microBuggyLux' },
+            { pos: [195, 0.5, -235], type: 'microBuggyLux', specKey: 'microBuggyLux' },
+            { pos: [75, 0.5, 175], type: 'cargoBuggyMini', specKey: 'cargoBuggyMini' },
+            { pos: [-95, 0.5, 205], type: 'cargoBuggyLux', specKey: 'cargoBuggyLux' },
+            { pos: [205, 0.5, -245], type: 'microBuggyMini', specKey: 'microBuggyMini' },
+            { pos: [85, 0.5, 235], type: 'microBuggyMini', specKey: 'microBuggyMini' },
+            { pos: [-105, 0.5, -225], type: 'stretchBuggyMini', specKey: 'stretchBuggyMini' },
+            { pos: [215, 0.5, 95], type: 'microPolarisLux', specKey: 'microPolarisLux' },
+            { pos: [65, 0.5, 255], type: 'microPolarisLux', specKey: 'microPolarisLux' },
+            { pos: [-115, 0.5, 185], type: 'cargoPolarisLux', specKey: 'cargoPolarisLux' },
+            { pos: [225, 0.5, -205], type: 'stretchPolarisMini', specKey: 'stretchPolarisMini' },
+            { pos: [55, 0.5, 265], type: 'stretchPolarisMini', specKey: 'stretchPolarisMini' },
+            { pos: [-125, 0.5, 225], type: 'cargoPolarisMini', specKey: 'cargoPolarisMini' },
+            { pos: [235, 0.5, -215], type: 'microPolarisMini', specKey: 'microPolarisMini' },
+            { pos: [45, 0.5, -265], type: 'microPolarisMini', specKey: 'microPolarisMini' },
+            { pos: [-135, 0.5, 215], type: 'stretchPolarisLux', specKey: 'stretchPolarisLux' },
+            { pos: [245, 0.5, -225], type: 'miniPolarisLux', specKey: 'miniPolarisLux' },
+            { pos: [15, 0.5, -275], type: 'miniPolarisLux', specKey: 'miniPolarisLux' },
+            { pos: [-145, 0.5, -235], type: 'polarisMaxMini', specKey: 'polarisMaxMini' },
+            { pos: [255, 0.5, -115], type: 'buggyMaxLux', specKey: 'buggyMaxLux' },
+            { pos: [25, 0.5, 275], type: 'buggyMaxLux', specKey: 'buggyMaxLux' },
+            { pos: [-155, 0.5, -245], type: 'polarisMaxLux', specKey: 'polarisMaxLux' },
+            { pos: [265, 0.5, -125], type: 'buggyMaxMini', specKey: 'buggyMaxMini' },
+            { pos: [15, 0.5, -285], type: 'buggyMaxMini', specKey: 'buggyMaxMini' },
+            { pos: [-175, 0.5, -265], type: 'buggyMaxMini2', specKey: 'buggyMaxMini2' },
+            { pos: [275, 0.5, -145], type: 'polarisMaxLux2', specKey: 'polarisMaxLux2' },
+            { pos: [-15, 0.5, -305], type: 'polarisMaxLux2', specKey: 'polarisMaxLux2' },
+            { pos: [-185, 0.5, -275], type: 'buggyMaxLux2', specKey: 'buggyMaxLux2' },
+            { pos: [275, 0.5, -155], type: 'polarisMaxMidi2', specKey: 'polarisMaxMidi2' },
+            { pos: [5, 0.5, -315], type: 'polarisMaxMidi2', specKey: 'polarisMaxMidi2' },
+            { pos: [-195, 0.5, -285], type: 'buggyMaxMidi', specKey: 'buggyMaxMidi' },
+            { pos: [285, 0.5, -165], type: 'buggyMaxMidi2', specKey: 'buggyMaxMidi2' },
+            { pos: [-5, 0.5, -325], type: 'buggyMaxMidi2', specKey: 'buggyMaxMidi2' },
+            { pos: [-205, 0.5, -295], type: 'buggyMaxMidi3', specKey: 'buggyMaxMidi3' },
+            { pos: [285, 0.5, -175], type: 'polarisMaxMidi3', specKey: 'polarisMaxMidi3' },
+            { pos: [-25, 0.5, -335], type: 'polarisMaxMidi3', specKey: 'polarisMaxMidi3' },
+            { pos: [-215, 0.5, -305], type: 'buggyMaxLux3', specKey: 'buggyMaxLux3' },
+            { pos: [295, 0.5, -185], type: 'polarisMaxLux3', specKey: 'polarisMaxLux3' },
+            { pos: [-35, 0.5, -345], type: 'polarisMaxLux3', specKey: 'polarisMaxLux3' },
+            { pos: [-165, 0.5, -255], type: 'polarisMaxMini2', specKey: 'polarisMaxMini2' },
+            { pos: [255, 0.5, -135], type: 'miniPolarisMaxLux', specKey: 'miniPolarisMaxLux' },
+            { pos: [5, 0.5, -295], type: 'miniPolarisMaxLux', specKey: 'miniPolarisMaxLux' },
+            { pos: [-55, 0.5, 255], type: 'miniVanMini', specKey: 'miniVanMini' },
+            { pos: [135, 0.5, -225], type: 'miniHatchMini', specKey: 'miniHatchMini' },
+            { pos: [-205, 0.5, 85], type: 'miniHatchMini', specKey: 'miniHatchMini' },
+            { pos: [15, 0.5, 265], type: 'miniSedanMini', specKey: 'miniSedanMini' },
+            { pos: [-165, 0.5, -185], type: 'miniBuggyLux', specKey: 'miniBuggyLux' },
+            { pos: [225, 0.5, 155], type: 'miniBuggyLux', specKey: 'miniBuggyLux' },
+            { pos: [133, 0.5, -85], type: 'stretchCoupe', specKey: 'stretchCoupe' },
+            { pos: [-65, 0.5, 235], type: 'cargoJeepLux', specKey: 'cargoJeepLux' },
+            { pos: [205, 0.5, -185], type: 'cargoJeepLux', specKey: 'cargoJeepLux' },
+            { pos: [-165, 0.5, 205], type: 'stretchVanLux', specKey: 'stretchVanLux' },
+            { pos: [95, 0.5, 245], type: 'cargoBikeLux', specKey: 'cargoBikeLux' },
+            { pos: [-225, 0.5, -125], type: 'cargoBikeLux', specKey: 'cargoBikeLux' },
+            { pos: [55, 0.5, -245], type: 'stretchTruckLux', specKey: 'stretchTruckLux' },
+            { pos: [-157, 0.5, 205], type: 'cargoCoupeLux', specKey: 'cargoCoupeLux' },
+            { pos: [225, 0.5, 125], type: 'cargoCoupeLux', specKey: 'cargoCoupeLux' },
+            { pos: [-75, 0.5, -60], type: 'miniJeep', specKey: 'miniJeep' },
+            { pos: [135, 0.5, 75], type: 'policeBike', specKey: 'policeBike' },
+            { pos: [-195, 0.5, -145], type: 'policeBike', specKey: 'policeBike' }
         ];
         
         vehicles.forEach(v => {
@@ -413,13 +925,20 @@ export class SingaporeGame {
             vehicle.userData.physicsId = physicsVehicle.id;
             this.scene.add(vehicle);
             
-            // Add to traffic system
+            // Add to traffic system (with a driving loop route around its block)
             this.aiTrafficSystem.vehicles.push({
                 ...vehicle.userData,
                 mesh: vehicle,
                 type: v.type,
                 maxSpeed: spec.maxSpeed,
-                physicsId: physicsVehicle.id
+                physicsId: physicsVehicle.id,
+                route: [
+                    { x: v.pos[0] - 28, z: v.pos[2] - 28 },
+                    { x: v.pos[0] + 28, z: v.pos[2] - 28 },
+                    { x: v.pos[0] + 28, z: v.pos[2] + 28 },
+                    { x: v.pos[0] - 28, z: v.pos[2] + 28 },
+                ],
+                routeIdx: Math.floor(Math.random() * 4),
             });
         });
     }
@@ -874,9 +1393,36 @@ export class SingaporeGame {
             ctx.stroke();
         }
         
-        // Draw player
+        // GPS route to the active mission checkpoint (Definitive-style route line)
         const px = 100 + this.player.position.x * scale;
         const py = 100 + this.player.position.z * scale;
+        const _mission = this.missionSystem?.activeMission;
+        const _target = _mission?.checkpoints?.[_mission.checkpointIndex];
+        if (_target) {
+            const tx = 100 + _target.x * scale;
+            const ty = 100 + _target.z * scale;
+            ctx.strokeStyle = '#00e5ff';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.arc(tx, ty, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffd54a';
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            const distM = Math.round(this.player.position.distanceTo(_target));
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 11px Arial';
+            ctx.fillText(distM + 'm', tx + 8, ty - 6);
+        }
+
+        // Draw player
         ctx.beginPath();
         ctx.arc(px, py, 4, 0, Math.PI * 2);
         ctx.fillStyle = '#00ff00';
@@ -918,7 +1464,35 @@ export class SingaporeGame {
         // 60Hz fixed timestep
         const delta = Math.min(elapsed / 1000, 0.1);
 
-        this.animateStep(delta);
+        try {
+            this.animateStep(delta);
+        } catch (e) {
+            // A throwing system update must not freeze the frame forever:
+            // log once (with stack, surfaced by the boot overlay) and render raw.
+            if (!this._stepErrorLogged) {
+                this._stepErrorLogged = e;
+                console.error('[SingaporeGame] animateStep failed:', e);
+            }
+            try { this.renderer.render(this.scene, this.camera); } catch (e2) { /* ignore */ }
+        }
+
+        // FPS + draw-call counter on the debug overlay (throttled 2x/sec)
+        this._frameSamples = this._frameSamples || [];
+        this._frameSamples.push(delta * 1000);
+        if (this._frameSamples.length > 300) this._frameSamples.shift();
+        this._fpsFrames = (this._fpsFrames || 0) + 1;
+        this._fpsAccum = (this._fpsAccum || 0) + delta;
+        if (this._fpsAccum >= 0.5) {
+            const fps = Math.round(this._fpsFrames / this._fpsAccum);
+            this._fpsFrames = 0;
+            this._fpsAccum = 0;
+            const el = document.getElementById('debug-info');
+            if (el) {
+                let calls = '?';
+                try { calls = this.renderer.info.render.calls; } catch (e) { /* ignore */ }
+                el.textContent = `Scene: OK | Renderer: OK | FPS: ${fps} | Calls: ${calls}`;
+            }
+        }
     }
 
     // Apply battery scaling from mobile optimization
@@ -941,7 +1515,7 @@ export class SingaporeGame {
     }
     
     animateStep(delta) {
-        const cappedDelta = Math.min(delta, 0.1); // Cap delta
+        const cappedDelta = Math.min(delta, 0.1) * (this._focusActive ? 0.35 : 1); // Cap delta (Focus slow-mo)
         
         // Update mobile optimization system
         if (this.mobileOptimization) {
@@ -986,6 +1560,18 @@ export class SingaporeGame {
         }
         if (this.wantedSystem) {
             this.wantedSystem.update(cappedDelta);
+        }
+        if (this.gtaStandard) {
+            this.gtaStandard.update(cappedDelta);
+        }
+        if (this.gtaExpansion) {
+            this.gtaExpansion.update(cappedDelta);
+        }
+        if (this.gtaVI) {
+            this.gtaVI.update(cappedDelta);
+        }
+        if (this.graphicsUpgrade) {
+            this.graphicsUpgrade.update(cappedDelta);
         }
         
         if (this.combatSystem) {
@@ -1143,6 +1729,24 @@ export class SingaporeGame {
         } else {
             this.renderer.render(this.scene, this.camera);
         }
+    }
+
+    // Benchmark stats for the phone Graphics app (avg/p95 frame ms over last ~300 frames)
+    getPerfStats() {
+        const samples = [...(this._frameSamples || [])].sort((a, b) => a - b);
+        const avg = samples.length ? samples.reduce((a, b) => a + b, 0) / samples.length : 0;
+        const p95 = samples.length ? samples[Math.min(samples.length - 1, Math.floor(samples.length * 0.95))] : 0;
+        let calls = '?', tris = '?';
+        try { calls = this.renderer.info.render.calls; tris = this.renderer.info.render.triangles; } catch (e) { /* ignore */ }
+        return {
+            fps: avg > 0 ? Math.round(1000 / avg) : 0,
+            avgMs: Math.round(avg * 10) / 10,
+            p95Ms: Math.round(p95 * 10) / 10,
+            calls, tris,
+            quality: this.qualityManager?.quality || 'unknown',
+            autoResScale: this.graphicsUpgrade?._autoResScale ?? 1,
+            samples: samples.length,
+        };
     }
 
     destroy() {

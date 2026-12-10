@@ -1,6 +1,23 @@
 node_modules/
 dist/
+dist_backup/
+dist_assets_backup/
 *.zip
 .DS_Store
 *.log
 action-logs.zip
+# Android / Bubblewrap TWA build artifacts (never commit keys or APKs)
+twa/
+*.apk
+*.idsig
+android-app/build/
+android-keystore
+*.keystore
+local.properties
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*

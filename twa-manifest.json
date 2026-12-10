@@ -1,0 +1,25 @@
+{
+  "packageId": "com.singapurasia.streets",
+  "appVersionCode": 117,
+  "appVersion": "2.16",
+  "host": "azhri1990.github.io",
+  "startUrl": "/singapore-streets-pwa/",
+  "name": "Singapore Streets",
+  "launcherName": "SG Streets",
+  "display": "standalone",
+  "orientation": "landscape",
+  "themeColor": "#00ffff",
+  "themeColorDark": "#00ffff",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "backgroundColor": "#04111a",
+  "backgroundColorDark": "#04111a",
+  "enableNotifications": false,
+  "splashScreenFadeOutDuration": 300,
+  "minSdkVersion": 24,
+  "iconUrl": "https://azhri1990.github.io/singapore-streets-pwa/icon-512.png",
+  "signingKey": {
+    "path": "android-app/sg-streets.keystore",
+    "alias": "sg"
+  }
+}
