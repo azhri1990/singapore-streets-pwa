@@ -74,6 +74,15 @@ export const HERO_MODELS = {
     camperVan: { base: 'delivery-van' },
     retroVan: { base: 'estate-car' },
     cargoCoupeLux: { base: 'estate-car' },
+    // S8 expansion (v2.46): next audited tranche.
+    cargoJeepMini: { base: 'suv' },
+    microJeepLux: { base: 'hatchback' },
+    miniJeepMini: { base: 'hatchback' },
+    stretchJeepMini: { base: 'estate-car' },
+    stretchSedanLux: { base: 'estate-car' },
+    miniSedanLux: { base: 'city-taxi' },
+    miniCoupeMini: { base: 'city-taxi' },
+    stretchHatchMini: { base: 'city-taxi' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).
@@ -307,4 +316,100 @@ export async function loadTevyGroundMaps(renderer, slug) {
         })());
     }
     return _matCache.get(key);
+}
+
+// ---------------------------------------------------------------------------
+// S8 street dressing (v2.46): tevy CC0 street props placed as INSTANCED
+// meshes along the sidewalk verges (roads occupy |x|<10 / |z|<10 corridors,
+// sidewalks at ±11.5, props at ±13.3+ — clear of carriageways/buildings).
+// One InstancedMesh per GLB part => ~1-4 draw calls per prop type total.
+// ---------------------------------------------------------------------------
+function _mulberry(seed) {
+    let a = seed >>> 0;
+    return () => {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+export function buildStreetPropPlacements() {
+        const rng = _mulberry(1337);
+        const jit = (a) => (rng() * 2 - 1) * a;
+        const placements = {
+            'black-steel-street-bollard': [], 'oak-plank-bench': [],
+            'street-recycling-bin': [], 'fire-hydrant': [],
+            'clipped-hedge-straight': [], 'city-sidewalk-guard-fence-12-m': [],
+            'traffic-light': [], 'young-spruce': [],
+        };
+        const push = (slug, x, z, ry, s = 1) => placements[slug].push({ x: x + jit(0.7), z: z + jit(0.7), ry: ry + jit(0.12), s });
+        // Bollards: rows along both streets' outer sidewalk edges.
+        for (const fz of [-13.3, 13.3]) for (let x = -144; x <= 144; x += 18) push('black-steel-street-bollard', x, fz, 0);
+        for (const fx of [-13.3, 13.3]) for (let z = -144; z <= 144; z += 18) push('black-steel-street-bollard', fx, z, 0);
+        // Benches facing the carriageway.
+        for (const fz of [-13.6, 13.6]) for (let x = -135; x <= 135; x += 45) push('oak-plank-bench', x, fz, fz > 0 ? Math.PI : 0);
+        for (const fx of [-13.6, 13.6]) for (let z = -135; z <= 135; z += 45) push('oak-plank-bench', fx, z, fx > 0 ? -Math.PI / 2 : Math.PI / 2);
+        // Recycling bins near benches.
+        for (const fz of [-13.4, 13.4]) for (let x = -128; x <= 128; x += 64) push('street-recycling-bin', x, fz, rng() * 6.28);
+        for (const fx of [-13.4, 13.4]) for (let z = -128; z <= 128; z += 64) push('street-recycling-bin', fx, z, rng() * 6.28);
+        // Hydrants, sparser.
+        for (const fz of [-13.5, 13.5]) for (let x = -140; x <= 140; x += 90) push('fire-hydrant', x + 20, fz, rng() * 6.28);
+        for (const fx of [-13.5, 13.5]) for (let z = -140; z <= 140; z += 90) push('fire-hydrant', fx, z + 20, rng() * 6.28);
+        // Hedges along the outer verge, aligned with each street.
+        for (const fz of [-14.4, 14.4]) for (let x = -120; x <= 120; x += 40) push('clipped-hedge-straight', x, fz, Math.PI / 2);
+        for (const fx of [-14.4, 14.4]) for (let z = -120; z <= 120; z += 40) push('clipped-hedge-straight', fx, z, 0);
+        // Guard-fence 12 m segments chained along sidewalks.
+        for (const fz of [-13.9, 13.9]) for (let x = -120; x <= 120; x += 24) push('city-sidewalk-guard-fence-12-m', x, fz, Math.PI / 2);
+        for (const fx of [-13.9, 13.9]) for (let z = -120; z <= 120; z += 24) push('city-sidewalk-guard-fence-12-m', fx, z, 0);
+        // Street trees on the building line.
+        for (const fz of [-16.5, 16.5]) for (let x = -140; x <= 140; x += 38) push('young-spruce', x + 9, fz, rng() * 6.28, 0.9 + rng() * 0.4);
+        for (const fx of [-16.5, 16.5]) for (let z = -140; z <= 140; z += 38) push('young-spruce', fx, z + 9, rng() * 6.28, 0.9 + rng() * 0.4);
+        // Traffic lights at the four central junction corners (no jitter).
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+            placements['traffic-light'].push({ x: sx * 14.5, z: sz * 14.5, ry: Math.atan2(-sx, -sz), s: 1 });
+        }
+        return placements;
+}
+
+export async function placeStreetProps(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    try {
+        const placements = buildStreetPropPlacements();
+        let total = 0;
+        const m = new THREE.Matrix4();
+        const q = new THREE.Quaternion();
+        const Y = new THREE.Vector3(0, 1, 0);
+        const v = new THREE.Vector3();
+        const sc = new THREE.Vector3();
+        for (const [slug, list] of Object.entries(placements)) {
+            if (!list.length) continue;
+            const gltf = await loadModel(renderer, slug, 2);
+            const src = gltf.scene;
+            if (!src) continue;
+            src.updateMatrixWorld(true);
+            const parts = [];
+            src.traverse((o) => { if (o.isMesh) parts.push({ geo: o.geometry, mat: o.material, base: o.matrixWorld.clone() }); });
+            for (const part of parts) {
+                const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
+                im.castShadow = true;
+                im.receiveShadow = true;
+                im.frustumCulled = false; // instances span the whole map
+                list.forEach((t, i) => {
+                    q.setFromAxisAngle(Y, t.ry || 0);
+                    v.set(t.x, 0, t.z);
+                    sc.setScalar(t.s || 1);
+                    m.compose(v, q, sc).multiply(part.base);
+                    im.setMatrixAt(i, m);
+                });
+                im.instanceMatrix.needsUpdate = true;
+                scene.add(im);
+            }
+            total += list.length;
+            try { renderer.compileAsync?.(gltf.scene); } catch (e) { /* ignore */ }
+        }
+        return total;
+    } catch (e) {
+        return 0; // street dressing is optional; never break world build
+    }
 }

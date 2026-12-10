@@ -34,6 +34,7 @@ export class GraphicsUpgradeSystem {
         this._hlVehicle = null;
         this._weatherTimer = 50;
         this._thunderTimer = 9;
+        this._birdTimer = 5;
         this._lightningT = 0;
         this._isRaining = false;
         this.rainFx = null;
@@ -742,6 +743,14 @@ export class GraphicsUpgradeSystem {
             this._setWet(this._isRaining);
             // Rain audio follows the visual weather toggle (v2.45).
             try { this.game.audioManager?.setRainIntensity?.(this._isRaining ? 0.7 : 0); } catch (e) { /* ignore */ }
+        }
+        // Daytime birdsong (v2.46): sparse generative chirps when dry+bright.
+        if (!this._isRaining && dayF > 0.4) {
+            this._birdTimer -= dt;
+            if (this._birdTimer <= 0) {
+                this._birdTimer = 6 + Math.random() * 10;
+                try { this.game.audioManager?.playBirdsong?.(0.35 + dayF * 0.6); } catch (e) { /* ignore */ }
+            }
         }
         // Thunder + lightning flash while raining (v2.45).
         if (this._isRaining) {

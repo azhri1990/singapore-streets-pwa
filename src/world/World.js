@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WeatherSystem } from '../systems/WeatherSystem.js';
 import { ProceduralTextures } from '../systems/ProceduralTextures.js';
-import { loadTevyGroundMaps } from '../improvements/GltfHeroVehicles.js';
+import { loadTevyGroundMaps, placeStreetProps } from '../improvements/GltfHeroVehicles.js';
 
 export class World {
     constructor(scene, renderer = null) {
@@ -18,6 +18,13 @@ export class World {
         // S5 (v2.43): swap procedural canvas ground/road textures for tevy
         // KTX2 PBR sets async; procedural maps stay on any failure.
         this._upgradeGroundMaterials();
+        // S8 (v2.46): instanced tevy street props along the verges.
+        this._placeStreetProps();
+    }
+
+    async _placeStreetProps() {
+        if (!this.renderer || !this.scene) return;
+        try { await placeStreetProps(this.renderer, this.scene); } catch (e) { /* optional dressing */ }
     }
 
     async _upgradeGroundMaterials() {

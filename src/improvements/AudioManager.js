@@ -18,6 +18,10 @@ export function thunderGainFor(intensity) {
     const x = Math.min(1, Math.max(0, intensity ?? 0.7));
     return 0.08 + 0.5 * x;
 }
+export function birdsongGainFor(intensity) {
+    const x = Math.min(1, Math.max(0, intensity ?? 0.6));
+    return 0.02 + 0.05 * x;
+}
 
 export class AudioManager {
     constructor() {
@@ -558,6 +562,34 @@ export class AudioManager {
             og.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
             osc.connect(og); og.connect(ctx.destination);
             osc.start(now); osc.stop(now + 1.6);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ BIRDSONG (daytime generative chirps, v2.46) ============
+
+    playBirdsong(intensity = 0.6) {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const peak = birdsongGainFor(intensity);
+            const chirps = 3 + Math.floor(Math.random() * 3);
+            let t = now;
+            for (let i = 0; i < chirps; i++) {
+                const f0 = 2200 + Math.random() * 1400;
+                const osc = ctx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(f0, t);
+                osc.frequency.exponentialRampToValueAtTime(f0 * (1.25 + Math.random() * 0.5), t + 0.06);
+                osc.frequency.exponentialRampToValueAtTime(f0 * 0.9, t + 0.13);
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0.001, t);
+                g.gain.exponentialRampToValueAtTime(peak, t + 0.03);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(t); osc.stop(t + 0.17);
+                t += 0.18 + Math.random() * 0.14;
+            }
         } catch (e) { /* ignore */ }
     }
 
