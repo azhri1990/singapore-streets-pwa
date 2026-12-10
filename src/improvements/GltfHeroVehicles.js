@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SingaporeVehicleTypes } from './SingaporeVehicles.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -21,7 +22,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
  * - Tevy fronts face +Z; our factory faces +X. The GLB wrapper is rotated
  *   -90° around Y so the car's nose matches the procedural convention.
  */
-const HERO_MODELS = {
+export const HERO_MODELS = {
     singaporeTaxi: { base: 'city-taxi', alt: 'yellow-taxi', altChance: 0.35 },
     hatchback: { base: 'hatchback' },
     // No 'suv' factory type exists in the roster — jeep/jeepHatch carry
@@ -37,6 +38,34 @@ const HERO_MODELS = {
     microVan: { base: 'kei-van' },
     microVanMini: { base: 'kei-van' },
     cargoHatch: { base: 'estate-car' },
+    // S6 expansion (v2.44): dimension-audited (<=15% L/W vs collider spec)
+    // + silhouette-matched additions; same 8 cached GLB bases, zero APK
+    // growth. Emergency/open-bed/monster silhouettes deliberately skipped
+    // (procedural lightbars/beds read better than a mismatched GLB).
+    cityBus: { base: 'city-bus' },
+    crossover: { base: 'suv' },
+    boxJeep: { base: 'suv' },
+    classicJeep: { base: 'suv' },
+    camperJeep: { base: 'suv' },
+    cargoHatchLux: { base: 'hatchback' },
+    cargoHatchMini: { base: 'hatchback' },
+    luxuryHatch: { base: 'hatchback' },
+    sportsHatch: { base: 'hatchback' },
+    miniHatchMini: { base: 'hatchback' },
+    compact: { base: 'city-taxi' },
+    mpv: { base: 'estate-car' },
+    luxuryVan: { base: 'delivery-van' },
+    safariVan: { base: 'delivery-van' },
+    microVanLux: { base: 'kei-van' },
+};
+
+// Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).
+// Clones are uniformly scaled (clamped) so GLB length matches the factory
+// collider spec — e.g. mini vans don't wear a full-size delivery body.
+const MODEL_DIMS = {
+    'city-taxi': [1.747, 4.7], 'hatchback': [2.03, 4.099], 'suv': [2.14, 4.65],
+    'estate-car': [2.08, 4.7], 'delivery-van': [2.455, 5.948], 'city-bus': [2.893, 12.4],
+    'kei-van': [1.78, 3.395], 'yellow-taxi': [2.13, 5.05],
 };
 
 let _loader = null;
@@ -80,12 +109,44 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
 
         // Clone so cached originals stay pristine for the next spawn.
         const clone = src.clone(true);
+        const facSpec = SingaporeVehicleTypes[type];
+        // Footprint-match: per-axis scale so GLB width/length == collider
+        // spec (clamped 0.7-1.3; Y = mean of XZ so wheels stay near-round).
+        const modelDims = MODEL_DIMS[baseName];
+        if (modelDims && facSpec?.length && facSpec?.width) {
+            const sx = THREE.MathUtils.clamp(facSpec.width / modelDims[0], 0.7, 1.3);
+            const sz = THREE.MathUtils.clamp(facSpec.length / modelDims[1], 0.7, 1.3);
+            clone.scale.set(sx, (sx + sz) / 2, sz);
+        }
+        // Per-spawn paint tint: tevy 'paint' is untextured clearcoat, so
+        // tinting it with a factory spec color restores the color variety
+        // the procedural body had (shared material cloned once per spawn).
+        const paintHex = facSpec?.colors?.length
+            ? facSpec.colors[(Math.random() * facSpec.colors.length) | 0]
+            : null;
+        const paintClones = new Map();
         clone.traverse((o) => {
             if (o.isMesh) {
                 o.castShadow = true;
                 o.receiveShadow = true;
                 o.matrixAutoUpdate = false;
                 o.updateMatrix();
+                if (paintHex !== null && o.material) {
+                    const arr = Array.isArray(o.material);
+                    const mats = arr ? o.material : [o.material];
+                    const mapped = mats.map((m) => {
+                        if (m?.name === 'paint') {
+                            if (!paintClones.has(m)) {
+                                const c = m.clone();
+                                c.color?.setHex(paintHex);
+                                paintClones.set(m, c);
+                            }
+                            return paintClones.get(m);
+                        }
+                        return m;
+                    });
+                    o.material = arr ? mapped : mapped[0];
+                }
             }
         });
 
@@ -108,6 +169,7 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
         group.userData.gltfWheels = wheels;
         group.userData.gltfSteers = steers;
         group.userData.heroModel = `${baseName}-lod${lod}`;
+        group.userData.gltfPaint = paintHex;
 
         // Prewarm: compile programs + upload textures now, not on screen.
         try { renderer.compileAsync?.(gltf.scene); } catch (e) { /* ignore */ }
@@ -138,7 +200,10 @@ export function spinGltfWheels(group, speed, delta, steer = 0) {
 /** Returned-vehicle async entry used by SingaporeGame (fire-and-forget). */
 export function maybeUpgradeVehicle(renderer, group, type, spec) {
     if (!HERO_MODELS[type]) return;
-    const lod = spec?.hero ? 0 : 2;
+    // Hero flag lives on the FACTORY spec; the spawn-passed spec is the
+    // physics spec (mass/maxSpeed) which never carries it — v2.41-v2.43
+    // therefore loaded LOD2 for the taxi. Read the factory spec here.
+    const lod = SingaporeVehicleTypes[type]?.hero ? 0 : 2;
     // Don't block spawn; failures silently keep the procedural car.
     tryUpgradeVehicle(renderer, group, type, lod).catch(() => {});
 }

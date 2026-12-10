@@ -1638,7 +1638,8 @@ export class GTAVISystems {
         const t = performance.now() / 280;
         this.peds.forEach((ped, i) => {
             // S5: kick off tevy walker upgrade for the first few peds once.
-            if (i < 6 && !ped._gltfTried && this.game?.renderer) {
+            // (v2.44: cap raised 6 -> 12 — two walkers per city center.)
+            if (i < 12 && !ped._gltfTried && this.game?.renderer) {
                 ped._gltfTried = true;
                 tryUpgradePedestrian(this.game.renderer, ped, i).then((h) => {
                     if (h) { ped._gltf = h; this.scene.add(h.group); }
