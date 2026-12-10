@@ -519,7 +519,10 @@ export class GTAVISystems {
         const bind = this._panel('📻 Radio SG', body);
         bind('[data-station]', (el) => {
             this._radioStationIdx = Number(el.dataset.station);
-            if (this._radioOn) this._renderRadio(`Now playing: ${stations[this._radioStationIdx].name}`);
+            if (this._radioOn) {
+                try { this.game.audioManager?.playStationId?.(stations[this._radioStationIdx].name); } catch (e) { /* ignore */ }
+                this._renderRadio(`Now playing: ${stations[this._radioStationIdx].name}`);
+            }
             else this._renderRadio(`Selected: ${stations[this._radioStationIdx].name} — press Play.`);
         });
         bind('[data-toggle]', () => {
@@ -529,6 +532,7 @@ export class GTAVISystems {
                 this._renderRadio('Radio stopped.');
             } else if (this._ensureRadioAudio()) {
                 this._radioOn = true;
+                try { this.game.audioManager?.playStationId?.(stations[this._radioStationIdx].name); } catch (e) { /* ignore */ }
                 this._radioStepIdx = 0;
                 this._radioTimer = 0;
                 try { this._radioCtx.resume?.(); } catch (e) { /* ignore */ }
@@ -1677,7 +1681,7 @@ export class GTAVISystems {
             // v2.61: 320/160. v2.63: 420 m load / 200 m mixer — capsules
             // only beyond ~420 m, effectively past the fogged skyline.)
             const pdToPlayer = Math.hypot(playerPos.x - ped.state.pos.x, playerPos.z - ped.state.pos.z);
-            if (!ped._gltfTried && pdToPlayer < 420 && this.game?.renderer) {
+            if (!ped._gltfTried && pdToPlayer < 600 && this.game?.renderer) {
                 ped._gltfTried = true;
                 tryUpgradePedestrian(this.game.renderer, ped, i).then((h) => {
                     if (h) { ped._gltf = h; this.scene.add(h.group); }
@@ -1711,7 +1715,7 @@ export class GTAVISystems {
                     ped._gltf.walkAction.timeScale = THREE.MathUtils.clamp((ped.speed || 1.4) * 0.75, 0.6, 1.8);
                 }
                 // Distance gate: far walkers freeze (offscreen anyway).
-                if (pdToPlayer < 200) {
+                if (pdToPlayer < 260) {
                     try { ped._gltf.mixer?.update(dt); } catch (e) { /* ignore */ }
                 }
             }

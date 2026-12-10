@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { placePropAt } from '../improvements/GltfHeroVehicles.js';
 
 /**
  * GTAStandardSystem — the classic GTA gameplay loop that was missing:
@@ -200,6 +201,19 @@ export class GTAStandardSystem {
         this.interiorSpawn = new THREE.Vector3(c.x, 1, c.z + 9);
         this.interiorExit = new THREE.Vector3(c.x, 1, c.z + 11);
         this._pad(this.interiorExit, 0xffd54a, 2);
+        // S52 (v2.90): authored furniture in the safehouse (it sits outside
+        // the shops-dict dressing pass at (800,800)).
+        try {
+            const R = this.game?.renderer;
+            if (R) {
+                for (const dx of [-1.7, 1.7]) placePropAt(R, g, 'sofa', c.x + dx, 0, c.z + 3, Math.PI);
+                placePropAt(R, g, 'coffee-table', c.x, 0.35, c.z + 1, 0);
+                placePropAt(R, g, 'double-bed', c.x - 8, 0.3, c.z - 6, 0);
+                placePropAt(R, g, 'floor-lamp', c.x + 3.4, 0, c.z + 3, 0);
+                placePropAt(R, g, 'bookshelf', c.x + 11.3, 0, c.z + 2, -Math.PI / 2);
+                placePropAt(R, g, 'wardrobe', c.x - 11.4, 0, c.z + 6, Math.PI / 2);
+            }
+        } catch (e) { /* procedural safehouse kit stays */ }
     }
 
     /* ---------------- Police pursuit ---------------- */

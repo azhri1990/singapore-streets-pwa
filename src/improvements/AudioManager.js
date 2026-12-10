@@ -42,6 +42,9 @@ export function trafficBulletinFor(hour, idx) {
     const n = TRAFFIC_BULLETINS.length;
     return TRAFFIC_BULLETINS[((Math.floor(idx) % n) + n) % n];
 }
+export function stationIdLine(name) {
+    return `You're listening to ${name} on Singapore Streets Radio.`;
+}
 export function birdsongGainFor(intensity) {
     const x = Math.min(1, Math.max(0, intensity ?? 0.6));
     return 0.02 + 0.05 * x;
@@ -727,6 +730,14 @@ export class AudioManager {
     playTrafficBulletin(hour) {
         this._bulletinIdx = (this._bulletinIdx || 0) + 1;
         const text = trafficBulletinFor(hour, this._bulletinIdx);
+        try { this.voiceSynthesizer?.speak?.(text, 'chinese_singaporean'); } catch (e) { /* ignore */ }
+        return text;
+    }
+
+    // ============ RADIO STATION ID (v2.90) ============
+
+    playStationId(name) {
+        const text = stationIdLine(name || 'Singapore Streets Radio');
         try { this.voiceSynthesizer?.speak?.(text, 'chinese_singaporean'); } catch (e) { /* ignore */ }
         return text;
     }
