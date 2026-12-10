@@ -636,6 +636,8 @@ const BUILDING_DIMS = {
     'carousel': [15, 15], 'medieval-tavern': [15.22, 12.315],
     'power-pylon': [16.3, 65.152],
     'drop-tower': [16, 16], 'windmill': [23.895, 12.862],
+    'lighthouse': [25.031, 17.114], 'control-tower': [20.48, 16.84],
+    'bumper-cars': [21.347, 13.302],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -738,6 +740,13 @@ export function buildAuthoredBuildingPlacements() {
     // grassland. Both animated via LANDMARK_SPINNERS.
     add('drop-tower', -225, 215, 0);
     add('windmill', 215, -140, -0.4);
+    // S65 batch 12 (v3.03): lighthouse on the south coast edge (rotating
+    // lens), airport control tower east, bumper-cars pavilion completes
+    // the NW amusement cluster (cars parked static — orbit headings are
+    // not verifiable headless, so no fake driving motion).
+    add('lighthouse', 115, -238, 0.2);
+    add('control-tower', 238, 0, Math.PI / 2);
+    add('bumper-cars', -175, 175, 0.5);
     return list;
 }
 
@@ -969,6 +978,7 @@ export const CAROUSEL_PERIOD_S = 10;
 export const DROPTOWER_PERIOD_S = 24;
 export const DROPTOWER_AMP = 38;
 export const WINDMILL_PERIOD_S = 16;
+export const LIGHTHOUSE_PERIOD_S = 12;
 // Drop-tower carriage cycle: smooth rise (0-65%), hold (65-75%), fast
 // drop (75-90%), dwell at base (90-100%). Pure + unit-testable.
 export function dropTowerY(tSec, periodS, baseY, amp) {
@@ -1001,6 +1011,9 @@ export const LANDMARK_SPINNERS = {
     // windmill sails turn about their hub (local Z, like the turbine).
     'drop-tower': { node: 'seat_ring', period: DROPTOWER_PERIOD_S, axis: 'lift', amp: DROPTOWER_AMP },
     'windmill': { node: 'sails', period: WINDMILL_PERIOD_S },
+    // S65 (v3.03): lighthouse lens rotates about the lantern axis (its
+    // brass/lens children sit at x=z=0 under the lens pivot).
+    'lighthouse': { node: 'lens', period: LIGHTHOUSE_PERIOD_S, axis: 'y' },
 };
 const _landmarkSpinnerSets = [];
 export function findSpinnerNodes(root, slug) {
