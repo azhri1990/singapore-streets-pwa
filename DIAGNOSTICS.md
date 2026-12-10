@@ -537,3 +537,59 @@ removed in v2.00 as dead weight — mobile WebGPU path tracing remains
 room-scale research), neural supersampling (NPU-dependent, no stable
 WebGL path), 3DGS city capture (WebSplatter-class viewers exist but
 authoring a splat city isn't available to us), DLSS/Streamline (native).
+
+## v3.62 full analysis & diagnostics vs 2026 GTA (2026-12-10)
+
+Executed this round (not copied): fresh-bundle sweep, wiring grep audit,
+rect audits, APK zip inventory. Supersession patches: smoke v328 (18
+signs), v329 (zone centres), v359 (plane-tree x3) — expectations updated,
+never silently weakened; pairwise/physical gates unchanged.
+
+### Wiring audit (executed, grep over src/)
+- All 22 `place*` exports in GltfHeroVehicles.js are called: 19 from
+  World._placeAuthoredBuildings chain (buildings, campfires, shophouse
+  rows, district dressing, plaza/path/corners, gateway plazas+links,
+  playground, gateway furniture, greenery, dressing wave 3, street
+  life, icon dressing, glass tower, void decks), placeInteriorDressing
+  + placeExteriorDressing from GTAExpansionSystem (224 shops; exterior
+  also GTAStandardSystem core doors), placePropAt shared everywhere.
+- Audio: 12 recorded loops shipped (city-rain, traffic, crickets, wind,
+  ocean, river, campfire, forest, city-night, cave, desert-wind,
+  dungeon) with drivers — GraphicsUpgradeSystem: traffic/crickets/wind
+  bed/forest/city-night/desert-wind/rain (setRainIntensity);
+  GTAExpansionSystem._updateWaterAudio: ocean/river/campfire/cave/
+  dungeon. Rain gain helper is used inside AudioManager.setRainIntensity.
+- Entry: src/main.js -> src/game/SingaporeGame.js (1,822 lines);
+  animateStep error handler present (console.error only, no crash path).
+
+### Asset / APK audit (executed)
+- public/models -> dist: 259 GLBs + 6 KTX2 in APK (305 zip entries);
+  12/12 audio loops in APK assets/audio; index.html present.
+- Counts: 208/208 GLB vehicle types (~316 spawns), 141 authored lots
+  pairwise min-clear, 224 interiors dressed, 139->141 lots this round.
+
+### Comparison vs 2026 GTA — honest axes
+GTA VI is console-only with an encrypted binary: no public byte-level
+RE is possible; VI rows below are black-box/public-spec only and marked
+unverifiable where they matter. GTA SA Original + Netflix Definitive
+1.86 were RE'd byte-level (see REVERSE_ENGINEERING_REPORT.md) and are
+the measurable baseline.
+
+| Axis | Singapore Streets v3.62 (measured) | GTA VI (2026, black-box) | SA Definitive (measured RE) |
+|---|---|---|---|
+| Graphics | WebGL2 three.js, HDR sky shader, SSR/SSAO drives, LOD2 GLBs (259 in APK) | RT-grade console rendering — unverifiable on-device here | Mobile port, flat lighting |
+| Audio | Generative synth/TTS + 12 CC0 recorded loops, district/traffic beds | Licensed score + recorded city audio — cannot ship (copyright) | Licensed radio (removed on Netflix) |
+| Gameplay | 149-mission chain + prestige, businesses, races, collectibles, MRTTravel | Full campaign/content — ahead on content volume | Story + side content, no persistent economy chain like ours |
+| World/SG detail | 141 authored lots, 18 signs (12 street + 6 district), MRT totems, Geylang/Hawker/Chinatown pads, void decks, 2 footbridges | Fictional Vice City-scale map — not Singapore | San Andreas, not SG |
+| Performance | UNKNOWN — zero on-device Benchmark FPS/Calls in any version | 30/60 console targets (spec) | Runs on device (2.6 GB APK) |
+
+Verdict unchanged: GTA VI superiority is **unproven**; on content,
+presentation and audio VI is ahead. Our measurable wins are Singapore-
+exact dressing depth per APK byte and 208/208 GLB fleet coverage.
+
+### Still blocked on user device evidence
+Install v3.62 from Download; report Benchmark FPS/Calls at native +
+150% supersample (📱 -> Graphics -> 📊 Benchmark) plus day/night
+screenshots (plaza, Geylang neon, glass-tower floor joints, temple
+gate walk-through). Headless Chrome GPU is wedged in this environment
+(WebGL2 refused), so no in-tool FPS/screenshot evidence can exist.

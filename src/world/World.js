@@ -28,11 +28,22 @@ export const SINGAPORE_SIGNS = [
     { name: 'Newton Rd', x: -19, z: -19, ry: -3 * Math.PI / 4, kind: 'street' },
     { name: 'Rochor Rd', x: 19, z: -19, ry: 3 * Math.PI / 4, kind: 'street' },
     { name: 'Orchard', x: 40, z: 90, ry: 0.3, kind: 'district' },
-    { name: 'Marina Bay', x: 168, z: -128, ry: -0.6, kind: 'district' },
-    { name: 'Chinatown', x: -120, z: 70, ry: 0.8, kind: 'district' },
-    { name: 'Little India', x: -150, z: -70, ry: -0.4, kind: 'district' },
+    // v3.62 rect audit: 4 district boards sat inside building footprints
+    // (faults since S90); shifted 2-8m to nearest rect-clear spots.
+    { name: 'Marina Bay', x: 166, z: -120, ry: -0.6, kind: 'district' },
+    { name: 'Chinatown', x: -122, z: 66, ry: 0.8, kind: 'district' },
+    { name: 'Little India', x: -152, z: -70, ry: -0.4, kind: 'district' },
     { name: 'Geylang', x: 150, z: 40, ry: 0.5, kind: 'district' },
-    { name: 'Tiong Bahru', x: -70, z: -150, ry: 0.2, kind: 'district' },
+    { name: 'Tiong Bahru', x: -70, z: -148, ry: 0.2, kind: 'district' },
+    // v3.62 (S124): famous-street blades at their districts (audited spots).
+    { name: 'Serangoon Rd', x: -110, z: -113, ry: 0.5, kind: 'street' },
+    { name: 'Lorong 14 Geylang', x: 140, z: 58, ry: -0.4, kind: 'street' },
+    { name: 'Eu Tong Sen St', x: -61, z: -53, ry: 0.8, kind: 'street' },
+    { name: 'Tiong Bahru Rd', x: -131, z: -165, ry: 0.2, kind: 'street' },
+    { name: 'Orchard Blvd', x: 64, z: 72, ry: 0.3, kind: 'street' },
+    { name: 'Bayfront Ave', x: 182, z: -70, ry: -0.5, kind: 'street' },
+    { name: 'Killiney Rd', x: 34, z: 58, ry: 0.6, kind: 'street' },
+    { name: 'Arab St', x: -16, z: -90, ry: -0.7, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
@@ -107,13 +118,14 @@ export function placeSingaporeSigns(scene) {
 // District ambience zones (v3.29, S91): named areas around the district
 // sign gateways. districtAt() is pure; the traffic bed gains a small
 // bonus in busy districts (Orchard/Geylang loudest).
+// Zone centres track the district sign coords (v3.62 relocations).
 export const DISTRICT_ZONES = [
-    { name: 'Marina Bay', x: 168, z: -128, r: 55, trafficBonus: 0.02 },
+    { name: 'Marina Bay', x: 166, z: -120, r: 55, trafficBonus: 0.02 },
     { name: 'Orchard', x: 40, z: 90, r: 55, trafficBonus: 0.03 },
-    { name: 'Chinatown', x: -120, z: 70, r: 45, trafficBonus: 0.02 },
-    { name: 'Little India', x: -150, z: -70, r: 45, trafficBonus: 0.02 },
+    { name: 'Chinatown', x: -122, z: 66, r: 45, trafficBonus: 0.02 },
+    { name: 'Little India', x: -152, z: -70, r: 45, trafficBonus: 0.02 },
     { name: 'Geylang', x: 150, z: 40, r: 50, trafficBonus: 0.03 },
-    { name: 'Tiong Bahru', x: -70, z: -150, r: 45, trafficBonus: 0.01 },
+    { name: 'Tiong Bahru', x: -70, z: -148, r: 45, trafficBonus: 0.01 },
 ];
 
 export function districtAt(x, z) {

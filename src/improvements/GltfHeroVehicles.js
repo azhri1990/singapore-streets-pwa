@@ -956,6 +956,10 @@ export function buildAuthoredBuildingPlacements() {
     // was rejected). Covered bridge rejected: no watercourse to span.
     add('glass-tower-lobby-floor', 218, -218, 0.2);
     add('military-guard-tower', -58, 196, -0.3);
+    // S124 batch 30 (v3.62): two more rain trees (plane-tree) — avenue
+    // verge west of the NS avenue + NW park edge (fits audited).
+    add('plane-tree', -24, -32, 0.3);
+    add('plane-tree', -116, 220, -0.5);
     return list;
 }
 
@@ -1485,6 +1489,9 @@ export const ICON_SPOTS = [
     { slug: 'wooden-palisade-watchtower', x: 14, z: -208, ry: -0.6, half: 2.97 },
     // v3.61 (S123): second link bridge across the EW street (ry=90deg).
     { slug: 'track-footbridge', x: -128, z: 0, ry: Math.PI / 2, half: 17.83 },
+    // v3.62 (S124): pruned garden pines flanking the temple gate.
+    { slug: 'pruned-garden-pine', x: 8, z: -178, ry: 0.4, half: 3.25 },
+    { slug: 'pruned-garden-pine', x: -8, z: -178, ry: -0.7, half: 3.25 },
 ];
 
 // Glass tower stack (v3.60, S122): upper floors stacked on the SE lot
