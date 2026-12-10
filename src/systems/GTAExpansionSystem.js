@@ -2613,6 +2613,10 @@ export class GTAExpansionSystem {
                 new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 }));
             stack.position.set(c.x + 2, 1.35, c.z - 6);
             room.add(stack);
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 5.1, 0);
+            } catch (e) { /* procedural stall counter stays */ }
         } else if (kind === 'bubur') {
             const pot = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.1, 16),
                 new THREE.MeshStandardMaterial({ color: 0xd6d3d1, metalness: 0.6, roughness: 0.35 }));
@@ -2629,6 +2633,10 @@ export class GTAExpansionSystem {
                 room.add(bowl);
             }
             this._box(7, 1, 1.2, 0x500724, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z + 3.9, 0);
+            } catch (e) { /* procedural counter stays */ }
         } else if (kind === 'pau') {
             const steamer = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.9, 16),
                 new THREE.MeshStandardMaterial({ color: 0xd6d3d1, metalness: 0.5, roughness: 0.4 }));
@@ -2642,6 +2650,10 @@ export class GTAExpansionSystem {
                 room.add(bun);
             }
             this._box(8, 1, 1.2, 0x44403c, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z + 3.9, 0);
+            } catch (e) { /* procedural counter stays */ }
         } else if (kind === 'sugarcane') {
             this._box(7, 1.1, 1.2, 0x65a30d, c.x, 0.55, c.z - 7, room); // press counter
             for (let i = -2; i <= 2; i++) {
@@ -2655,6 +2667,10 @@ export class GTAExpansionSystem {
                 new THREE.MeshStandardMaterial({ color: 0x78716c, metalness: 0.6, roughness: 0.35 }));
             press.position.set(c.x + 3, 0.7, c.z - 7);
             room.add(press);
+            try {
+                const R = this.game?.renderer;
+                if (R) placePropAt(R, room, 'street-food-counter', c.x, 0, c.z - 6.1, 0);
+            } catch (e) { /* procedural press counter stays */ }
         } else if (kind === 'nightsafari') {
             for (let i = -1; i <= 1; i++) {
                 this._box(3.2, 0.9, 1.8, 0x312e81, c.x + i * 4, 0.45, c.z - 4, room); // tram benches
@@ -2668,6 +2684,10 @@ export class GTAExpansionSystem {
             moon.position.set(c.x + 6, 3.2, c.z - 10);
             room.add(moon);
             this._box(7, 1, 1.2, 0x1e1b4b, c.x, 0.5, c.z + 3, room); // ticket counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-6, 6]) placePropAt(R, room, 'oak-plank-bench', c.x + dx, 0, c.z + 1, 0);
+            } catch (e) { /* procedural tram benches stay */ }
         } else if (kind === 'fishhead') {
             this._box(8, 1.1, 1.2, 0x7f1d1d, c.x, 0.55, c.z - 7, room); // claypot counter
             for (let i = -1; i <= 1; i++) {
@@ -2679,6 +2699,10 @@ export class GTAExpansionSystem {
             for (let i = -1; i <= 1; i++) {
                 this._box(2.8, 0.85, 1.5, 0x450a0a, c.x + i * 4, 0.42, c.z + 1, room); // tables
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 6.1, 0);
+            } catch (e) { /* procedural claypot counter stays */ }
         } else if (kind === 'sakebar') {
             this._box(8, 1.1, 1.2, 0x164e63, c.x, 0.55, c.z - 6, room); // bar counter
             for (let i = -2; i <= 2; i++) {
@@ -2697,6 +2721,10 @@ export class GTAExpansionSystem {
                 tokkuri.position.set(c.x + i * 1.6, 1.85, c.z - 10.6);
                 room.add(tokkuri);
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -2; i <= 2; i++) placePropAt(R, room, 'armchair', c.x + i * 2, 0, c.z - 4.4, Math.PI);
+            } catch (e) { /* procedural stools stay */ }
         } else if (kind === 'petanque') {
             const court = this._box(11, 0.25, 6, 0xd6d3d1, c.x, 0.42, c.z - 4, room); // gravel court
             court.material = court.material.clone();
@@ -2712,6 +2740,10 @@ export class GTAExpansionSystem {
             jack.position.set(c.x + 2, 0.65, c.z - 4);
             room.add(jack);
             this._box(7, 1, 1.2, 0x365314, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-7.5, 7.5]) placePropAt(R, room, 'oak-plank-bench', c.x + dx, 0, c.z - 4, Math.PI / 2);
+            } catch (e) { /* procedural court stays */ }
         } else if (kind === 'peranakan') {
             this._box(8, 1, 1.2, 0x9d174d, c.x, 0.5, c.z - 6, room); // kaya counter
             for (let i = -1; i <= 1; i++) {
@@ -2725,6 +2757,10 @@ export class GTAExpansionSystem {
             nyonya.scale.set(1, 1.25, 1);
             nyonya.position.set(c.x + 5, 1.6, c.z - 10);
             room.add(nyonya);
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 5.1, 0);
+            } catch (e) { /* procedural kaya counter stays */ }
         } else if (kind === 'chillicrab') {
             this._box(9, 1.1, 1.2, 0x7f1d1d, c.x, 0.55, c.z - 7, room); // seafood counter
             for (let i = -1; i <= 1; i++) {
@@ -2739,6 +2775,10 @@ export class GTAExpansionSystem {
                 new THREE.MeshStandardMaterial({ color: 0x44403c, metalness: 0.6, roughness: 0.35 }));
             wok.position.set(c.x - 4, 1.3, c.z - 7);
             room.add(wok);
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 6.1, 0);
+            } catch (e) { /* procedural seafood counter stays */ }
         } else if (kind === 'meerebus') {
             const pot = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1, 16),
                 new THREE.MeshStandardMaterial({ color: 0xd6d3d1, metalness: 0.5, roughness: 0.4 }));
