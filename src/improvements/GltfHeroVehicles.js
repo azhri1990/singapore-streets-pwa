@@ -640,6 +640,8 @@ const BUILDING_DIMS = {
     'bumper-cars': [21.347, 13.302],
     'concert-stage': [22.209, 15.279], 'refinery-unit': [44, 30],
     'grain-silos': [19.3, 9.595], 'korean-apartment-tower': [42.24, 18.5],
+    'turntable': [25.2, 25.2], 'castle-keep': [32.4, 24.4],
+    'abandoned-warehouse': [20.49, 30.2], 'workshop-building': [16.946, 14.6],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -756,6 +758,12 @@ export function buildAuthoredBuildingPlacements() {
     add('refinery-unit', 210, 215, 0.3);
     add('grain-silos', -215, -120, 0);
     add('korean-apartment-tower', -40, 238, 0);
+    // S67 batch 14 (v3.05): rotating railway turntable beside the station,
+    // castle keep NE, abandoned warehouse NW, workshop building E.
+    add('turntable', 95, -165, 0.2);
+    add('castle-keep', 180, 235, 0.4);
+    add('abandoned-warehouse', -120, 140, 0.2);
+    add('workshop-building', 140, 120, -0.3);
     return list;
 }
 
@@ -989,6 +997,7 @@ export const DROPTOWER_AMP = 38;
 export const WINDMILL_PERIOD_S = 16;
 export const LIGHTHOUSE_PERIOD_S = 12;
 export const STAGE_HEAD_PERIOD_S = 14;
+export const TURNTABLE_PERIOD_S = 90;
 // Concert moving-head sweep pose (pure): pan swings +-1.1 rad, tilt
 // rides at -0.5 +-0.35, per-head phase offsets decorrelate the rig.
 export function stageHeadPose(tSec, i) {
@@ -1041,6 +1050,9 @@ export const LANDMARK_SPINNERS = {
     // a moving_head_N_head pivot child); refinery flare_flame flickers.
     'concert-stage': { period: STAGE_HEAD_PERIOD_S, axis: 'heads' },
     'refinery-unit': { node: 'flare_flame', period: 1, axis: 'flare' },
+    // S67 (v3.05): railway turntable bridge indexes about Y (its end
+    // wheels ride the circular pit track as the bridge turns).
+    'turntable': { node: 'bridge', period: TURNTABLE_PERIOD_S, axis: 'y' },
 };
 const _landmarkSpinnerSets = [];
 export function findSpinnerNodes(root, slug) {
