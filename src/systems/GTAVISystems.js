@@ -1673,11 +1673,11 @@ export class GTAVISystems {
         const t = performance.now() / 280;
         this.peds.forEach((ped, i) => {
             // S5: kick off tevy walker upgrade once per ped. (v2.44: cap
-            // 6 -> 12. v2.45: ALL peds gated 120 m/70 m. v2.58: widened to
-            // 220 m load / 110 m mixer — authored walkers take over sooner,
-            // capsule sightings only beyond ~220 m.)
+            // 6 -> 12. v2.45: ALL peds gated 120 m/70 m. v2.58: 220/110.
+            // v2.61: widened again to 320 m load / 160 m mixer — capsules
+            // only beyond ~320 m, beyond useful sight range in our fog.)
             const pdToPlayer = Math.hypot(playerPos.x - ped.state.pos.x, playerPos.z - ped.state.pos.z);
-            if (!ped._gltfTried && pdToPlayer < 220 && this.game?.renderer) {
+            if (!ped._gltfTried && pdToPlayer < 320 && this.game?.renderer) {
                 ped._gltfTried = true;
                 tryUpgradePedestrian(this.game.renderer, ped, i).then((h) => {
                     if (h) { ped._gltf = h; this.scene.add(h.group); }
@@ -1711,7 +1711,7 @@ export class GTAVISystems {
                     ped._gltf.walkAction.timeScale = THREE.MathUtils.clamp((ped.speed || 1.4) * 0.75, 0.6, 1.8);
                 }
                 // Distance gate: far walkers freeze (offscreen anyway).
-                if (pdToPlayer < 110) {
+                if (pdToPlayer < 160) {
                     try { ped._gltf.mixer?.update(dt); } catch (e) { /* ignore */ }
                 }
             }

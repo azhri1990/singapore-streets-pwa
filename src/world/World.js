@@ -180,6 +180,8 @@ export class World {
             return { x: x0 + Math.random() * (x1 - x0), z: z0 + Math.random() * (z1 - z0) };
         };
 
+        const roofs = [];
+
         // HDB blocks
         for (let i = 0; i < 50; i++) {
             const width = 20 + Math.random() * 10;
@@ -194,6 +196,7 @@ export class World {
             building.castShadow = true;
             building.receiveShadow = true;
             this.scene.add(building);
+            roofs.push({ x, z, w: width, d: depth, h: height });
         }
 
         // CBD skyscrapers — reflective glass curtain walls
@@ -218,7 +221,77 @@ export class World {
             building.castShadow = true;
             building.receiveShadow = true;
             this.scene.add(building);
+            roofs.push({ x, z, w: width, d: depth, h: height });
         }
+        this._addRooftopUnits(roofs);
+    }
+
+    // Rooftop plant (v2.61): instanced AC boxes + water tanks on every
+    // procedural tower — skyline detail readable from elevated views.
+    _addRooftopUnits(roofs) {
+        if (!this.scene || !roofs?.length) return 0;
+        let seed = 2026;
+        const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+        const ac = [];
+        const tanks = [];
+        for (const r of roofs) {
+            const n = 2 + Math.floor(rnd() * 2); // 2-3 AC units
+            for (let i = 0; i < n; i++) {
+                ac.push({
+                    x: r.x + (rnd() * 2 - 1) * (r.w / 2 - 1.6),
+                    z: r.z + (rnd() * 2 - 1) * (r.d / 2 - 1.6),
+                    y: r.h, sx: 1.2 + rnd() * 1.2, sy: 0.6 + rnd() * 0.4, sz: 0.8 + rnd() * 0.6,
+                    ry: (rnd() < 0.5 ? 0 : Math.PI / 2),
+                });
+            }
+            if (rnd() < 0.35) {
+                tanks.push({
+                    x: r.x + (rnd() * 2 - 1) * (r.w / 2 - 2),
+                    z: r.z + (rnd() * 2 - 1) * (r.d / 2 - 2),
+                    y: r.h, sx: 0.9 + rnd() * 0.5, sy: 1.2 + rnd() * 0.8,
+                });
+            }
+        }
+        const m = new THREE.Matrix4();
+        const q = new THREE.Quaternion();
+        const Y = new THREE.Vector3(0, 1, 0);
+        const v = new THREE.Vector3();
+        const s = new THREE.Vector3();
+        const acMesh = new THREE.InstancedMesh(
+            new THREE.BoxGeometry(1, 1, 1),
+            new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.75, metalness: 0.25 }),
+            Math.max(1, ac.length));
+        ac.forEach((u, i) => {
+            q.setFromAxisAngle(Y, u.ry);
+            v.set(u.x, u.y + u.sy / 2, u.z);
+            s.set(u.sx, u.sy, u.sz);
+            m.compose(v, q, s);
+            acMesh.setMatrixAt(i, m);
+        });
+        acMesh.instanceMatrix.needsUpdate = true;
+        acMesh.castShadow = true;
+        acMesh.receiveShadow = true;
+        acMesh.frustumCulled = false;
+        this.scene.add(acMesh);
+        if (tanks.length) {
+            const tankMesh = new THREE.InstancedMesh(
+                new THREE.CylinderGeometry(1, 1, 1, 10),
+                new THREE.MeshStandardMaterial({ color: 0xb8c0c7, roughness: 0.6, metalness: 0.3 }),
+                tanks.length);
+            tanks.forEach((u, i) => {
+                q.identity();
+                v.set(u.x, u.y + u.sy / 2, u.z);
+                s.set(u.sx, u.sy, u.sx);
+                m.compose(v, q, s);
+                tankMesh.setMatrixAt(i, m);
+            });
+            tankMesh.instanceMatrix.needsUpdate = true;
+            tankMesh.castShadow = true;
+            tankMesh.receiveShadow = true;
+            tankMesh.frustumCulled = false;
+            this.scene.add(tankMesh);
+        }
+        return ac.length + tanks.length;
     }
 
     createLandmarks() {
