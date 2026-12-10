@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
-import { cicadaGainForPos, trafficGainFor, cricketGainFor } from '../improvements/AudioManager.js';
+import { cicadaGainForPos, trafficGainFor, cricketGainFor, windBedGainFor } from '../improvements/AudioManager.js';
 
 /**
  * GraphicsUpgradeSystem — visual overhaul on top of RealisticGraphics:
@@ -837,6 +837,8 @@ export class GraphicsUpgradeSystem {
         try { this.game.audioManager?.setTrafficIntensity?.(trafficGainFor(dayF, this._isRaining)); } catch (e) { /* ignore */ }
         // Night crickets (v3.22): recorded CC0 bed, dusk-faded, dry/outdoor only.
         try { this.game.audioManager?.setCricketIntensity?.(cricketGainFor(dayF, this._isRaining, this.game.gtaExpansion?.insideShop)); } catch (e) { /* ignore */ }
+        // Ambient wind bed (v3.24): recorded CC0 loop, storm-louder in rain.
+        try { this.game.audioManager?.setWindBedIntensity?.(windBedGainFor(this._isRaining, this.game.gtaExpansion?.insideShop)); } catch (e) { /* ignore */ }
         // Rush-hour traffic bulletins via device TTS (v2.60).
         {
             const hrNow = new Date().getHours();

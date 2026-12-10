@@ -63,6 +63,13 @@ export function trafficGainFor(dayF, raining) {
 
 // Night cricket bed level (v3.22, S84): full after dark, fading out
 // across dusk (dayF 0.35 -> 0), silent in rain or indoors. Pure.
+// Ambient wind bed level (v3.24, S86): low breeze outdoors, storm
+// wind in rain, silent indoors. Pure + unit-testable headless.
+export function windBedGainFor(raining, insideShop = null) {
+    if (insideShop) return 0;
+    return raining ? 0.09 : 0.025;
+}
+
 export function cricketGainFor(dayF, raining, insideShop = null) {
     if (raining || insideShop) return 0;
     const night = Math.min(1, Math.max(0, (0.35 - (dayF || 0)) / 0.35));
@@ -731,6 +738,53 @@ export class AudioManager {
                 const ctx = this.audioContext;
                 const now = ctx.currentTime;
                 const g = this._cricketRec.gainNode;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 1.0);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    // Recorded CC0 wind bed (v3.24, S86): OpenGameArt "wind whoosh
+    // loop" by SketchMan3 (CC0, public/audio/wind.ogg). Distinct from
+    // setWindIntensity (vehicle-speed rush, synthesized).
+    _ensureWindRecording() {
+        if (this._windRec || this._windRecTried || !this.audioContext) return;
+        this._windRecTried = true;
+        const ctx = this.audioContext;
+        if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
+        const base = import.meta.env?.BASE_URL || './';
+        fetch(`${base}audio/wind.ogg`)
+            .then(r => { if (!r.ok) throw new Error('wind.ogg'); return r.arrayBuffer(); })
+            .then(ab => ctx.decodeAudioData(ab))
+            .then(buf => {
+                if (!buf || this.audioContext !== ctx) return;
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.loop = true;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(g); g.connect(ctx.destination);
+                src.start();
+                this._windRec = { src, gainNode: g, buffer: buf };
+                if (this._windBedTarget > 0) {
+                    g.gain.linearRampToValueAtTime(this._windBedTarget, ctx.currentTime + 1.5);
+                }
+            })
+            .catch(() => { /* silent wind bed */ });
+    }
+
+    setWindBedIntensity(gainValue) {
+        const target = Math.min(0.2, Math.max(0, gainValue || 0));
+        if (this._windBedTarget !== undefined && Math.abs(target - this._windBedTarget) < 0.005) return;
+        this._windBedTarget = target;
+        if (!this.audioContext) return;
+        this._ensureWindRecording();
+        if (this._windRec) {
+            try {
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+                const g = this._windRec.gainNode;
                 g.gain.cancelScheduledValues?.(now);
                 g.gain.setValueAtTime(g.gain.value, now);
                 g.gain.linearRampToValueAtTime(target, now + 1.0);
