@@ -89,6 +89,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Tanjong Pagar Rd', x: -79, z: 18, ry: 0.5, kind: 'street' },
     { name: 'Kim Yam Rd', x: 18, z: 57, ry: 1.3, kind: 'street' },
     { name: 'River Valley Rd', x: 24, z: 38, ry: -0.3, kind: 'street' },
+    // v3.75 (S137): lorong sequence extended (18/20) + Jalan Besar/Telok Ayer St.
+    { name: 'Lorong 18 Geylang', x: 164, z: 58, ry: -0.4, kind: 'street' },
+    { name: 'Lorong 20 Geylang', x: 176, z: 58, ry: -0.4, kind: 'street' },
+    { name: 'Jalan Besar', x: 120, z: -20, ry: 0.9, kind: 'street' },
+    { name: 'Telok Ayer St', x: 150, z: -132, ry: -0.7, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
