@@ -484,6 +484,20 @@ export class GTAVISystems {
         } catch (e) { return false; }
     }
 
+    _renderWeather(msg = '') {
+        const raining = !!this.game.graphicsUpgrade?._isRaining;
+        const body = `
+            <button data-wx="rain">🌧 Force rain — wet roads, spray, thunder</button>
+            <button data-wx="clear">☀️ Clear skies</button>
+            <div style="color:#fde68a;margin-top:6px">${msg || (raining ? 'Raining now — auto-cycle resumes after this shower.' : 'Clear now — auto-cycle will bring rain later.')}</div>`;
+        const bind = this._panel('🌦 Weather', body);
+        bind('[data-wx]', (el) => {
+            const want = el.dataset.wx === 'rain';
+            try { this.game.graphicsUpgrade?.setWeather?.(want); } catch (e) { /* ignore */ }
+            this._renderWeather(want ? 'Rain forced — check the wet roads + thunder audio.' : 'Skies cleared.');
+        });
+    }
+
     _renderRadio(msg = '') {
         const stations = this._radioStations();
         const rows = stations.map((s, i) =>
@@ -1801,6 +1815,7 @@ export class GTAVISystems {
             ['🤝 Fence', 'fence', `Sell loot bag (SGD ${this.lootBag})`],
             ['📻 Radio SG', 'radio', 'Generative synth stations'],
             ['🎨 Graphics', 'graphics', 'Classic lighting · controls · resolution'],
+            ['🌦 Weather', 'weather', 'Force rain or clear skies'],
             ['☁️ Cloud Save', 'cloud', 'Export / import save code'],
             ['🏋️ Fitness', 'fitness', 'Profile, Focus, strengths'],
             ['🎯 Missions', 'missions', `Story chain ${this._missionsDone || 0}/149`],
@@ -1821,6 +1836,7 @@ export class GTAVISystems {
             else if (k === 'fence') this._renderFence();
             else if (k === 'radio') this._renderRadio();
             else if (k === 'graphics') this._renderGraphics();
+            else if (k === 'weather') this._renderWeather();
             else if (k === 'cloud') this._renderCloudSave();
             else if (k === 'fitness') this._renderFitness();
             else if (k === 'missions') this._renderMissions();

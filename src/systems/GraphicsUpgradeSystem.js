@@ -734,15 +734,7 @@ export class GraphicsUpgradeSystem {
         // Weather cycle: dry spells broken by ~25s rain showers (fog thickens, grade dims)
         this._weatherTimer -= dt;
         if (this._weatherTimer <= 0) {
-            this._isRaining = !this._isRaining;
-            this._weatherTimer = this._isRaining ? 25 : 70 + Math.random() * 60;
-            if (this._isRaining && !this.rainFx) {
-                try { this.rainFx = this.game.atmosphere?.createRainEffect?.(0.6); } catch (e) { this.rainFx = null; }
-            }
-            this._applyCanvasGrade();
-            this._setWet(this._isRaining);
-            // Rain audio follows the visual weather toggle (v2.45).
-            try { this.game.audioManager?.setRainIntensity?.(this._isRaining ? 0.7 : 0); } catch (e) { /* ignore */ }
+            this.setWeather(!this._isRaining);
         }
         // Daytime birdsong (v2.46): sparse generative chirps when dry+bright.
         if (!this._isRaining && dayF > 0.4) {
@@ -773,6 +765,22 @@ export class GraphicsUpgradeSystem {
             tex.offset.x += dt * 0.008;
         }
         if (this.flyerWheel) this.flyerWheel.rotation.z += dt * 0.07;
+    }
+
+    // Manual weather control (v2.59, phone Weather app): applies the full
+    // weather state change — rain FX, canvas grade, wet surfaces, rain
+    // audio — and restarts the auto-cycle timer from now.
+    setWeather(raining) {
+        this._isRaining = !!raining;
+        this._weatherTimer = this._isRaining ? 25 : 70 + Math.random() * 60;
+        if (this._isRaining && !this.rainFx) {
+            try { this.rainFx = this.game.atmosphere?.createRainEffect?.(0.6); } catch (e) { this.rainFx = null; }
+        }
+        try { this._applyCanvasGrade(); } catch (e) { /* ignore */ }
+        try { this._setWet(this._isRaining); } catch (e) { /* ignore */ }
+        try { this.game.audioManager?.setRainIntensity?.(this._isRaining ? 0.7 : 0); } catch (e) { /* ignore */ }
+        if (this._isRaining) this._thunderTimer = Math.min(this._thunderTimer ?? 9, 3);
+        return this._isRaining;
     }
 
     serialize() { return {}; }

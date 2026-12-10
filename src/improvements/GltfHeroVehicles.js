@@ -605,6 +605,8 @@ const BUILDING_DIMS = {
     'police-station': [31.175, 29.5], 'warehouse': [42.2, 29.65],
     'parking-garage': [40.64, 31.211], 'public-housing-slab': [54.26, 12.45],
     'hospital-building': [54, 38.5], 'corner-shop-block': [20.02, 20.4],
+    'railway-station': [18.8, 13.33], 'pencil-building': [8.24, 13.81],
+    'mixed-tenant-block': [12.28, 11.62], 'korean-villa-block': [12.585, 11.9],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -659,6 +661,12 @@ export function buildAuthoredBuildingPlacements() {
     add('public-housing-slab', -232, 120, Math.PI / 2);
     add('hospital-building', -60, -170, 0);
     add('corner-shop-block', -95, -25, 0.6);
+    // S21 batch 4 (v2.59): heritage station + tall infill blocks.
+    add('railway-station', 60, -150, 0);
+    add('pencil-building', 185, 20, 0);
+    add('mixed-tenant-block', -185, 30, 0.4);
+    add('mixed-tenant-block', 30, 185, -0.3);
+    add('korean-villa-block', -120, -185, 0.2);
     return list;
 }
 
