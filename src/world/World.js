@@ -154,6 +154,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Stevens Rd', x: -60, z: 120, ry: -0.7, kind: 'street' },
     { name: 'Nassim Rd', x: 30, z: 122, ry: 1.1, kind: 'street' },
     { name: 'Mackenzie Rd', x: 78, z: -96, ry: -0.3, kind: 'street' },
+    // v3.88 (S150): Whitley Rd/Moulmein Rd/Boon Keng Rd/Jalan Rajah.
+    { name: 'Whitley Rd', x: -50, z: 140, ry: 0.5, kind: 'street' },
+    { name: 'Moulmein Rd', x: -74, z: 104, ry: -0.9, kind: 'street' },
+    { name: 'Boon Keng Rd', x: 150, z: 30, ry: 0.3, kind: 'street' },
+    { name: 'Jalan Rajah', x: 128, z: 36, ry: 1.0, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
