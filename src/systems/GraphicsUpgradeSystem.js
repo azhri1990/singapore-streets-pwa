@@ -18,6 +18,36 @@ export function timePhaseForHour(hour) {
     return h / 24;
 }
 
+// Visible bird flocks (v3.07, S69): the daytime birdsong (v2.46) finally
+// has birds to match. Two flocks circle thermal points; poses are pure
+// functions of (t, i) so the whole flock is deterministic headless.
+export const BIRD_COUNT = 24;
+export const BIRD_FLOCKS = [
+    { cx: 80, cy: 46, cz: -60, r: 55, speed: 0.045 },
+    { cx: -120, cy: 38, cz: 90, r: 40, speed: -0.06 },
+];
+export function birdPose(tSec, i) {
+    const t = tSec || 0;
+    const flock = BIRD_FLOCKS[Math.abs(i || 0) % BIRD_FLOCKS.length];
+    const idx = Math.floor(Math.abs(i || 0) / BIRD_FLOCKS.length);
+    const a = t * flock.speed + idx * 0.85 + (i % 2) * 0.35;
+    const r = flock.r + Math.sin(t * 0.23 + i * 1.7) * 6;
+    return {
+        x: flock.cx + Math.cos(a) * r,
+        y: flock.cy + Math.sin(t * 0.7 + i * 2.1) * 3,
+        z: flock.cz + Math.sin(a) * r,
+        flap: Math.sin(t * 9 + i * 1.9) * 0.55,
+    };
+}
+export function birdHeading(tSec, i) {
+    const p0 = birdPose(tSec, i);
+    const p1 = birdPose((tSec || 0) + 0.12, i);
+    return Math.atan2(p1.x - p0.x, p1.z - p0.z);
+}
+export function birdsVisibleFor(dayF, raining) {
+    return !raining && (dayF || 0) > 0.05;
+}
+
 export class GraphicsUpgradeSystem {
     constructor(game) {
         this.game = game;
@@ -578,6 +608,46 @@ export class GraphicsUpgradeSystem {
         return this.stars;
     }
 
+    _buildBirds() {
+        const nose = [0, 0, 0.7], tail = [0, 0.06, -0.55];
+        const lw = [-1.15, 0, -0.05], rw = [1.15, 0, -0.05], belly = [0, -0.14, 0.05];
+        const tris = [nose, lw, belly, nose, belly, rw, nose, tail, lw, nose, rw, tail];
+        const pos = new Float32Array(tris.flat());
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const mat = new THREE.MeshBasicMaterial({ color: 0x223044, side: THREE.DoubleSide });
+        const mesh = new THREE.InstancedMesh(geo, mat, BIRD_COUNT);
+        mesh.name = 'BirdFlock';
+        mesh.frustumCulled = false;
+        this.scene.add(mesh);
+        this._birds = mesh;
+        return mesh;
+    }
+
+    _updateBirds(dayF) {
+        if (!this._birds) this._buildBirds();
+        const vis = birdsVisibleFor(dayF, this._isRaining);
+        this._birds.visible = vis;
+        if (!vis) return 0;
+        if (!this._birdM) {
+            this._birdM = new THREE.Matrix4();
+            this._birdQ = new THREE.Quaternion();
+            this._birdE = new THREE.Euler(0, 0, 0, 'YXZ');
+            this._birdV = new THREE.Vector3();
+            this._birdS = new THREE.Vector3(1.6, 1.6, 1.6);
+        }
+        for (let i = 0; i < BIRD_COUNT; i++) {
+            const p = birdPose(this._time, i);
+            this._birdE.set(0, birdHeading(this._time, i), p.flap);
+            this._birdQ.setFromEuler(this._birdE);
+            this._birdV.set(p.x, p.y, p.z);
+            this._birdM.compose(this._birdV, this._birdQ, this._birdS);
+            this._birds.setMatrixAt(i, this._birdM);
+        }
+        this._birds.instanceMatrix.needsUpdate = true;
+        return BIRD_COUNT;
+    }
+
     update(dt = 1 / 60) {
         this._time += dt;
         const now = performance.now();
@@ -750,6 +820,9 @@ export class GraphicsUpgradeSystem {
                 try { this.game.audioManager?.playBirdsong?.(0.35 + dayF * 0.6); } catch (e) { /* ignore */ }
             }
         }
+        // Visible bird flocks (v3.07): instanced silhouettes circling by
+        // day, hidden at night/in rain (same gates as the birdsong).
+        try { this._updateBirds(dayF); } catch (e) { /* ignore */ }
         // Rush-hour traffic bulletins via device TTS (v2.60).
         {
             const hrNow = new Date().getHours();
