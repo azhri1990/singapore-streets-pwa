@@ -139,6 +139,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Middle Rd', x: 94, z: -80, ry: -1.0, kind: 'street' },
     { name: 'Selegie Rd', x: 66, z: -104, ry: 0.7, kind: 'street' },
     { name: 'Kerbau Rd', x: -151, z: -122, ry: -0.5, kind: 'street' },
+    // v3.85 (S147): Veerasamy Rd/Hindoo Rd/Weld Rd (Little India lanes) + Syed Alwi Rd.
+    { name: 'Veerasamy Rd', x: -163, z: -101, ry: 0.9, kind: 'street' },
+    { name: 'Hindoo Rd', x: -168, z: -88, ry: -0.2, kind: 'street' },
+    { name: 'Weld Rd', x: -146, z: -84, ry: 1.3, kind: 'street' },
+    { name: 'Syed Alwi Rd', x: 104, z: -38, ry: -0.7, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
