@@ -61,8 +61,25 @@ async function initGame() {
     return game;
 }
 
+// Age gate: bound here (not inline onclick) so it works under CSP and in
+// WebView. Dismiss on pointerdown AND click (mobile taps); also auto-hide
+// once init succeeds so a missed tap never soft-locks behind the gate.
+function dismissAgeGate() {
+    const el = document.getElementById('loading');
+    if (el) el.style.display = 'none';
+    const errs = document.getElementById('boot-errors');
+    if (errs && window.__gameReady) errs.style.display = 'none';
+}
+try {
+    const btn = document.getElementById('confirm-18');
+    if (btn) {
+        btn.addEventListener('pointerdown', dismissAgeGate);
+        btn.addEventListener('click', dismissAgeGate);
+    }
+} catch (e) { /* ignore */ }
+
 // Initialize the game
-initGame().catch((error) => {
+initGame().then(() => dismissAgeGate()).catch((error) => {
     console.error('[Launcher] Game initialization failed:', error);
     if (typeof window !== 'undefined') {
         window.__bootErrors = window.__bootErrors || [];
