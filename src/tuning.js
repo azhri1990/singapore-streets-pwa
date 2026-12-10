@@ -131,3 +131,20 @@ export function sanitizeGraphics(raw) {
         vsync: o.vsync !== false,
     };
 }
+
+// v4.23: same pure-sanitize pattern for persisted sound settings
+// (all volumes clamped 0..1, per-field fallback — gta7 options.sanitize).
+export function sanitizeSound(raw) {
+    const o = (raw && typeof raw === 'object') ? raw : {};
+    const vol = (v, fb) => {
+        const n = (typeof v === 'number' && Number.isFinite(v)) ? v : fb;
+        return Math.max(0, Math.min(1, n));
+    };
+    return {
+        master: vol(o.master, 0.8),
+        music: vol(o.music, 0.7),
+        sfx: vol(o.sfx, 0.8),
+        voice: vol(o.voice, 0.9),
+        speakerTest: o.speakerTest === true,
+    };
+}

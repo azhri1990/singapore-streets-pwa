@@ -17,6 +17,14 @@ export function consumeFixedSteps(state, elapsedMs, stepHz = 30, maxSteps = 4) {
     return steps;
 }
 
+// v4.23: render-interpolation alpha foundation (gta7 GameLoop passes alpha
+// to render; SG exposes it in benchmark stats — interpolation of entity
+// transforms is future work, the fraction itself is exact today).
+export function simAlpha(state, stepHz = 30) {
+    const STEP_MS = 1000 / (stepHz || 30);
+    return Math.max(0, Math.min(1, (state?._simAcc || 0) / STEP_MS));
+}
+
 export class GameLoop {
     constructor(fdx, options = {}) {
         this._fdx = fdx;

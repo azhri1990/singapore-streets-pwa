@@ -1784,6 +1784,7 @@ export class SingaporeGame {
             calls, tris, pixelRatio, renderW, renderH, shadowCasters,
             quality: this.qualityManager?.quality || 'unknown',
             autoResScale: this.graphicsUpgrade?._autoResScale ?? 1,
+            simAlpha: Math.round(Math.max(0, Math.min(1, (this._simAcc || 0) / (1000 / 30))) * 100) / 100, // = GameLoop.simAlpha(this)
             samples: samples.length,
         };
     }

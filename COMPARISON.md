@@ -4053,6 +4053,26 @@ replacement for the real thing.
   patched) + integration PASS.
   APK 43,488,051 B, SHA-256
   `7a5ffc4bfe421bf3b895ca0dce3f1e993fb1b1c9ffe1d349e9aeba55ccd4cb0f`
+- v4.23 (S184 git-site rebuild round 2: physics substeps +
+  sim-alpha; counts otherwise unchanged: 149 missions / 225
+  venues / 208 types / 316 roster, 208/208 GLB): fresh searches
+  — gta7 forks (8, same-size snapshots of upstream bd5ee61, no
+  divergence adopted), esc5221/drive-game (240 Hz physics
+  substeps with capped catch-up, Capacitor Android; cloned and
+  inspected), SA-mobile-settings search (tips-only, nothing
+  technical). Rebuild adopts drive-game's substep pattern
+  scaled to SA-mobile rules: ArcadeVehicleController motion now
+  integrates in _integrateMotion at up to 120 Hz substeps
+  (max 4 per 30 Hz tick, distance accumulated per substep;
+  audio/edge triggers stay once-per-tick), GameLoop.simAlpha
+  exposed (benchmark field simAlpha), and sanitizeSound extends
+  the v4.22 pure-sanitize pattern to sound settings. Smoke:
+  v423 ALL PASS + repo unit suite 11/11 (incl. substep motion
+  and simAlpha) + sweep v241-v423 excl. v290 pass=182 prob=0
+  (smoke_v411 getPerfStats extraction needed the alpha inlined
+  — fixed, ALL PASS) + integration PASS.
+  APK 43,488,047 B, SHA-256
+  `1e0682561f2594a314133ace505cee11737dedeaaaaaef8a158c83bba5d78052`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

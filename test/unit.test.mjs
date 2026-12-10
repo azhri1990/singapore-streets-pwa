@@ -2,12 +2,14 @@
 // Run: npm run test:unit   (node:test; integration suite stays `npm test`)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { consumeFixedSteps } from '../src/core/GameLoop.js';
+import { consumeFixedSteps, simAlpha } from '../src/core/GameLoop.js';
+import * as THREE from 'three';
+import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
-import { sanitizeGraphics } from '../src/tuning.js';
+import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
   const s = { _simAcc: 0 };
@@ -123,4 +125,36 @@ test('sanitizeGraphics: clamps persisted blobs to SA-mobile ranges (gta7 pattern
   assert.equal(sanitizeGraphics({ renderScale: 0.1 }).renderScale, 0.5);
   assert.equal(sanitizeGraphics({ shadows: false }).shadows, false);
   assert.equal(sanitizeGraphics({}).shadows, true);
+});
+
+test('sanitizeSound: volumes clamped 0..1 with per-field defaults', () => {
+  assert.deepEqual(sanitizeSound(null), { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false });
+  assert.equal(sanitizeSound({ master: 2 }).master, 1);
+  assert.equal(sanitizeSound({ music: -1 }).music, 0);
+  assert.equal(sanitizeSound({ sfx: 'loud' }).sfx, 0.8);
+  assert.equal(sanitizeSound({ speakerTest: true }).speakerTest, true);
+});
+
+test('simAlpha: fraction of next 30Hz step accumulated, clamped 0..1', () => {
+  assert.equal(simAlpha({ _simAcc: 0 }), 0);
+  assert.ok(Math.abs(simAlpha({ _simAcc: 1000 / 60 }) - 0.5) < 1e-9);
+  assert.equal(simAlpha({ _simAcc: 9999 }), 1);
+  assert.equal(simAlpha({}), 0);
+});
+
+test('vehicle motion substep: _integrateMotion at 1/120 (drive-game pattern)', () => {
+  const c = Object.create(ArcadeVehicleController.prototype);
+  c.velocity = new THREE.Vector3(); c.forward = new THREE.Vector3(); c.right = new THREE.Vector3();
+  const vehicle = { position: new THREE.Vector3(0, 0.5, 0), rotation: { x: 0, y: 0, z: 0 }, userData: { drive: { speed: 12, steering: 0.5, distance: 0 } } };
+  const state = vehicle.userData.drive;
+  const spec = { maxSpeed: 26, turn: 2, grip: 5 };
+  c._integrateMotion(vehicle, state, {}, {}, spec, false, 1 / 120);
+  assert.equal(state.speed, 12, 'integration does not change longitudinal speed');
+  assert.ok(Math.abs(state.distance - 12 / 120) < 1e-9, 'distance accumulates per substep');
+  assert.ok(vehicle.position.z < 0, 'moved forward (-Z at yaw 0)');
+  assert.ok(vehicle.rotation.y < 0, 'steering turned yaw');
+  // 4 substeps of 1/30 total distance equals single-step distance at constant speed
+  const v2 = { position: new THREE.Vector3(0, 0.5, 0), rotation: { x: 0, y: 0, z: 0 }, userData: { drive: { speed: 12, steering: 0, distance: 0 } } };
+  for (let i = 0; i < 4; i++) c._integrateMotion(v2, v2.userData.drive, {}, {}, spec, false, 1 / 120);
+  assert.ok(Math.abs(v2.userData.drive.distance - 12 / 30) < 1e-9);
 });

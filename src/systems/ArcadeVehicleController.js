@@ -189,15 +189,10 @@ export class ArcadeVehicleController {
             this._beepCooldown = reverseBeepInterval(state.speed);
             try { this.game.audioManager?.playReverseBeep?.([vehicle.position.x, vehicle.position.y, vehicle.position.z]); } catch (e) { /* ignore */ }
         }
-        const turnRate = (spec.turn || 2) * lowSpeedTurn;
-        if (Math.abs(state.speed) > 0.06) vehicle.rotation.y -= state.steering * turnRate * delta * (state.speed < 0 ? -0.65 : 1);
-
-        this.forward.set(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), vehicle.rotation.y);
-        this.right.set(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), vehicle.rotation.y);
-        const desired = this.forward.multiplyScalar(state.speed);
-        const traction = (input.handbrake ? 2.4 : (settings.assist === false ? 5.5 : 10.5) + (spec.grip || 5) * 0.35) * wetGripFactor(raining);
-        this.velocity.lerp(desired, Math.min(1, traction * delta));
-        vehicle.position.addScaledVector(this.velocity, delta);
+        // v4.23 (drive-game pattern): integrate vehicle motion at 120 Hz
+        // substeps inside the 30 Hz SA-mobile sim tick (max 4 catch-up).
+        const subSteps = Math.min(4, Math.max(1, Math.ceil(delta / (1 / 120))));
+        for (let si = 0; si < subSteps; si++) this._integrateMotion(vehicle, state, input, settings, spec, raining, delta / subSteps);
         // Wet-road spray mist behind the car at speed (v2.47).
         this._sprayCooldown = (this._sprayCooldown || 0) - delta;
         if (raining && Math.abs(state.speed) > 6 && this._sprayCooldown <= 0) {
@@ -210,7 +205,7 @@ export class ArcadeVehicleController {
             } catch (e) { /* ignore */ }
         }
         vehicle.position.y = Math.max(0.5, vehicle.position.y);
-        state.distance += Math.abs(state.speed) * delta;
+        // state.distance now accumulates inside _integrateMotion substeps (v4.23)
         vehicle.userData.speed = state.speed;
 
         this.updateVisuals(vehicle, state, input, delta);
@@ -222,6 +217,24 @@ export class ArcadeVehicleController {
         vehicle.rotation.x += (pitchT - vehicle.rotation.x) * Math.min(1, delta * 6);
         vehicle.rotation.z += (rollT - vehicle.rotation.z) * Math.min(1, delta * 6);
         this.checkBounds(vehicle, state);
+    }
+
+    // Pure motion integration (turn + traction velocity + position),
+    // called in <=1/120s substeps from update(). No audio/edge side
+    // effects here — those stay once-per-tick in update().
+    _integrateMotion(vehicle, state, input, settings, spec, raining, delta) {
+        const maxSpeed = spec.maxSpeed || 26;
+        const speedRatio = Math.min(1, Math.abs(state.speed) / maxSpeed);
+        const lowSpeedTurn = 1 - speedRatio * 0.58;
+        const turnRate = (spec.turn || 2) * lowSpeedTurn;
+        if (Math.abs(state.speed) > 0.06) vehicle.rotation.y -= state.steering * turnRate * delta * (state.speed < 0 ? -0.65 : 1);
+        this.forward.set(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), vehicle.rotation.y);
+        this.right.set(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), vehicle.rotation.y);
+        const desired = this.forward.multiplyScalar(state.speed);
+        const traction = (input.handbrake ? 2.4 : (settings.assist === false ? 5.5 : 10.5) + (spec.grip || 5) * 0.35) * wetGripFactor(raining);
+        this.velocity.lerp(desired, Math.min(1, traction * delta));
+        vehicle.position.addScaledVector(this.velocity, delta);
+        state.distance = (state.distance || 0) + Math.abs(state.speed) * delta;
     }
 
     updateVisuals(vehicle, state, input, delta = 1 / 60) {
