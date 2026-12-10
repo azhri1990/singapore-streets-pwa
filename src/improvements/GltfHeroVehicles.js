@@ -734,6 +734,8 @@ const BUILDING_DIMS = {
     'hay-barn': [18.75, 17.5], 'watermill': [14.1, 15.621],
     'jungle-temple-ruin-kit': [19.852, 10.75],
     'primary-crusher': [22.55, 34.358],
+    'red-sandstone-arch': [26.476, 9.312], 'overgrown-temple-gate': [11.715, 6.873],
+    'billboard-tower': [13.448, 3.886], 'plane-tree': [19.891, 19.09],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -938,6 +940,15 @@ export function buildAuthoredBuildingPlacements() {
     // only remaining tevy structure with a physical fit (coaster kit,
     // aircraft hangar and cooling tower have none; rejected).
     add('primary-crusher', 214, -32, 0.25);
+    // S121 batch 28 (v3.59): tevy icon structures on physically-audited
+    // lots — sandstone arch on the west-grass approach to the west park
+    // corner, temple gate on the south-corner path axis (walk-through),
+    // billboard tower east of the Geylang pad, rain-tree-scale plane
+    // tree in the south grass.
+    add('red-sandstone-arch', -196, 60, 0.35);
+    add('overgrown-temple-gate', 0, -186, 0);
+    add('billboard-tower', 198, 52, -Math.PI / 2);
+    add('plane-tree', 26, -158, 0.5);
     return list;
 }
 
@@ -1442,6 +1453,29 @@ export async function placeStreetLife(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
     for (const s of STREET_LIFE_SPOTS) {
+        try { if (await placePropAt(renderer, scene, s.slug, s.x, 0, s.z, s.ry || 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
+// SG icon dressing (v3.59, S121): East-Coast lifeguard tower at the east
+// edge, mangrove at the west (Sungei Buloh) edge, roadside shrines at
+// Little India/Geylang street corners, a vertical LED sign tower on the
+// Geylang east approach, and a market stall at the hawker cluster south
+// entrance (tevy CC0).
+export const ICON_SPOTS = [
+    { slug: 'lifeguard-tower', x: 244, z: 50, ry: -0.5, half: 3.47 },
+    { slug: 'mangrove-tree', x: -238, z: 20, ry: 0.4, half: 6.84 },
+    { slug: 'roadside-shrine', x: -162, z: -84, ry: 0.7, half: 0.92 },
+    { slug: 'roadside-shrine', x: 172, z: 52, ry: -0.3, half: 0.92 },
+    { slug: 'vertical-sign-tower-tall', x: 191, z: 63, ry: 0.2, half: 0.64 },
+    { slug: 'market-stall', x: -107, z: 36, ry: 0.15, half: 2.46 },
+];
+
+export async function placeIconDressing(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const s of ICON_SPOTS) {
         try { if (await placePropAt(renderer, scene, s.slug, s.x, 0, s.z, s.ry || 0)) n++; } catch (e) { /* ignore */ }
     }
     return n;
