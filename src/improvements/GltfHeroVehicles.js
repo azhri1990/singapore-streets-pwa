@@ -1119,6 +1119,9 @@ export async function placePropAt(renderer, scene, slug, x, y, z, ry = 0, s = 1)
         clone.rotation.y = ry;
         if (s !== 1) clone.scale.setScalar(s);
         scene.add(clone);
+        // v4.03: scene-level props join the distance-cull list (interior
+        // placements pass a room GROUP as `scene` — isScene excludes them).
+        if (scene.isScene) _registerPropForCull(clone, x, z);
         // Animated props (bus-wash brushes) join the landmark registry.
         try {
             const spinnerSet = findSpinnerNodes(clone, slug);
@@ -1576,6 +1579,26 @@ export function cullAuthoredByDistance(px, pz) {
     return vis;
 }
 export function authoredCullCount() { return _authoredCullList.length; }
+
+// --- Scene-prop distance culling (v4.03, draw-call round 6) ---
+// placePropAt clones parented directly to the scene (dressing waves,
+// campfires, park assemblies) hide beyond PROP_CULL_RADIUS; interior-room
+// placements are excluded at registration (room visibility governs them).
+export const PROP_CULL_RADIUS = 180;
+const _propCullList = [];
+export function _registerPropForCull(obj, x, z) {
+    if (obj) _propCullList.push({ obj, x, z });
+}
+export function cullPropsByDistance(px, pz) {
+    let vis = 0;
+    for (const e of _propCullList) {
+        const v = Math.hypot(e.x - px, e.z - pz) <= PROP_CULL_RADIUS;
+        if (e.obj.visible !== v) e.obj.visible = v;
+        if (v) vis++;
+    }
+    return vis;
+}
+export function propCullCount() { return _propCullList.length; }
 
 export async function placeIconDressing(renderer, scene) {
     if (!renderer || !scene) return 0;
