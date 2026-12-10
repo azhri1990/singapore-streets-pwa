@@ -39,6 +39,25 @@ export function footstepSurfaceFor(x, z, insideShop = null) {
     if (insideShop) return 'floor';
     return (Math.abs(x || 0) > 220 || Math.abs(z || 0) > 220) ? 'grass' : 'pavement';
 }
+// Shoreline ambience (v3.08, S70): distance outside a water rect drives
+// a gentle lapping-water loop gain. Pure + unit-testable headless.
+export function distToRects(x, z, rects) {
+    let best = Infinity;
+    for (const r of rects || []) {
+        const dx = Math.max(Math.abs((x || 0) - r.x) - r.hw, 0);
+        const dz = Math.max(Math.abs((z || 0) - r.z) - r.hd, 0);
+        const d = Math.hypot(dx, dz);
+        if (d < best) best = d;
+    }
+    return best;
+}
+export function waterGainFor(dist) {
+    const d = dist;
+    if (!(d < 60)) return 0;
+    if (d <= 8) return 0.14;
+    return 0.14 * (1 - (d - 8) / 52);
+}
+
 export function windGainFor(speedRatio) {
     const x = Math.min(1, Math.max(0, speedRatio || 0));
     const t = Math.min(1, Math.max(0, (x - 0.25) / 0.75));
@@ -676,6 +695,49 @@ export class AudioManager {
                 if (target <= 0.001) {
                     this._windNodes = null;
                     try { src.stop(now + 0.3); } catch (e) { /* ignore */ }
+                }
+            }
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ SHORELINE LAP (proximity water loop, v3.08) ============
+
+    setWaterIntensity(gainValue) {
+        const target = Math.min(0.2, Math.max(0, gainValue || 0));
+        if (this._waterTarget !== undefined && Math.abs(target - this._waterTarget) < 0.01) return;
+        this._waterTarget = target;
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            if (target > 0.001 && !this._waterNodes) {
+                const src = ctx.createBufferSource();
+                src.buffer = this._noiseBuffer();
+                src.loop = true;
+                const f = ctx.createBiquadFilter();
+                f.type = 'lowpass';
+                f.frequency.value = 380;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                const lfo = ctx.createOscillator();
+                lfo.type = 'sine';
+                lfo.frequency.value = 0.13;
+                const depth = ctx.createGain();
+                depth.gain.value = 0.035;
+                lfo.connect(depth); depth.connect(g.gain);
+                src.connect(f); f.connect(g); g.connect(ctx.destination);
+                src.start(now); lfo.start(now);
+                this._waterNodes = { src, f, g, lfo, depth };
+            }
+            if (this._waterNodes) {
+                const { src, lfo, g } = this._waterNodes;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 0.4);
+                if (target <= 0.001) {
+                    this._waterNodes = null;
+                    try { src.stop(now + 0.5); } catch (e) { /* ignore */ }
+                    try { lfo.stop(now + 0.5); } catch (e) { /* ignore */ }
                 }
             }
         } catch (e) { /* ignore */ }

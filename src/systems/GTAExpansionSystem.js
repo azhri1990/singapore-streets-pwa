@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
 import { placeInteriorDressing, placePropAt, placeExteriorDressing } from '../improvements/GltfHeroVehicles.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
+import { distToRects, waterGainFor } from '../improvements/AudioManager.js';
 
 /**
  * GTAExpansionSystem — closes the remaining GTA gaps:
@@ -10680,6 +10681,17 @@ export class GTAExpansionSystem {
         this._updateDrone(dt);
         this._updateTriggers();
         this._updatePrompt();
+        this._updateWaterAudio();
+    }
+
+    // Shoreline lap ambience by proximity to the real water rects (v3.08).
+    _updateWaterAudio() {
+        try {
+            const pos = this._pos();
+            if (!pos) return;
+            const d = distToRects(pos.x, pos.z, this.waterRects);
+            this.game?.audioManager?.setWaterIntensity?.(waterGainFor(d));
+        } catch (e) { /* ignore */ }
     }
 
     serialize() {
