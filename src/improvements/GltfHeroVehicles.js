@@ -709,6 +709,7 @@ const BUILDING_DIMS = {
     'ruined-colonnade': [27.446, 12.814], 'frontier-saloon': [10.885, 16.655],
     'ruined-apartment-shell': [21.725, 17.727],
     'quay-wall-straight': [10, 10.62], 'metro-tunnel-kit': [21.268, 10.298],
+    'harbour-crane': [52, 97.09], 'jungle-stepped-temple': [34.068, 32.661],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -843,6 +844,10 @@ export function buildAuthoredBuildingPlacements() {
     add('quay-wall-straight', 30, -242, 0);
     add('quay-wall-straight', 85, -243, 0);
     add('metro-tunnel-kit', -238, -110, Math.PI / 2);
+    // S77 batch 17 (v3.15): harbour crane on the SE waterfront (upperworks
+    // slew via the slew axis) + jungle stepped temple NE grassland.
+    add('harbour-crane', 120, -200, 0);
+    add('jungle-stepped-temple', 120, 232, 0);
     return list;
 }
 
@@ -1084,6 +1089,7 @@ export const STAGE_HEAD_PERIOD_S = 14;
 export const TURNTABLE_PERIOD_S = 90;
 export const BATWING_PERIOD_S = 3.2;
 export const BRUSH_PERIOD_S = 2;
+export const HARBOUR_SLEW_PERIOD_S = 150;
 // Saloon batwing swing (pure): doors ease in/out together, mirrored.
 export function batwingAngleFor(tSec, periodS) {
     const p = periodS > 0 ? periodS : BATWING_PERIOD_S;
@@ -1151,11 +1157,26 @@ export const LANDMARK_SPINNERS = {
     // about Y, brush-top overhead spins about X) — registered whenever
     // the prop is placed via placePropAt.
     'bus-wash-frame': { period: BRUSH_PERIOD_S, axis: 'brush' },
+    // S77 (v3.15): harbour crane upperworks slew about the mast axis —
+    // boom/trolley/forestay/cable_reel are root siblings with arbitrary
+    // (x,z) offsets, carried around Y in lockstep (generic slew axis).
+    'harbour-crane': { period: HARBOUR_SLEW_PERIOD_S, axis: 'slew', followers: ['boom', 'trolley', 'forestay', 'cable_reel'] },
 };
 const _landmarkSpinnerSets = [];
 export function findSpinnerNodes(root, slug) {
     const cfg = LANDMARK_SPINNERS[slug];
     if (!root || !cfg) return null;
+    if (cfg.axis === 'slew') {
+        const followers = [];
+        for (const name of cfg.followers || []) {
+            let fNode = null;
+            root.traverse((o) => { if (!fNode && o.name === name) fNode = o; });
+            if (fNode) followers.push({ node: fNode, bx: fNode.position.x, bz: fNode.position.z, y: fNode.position.y });
+        }
+        return followers.length
+            ? { slug, node: null, followers, counters: [], axis: 'slew', period: cfg.period, baseY: 0, amp: 0 }
+            : null;
+    }
     if (cfg.axis === 'brush') {
         const brushes = [];
         root.traverse((o) => {
@@ -1209,6 +1230,17 @@ export function findSpinnerNodes(root, slug) {
     };
 }
 export function animateSpinnerSet(set, tSec) {
+    if (set?.axis === 'slew') {
+        let n = 0;
+        const a = spinAngleFor(tSec, set.period);
+        const cos = Math.cos(a), sin = Math.sin(a);
+        for (const f of set.followers || []) {
+            f.node.position.set(f.bx * cos + f.bz * sin, f.y, -f.bx * sin + f.bz * cos);
+            f.node.rotation.y = a;
+            n++;
+        }
+        return n > 0;
+    }
     if (set?.axis === 'brush') {
         let n = 0;
         const a = spinAngleFor(tSec, set.period);
