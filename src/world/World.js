@@ -129,6 +129,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Upper Serangoon Rd', x: 78, z: 120, ry: -0.5, kind: 'street' },
     { name: 'Delta Ave', x: -88, z: -180, ry: 1.1, kind: 'street' },
     { name: 'Holland Dr', x: -138, z: 55, ry: -0.3, kind: 'street' },
+    // v3.83 (S145): Seng Poh Rd/Kampong Bahru Rd/Changi Rd/Yio Chu Kang Rd.
+    { name: 'Seng Poh Rd', x: -88, z: -158, ry: 0.8, kind: 'street' },
+    { name: 'Kampong Bahru Rd', x: -116, z: -138, ry: -0.6, kind: 'street' },
+    { name: 'Changi Rd', x: 190, z: 60, ry: 0.2, kind: 'street' },
+    { name: 'Yio Chu Kang Rd', x: 60, z: 150, ry: 1.0, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
