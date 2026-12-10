@@ -635,6 +635,10 @@ export class GTAExpansionSystem {
                 head.position.set(c.x + i * 3.2, 2.15, c.z - 9); room.add(head);
             }
             this._box(6, 1.6, 1, 0xf9a8d4, c.x + 8, 0.8, c.z - 2, room); // folded clothes shelf
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-8.5, 8.5]) placePropAt(R, room, 'wardrobe', c.x + dx, 0, c.z - 10.8, 0);
+            } catch (e) { /* procedural shelves stay */ }
         } else if (kind === 'gym') {
             for (let i = -1; i <= 1; i++) {
                 this._box(0.18, 0.18, 3.2, 0x374151, c.x + i * 3, 0.5, c.z - 4, room); // bench bars
@@ -789,6 +793,10 @@ export class GTAExpansionSystem {
                 room.add(screen);
             }
             this._box(9, 1, 1.2, 0x701a75, c.x, 0.5, c.z + 3, room); // prize counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -2; i <= 2; i++) placePropAt(R, room, 'armchair', c.x + i * 2.2, 0, c.z - 4.6, Math.PI);
+            } catch (e) { /* procedural cabinets stay */ }
         } else if (kind === 'hawker') {
             const R = this.game?.renderer;
             for (let i = -2; i <= 2; i++) {
@@ -925,6 +933,10 @@ export class GTAExpansionSystem {
             this._box(11, 2.2, 0.3, 0x38bdf8, c.x, 2, c.z - 11.6, room); // departures board
             const fin = this._box(0.3, 3.2, 2.2, 0x2563eb, c.x + 9, 1.6, c.z - 9, room); // tail fin display
             fin.rotation.z = 0.35;
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-4.2, 0, 4.2]) placePropAt(R, room, 'checkout-counter', c.x + dx, 0, c.z - 7, 0);
+            } catch (e) { /* procedural check-in desks stay */ }
         } else if (kind === 'police') {
             this._box(11, 1.15, 1.2, 0x1e40af, c.x, 0.57, c.z - 5, room); // custody counter
             for (let i = -3; i <= 3; i++) {
@@ -1074,6 +1086,10 @@ export class GTAExpansionSystem {
                 this._box(1.4, 0.5, 0.9, 0x22d3ee, c.x + i * 3.6, 1.1, c.z - 4.2, room); // headset shelf block
             }
             this._box(9, 1, 1.2, 0x083344, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 3.6, 0, c.z - 1.6, Math.PI);
+            } catch (e) { /* procedural pods stay */ }
         } else if (kind === 'driving') {
             this._box(4, 1.6, 2, 0x854d0e, c.x - 4, 0.8, c.z - 5, room); // simulator rig base
             this._box(2, 1.2, 0.4, 0x111827, c.x - 4, 1.6, c.z - 6.4, room); // sim screen
@@ -1095,6 +1111,10 @@ export class GTAExpansionSystem {
             }
             this._box(0.7, 0.5, 0.5, 0x111827, c.x, 1.1, c.z - 2, room); // camera on tripod block
             this._box(0.15, 1.1, 0.15, 0x111827, c.x, 0.55, c.z - 2, room);
+            try {
+                const R = this.game?.renderer;
+                if (R) placePropAt(R, room, 'armchair', c.x, 0, c.z - 4, 0);
+            } catch (e) { /* procedural backdrop stays */ }
         } else if (kind === 'cooking') {
             this._box(10, 1, 1.4, 0x9a3412, c.x, 0.5, c.z - 6, room); // stove counter
             for (let i = -1; i <= 1; i++) {
@@ -1129,6 +1149,10 @@ export class GTAExpansionSystem {
                 new THREE.MeshStandardMaterial({ color: 0xf5d0fe, emissive: 0xe879f9, emissiveIntensity: 1.1 }));
             ball.position.set(c.x, 3.4, c.z + 2);
             room.add(ball); // disco ball
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-3, 3]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 1.2, Math.PI);
+            } catch (e) { /* procedural sofa bench stays */ }
         } else if (kind === 'garden') {
             for (let r = 0; r < 2; r++) {
                 for (let i = -1; i <= 1; i++) {
@@ -1141,6 +1165,10 @@ export class GTAExpansionSystem {
                 new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.5 }));
             can.position.set(c.x - 7, 0.28, c.z - 2);
             room.add(can); // watering can
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-9.5, 9.5]) placePropAt(R, room, 'clipped-hedge-straight', c.x + dx, 0, c.z - 10.5, 0);
+            } catch (e) { /* procedural planters stay */ }
         } else if (kind === 'boardgames') {
             for (let i = -1; i <= 1; i++) {
                 this._box(3.6, 0.85, 2.2, 0x4c1d95, c.x + i * 4.4, 0.42, c.z - 4, room); // café tables
@@ -1151,6 +1179,10 @@ export class GTAExpansionSystem {
             for (let i = -2; i <= 2; i++) {
                 this._box(1.2, 2.4, 0.6, 0x5b21b6, c.x + i * 2.4, 1.2, c.z - 10.5, room); // game shelves
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-9.5, 9.5]) placePropAt(R, room, 'bookshelf', c.x + dx, 0, c.z - 10.5, 0);
+            } catch (e) { /* procedural game shelves stay */ }
         } else if (kind === 'prawning') {
             const pond = this._box(12, 0.3, 6, 0x0284c7, c.x, 0.5, c.z - 5, room); // pond surface
             pond.material = pond.material.clone();
