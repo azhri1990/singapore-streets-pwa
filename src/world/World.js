@@ -124,6 +124,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Cuscaden Rd', x: 22, z: 108, ry: -0.1, kind: 'street' },
     { name: 'Alexandra Rd', x: -92, z: -133, ry: 0.6, kind: 'street' },
     { name: 'Commonwealth Dr', x: -124, z: -169, ry: -0.8, kind: 'street' },
+    // v3.82 (S144): Jalan Kayu/Upper Serangoon Rd/Delta Ave/Holland Dr.
+    { name: 'Jalan Kayu', x: -20, z: 170, ry: 0.7, kind: 'street' },
+    { name: 'Upper Serangoon Rd', x: 78, z: 120, ry: -0.5, kind: 'street' },
+    { name: 'Delta Ave', x: -88, z: -180, ry: 1.1, kind: 'street' },
+    { name: 'Holland Dr', x: -138, z: 55, ry: -0.3, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
