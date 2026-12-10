@@ -764,6 +764,8 @@ export class GTAVISystems {
             { name: 'Sprint Dynasty V', desc: 'Finish 325 more point-to-point sprints.', points: [], reward: 34000, special: 'sprints', need: 325 },
             { name: 'Tycoon XXX', desc: 'Earn SGD 240,000,000 more from your businesses.', points: [], reward: 140000, special: 'bizEarn', need: 240000000 },
             { name: 'Race Dynasty VI', desc: 'Finish 425 more races (GP laps or sprints).', points: [], reward: 44000, special: 'races', need: 425 },
+            { name: 'Courier Eternal XV', desc: 'Complete 1000 more delivery contracts.', points: [], reward: 60000, special: 'deliveries', need: 1000 },
+            { name: 'Bounty Eternal IX', desc: 'Claim 325 more Most-Wanted bounties.', points: [], reward: 40000, special: 'bounties', need: 325 },
             { name: 'Tycoon XXIX', desc: 'Earn SGD 220,000,000 more from your businesses.', points: [], reward: 130000, special: 'bizEarn', need: 220000000 },
             { name: 'Race Dynasty V', desc: 'Finish 400 more races (GP laps or sprints).', points: [], reward: 42000, special: 'races', need: 400 },
             { name: 'Courier Eternal XIV', desc: 'Complete 1000 more delivery contracts.', points: [], reward: 58000, special: 'deliveries', need: 1000 },
@@ -1744,7 +1746,7 @@ export class GTAVISystems {
             ['🎨 Graphics', 'graphics', 'Classic lighting · controls · resolution'],
             ['☁️ Cloud Save', 'cloud', 'Export / import save code'],
             ['🏋️ Fitness', 'fitness', 'Profile, Focus, strengths'],
-            ['🎯 Missions', 'missions', `Story chain ${this._missionsDone || 0}/143`],
+            ['🎯 Missions', 'missions', `Story chain ${this._missionsDone || 0}/145`],
             ['💼 Business', 'business', `Passive income · earned SGD ${Math.floor(this._bizEarnings || 0)}`],
         ];
         const body = apps.map(([label, key, sub]) => `<button data-app="${key}">${label}<br><span style="color:#a5b4fc;font-size:11px">${sub}</span></button>`).join('')

@@ -288,6 +288,8 @@ export class GTAExpansionSystem {
             upperpaya: { name: 'Upper Paya Lebar Café SG', exterior: new THREE.Vector3(-295, 0, -125), interior: new THREE.Vector3(22500, 0, 800), beam: 0xa78bfa, floor: 0x2e1065, wall: 0xede9fe },
             kallangbahru: { name: 'Kallang Bahru Café SG', exterior: new THREE.Vector3(295, 0, 225), interior: new THREE.Vector3(22600, 0, 800), beam: 0x38bdf8, floor: 0x082f49, wall: 0xe0f2fe },
             bendemeerwest: { name: 'Bendemeer West Café SG', exterior: new THREE.Vector3(-295, 0, -135), interior: new THREE.Vector3(22700, 0, 800), beam: 0x4ade80, floor: 0x052e16, wall: 0xdcfce7 },
+            whampoaeast: { name: 'Whampoa East Café SG', exterior: new THREE.Vector3(295, 0, 235), interior: new THREE.Vector3(22800, 0, 800), beam: 0x38bdf8, floor: 0x082f49, wall: 0xe0f2fe },
+            kallangwest: { name: 'Kallang West Café SG', exterior: new THREE.Vector3(-295, 0, -155), interior: new THREE.Vector3(22900, 0, 800), beam: 0xf97316, floor: 0x431407, wall: 0xffedd5 },
             ceramic: { name: 'Ceramic Painting Studio SG', exterior: new THREE.Vector3(-245, 0, 90), interior: new THREE.Vector3(11800, 0, 800), beam: 0xec4899, floor: 0x500724, wall: 0xfce7f3 },
             sushiClass: { name: 'Sushi Making Class SG', exterior: new THREE.Vector3(235, 0, -120), interior: new THREE.Vector3(11900, 0, 800), beam: 0xef4444, floor: 0x450a0a, wall: 0xfecaca },
             aroma: { name: 'Aromatherapy Studio SG', exterior: new THREE.Vector3(-255, 0, -30), interior: new THREE.Vector3(12000, 0, 800), beam: 0xc4b5fd, floor: 0x2e1065, wall: 0xede9fe },
@@ -3150,6 +3152,30 @@ export class GTAExpansionSystem {
                 this._box(2.8, 0.85, 1.5, 0x052e16, c.x + i * 4, 0.42, c.z + 1, room); // café tables
             }
             this._box(8, 1, 1.2, 0x14532d, c.x, 0.5, c.z + 4, room); // counter
+        } else if (kind === 'whampoaeast') {
+            for (let i = -1; i <= 1; i++) {
+                this._box(3, 0.85, 1.6, 0x082f49, c.x + i * 4, 0.42, c.z - 2, room); // east tables
+                const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 1.4 }));
+                lamp.position.set(c.x + i * 4, 1.7, c.z - 3.5);
+                room.add(lamp);
+            }
+            const arch = this._box(9, 0.4, 0.4, 0x0369a1, c.x, 2.6, c.z - 6, room);
+            arch.material = arch.material.clone();
+            arch.material.roughness = 0.8;
+            this._box(7, 1, 1.2, 0x082f49, c.x, 0.5, c.z + 4, room); // café counter
+        } else if (kind === 'kallangwest') {
+            for (let i = -1; i <= 1; i++) {
+                this._box(3.2, 1, 1.8, 0x7c2d12, c.x + i * 4, 0.5, c.z - 5, room); // estate benches
+                const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 1.4 }));
+                lamp.position.set(c.x + i * 4, 1.7, c.z - 6);
+                room.add(lamp);
+            }
+            for (let i = -1; i <= 1; i++) {
+                this._box(2.8, 0.85, 1.5, 0x431407, c.x + i * 4, 0.42, c.z + 1, room); // café tables
+            }
+            this._box(8, 1, 1.2, 0x7c2d12, c.x, 0.5, c.z + 4, room); // counter
         } else if (kind === 'electronics') {
             this._box(11, 1.1, 1.3, 0x155e75, c.x, 0.55, c.z - 6, room); // gadget counter
             for (let i = -2; i <= 2; i++) {
@@ -3418,6 +3444,8 @@ export class GTAExpansionSystem {
         else if (kind === 'upperpaya') this._renderUpperPaya();
         else if (kind === 'kallangbahru') this._renderKallangBahru();
         else if (kind === 'bendemeerwest') this._renderBendemeerWest();
+        else if (kind === 'whampoaeast') this._renderWhampoaEast();
+        else if (kind === 'kallangwest') this._renderKallangWest();
         else if (kind === 'ceramic') this._renderCeramic();
         else if (kind === 'sushiClass') this._renderSushiClass();
         else if (kind === 'aroma') this._renderAroma();
@@ -8462,6 +8490,57 @@ export class GTAExpansionSystem {
                 if (std) std.stamina = Math.min(100, (std.stamina || 0) + 10);
                 this._notify('🍵 RIVERSIDE TEA', '+10 stamina. Jetty shade doing quiet work.');
                 this._renderBendemeerWest('Riverside tea downed. +10 stamina.');
+            }
+            this._save();
+        });
+    }
+
+    _renderWhampoaEast(msg = '') {
+        const p = this.player;
+        const body = `<div style="margin-bottom:8px">🏢 Whampoa East Café — estate mornings, kopi with intent.</div>
+            <button data-whampoaeast="set">🏢 Estate set breakfast — SGD 15 (+15 HP, +5 stamina)</button>
+            <button data-whampoaeast="kopi">☕ Estate kopi — SGD 4 (+10 HP, +5 stamina)</button>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🏢 Whampoa East Café SG', body);
+        bind('[data-whampoaeast]', (el) => {
+            const set = el.dataset.whampoaeast === 'set';
+            if (!this._pay(set ? 15 : 4)) return this._renderWhampoaEast(`Need SGD ${set ? 15 : 4}.`);
+            const std = this.game.gtaStandard;
+            if (set) {
+                try { std?.heal?.(15); } catch (e) { if (p) p.health = Math.min(p.maxHealth || 100, (p.health || 0) + 15); }
+                if (std) std.stamina = Math.min(100, (std.stamina || 0) + 5);
+                this._notify('🏢 ESTATE SET', '+15 HP/+5 stamina. East-estate fuel: hot and exact.');
+                this._renderWhampoaEast('Estate set finished. +15 HP.');
+            } else {
+                try { std?.heal?.(10); } catch (e) { if (p) p.health = Math.min(p.maxHealth || 100, (p.health || 0) + 10); }
+                if (std) std.stamina = Math.min(100, (std.stamina || 0) + 5);
+                this._notify('☕ ESTATE KOPI', '+10 HP/+5 stamina. Block-corner strength, delivered.');
+                this._renderWhampoaEast('Estate kopi downed. +10 HP.');
+            }
+            this._save();
+        });
+    }
+
+    _renderKallangWest(msg = '') {
+        const p = this.player;
+        const body = `<div style="margin-bottom:8px">🏢 Kallang West Café — estate calm, kopi done properly.</div>
+            <button data-kallangwest="set">🏢 Estate brunch set — SGD 17 (+16 HP, +10 stamina)</button>
+            <button data-kallangwest="tea">🍵 Estate iced tea — SGD 5 (+10 stamina)</button>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🏢 Kallang West Café SG', body);
+        bind('[data-kallangwest]', (el) => {
+            const set = el.dataset.kallangwest === 'set';
+            if (!this._pay(set ? 17 : 5)) return this._renderKallangWest(`Need SGD ${set ? 17 : 5}.`);
+            const std = this.game.gtaStandard;
+            if (set) {
+                try { std?.heal?.(16); } catch (e) { if (p) p.health = Math.min(p.maxHealth || 100, (p.health || 0) + 16); }
+                if (std) std.stamina = Math.min(100, (std.stamina || 0) + 10);
+                this._notify('🏢 ESTATE BRUNCH', '+16 HP/+10 stamina. West-estate fuel: quiet and premium.');
+                this._renderKallangWest('Estate brunch finished. +16 HP.');
+            } else {
+                if (std) std.stamina = Math.min(100, (std.stamina || 0) + 10);
+                this._notify('🍵 ESTATE TEA', '+10 stamina. Shaded tables doing quiet work.');
+                this._renderKallangWest('Estate tea downed. +10 stamina.');
             }
             this._save();
         });
