@@ -38,7 +38,12 @@ export const SINGAPORE_SIGNS = [
     // v3.62 (S124): famous-street blades at their districts (audited spots).
     { name: 'Serangoon Rd', x: -110, z: -113, ry: 0.5, kind: 'street' },
     { name: 'Lorong 14 Geylang', x: 140, z: 58, ry: -0.4, kind: 'street' },
-    { name: 'Eu Tong Sen St', x: -61, z: -53, ry: 0.8, kind: 'street' },
+    // v3.63 (S125): lorong sequence + Race Course/Pagoda; Eu Tong Sen moved to pad edge.
+    { name: 'Lorong 12 Geylang', x: 128, z: 58, ry: -0.4, kind: 'street' },
+    { name: 'Lorong 16 Geylang', x: 152, z: 58, ry: -0.4, kind: 'street' },
+    { name: 'Eu Tong Sen St', x: -90, z: 52, ry: 0.8, kind: 'street' },
+    { name: 'Race Course Rd', x: -154, z: -112, ry: 0.5, kind: 'street' },
+    { name: 'Pagoda St', x: -104, z: 34, ry: 0.9, kind: 'street' },
     { name: 'Tiong Bahru Rd', x: -131, z: -165, ry: 0.2, kind: 'street' },
     { name: 'Orchard Blvd', x: 64, z: 72, ry: 0.3, kind: 'street' },
     { name: 'Bayfront Ave', x: 182, z: -70, ry: -0.5, kind: 'street' },
