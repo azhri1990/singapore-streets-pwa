@@ -3875,6 +3875,25 @@ replacement for the real thing.
   150% vs 10,794 @ FPS 10 baseline.
   APK 43,353,603 B, SHA-256
   `c06bfe83acf3164a3985d9f20daadc490924bf47fd57144c4fb2569e0bc7add9`
+- v4.15 (S176 interior shadow-caster trim; counts otherwise
+  unchanged: 149 missions / 225 venues / 208 types / 316 roster,
+  208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
+  shop-interior geometry no longer feeds the sun shadow pass.
+  _box() now casts only when scene-parented (roofs/structures);
+  room/shopfront-parented boxes (~590 static call sites, loop-
+  multiplied across 224 interiors) receive-only, interior shell
+  walls cast=false, and 30 explicit interior castShadow=true
+  sites removed (file census 34->2, keeping only the outdoor
+  drone body and player hair mesh). Interiors are hidden unless
+  occupied (v3.96) and lit by the one shared synced point light
+  (v3.72), so this is shadow-map waste only. Smoke: v415 ALL
+  PASS (executed _box logic: room cast=false / scene cast=true)
+  + full fresh sweep v241-v415 excl. v290 pass=174 prob=0 +
+  integration test PASS. RE-MEASURE REQUESTED: Benchmark
+  FPS/Calls/render/PR/shadow casters native + 150% vs 10,794 @
+  FPS 10 baseline.
+  APK 43,353,600 B, SHA-256
+  `18126f56fbc0257dc54f65b7844202fbc78eec95e1eb93aa2decded9ec554a44`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

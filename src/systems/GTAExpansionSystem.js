@@ -383,7 +383,11 @@ export class GTAExpansionSystem {
     _box(w, h, d, color, x, y, z, parent) {
         const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.8 }));
         m.position.set(x, y, z);
-        m.castShadow = true; m.receiveShadow = true;
+        // S176 (v4.15): parented boxes are shop-interior rooms / shopfront-group
+        // small props. Interiors are hidden unless occupied (v3.96) and lit by
+        // the one shared synced point light (v3.72), so sun-shadow casting is
+        // pure waste there. Scene-parented boxes (roofs/structures) keep casting.
+        m.castShadow = !parent || parent === this.scene; m.receiveShadow = true;
         (parent || this.scene).add(m);
         return m;
     }
@@ -635,7 +639,7 @@ export class GTAExpansionSystem {
             const wall = (x, z, w, d) => {
                 const m = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d), shellMat(def.wall));
                 m.position.set(x, 2, z);
-                m.castShadow = true; m.receiveShadow = true;
+                m.castShadow = false; m.receiveShadow = true; // S176: interior shell, no sun cast (shared interior light)
                 room.add(m);
                 return m;
             };
@@ -679,7 +683,7 @@ export class GTAExpansionSystem {
             for (let i = -1; i <= 1; i++) {
                 // mannequins
                 const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 1.1, 6, 12), new THREE.MeshStandardMaterial({ color: [0xef4444, 0x22c55e, 0x3b82f6][i + 1], roughness: 0.8 }));
-                body.position.set(c.x + i * 3.2, 1.1, c.z - 9); body.castShadow = true; room.add(body);
+                body.position.set(c.x + i * 3.2, 1.1, c.z - 9); room.add(body);
                 const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), new THREE.MeshStandardMaterial({ color: 0xeac8a8, roughness: 0.8 }));
                 head.position.set(c.x + i * 3.2, 2.15, c.z - 9); room.add(head);
             }
@@ -711,7 +715,7 @@ export class GTAExpansionSystem {
             } catch (e) { /* procedural card tables stay */ }
             for (let i = -1; i <= 1; i++) {
                 const table = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.9, 20), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.7 }));
-                table.position.set(c.x + i * 6, 0.45, c.z - 3); table.castShadow = true; room.add(table);
+                table.position.set(c.x + i * 6, 0.45, c.z - 3); room.add(table);
                 for (let j = 0; j < 4; j++) {
                     const chip = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12), new THREE.MeshStandardMaterial({ color: [0xef4444, 0x3b82f6, 0xf8fafc, 0xf59e0b][j] }));
                     chip.position.set(c.x + i * 6 + (rand01(i * 9 + j) - 0.5) * 2, 0.95, c.z - 3 + (rand01(j * 7 + i + 3) - 0.5) * 2);
@@ -740,7 +744,7 @@ export class GTAExpansionSystem {
             for (let i = -2; i <= 2; i++) {
                 // round kopitiam tables with stools
                 const table = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 14), new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.5 }));
-                table.position.set(c.x + i * 3.4, 0.75, c.z + 1); table.castShadow = true; room.add(table);
+                table.position.set(c.x + i * 3.4, 0.75, c.z + 1); room.add(table);
                 for (let s = 0; s < 3; s++) {
                     const a = (s / 3) * Math.PI * 2 + i;
                     const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.5, 10), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.6 }));
@@ -777,9 +781,9 @@ export class GTAExpansionSystem {
             const R = this.game?.renderer;
             for (let i = -1; i <= 1; i++) {
                 const chairBase = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.5, 12), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.5 }));
-                chairBase.position.set(c.x + i * 3.2, 0.55, c.z - 3); chairBase.castShadow = true; room.add(chairBase);
+                chairBase.position.set(c.x + i * 3.2, 0.55, c.z - 3); room.add(chairBase);
                 const chairBack = this._box(0.9, 1.1, 0.25, 0x7f1d1d, c.x + i * 3.2, 1.3, c.z - 2.5, room);
-                chairBack.castShadow = true;
+                
                 const mirror = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.2),
                     new THREE.MeshStandardMaterial({ color: 0xbfe3f5, roughness: 0.08, metalness: 0.9, envMapIntensity: 1.8 }));
                 mirror.position.set(c.x + i * 3.2, 1.9, c.z - 5.5);
@@ -791,7 +795,7 @@ export class GTAExpansionSystem {
             this._box(11, 1.1, 1.4, 0x57534e, c.x, 0.55, c.z - 6, room); // workbench
             for (let i = -1; i <= 1; i++) {
                 const post = this._box(0.6, 4, 0.6, 0xeab308, c.x + i * 4, 2, c.z - 1, room); // lift posts
-                post.castShadow = true;
+                
             }
             this._box(9, 0.25, 1.2, 0x44403c, c.x, 3.4, c.z - 1, room); // lift crossbar
             try {
@@ -809,7 +813,7 @@ export class GTAExpansionSystem {
         } else if (kind === 'mart') {
             for (let r = 0; r < 3; r++) {
                 const shelf = this._box(10, 1.9, 0.8, 0xe7e5e4, c.x, 0.95, c.z - 4 - r * 3, room);
-                shelf.castShadow = true;
+                
                 for (let i = -4; i <= 4; i++) {
                     this._box(0.5, 0.7, 0.3, [0xef4444, 0x3b82f6, 0x22c55e, 0xf59e0b, 0xa855f7][(i + 4) % 5],
                         c.x + i * 1.05, 1.35, c.z - 3.55 - r * 3, room);
@@ -853,7 +857,7 @@ export class GTAExpansionSystem {
             this._box(11, 1.1, 1.3, 0x0e7490, c.x, 0.55, c.z - 6, room); // ticket counter
             for (let i = -2; i <= 2; i++) {
                 const seat = this._box(0.7, 0.5, 0.7, 0x0369a1, c.x + i * 2.4, 0.45, c.z + 2, room);
-                seat.castShadow = true;
+                
             }
             this._box(10, 2.4, 0.3, 0x67e8f9, c.x, 2, c.z - 11.6, room); // departure board
             try {
@@ -870,7 +874,7 @@ export class GTAExpansionSystem {
         } else if (kind === 'arcade') {
             for (let i = -2; i <= 2; i++) {
                 const cab = this._box(1.1, 1.9, 0.9, [0xef4444, 0x3b82f6, 0x22c55e, 0xf59e0b, 0xa855f7][i + 2], c.x + i * 2.2, 0.95, c.z - 6, room);
-                cab.castShadow = true;
+                
                 const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.7),
                     new THREE.MeshStandardMaterial({ color: 0x111827, emissive: [0xef4444, 0x3b82f6, 0x22c55e, 0xf59e0b, 0xa855f7][i + 2], emissiveIntensity: 0.9 }));
                 screen.position.set(c.x + i * 2.2, 1.45, c.z - 5.53);
@@ -890,7 +894,7 @@ export class GTAExpansionSystem {
             }
             for (let i = -1; i <= 1; i++) {
                 const table = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.08, 14), new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.5 }));
-                table.position.set(c.x + i * 4, 0.75, c.z + 2); table.castShadow = true; room.add(table);
+                table.position.set(c.x + i * 4, 0.75, c.z + 2); room.add(table);
             }
         } else if (kind === 'bookshop') {
             for (let r = 0; r < 3; r++) {
@@ -931,7 +935,7 @@ export class GTAExpansionSystem {
             for (let r = 0; r < 3; r++) {
                 for (let i = -2; i <= 2; i++) {
                     const seat = this._box(1.1, 0.6, 0.9, 0x991b1b, c.x + i * 1.9, 0.45, c.z - 3 + r * 3, room);
-                    seat.castShadow = true;
+                    
                     if (R) placePropAt(R, room, 'armchair', c.x + i * 1.9, 0, c.z - 3 + r * 3, Math.PI);
                 }
             }
@@ -955,7 +959,7 @@ export class GTAExpansionSystem {
             } catch (e) { /* procedural shelves stay */ }
         } else if (kind === 'hotel') {
             const bed = this._box(3.4, 0.7, 2.2, 0xf8fafc, c.x - 4, 0.45, c.z - 4, room); // bed
-            bed.castShadow = true;
+            
             this._box(3.4, 0.25, 2.2, 0x2563eb, c.x - 4, 0.62, c.z - 4, room); // blanket
             this._box(1.2, 0.3, 1.6, 0xffffff, c.x - 5.4, 0.85, c.z - 4, room); // pillows
             this._box(1, 0.9, 1, 0x92400e, c.x - 0.5, 0.45, c.z - 5.5, room); // nightstand
@@ -990,7 +994,7 @@ export class GTAExpansionSystem {
                 this._box(1.6, 2.2, 0.5, 0x60a5fa, c.x + i * 4, 1.1, c.z - 10.5, room); // teller windows
             }
             const vault = this._box(2.6, 3, 0.5, 0x94a3b8, c.x, 1.5, c.z - 11.4, room); // vault door
-            vault.castShadow = true;
+            
             this._box(3, 1.8, 0.8, 0x2563eb, c.x + 8, 0.9, c.z - 2, room); // ATM block
             try {
                 const R = this.game?.renderer;
@@ -1051,7 +1055,7 @@ export class GTAExpansionSystem {
             const R = this.game?.renderer;
             for (let i = -1; i <= 1; i++) {
                 const bed = this._box(2.6, 0.7, 1.3, 0xffffff, c.x + i * 4, 0.45, c.z - 5, room); // massage beds
-                bed.castShadow = true;
+                
                 this._box(2.6, 0.15, 1.3, 0x6ee7b7, c.x + i * 4, 0.88, c.z - 5, room); // towel sheet
                 if (R) placePropAt(R, room, 'double-bed', c.x + i * 4, 0.55, c.z - 5, Math.PI / 2);
                 const candle = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6),
@@ -1073,7 +1077,7 @@ export class GTAExpansionSystem {
             } catch (e) { /* procedural gates stay */ }
             for (let i = -1; i <= 1; i++) {
                 const gate = this._box(1.2, 1.1, 1.6, 0x991b1b, c.x + i * 3.4, 0.55, c.z - 5, room); // ticket gates
-                gate.castShadow = true;
+                
                 const arrow = this._box(0.5, 0.18, 0.1, 0x22c55e, c.x + i * 3.4, 1.25, c.z - 4.15, room);
                 arrow.material = arrow.material.clone();
                 arrow.material.emissive = new THREE.Color(0x16a34a);
@@ -1122,7 +1126,7 @@ export class GTAExpansionSystem {
             }
             for (let i = -1; i <= 1; i++) {
                 const pillar = this._box(0.9, 3.4, 0.9, 0x6b7280, c.x + i * 6, 1.7, c.z - 8, room); // pillars
-                pillar.castShadow = true;
+                
             }
             this._box(10, 1.8, 0.3, 0xfacc15, c.x, 2.2, c.z - 11.6, room); // level sign
         } else if (kind === 'library') {
@@ -1183,7 +1187,7 @@ export class GTAExpansionSystem {
             room.add(ball);
         } else if (kind === 'carwash') {
             const arch = this._box(7, 0.5, 1, 0x38bdf8, c.x, 3.1, c.z - 4, room); // gantry arch
-            arch.castShadow = true;
+            
             this._box(0.6, 3.1, 0.8, 0x0369a1, c.x - 3.2, 1.55, c.z - 4, room);
             this._box(0.6, 3.1, 0.8, 0x0369a1, c.x + 3.2, 1.55, c.z - 4, room);
             this._box(9, 2, 0.3, 0x0ea5e9, c.x, 2, c.z - 11.6, room); // foam sign wall
@@ -1223,7 +1227,7 @@ export class GTAExpansionSystem {
             } catch (e) { /* procedural stools stay */ }
         } else if (kind === 'climbing') {
             const wall = this._box(13, 4.2, 0.5, 0x9a3412, c.x, 2.1, c.z - 10, room); // boulder wall
-            wall.castShadow = true;
+            
             const holdCols = [0xef4444, 0x3b82f6, 0x22c55e, 0xfacc15, 0xec4899];
             for (let i = 0; i < 14; i++) {
                 const hx = c.x - 5.5 + ((i * 37) % 11);
@@ -1231,7 +1235,7 @@ export class GTAExpansionSystem {
                 this._box(0.5, 0.45, 0.35, holdCols[i % 5], hx, hy, c.z - 9.5, room); // holds
             }
             const mat = this._box(12, 0.4, 4, 0x1c1917, c.x, 0.2, c.z - 7.5, room); // crash mat
-            mat.castShadow = true;
+            
             this._box(8, 1, 1.2, 0x7c2d12, c.x, 0.5, c.z + 3, room); // reception
             try {
                 const R = this.game?.renderer;
@@ -1517,7 +1521,7 @@ export class GTAExpansionSystem {
             this._box(8, 1, 1.2, 0x1e1b4b, c.x, 0.5, c.z + 3, room); // briefing counter
         } else if (kind === 'snooker') {
             const table = this._box(6.4, 0.7, 3.2, 0x166534, c.x, 0.75, c.z - 5, room); // snooker table
-            table.castShadow = true;
+            
             this._box(6.6, 0.18, 3.4, 0x14532d, c.x, 1.15, c.z - 5, room); // baize top rim
             for (const [px, pz] of [[-3, -1.4], [3, -1.4], [-3, 1.4], [3, 1.4]]) {
                 const pocket = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.1, 10),
@@ -1552,7 +1556,7 @@ export class GTAExpansionSystem {
                 this._box(1.1, 1.1, 0.08, [0xef4444, 0xfacc15, 0x22c55e, 0x3b82f6, 0xec4899][i + 2], c.x + i * 2.4, 1.7, c.z - 7.7, room); // sleeve art
             }
             const deck = this._box(3, 0.5, 2, 0x111827, c.x, 0.7, c.z - 3, room); // turntable bench
-            deck.castShadow = true;
+            
             const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 20),
                 new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.35 }));
             disc.position.set(c.x, 1.0, c.z - 3);
@@ -1673,7 +1677,7 @@ export class GTAExpansionSystem {
                 room.add(tireStack);
             }
             const kart = this._box(2.2, 0.5, 1.2, 0xdc2626, c.x, 0.45, c.z - 3, room); // display kart
-            kart.castShadow = true;
+            
             const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10),
                 new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 }));
             helmet.position.set(c.x, 0.95, c.z - 3);
@@ -1807,7 +1811,7 @@ export class GTAExpansionSystem {
             this._box(9, 2.2, 0.5, 0x14532d, c.x, 1.5, c.z - 10.8, room); // plant shelves
         } else if (kind === 'glassblow') {
             const furnace = this._box(3, 2.6, 2, 0x7c2d12, c.x - 6, 1.3, c.z - 7, room); // furnace
-            furnace.castShadow = true;
+            
             const glow = this._box(1.4, 1.2, 0.2, 0xf97316, c.x - 6, 1.5, c.z - 5.9, room);
             glow.material = glow.material.clone();
             glow.material.emissive = new THREE.Color(0xea580c);
@@ -2042,7 +2046,7 @@ export class GTAExpansionSystem {
                 hole.position.set(c.x + i * 3.6, 0.62, c.z - 4);
                 room.add(hole);
                 const flag = this._box(0.08, 1.1, 0.08, 0xf8fafc, c.x + i * 3.6 + 0.35, 1.1, c.z - 4, room);
-                flag.castShadow = true;
+                
             }
             const ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10),
                 new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }));
@@ -2220,7 +2224,7 @@ export class GTAExpansionSystem {
             } catch (e) { /* procedural display case stays */ }
         } else if (kind === 'bungee') {
             const tower = this._box(1.2, 7, 1.2, 0x991b1b, c.x - 5, 3.5, c.z - 7, room); // jump tower
-            tower.castShadow = true;
+            
             this._box(3.4, 0.3, 3.4, 0x7f1d1d, c.x - 5, 7.1, c.z - 7, room); // platform
             const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.4, 6),
                 new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.6 }));
@@ -2284,7 +2288,7 @@ export class GTAExpansionSystem {
                 tank.material = tank.material.clone();
                 tank.material.transparent = true; tank.material.opacity = 0.85;
                 const lid = this._box(2.6, 0.18, 1.6, 0x38bdf8, c.x + i * 3.8, 1.2, c.z - 5, room);
-                lid.castShadow = true;
+                
             }
             this._box(7, 1, 1.2, 0x075985, c.x, 0.5, c.z + 3, room); // reception
             try {
@@ -2434,7 +2438,7 @@ export class GTAExpansionSystem {
             bowl.position.set(c.x + 4, 0.25, c.z - 5);
             room.add(bowl);
             const board = this._box(0.9, 0.08, 0.35, 0xdc2626, c.x, 0.65, c.z - 2, room); // parked board
-            board.castShadow = true;
+            
             this._box(7, 1, 1.2, 0x1e293b, c.x, 0.5, c.z + 3, room); // counter
             try {
                 const R = this.game?.renderer;
@@ -2615,14 +2619,14 @@ export class GTAExpansionSystem {
                 room.add(bowl);
             }
             const oven = this._box(3, 2.4, 1.8, 0x57534e, c.x + 7, 1.2, c.z - 8, room); // deck oven
-            oven.castShadow = true;
+            
         } else if (kind === 'floatbreakfast') {
             const pool = this._box(11, 0.35, 6, 0x38bdf8, c.x, 0.5, c.z - 4, room); // pool surface
             pool.material = pool.material.clone();
             pool.material.transparent = true; pool.material.opacity = 0.8;
             for (let i = -1; i <= 1; i++) {
                 const tray = this._box(2.2, 0.12, 1.2, 0xf8fafc, c.x + i * 3.4, 0.75, c.z - 4, room); // floating trays
-                tray.castShadow = true;
+                
                 const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.3, 10),
                     new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 }));
                 cup.position.set(c.x + i * 3.4, 0.95, c.z - 4);
@@ -4302,7 +4306,7 @@ export class GTAExpansionSystem {
                 const caseMesh = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 0.9),
                     new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.15, metalness: 0.7, envMapIntensity: 1.4 }));
                 caseMesh.position.set(c.x + dx, 0.75, c.z - 9);
-                caseMesh.castShadow = true;
+                
                 room.add(caseMesh);
             }
             this._box(7, 2.2, 0.8, 0x92400e, c.x - 8, 1.1, c.z - 2, room); // vault shelf
