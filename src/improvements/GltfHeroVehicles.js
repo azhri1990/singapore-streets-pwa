@@ -1109,7 +1109,10 @@ export async function placePropAt(renderer, scene, slug, x, y, z, ry = 0, s = 1)
         const clone = gltf.scene.clone(true);
         clone.traverse((o) => {
             if (o.isMesh) {
-                o.castShadow = true;
+                // v4.07: props don't cast (mobile conversion — shadow pass
+                // only renders building-scale casters; authored buildings
+                // set castShadow in their own path). Receive kept.
+                o.castShadow = false;
                 o.receiveShadow = true;
                 o.matrixAutoUpdate = false;
                 o.updateMatrix();
@@ -1555,7 +1558,10 @@ export async function placeGlassTower(renderer, scene) {
     for (const s of GLASS_TOWER_STACK) {
         try {
             const clone = await placePropAt(renderer, scene, s.slug, GLASS_TOWER_LOT.x, s.y, GLASS_TOWER_LOT.z, 0.2);
-            if (clone) { _registerAuthoredForCull(clone, GLASS_TOWER_LOT.x, GLASS_TOWER_LOT.z); n++; }
+            if (clone) {
+                clone.traverse(o => { if (o.isMesh) o.castShadow = true; }); // tower pieces cast (v4.07)
+                _registerAuthoredForCull(clone, GLASS_TOWER_LOT.x, GLASS_TOWER_LOT.z); n++;
+            }
         } catch (e) { /* ignore */ }
     }
     return n;
