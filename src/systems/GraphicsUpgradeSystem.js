@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
-import { cicadaGainForPos } from '../improvements/AudioManager.js';
+import { cicadaGainForPos, trafficGainFor } from '../improvements/AudioManager.js';
 
 /**
  * GraphicsUpgradeSystem — visual overhaul on top of RealisticGraphics:
@@ -833,6 +833,8 @@ export class GraphicsUpgradeSystem {
                 : 0;
             this.game.audioManager?.setCicadaIntensity?.(cg);
         } catch (e) { /* ignore */ }
+        // City traffic bed (v3.20): recorded CC0 loop follows daylight.
+        try { this.game.audioManager?.setTrafficIntensity?.(trafficGainFor(dayF, this._isRaining)); } catch (e) { /* ignore */ }
         // Rush-hour traffic bulletins via device TTS (v2.60).
         {
             const hrNow = new Date().getHours();

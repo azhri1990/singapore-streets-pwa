@@ -54,6 +54,13 @@ export function distToRects(x, z, rects) {
 // Cicada chorus (v3.09, S71): tropical insects live on the grass beyond
 // the 440x440 urban slab (same bounds as footstepSurfaceFor), never
 // indoors or on pavement. Pure + unit-testable headless.
+// City traffic bed level (v3.20, S82): louder by day, quieter at
+// night, slightly louder in rain (wet-road roar). Pure + testable.
+export function trafficGainFor(dayF, raining) {
+    const d = Math.min(1, Math.max(0, dayF || 0));
+    return Math.min(0.14, 0.03 + 0.07 * d + (raining ? 0.02 : 0));
+}
+
 export function cicadaGainForPos(x, z, insideShop = null) {
     if (insideShop) return 0;
     return (Math.abs(x || 0) > 220 || Math.abs(z || 0) > 220) ? 0.05 : 0;
@@ -627,6 +634,53 @@ export class AudioManager {
                 }
             })
             .catch(() => { /* synthesized rain stays */ });
+    }
+
+    // Recorded CC0 traffic bed (v3.20, S82): OpenGameArt "High traffic
+    // road sounds" (CC0, public/audio/traffic.ogg) looped under the
+    // city, gain driven by trafficGainFor(dayF, raining) from GUS.
+    _ensureTrafficRecording() {
+        if (this._trafficRec || this._trafficRecTried || !this.audioContext) return;
+        this._trafficRecTried = true;
+        const ctx = this.audioContext;
+        if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
+        const base = import.meta.env?.BASE_URL || './';
+        fetch(`${base}audio/traffic.ogg`)
+            .then(r => { if (!r.ok) throw new Error('traffic.ogg'); return r.arrayBuffer(); })
+            .then(ab => ctx.decodeAudioData(ab))
+            .then(buf => {
+                if (!buf || this.audioContext !== ctx) return;
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.loop = true;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(g); g.connect(ctx.destination);
+                src.start();
+                this._trafficRec = { src, gainNode: g, buffer: buf };
+                if (this._trafficTarget > 0) {
+                    g.gain.linearRampToValueAtTime(this._trafficTarget, ctx.currentTime + 1.5);
+                }
+            })
+            .catch(() => { /* bed silent; synthesized city stays */ });
+    }
+
+    setTrafficIntensity(gainValue) {
+        const target = Math.min(0.2, Math.max(0, gainValue || 0));
+        if (this._trafficTarget !== undefined && Math.abs(target - this._trafficTarget) < 0.005) return;
+        this._trafficTarget = target;
+        if (!this.audioContext) return;
+        this._ensureTrafficRecording();
+        if (this._trafficRec) {
+            try {
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+                const g = this._trafficRec.gainNode;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 1.0);
+            } catch (e) { /* ignore */ }
+        }
     }
 
     setRainIntensity(intensity) {
