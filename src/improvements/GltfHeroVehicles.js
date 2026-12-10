@@ -712,6 +712,9 @@ const BUILDING_DIMS = {
     'harbour-crane': [52, 97.09], 'jungle-stepped-temple': [34.068, 32.661],
     'department-store': [12.2, 11.695], 'office-setback': [8.2, 8.654],
     'corner-tenement': [9.426, 9.62], 'garden-apartment': [13, 10.045],
+    'cinema-marquee': [12.2, 12.45], 'voxel-town-hall': [12.2, 11.49],
+    'hotel-canopy': [8.2, 12.79], 'supermarket': [12.2, 11.7],
+    'balcony-walkup': [8.2, 9.62],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -857,6 +860,13 @@ export function buildAuthoredBuildingPlacements() {
     add('office-setback', 30, 110, -0.3);
     add('corner-tenement', -30, -118, 0.5);
     add('garden-apartment', 110, 182, 0.1);
+    // S81 batch 19 (v3.19): five more Voxel City Districts buildings on
+    // gap-audited lots (>=44 m from all existing authored placements).
+    add('cinema-marquee', -90, -126, 0.4);
+    add('voxel-town-hall', 30, -190, 0);
+    add('hotel-canopy', -190, 90, Math.PI / 2);
+    add('supermarket', -78, 114, -0.2);
+    add('balcony-walkup', -30, -62, 0.3);
     return list;
 }
 
