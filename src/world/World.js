@@ -174,6 +174,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Henderson Rd', x: -95, z: -205, ry: -0.4, kind: 'street' },
     { name: 'Spottiswoode Park Rd', x: -71, z: -124, ry: 1.1, kind: 'street' },
     { name: 'Dorset Rd', x: 153, z: -48, ry: -0.8, kind: 'street' },
+    // v3.92 (S154): Strathmore Ave/Dawson Rd/Queensway/Margaret Dr (Queenstown).
+    { name: 'Strathmore Ave', x: -140, z: -150, ry: 0.4, kind: 'street' },
+    { name: 'Dawson Rd', x: -152, z: -166, ry: -0.6, kind: 'street' },
+    { name: 'Queensway', x: -110, z: -215, ry: 1.0, kind: 'street' },
+    { name: 'Margaret Dr', x: -130, z: -200, ry: -0.2, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
