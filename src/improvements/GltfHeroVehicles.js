@@ -1588,10 +1588,16 @@ const _authoredCullList = [];
 export function _registerAuthoredForCull(obj, x, z) {
     if (obj) _authoredCullList.push({ obj, x, z });
 }
-export function cullAuthoredByDistance(px, pz) {
+// v4.19: SA-mobile Draw Distance scaling — preset lodDistance (slider,
+// persisted) scales both cull radii; 200m baseline = shipped v4.01/v4.03 radii.
+export function cullScaleForLod(lodDistance) {
+    const lod = lodDistance || 200;
+    return Math.max(0.35, Math.min(1.5, lod / 200));
+}
+export function cullAuthoredByDistance(px, pz, radius = AUTHORED_CULL_RADIUS) {
     let vis = 0;
     for (const e of _authoredCullList) {
-        const v = Math.hypot(e.x - px, e.z - pz) <= AUTHORED_CULL_RADIUS;
+        const v = Math.hypot(e.x - px, e.z - pz) <= radius;
         if (e.obj.visible !== v) e.obj.visible = v;
         if (v) vis++;
     }
@@ -1608,10 +1614,10 @@ const _propCullList = [];
 export function _registerPropForCull(obj, x, z) {
     if (obj) _propCullList.push({ obj, x, z });
 }
-export function cullPropsByDistance(px, pz) {
+export function cullPropsByDistance(px, pz, radius = PROP_CULL_RADIUS) {
     let vis = 0;
     for (const e of _propCullList) {
-        const v = Math.hypot(e.x - px, e.z - pz) <= PROP_CULL_RADIUS;
+        const v = Math.hypot(e.x - px, e.z - pz) <= radius;
         if (e.obj.visible !== v) e.obj.visible = v;
         if (v) vis++;
     }

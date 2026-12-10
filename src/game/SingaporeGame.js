@@ -9,7 +9,7 @@ import { RoadSigns } from '../world/RoadSigns.js';
 import { Player } from '../entities/Player.js';
 import { VehicleManager } from '../entities/VehicleManager.js';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
-import { maybeUpgradeVehicle, updateLandmarkSpinners, cullAuthoredByDistance, cullPropsByDistance } from '../improvements/GltfHeroVehicles.js';
+import { maybeUpgradeVehicle, updateLandmarkSpinners, cullAuthoredByDistance, cullPropsByDistance, cullScaleForLod, AUTHORED_CULL_RADIUS, PROP_CULL_RADIUS } from '../improvements/GltfHeroVehicles.js';
 import { HDBBuildingGenerator } from '../improvements/HDBBuildings.js';
 import { SingaporeAtmosphere } from '../improvements/SingaporeAtmosphere.js';
 import { ProceduralCBD } from '../improvements/ProceduralCBD.js';
@@ -1548,7 +1548,7 @@ export class SingaporeGame {
         // S61 (v2.99): spin authored landmark rotors (Ferris wheel, turbine).
         this._spinnerT = (this._spinnerT || 0) + cappedDelta;
         try { updateLandmarkSpinners(this._spinnerT); } catch (e) { /* ignore */ }
-        try { const pp = this.player?.position; if (pp) { cullAuthoredByDistance(pp.x, pp.z); cullPropsByDistance(pp.x, pp.z); } } catch (e) { /* ignore */ } // v4.01/v4.03
+        try { const pp = this.player?.position; if (pp) { const lodScale = cullScaleForLod(this.qualityManager?.get()?.lodDistance); cullAuthoredByDistance(pp.x, pp.z, AUTHORED_CULL_RADIUS * lodScale); cullPropsByDistance(pp.x, pp.z, PROP_CULL_RADIUS * lodScale); } } catch (e) { /* ignore */ } // v4.01/v4.03 + v4.19 draw-distance scale
 
 
         // Update player and its arcade vehicle, if occupied.

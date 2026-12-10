@@ -90,9 +90,19 @@ export class QualityManager {
         this.preset.dpr = Math.min(dprNow, 3.25);
       }
     } catch (e) { /* ignore */ }
+    this._loadDrawDistance();
     this.brightness = 1.0;
     this.applyPreset();
     this.createUI();
+  }
+
+  // v4.19: persisted Draw Distance (SA mobile setting parity). Applied
+  // over the preset clone in constructor and on every setQuality().
+  _loadDrawDistance() {
+    try {
+      const dd = parseFloat(localStorage.getItem('sg-draw-distance'));
+      if (dd >= 50 && dd <= 300) this.preset.lodDistance = dd;
+    } catch (e) { /* ignore */ }
   }
 
   loadQuality() {
@@ -219,6 +229,8 @@ export class QualityManager {
       <input id="quality-brightness" type="range" min="0.5" max="1.5" step="0.05" value="${this.brightness||1}" style="width:100%">
       <div style="margin:10px 0 4px; font-size:12px;">FPS Cap <span id="fps-value">${this.preset.fpsCap}</span></div>
       <input id="quality-fps" type="range" min="30" max="60" step="5" value="${this.preset.fpsCap}" style="width:100%">
+      <div style="margin:10px 0 4px; font-size:12px;">Draw Distance <span id="draw-value">${this.preset.lodDistance||200}m</span></div>
+      <input id="quality-draw" type="range" min="50" max="300" step="10" value="${this.preset.lodDistance||200}" style="width:100%">
       <button id="quality-auto-reset" style="width:100%; margin:8px 0 2px; padding:6px; background:#555; color:white; border:none; border-radius:4px; cursor:pointer">Reset to Auto</button>
       <div style="font-size:11px; margin-top:8px; opacity:0.7;">Auto-detected: ${auto}</div>
     `;
@@ -245,8 +257,21 @@ export class QualityManager {
       this.saveQuality(this.quality);
     };
 
+    // v4.19: Draw Distance slider (SA mobile setting) — live-scales the
+    // authored/prop streaming cull radii via preset.lodDistance.
+    const drawInput = menu.querySelector('#quality-draw');
+    if (drawInput) {
+      drawInput.oninput = (e) => {
+        const val = parseInt(e.target.value);
+        this.preset.lodDistance = val;
+        const dv = menu.querySelector('#draw-value');
+        if (dv) dv.textContent = val + 'm';
+        try { localStorage.setItem('sg-draw-distance', String(val)); } catch (err) { /* ignore */ }
+      };
+    }
+
     menu.querySelector('#quality-auto-reset').onclick = () => {
-      try { localStorage.removeItem(STORAGE_KEY); } catch(e){}
+      try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem('sg-draw-distance'); } catch(e){}
       this.quality = this.detectQuality();
       this.preset = { ...QualityManager.PRESETS[this.quality] };
       this.applyPreset();
@@ -276,6 +301,7 @@ export class QualityManager {
     this.quality = level;
     // Clone the preset so per-user changes never mutate the shared defaults.
     this.preset = { ...QualityManager.PRESETS[level] };
+    this._loadDrawDistance();
     this.applyPreset();
     this.saveQuality(level);
     this.updateIndicator();

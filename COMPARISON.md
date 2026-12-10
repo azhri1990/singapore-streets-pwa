@@ -3959,6 +3959,25 @@ replacement for the real thing.
   casters native + 150% vs 10,794 @ FPS 10 baseline.
   APK 43,353,598 B, SHA-256
   `1daecd8e1948748d972ebd523a16d689ebb5de85e498c18fba2b42737ad11861`
+- v4.19 (S180 SA-mobile draw distance + new icon/logo; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB, 142 authored lots, 137 signs, 14
+  zones, 14 pads): QualityManager gains a persisted Draw
+  Distance slider (50-300m, SA classic mobile setting parity)
+  scaling the authored (300m) and scene-prop (180m) streaming
+  cull radii live via cullScaleForLod (200m = shipped radii,
+  clamp 0.35-1.5x); default radii unchanged. New sunset-skyline
+  app icon (MBS skypark, Flyer ring, palms, road perspective)
+  replaces the flag-circle icon in web manifest + Android
+  mipmaps, and a sunset-gradient SINGAPORE STREETS logo heads
+  the loading screen (public/logo.png, favicon links added).
+  Smoke: v419 ALL PASS (executed cull scaling at 150/270m +
+  slider persistence wiring) + sweep v241-v419 excl. v290
+  pass=178 prob=0 + integration PASS (dist assets checked 18).
+  RE-MEASURE REQUESTED: Benchmark FPS/Calls/render/PR/shadow
+  casters native + 150% vs 10,794 @ FPS 10 baseline.
+  APK 43,488,045 B, SHA-256
+  `a2f48b2dbc38bef1dfa41e07411bb4938386363f689281a28ee24b94b9f64d22`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
