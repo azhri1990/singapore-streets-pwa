@@ -26,7 +26,7 @@ export class ProceduralTextures {
         tex.wrapT = THREE.RepeatWrapping;
         tex.repeat.set(repeat[0], repeat[1]);
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
+        tex.anisotropy = 16;
         tex.needsUpdate = true;
         return tex;
     }
@@ -75,7 +75,7 @@ export class ProceduralTextures {
             out = new THREE.CanvasTexture(canvas);
             out.wrapS = tex.wrapS; out.wrapT = tex.wrapT;
             out.repeat.copy(tex.repeat);
-            out.anisotropy = tex.anisotropy || 8;
+            out.anisotropy = tex.anisotropy || 16;
             out.colorSpace = THREE.NoColorSpace;
             out.needsUpdate = true;
         } catch (e) { out = null; }
@@ -425,7 +425,7 @@ export class ProceduralTextures {
             emissiveTex.wrapS = THREE.RepeatWrapping;
             emissiveTex.wrapT = THREE.RepeatWrapping;
             emissiveTex.colorSpace = THREE.SRGBColorSpace;
-            emissiveTex.anisotropy = 8;
+            emissiveTex.anisotropy = 16;
             emissiveTex.needsUpdate = true;
         }, { seed });
         if (emissiveTex) tex.emissiveCanvasTex = emissiveTex;
@@ -470,7 +470,7 @@ export class ProceduralTextures {
             emissiveTex.wrapS = THREE.RepeatWrapping;
             emissiveTex.wrapT = THREE.RepeatWrapping;
             emissiveTex.colorSpace = THREE.SRGBColorSpace;
-            emissiveTex.anisotropy = 8;
+            emissiveTex.anisotropy = 16;
             emissiveTex.needsUpdate = true;
         }, { seed });
         if (emissiveTex) tex.emissiveCanvasTex = emissiveTex;

@@ -218,7 +218,7 @@ export function makeSignTexture(name, bg = '#14532d') {
         }
         g.fillText(name, 512, 134);
         const tex = new THREE.CanvasTexture(c);
-        tex.anisotropy = 4;
+        tex.anisotropy = 8; // v4.20: sign text stays legible at grazing angles (realistic view)
         if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
         return tex;
     } catch (e) { return null; }

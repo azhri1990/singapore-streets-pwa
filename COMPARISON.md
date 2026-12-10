@@ -3978,6 +3978,28 @@ replacement for the real thing.
   casters native + 150% vs 10,794 @ FPS 10 baseline.
   APK 43,488,045 B, SHA-256
   `a2f48b2dbc38bef1dfa41e07411bb4938386363f689281a28ee24b94b9f64d22`
+- v4.20 (S181 realistic/life-like fidelity restore; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB, 142 authored lots, 137 signs, 14
+  zones, 14 pads): user directive — no pixelated/Roblox look,
+  graphics like GTA SA mobile/GTA. Internal-width cap restored
+  to full fidelity (1600px mobile presets, 1920px ssao ultra;
+  reverses v4.18's 1024 DE-mobile load cap), dynamic-res
+  governor floor raised 0.35 -> 0.55 so shedding never enters
+  the blocky zone, procedural texture anisotropy 8 -> 16
+  (diffuse + emissive + fallback), sign-texture anisotropy
+  4 -> 8. Existing realism stack kept: ACES filmic + dynamic
+  exposure, PCFSoft shadows (120m span), max-anisotropy (<=16)
+  hyper surface pass, Classic Lighting on by default (SA DE
+  mobile parity), high preset post chain (bloom/SSR). Smoke:
+  v420 ALL PASS (executed caps 1600/1920 + floor 1.7875) +
+  sweep v241-v420 excl. v290 pass=179 prob=0 (smoke_v400/v404
+  expectations patched to 1600 cap / 0.55 floor and rebundled
+  ALL PASS; smoke_v418 patched ALL PASS) + integration PASS.
+  RE-MEASURE REQUESTED: Benchmark FPS/Calls/render/PR/shadow
+  casters native + 150% vs 10,794 @ FPS 10 baseline.
+  APK 43,488,051 B, SHA-256
+  `678364900dd5b682cea1c4dfd3960237c8bf2b6727b68bd28b0fefd26469817e`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

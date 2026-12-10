@@ -14,9 +14,10 @@ import { districtAt, districtTrafficBonus } from '../world/World.js';
  *  - Slow tropical day cycle: sun orbit, sky tint, fog colour, hemisphere intensity
  *  - Animated expansion water textures
  */
-// Dynamic-res governor floor (v4.04): auto scale never below 0.35x —
-// still renders a readable image on weak GPUs (DE-mobile-style auto-res).
-export const AUTO_RES_FLOOR = 0.35;
+// Dynamic-res governor floor (v4.04: 0.35x; v4.20: raised to 0.55x —
+// user directive: no pixelated look. The governor sheds draw distance
+// and effects first; resolution never drops into the blocky zone).
+export const AUTO_RES_FLOOR = 0.55;
 
 // Hour-of-day -> day-cycle phase (pure; 6h sunrise, 12h noon, 18h sunset).
 export function timePhaseForHour(hour) {
@@ -541,13 +542,13 @@ export class GraphicsUpgradeSystem {
             const user = parseFloat(localStorage.getItem('sg-res-scale') || '1');
             const base = Math.min(window.devicePixelRatio || 1, this.game.qualityManager?.get()?.dpr || 2);
             // v4.00: mobile render budget — cap internal width (mobile-class
-            // fill rate). v4.18: cap follows GTA SA DE mobile graphics load
-            // (Digital Foundry measured ~600p at max slider, ~240p min on
-            // iPhone): mobile presets cap at 1024 device px wide, the
-            // desktop-class ultra preset (ssao) keeps the v4.00 1600 cap.
-            // Beats the high-preset DPR raise to 3.25 on 520dpi screens.
+            // fill rate). v4.18 briefly followed SA DE mobile's ~600p load
+            // budget (1024 cap); v4.20 user directive "no pixel or Roblox
+            // look" restores full fidelity: 1600px on mobile presets,
+            // 1920px on the desktop-class ultra preset (ssao). Beats the
+            // high-preset DPR raise to 3.25 on 520dpi screens.
             const cssW = window.innerWidth || 1280;
-            const capPx = this.game.qualityManager?.get?.()?.ssao ? 1600 : 1024;
+            const capPx = this.game.qualityManager?.get?.()?.ssao ? 1920 : 1600;
             const cap = capPx / cssW;
             const pr = Math.min(base * (isNaN(user) ? 1 : user) * (this._autoResScale || 1), cap);
             this.game.renderer?.setPixelRatio(Math.max(pr, 0.5));
