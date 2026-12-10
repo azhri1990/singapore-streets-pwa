@@ -96,6 +96,19 @@ export const HERO_MODELS = {
     buggyMaxMidi6: { base: 'estate-car' },
     polarisMaxMini: { base: 'estate-car' },
     stretchCoupeMini: { base: 'estate-car' },
+    // S11 expansion (v2.49): audited tranche 4.
+    buggyMaxLux: { base: 'hatchback' },
+    buggyMaxLux2: { base: 'estate-car' },
+    buggyMaxMini: { base: 'hatchback' },
+    buggyMaxMidi: { base: 'estate-car' },
+    buggyMaxMidi3: { base: 'estate-car' },
+    polarisMaxLux: { base: 'estate-car' },
+    polarisMaxMidi2: { base: 'estate-car' },
+    polarisMaxMini2: { base: 'hatchback' },
+    stretchBuggyLux: { base: 'hatchback' },
+    stretchBuggyMini: { base: 'hatchback' },
+    stretchPolarisMini: { base: 'estate-car' },
+    microPolarisMini: { base: 'hatchback' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).
@@ -354,7 +367,7 @@ export function buildStreetPropPlacements() {
             'black-steel-street-bollard': [], 'oak-plank-bench': [],
             'street-recycling-bin': [], 'fire-hydrant': [],
             'clipped-hedge-straight': [], 'city-sidewalk-guard-fence-12-m': [],
-            'traffic-light': [], 'young-spruce': [],
+            'traffic-light': [], 'tree-fern': [],
         };
         const push = (slug, x, z, ry, s = 1) => placements[slug].push({ x: x + jit(0.7), z: z + jit(0.7), ry: ry + jit(0.12), s });
         // Bollards: rows along both streets' outer sidewalk edges.
@@ -375,9 +388,10 @@ export function buildStreetPropPlacements() {
         // Guard-fence 12 m segments chained along sidewalks.
         for (const fz of [-13.9, 13.9]) for (let x = -120; x <= 120; x += 24) push('city-sidewalk-guard-fence-12-m', x, fz, Math.PI / 2);
         for (const fx of [-13.9, 13.9]) for (let z = -120; z <= 120; z += 24) push('city-sidewalk-guard-fence-12-m', fx, z, 0);
-        // Street trees on the building line.
-        for (const fz of [-16.5, 16.5]) for (let x = -140; x <= 140; x += 38) push('young-spruce', x + 9, fz, rng() * 6.28, 0.9 + rng() * 0.4);
-        for (const fx of [-16.5, 16.5]) for (let z = -140; z <= 140; z += 38) push('young-spruce', fx, z + 9, rng() * 6.28, 0.9 + rng() * 0.4);
+        // Street trees on the building line. (v2.49: tree-fern — tropical
+        // biome — replaces the temperate young-spruce from v2.46.)
+        for (const fz of [-16.5, 16.5]) for (let x = -140; x <= 140; x += 38) push('tree-fern', x + 9, fz, rng() * 6.28, 0.9 + rng() * 0.4);
+        for (const fx of [-16.5, 16.5]) for (let z = -140; z <= 140; z += 38) push('tree-fern', fx, z + 9, rng() * 6.28, 0.9 + rng() * 0.4);
         // Traffic lights at the four central junction corners (no jitter).
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
             placements['traffic-light'].push({ x: sx * 14.5, z: sz * 14.5, ry: Math.atan2(-sx, -sz), s: 1 });

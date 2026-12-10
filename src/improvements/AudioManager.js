@@ -23,6 +23,10 @@ export function windGainFor(speedRatio) {
     const t = Math.min(1, Math.max(0, (x - 0.25) / 0.75));
     return t * t * 0.2;
 }
+export function sprayGainFor(speedRatio) {
+    const x = Math.min(1, Math.max(0, speedRatio || 0));
+    return x * x * 0.14;
+}
 export function birdsongGainFor(intensity) {
     const x = Math.min(1, Math.max(0, intensity ?? 0.6));
     return 0.02 + 0.05 * x;
@@ -600,6 +604,43 @@ export class AudioManager {
                 g.gain.linearRampToValueAtTime(target, now + 0.25);
                 if (target <= 0.001) {
                     this._windNodes = null;
+                    try { src.stop(now + 0.3); } catch (e) { /* ignore */ }
+                }
+            }
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ WET SPRAY (tyre spray hiss in rain, v2.49) ============
+
+    setSprayIntensity(speedRatio) {
+        const target = sprayGainFor(speedRatio);
+        if (this._sprayTarget !== undefined && Math.abs(target - this._sprayTarget) < 0.01) return;
+        this._sprayTarget = target;
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            if (target > 0.001 && !this._sprayNodes) {
+                const src = ctx.createBufferSource();
+                src.buffer = this._noiseBuffer();
+                src.loop = true;
+                const f = ctx.createBiquadFilter();
+                f.type = 'bandpass';
+                f.frequency.value = 1700;
+                f.Q.value = 0.7;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(f); f.connect(g); g.connect(ctx.destination);
+                src.start(now);
+                this._sprayNodes = { src, f, g };
+            }
+            if (this._sprayNodes) {
+                const { src, g } = this._sprayNodes;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 0.25);
+                if (target <= 0.001) {
+                    this._sprayNodes = null;
                     try { src.stop(now + 0.3); } catch (e) { /* ignore */ }
                 }
             }

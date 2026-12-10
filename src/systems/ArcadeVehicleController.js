@@ -101,6 +101,8 @@ export class ArcadeVehicleController {
                     am.setEngineRPM(this._engineId, rpm);
                     // Wind rush grows with speed (v2.47).
                     try { am.setWindIntensity?.(speedRatio); } catch (e) { /* ignore */ }
+                    // Wet tyre-spray hiss while raining at speed (v2.49).
+                    try { am.setSprayIntensity?.(raining ? speedRatio : 0); } catch (e) { /* ignore */ }
                     am.spatialAudio.updateSoundPosition?.(this._engineId, [vehicle.position.x, vehicle.position.y, vehicle.position.z]);
                 }
             }
