@@ -622,3 +622,6 @@ REJECTED (searched, no honest fit/source):
   fragments — documented reject, not faked. Chapel lot first
   sited (26,218) collided north campfire/plaza (twelfth catch),
   relocated to (44,-216) with assemblies as obstacles.
+- Void-deck chess/carrom tables (v3.66): REJECTED — tevy CC0 index
+  has zero chess/carrom/mahjong assets; shipped poker-table is a
+  saloon card table and mislabelling it would be false detail.

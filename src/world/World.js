@@ -56,6 +56,9 @@ export const SINGAPORE_SIGNS = [
     { name: 'Haji Ln', x: 46, z: -30, ry: 0.2, kind: 'street' },
     { name: 'Katong', x: 175, z: 30, ry: -0.7, kind: 'district' }, // z=30: off EW corridor (v328 rule)
     { name: 'Holland Village', x: -125, z: 39, ry: 0.9, kind: 'district' },
+    // v3.66 (S128): Bugis + Joo Chiat named districts (signs+zones).
+    { name: 'Bugis', x: 72, z: -64, ry: -0.5, kind: 'district' },
+    { name: 'Joo Chiat', x: 205, z: 55, ry: 0.4, kind: 'district' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
@@ -141,6 +144,8 @@ export const DISTRICT_ZONES = [
     { name: 'Kampong Glam', x: 58, z: -38, r: 40, trafficBonus: 0.01 }, // v3.64
     { name: 'Katong', x: 175, z: 30, r: 40, trafficBonus: 0.01 }, // v3.65
     { name: 'Holland Village', x: -125, z: 39, r: 40, trafficBonus: 0.01 }, // v3.65
+    { name: 'Bugis', x: 72, z: -64, r: 40, trafficBonus: 0.02 }, // v3.66
+    { name: 'Joo Chiat', x: 205, z: 55, r: 40, trafficBonus: 0.01 }, // v3.66
 ];
 
 export function districtAt(x, z) {
