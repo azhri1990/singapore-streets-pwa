@@ -795,6 +795,10 @@ export class GTAExpansionSystem {
                 }
             }
             this._box(4, 0.9, 1.6, 0x4c1d95, c.x, 0.45, c.z + 3, room); // reading table
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dz of [-8, -4, 0, 4]) placePropAt(R, room, 'bookshelf', c.x - 11.3, 0, c.z + dz, Math.PI / 2);
+            } catch (e) { /* procedural shelves stay */ }
         } else if (kind === 'petshop') {
             for (let i = -1; i <= 1; i++) {
                 const cage = this._box(2.2, 1.4, 1.2, 0x9ca3af, c.x + i * 3.4, 0.7, c.z - 6, room);
@@ -830,6 +834,13 @@ export class GTAExpansionSystem {
             }
             this._box(9, 1.05, 1.3, 0x0d9488, c.x, 0.52, c.z + 3, room); // counter
             this._box(1.6, 1.6, 0.8, 0xf0fdfa, c.x + 8, 0.8, c.z - 3, room); // fridge cabinet
+            try {
+                const R = this.game?.renderer;
+                if (R) {
+                    placePropAt(R, room, 'bookshelf', c.x - 9.5, 0, c.z - 6, 0);
+                    placePropAt(R, room, 'bookshelf', c.x + 9.5, 0, c.z - 6, 0);
+                }
+            } catch (e) { /* procedural shelves stay */ }
         } else if (kind === 'hotel') {
             const bed = this._box(3.4, 0.7, 2.2, 0xf8fafc, c.x - 4, 0.45, c.z - 4, room); // bed
             bed.castShadow = true;
@@ -841,6 +852,13 @@ export class GTAExpansionSystem {
             lamp.position.set(c.x - 0.5, 1.25, c.z - 5.5);
             room.add(lamp);
             this._box(9, 1.05, 1.3, 0x92400e, c.x + 3, 0.52, c.z + 3, room); // reception desk
+            try {
+                const R = this.game?.renderer;
+                if (R) {
+                    placePropAt(R, room, 'double-bed', c.x + 4.5, 0, c.z - 4, Math.PI / 2);
+                    placePropAt(R, room, 'wardrobe', c.x + 11.4, 0, c.z - 6, -Math.PI / 2);
+                }
+            } catch (e) { /* procedural hotel kit stays */ }
         } else if (kind === 'clinic') {
             this._box(3, 1, 1.4, 0xf8fafc, c.x - 5, 0.5, c.z - 5, room); // exam bed
             this._box(3, 0.2, 1.4, 0x38bdf8, c.x - 5, 1.05, c.z - 5, room); // bed sheet
