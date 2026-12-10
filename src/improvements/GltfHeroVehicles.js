@@ -638,6 +638,8 @@ const BUILDING_DIMS = {
     'drop-tower': [16, 16], 'windmill': [23.895, 12.862],
     'lighthouse': [25.031, 17.114], 'control-tower': [20.48, 16.84],
     'bumper-cars': [21.347, 13.302],
+    'concert-stage': [22.209, 15.279], 'refinery-unit': [44, 30],
+    'grain-silos': [19.3, 9.595], 'korean-apartment-tower': [42.24, 18.5],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -747,6 +749,13 @@ export function buildAuthoredBuildingPlacements() {
     add('lighthouse', 115, -238, 0.2);
     add('control-tower', 238, 0, Math.PI / 2);
     add('bumper-cars', -175, 175, 0.5);
+    // S66 batch 13 (v3.04): concert stage w/ sweeping moving heads beside
+    // the amusement cluster, refinery unit NE (flickering flare),
+    // grain silos SW grassland, Korean apartment tower far north.
+    add('concert-stage', -120, 180, 3.0);
+    add('refinery-unit', 210, 215, 0.3);
+    add('grain-silos', -215, -120, 0);
+    add('korean-apartment-tower', -40, 238, 0);
     return list;
 }
 
@@ -979,6 +988,20 @@ export const DROPTOWER_PERIOD_S = 24;
 export const DROPTOWER_AMP = 38;
 export const WINDMILL_PERIOD_S = 16;
 export const LIGHTHOUSE_PERIOD_S = 12;
+export const STAGE_HEAD_PERIOD_S = 14;
+// Concert moving-head sweep pose (pure): pan swings +-1.1 rad, tilt
+// rides at -0.5 +-0.35, per-head phase offsets decorrelate the rig.
+export function stageHeadPose(tSec, i) {
+    const ph = (i || 0) * 0.9;
+    const a = ((tSec || 0) / STAGE_HEAD_PERIOD_S) * Math.PI * 2;
+    return { pan: 1.1 * Math.sin(a + ph), tilt: -0.5 + 0.35 * Math.sin(a * 1.7 + ph * 1.3) };
+}
+// Refinery flare flicker scale (pure, clamped breathing flame card).
+export function flareScaleFor(tSec) {
+    const t = tSec || 0;
+    const v = 1 + 0.22 * Math.sin(t * 9.3) + 0.13 * Math.sin(t * 23.7 + 1.7);
+    return Math.min(1.5, Math.max(0.6, v));
+}
 // Drop-tower carriage cycle: smooth rise (0-65%), hold (65-75%), fast
 // drop (75-90%), dwell at base (90-100%). Pure + unit-testable.
 export function dropTowerY(tSec, periodS, baseY, amp) {
@@ -1014,11 +1037,29 @@ export const LANDMARK_SPINNERS = {
     // S65 (v3.03): lighthouse lens rotates about the lantern axis (its
     // brass/lens children sit at x=z=0 under the lens pivot).
     'lighthouse': { node: 'lens', period: LIGHTHOUSE_PERIOD_S, axis: 'y' },
+    // S66 (v3.04): concert stage carries 10 moving_head_N rigs (each with
+    // a moving_head_N_head pivot child); refinery flare_flame flickers.
+    'concert-stage': { period: STAGE_HEAD_PERIOD_S, axis: 'heads' },
+    'refinery-unit': { node: 'flare_flame', period: 1, axis: 'flare' },
 };
 const _landmarkSpinnerSets = [];
 export function findSpinnerNodes(root, slug) {
     const cfg = LANDMARK_SPINNERS[slug];
     if (!root || !cfg) return null;
+    if (cfg.axis === 'heads') {
+        const heads = [];
+        root.traverse((o) => {
+            const m = /^moving_head_(\d+)$/.exec(o.name || '');
+            if (m) {
+                const head = (o.children || []).find(c => /_head$/.test(c.name || ''));
+                if (head) heads.push({ head, i: Number(m[1]) });
+            }
+        });
+        heads.sort((a, b) => a.i - b.i);
+        return heads.length
+            ? { slug, node: null, heads, counters: [], followers: [], axis: 'heads', period: cfg.period, baseY: 0, amp: 0 }
+            : null;
+    }
     let node = null;
     root.traverse((o) => { if (o.name === cfg.node) node = o; });
     if (!node) return null;
@@ -1040,7 +1081,22 @@ export function findSpinnerNodes(root, slug) {
     };
 }
 export function animateSpinnerSet(set, tSec) {
+    if (set?.axis === 'heads') {
+        let n = 0;
+        for (const h of set.heads || []) {
+            const pose = stageHeadPose(tSec, h.i);
+            h.head.rotation.y = pose.pan;
+            h.head.rotation.x = pose.tilt;
+            n++;
+        }
+        return n > 0;
+    }
     if (!set?.node) return false;
+    if (set.axis === 'flare') {
+        const s = flareScaleFor(tSec);
+        set.node.scale.set(s, s, s);
+        return true;
+    }
     const a = spinAngleFor(tSec, set.period);
     if (set.axis === 'lift') {
         set.node.position.y = dropTowerY(tSec, set.period, set.baseY, set.amp);
