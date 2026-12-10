@@ -1304,6 +1304,27 @@ export async function placeParkLinks(renderer, scene) {
     return n;
 }
 
+// Plaza playground (v3.53, S115): slide/swing/sandpit west of the plaza
+// + park benches/lamps around it (Pixel Modern City Street, CC0).
+export const PLAYGROUND_SPOTS = [
+    { slug: 'pixel-playground-slide', x: -8, z: 222, y: 0, ry: Math.PI / 2, half: 2.63 },
+    { slug: 'pixel-swing-set', x: -14, z: 222, y: 0, ry: 0, half: 2.06 },
+    { slug: 'pixel-sandpit', x: -11, z: 216, y: 0, ry: 0.4, half: 2.12 },
+    { slug: 'pixel-park-bench', x: 0, z: 231, y: 0, ry: Math.PI, half: 1.0 },
+    { slug: 'pixel-park-bench', x: 6, z: 231, y: 0, ry: Math.PI, half: 1.0 },
+    { slug: 'pixel-park-lamp', x: -5, z: 215, y: 0, ry: 0, half: 0.42 },
+    { slug: 'pixel-park-lamp', x: 11, z: 229, y: 0, ry: 0, half: 0.42 },
+];
+
+export async function placePlayground(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const s of PLAYGROUND_SPOTS) {
+        try { if (await placePropAt(renderer, scene, s.slug, s.x, s.y || 0, s.z, s.ry || 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
 export async function placeCampfires(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
