@@ -114,6 +114,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Anson Rd', x: 140, z: -110, ry: -0.5, kind: 'street' },
     { name: 'Phillip St', x: 181, z: -140, ry: 1.0, kind: 'street' },
     { name: 'Church St', x: 180, z: -115, ry: -0.9, kind: 'street' },
+    // v3.80 (S142): Dunearn Rd/Farrer Rd/Mohamed Sultan Rd/Havelock Rd.
+    { name: 'Dunearn Rd', x: -58, z: 84, ry: 0.8, kind: 'street' },
+    { name: 'Farrer Rd', x: -72, z: 66, ry: -0.5, kind: 'street' },
+    { name: 'Mohamed Sultan Rd', x: 48, z: 24, ry: 1.2, kind: 'street' },
+    { name: 'Havelock Rd', x: 68, z: 28, ry: -0.2, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
