@@ -149,6 +149,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Lorong 24 Geylang', x: 201, z: 58, ry: -0.4, kind: 'street' },
     { name: 'Belilios Rd', x: -160, z: -72, ry: 0.5, kind: 'street' },
     { name: 'Cuff Rd', x: -141, z: -58, ry: -1.0, kind: 'street' },
+    // v3.87 (S149): Balestier Rd/Stevens Rd/Nassim Rd/Mackenzie Rd.
+    { name: 'Balestier Rd', x: 90, z: 90, ry: 0.6, kind: 'street' },
+    { name: 'Stevens Rd', x: -60, z: 120, ry: -0.7, kind: 'street' },
+    { name: 'Nassim Rd', x: 30, z: 122, ry: 1.1, kind: 'street' },
+    { name: 'Mackenzie Rd', x: 78, z: -96, ry: -0.3, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
