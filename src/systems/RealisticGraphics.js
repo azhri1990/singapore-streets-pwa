@@ -118,9 +118,11 @@ export class RealisticGraphics {
         this.useMSAA = !!renderer.capabilities?.isWebGL2;
         if (this.useMSAA) {
             try {
-                // Adaptive: at native-res/supersample pixel ratios, 2x MSAA
-                // keeps bandwidth sane; 4x at lower internal resolutions.
-                const msaaSamples = renderer.getPixelRatio() >= 2.25 ? 2 : 4;
+                // Adaptive (v4.08): 2x MSAA whenever internal res is high
+                // (pr>=1.5 — our 1600px cap lands ~2.2 on phones); 4x only
+                // for small internal buffers. DE mobile ships ~600p with
+                // no MSAA mention; bandwidth beats edge samples on mobile.
+                const msaaSamples = renderer.getPixelRatio() >= 1.5 ? 2 : 4;
                 this.composer.renderTarget1.samples = msaaSamples;
                 this.composer.renderTarget2.samples = msaaSamples;
                 this.composer.setSize(window.innerWidth, window.innerHeight);
