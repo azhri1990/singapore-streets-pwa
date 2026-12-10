@@ -1103,6 +1103,7 @@ export const CAMPFIRE_SPOTS = [
     { x: 30, z: 225 },
     { x: -225, z: 35 },
     { x: 225, z: 35 },
+    { x: 0, z: -225 },
 ];
 
 // Pixel shophouse row (v3.39, S101): five 4 m facade bays front + back
@@ -1214,6 +1215,8 @@ export async function placeParkPath(renderer, scene) {
 export const PARK_CORNER_SPOT = { x: -225, z: 52 };
 // East twin (v3.46, S108): mirror corner beside the east campfire spot.
 export const PARK_CORNER_EAST = { x: 238, z: 36 };
+// South corner (v3.47, S109): third corner beside the south campfire.
+export const PARK_CORNER_SOUTH = { x: 0, z: -208 };
 
 async function placeParkCornerAt(renderer, scene, spot) {
     const { x, z } = spot;
@@ -1234,6 +1237,7 @@ export async function placeParkCorner(renderer, scene) {
     let n = 0;
     n += await placeParkCornerAt(renderer, scene, PARK_CORNER_SPOT);
     n += await placeParkCornerAt(renderer, scene, PARK_CORNER_EAST);
+    n += await placeParkCornerAt(renderer, scene, PARK_CORNER_SOUTH);
     return n;
 }
 
