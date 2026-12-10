@@ -1483,6 +1483,8 @@ export const ICON_SPOTS = [
     { slug: 'track-footbridge', x: 0, z: -80, ry: 0, half: 17.83 },
     { slug: 'wooden-palisade-watchtower', x: -238, z: 66, ry: 0.4, half: 2.97 },
     { slug: 'wooden-palisade-watchtower', x: 14, z: -208, ry: -0.6, half: 2.97 },
+    // v3.61 (S123): second link bridge across the EW street (ry=90deg).
+    { slug: 'track-footbridge', x: -128, z: 0, ry: Math.PI / 2, half: 17.83 },
 ];
 
 // Glass tower stack (v3.60, S122): upper floors stacked on the SE lot
@@ -1511,6 +1513,56 @@ export async function placeIconDressing(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
     for (const s of ICON_SPOTS) {
+        try { if (await placePropAt(renderer, scene, s.slug, s.x, 0, s.z, s.ry || 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
+// HDB void-deck lounges (v3.61, S123): cafe table + park benches on both
+// long sides of every apartment slab (30.24 x 17.3 m), 4.5 m clear of the
+// facade — the open ground-floor gathering space under SG public housing,
+// placed here on the slab's front apron since slab meshes are solid.
+export function voidDeckSpots() {
+    const spots = [];
+    const placements = buildAuthoredBuildingPlacements();
+    // Rectangle guard: drop any piece falling inside another lot's
+    // footprint rect (e.g. the south slab's south apron vs the power
+    // pylon's 65 m span — caught by the v361 rect audit).
+    const insideOtherLot = (x, z, half, own) => {
+        for (const o of placements) {
+            if (o === own) continue;
+            const [w, d] = BUILDING_DIMS[o.slug] || [0, 0];
+            const dx = x - o.x, dz = z - o.z, ory = o.ry || 0;
+            const lx = dx * Math.cos(ory) - dz * Math.sin(ory);
+            const lz = dx * Math.sin(ory) + dz * Math.cos(ory);
+            if (Math.abs(lx) < w / 2 + half && Math.abs(lz) < d / 2 + half) return true;
+        }
+        return false;
+    };
+    for (const b of placements) {
+        if (b.slug !== 'apartment-block') continue;
+        const ry = b.ry || 0;
+        const cos = Math.cos(ry), sin = Math.sin(ry);
+        for (const side of [-1, 1]) {
+            const lz = side * (17.3 / 2 + 4.5);
+            const toWorld = (lx, lzz) => ({ x: b.x + lx * cos + lzz * sin, z: b.z - lx * sin + lzz * cos });
+            const t = toWorld(0, lz);
+            if (!insideOtherLot(t.x, t.z, 1.70, b))
+                spots.push({ slug: 'pixel-cafe-table', x: t.x, z: t.z, ry: ry + (side > 0 ? 0 : Math.PI), half: 1.70, slab: b });
+            for (const lx of [-3.2, 3.2]) {
+                const bn = toWorld(lx, lz);
+                if (!insideOtherLot(bn.x, bn.z, 1.0, b))
+                    spots.push({ slug: 'pixel-park-bench', x: bn.x, z: bn.z, ry: ry + (side > 0 ? 0 : Math.PI), half: 1.0, slab: b });
+            }
+        }
+    }
+    return spots;
+}
+
+export async function placeVoidDecks(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const s of voidDeckSpots()) {
         try { if (await placePropAt(renderer, scene, s.slug, s.x, 0, s.z, s.ry || 0)) n++; } catch (e) { /* ignore */ }
     }
     return n;
