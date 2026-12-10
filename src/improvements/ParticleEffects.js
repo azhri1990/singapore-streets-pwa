@@ -7,6 +7,82 @@
  */
 import * as THREE from 'three';
 
+/**
+ * Persistent skid marks (v2.50): ring-buffer InstancedMesh of tyre quads.
+ * Marks fade from near-black to asphalt grey over ~45 s, then recycle.
+ */
+export class SkidMarks {
+    constructor(scene, capacity = 384) {
+        this.capacity = capacity;
+        this.head = 0;
+        this.count = 0;
+        const geo = new THREE.PlaneGeometry(0.3, 0.55);
+        geo.rotateX(-Math.PI / 2);
+        const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
+        this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
+        this.mesh.frustumCulled = false;
+        this.mesh.renderOrder = 2;
+        this.ages = new Float32Array(capacity).fill(Infinity);
+        const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+        const col = new THREE.Color(0x141414);
+        for (let i = 0; i < capacity; i++) {
+            this.mesh.setMatrixAt(i, zero);
+            this.mesh.setColorAt(i, col);
+        }
+        this.mesh.instanceMatrix.needsUpdate = true;
+        if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+        if (scene) scene.add(this.mesh);
+        this._m = new THREE.Matrix4();
+        this._q = new THREE.Quaternion();
+        this._e = new THREE.Euler();
+        this._v = new THREE.Vector3();
+        this._s = new THREE.Vector3(1, 1, 1);
+        this._c = new THREE.Color();
+    }
+
+    addMark(x, z, yaw, y = 0.03) {
+        const i = this.head;
+        this.head = (this.head + 1) % this.capacity;
+        this.count = Math.min(this.capacity, this.count + 1);
+        this._e.set(0, yaw, 0);
+        this._q.setFromEuler(this._e);
+        this._v.set(x, y, z);
+        this._m.compose(this._v, this._q, this._s);
+        this.mesh.setMatrixAt(i, this._m);
+        this.mesh.instanceMatrix.needsUpdate = true;
+        this.ages[i] = 0;
+        this._c.setHex(0x141414);
+        this.mesh.setColorAt(i, this._c);
+        if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+        return i;
+    }
+
+    update(dt) {
+        let dirty = false;
+        for (let i = 0; i < this.capacity; i++) {
+            if (!Number.isFinite(this.ages[i])) continue;
+            this.ages[i] += dt;
+            const a = this.ages[i];
+            if (a > 45) {
+                this.ages[i] = Infinity;
+                this._m.makeScale(0, 0, 0);
+                this.mesh.setMatrixAt(i, this._m);
+                dirty = true;
+                continue;
+            }
+            const t = Math.min(1, a / 45);
+            const g = 0.08 + 0.32 * t; // near-black -> asphalt grey
+            this._c.setRGB(g, g, g);
+            this.mesh.setColorAt(i, this._c);
+            dirty = true;
+        }
+        if (dirty) {
+            this.mesh.instanceMatrix.needsUpdate = true;
+            if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+        }
+    }
+}
+
 export class ParticleEffectsSystem {
     constructor(scene) {
         this.scene = scene;
@@ -29,6 +105,7 @@ export class ParticleEffectsSystem {
         this.initExhaustPool();
         this.initDustPool();
         this.initSparksPool();
+        this.skidMarks = new SkidMarks(scene, 384);
     }
     
     initSystems() {

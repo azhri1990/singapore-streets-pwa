@@ -122,6 +122,30 @@ export class ArcadeVehicleController {
             try { this.game.audioManager?.playStarter?.(); } catch (e) { /* ignore */ }
         }
         this._skidCooldown -= delta;
+        // Skid marks (v2.50): fade aging + lay marks every ~0.45 m of slide.
+        try { this.game.particleEffects?.skidMarks?.update?.(delta); } catch (e) { /* ignore */ }
+        if (input.handbrake && Math.abs(state.speed) > 8) {
+            this._lastSkidDist = this._lastSkidDist ?? -10;
+            if (Math.abs(state.distance - this._lastSkidDist) > 0.45) {
+                this._lastSkidDist = state.distance;
+                try {
+                    const heading = this.velocity.clone();
+                    heading.y = 0;
+                    if (heading.lengthSq() > 0.01) {
+                        heading.normalize();
+                        const right = new THREE.Vector3().crossVectors(heading, new THREE.Vector3(0, 1, 0)).normalize();
+                        const vLen = spec.length || 4.5;
+                        const vWid = spec.width || 1.9;
+                        const rear = vehicle.position.clone().addScaledVector(heading, -(vLen / 2 - 0.4));
+                        const yaw = Math.atan2(heading.x, heading.z);
+                        for (const s of [-1, 1]) {
+                            const p = rear.clone().addScaledVector(right, s * (vWid / 2 - 0.15));
+                            this.game.particleEffects?.skidMarks?.addMark(p.x, p.z, yaw);
+                        }
+                    }
+                } catch (e) { /* ignore */ }
+            }
+        }
         if (input.handbrake && Math.abs(state.speed) > 8 && this._skidCooldown <= 0) {
             this._skidCooldown = 0.45;
             try { this.game.audioManager?.playSkid?.([vehicle.position.x, vehicle.position.y, vehicle.position.z]); } catch (e) { /* ignore */ }

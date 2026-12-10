@@ -109,6 +109,17 @@ export const HERO_MODELS = {
     stretchBuggyMini: { base: 'hatchback' },
     stretchPolarisMini: { base: 'estate-car' },
     microPolarisMini: { base: 'hatchback' },
+    // S12 expansion (v2.50): audited tranche 5 (Midi/Lux variant families).
+    buggyMaxMidi2: { base: 'estate-car' },
+    buggyMaxMidi4: { base: 'estate-car' },
+    buggyMaxMidi5: { base: 'estate-car' },
+    polarisMaxLux2: { base: 'estate-car' },
+    polarisMaxLux3: { base: 'estate-car' },
+    polarisMaxMidi3: { base: 'estate-car' },
+    polarisMaxMidi4: { base: 'estate-car' },
+    polarisMaxMidi5: { base: 'estate-car' },
+    polarisMaxMidi6: { base: 'estate-car' },
+    cargoPolarisMini: { base: 'estate-car' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).
