@@ -718,6 +718,9 @@ const BUILDING_DIMS = {
     'loading-warehouse': [13.851, 14.495], 'voxel-primary-school': [14.5, 8.655],
     'sawtooth-lofts': [12.2, 8.655], 'terraced-penthouse': [8.201, 9.62],
     'corner-cafe': [9.45, 9.695],
+    'branch-library': [12.2, 10.796], 'rail-station': [12.2, 11.494],
+    'voxel-fire-station': [12.2, 10.67], 'arcade-market': [12.2, 8.46],
+    'clinic-cross': [8.2, 10.295],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -878,6 +881,13 @@ export function buildAuthoredBuildingPlacements() {
     add('sawtooth-lofts', 179, -97, -0.3);
     add('terraced-penthouse', 110, 89, 0.2);
     add('corner-cafe', -31, 188, 0.6);
+    // S85 batch 21 (v3.23): five more Voxel City Districts buildings on
+    // re-gapped lots (>=36 m from all 107 existing authored placements).
+    add('branch-library', 128, -139, 0.3);
+    add('rail-station', 83, -115, -0.2);
+    add('voxel-fire-station', 158, -181, 0.5);
+    add('arcade-market', -31, 104, 0.1);
+    add('clinic-cross', 71, 98, -0.4);
     return list;
 }
 
