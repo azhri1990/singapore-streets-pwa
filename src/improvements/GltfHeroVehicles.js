@@ -866,6 +866,63 @@ export async function placePropAt(renderer, scene, slug, x, y, z, ry = 0, s = 1)
     }
 }
 
+// ---------------------------------------------------------------------------
+// S57 exterior dressing (v2.95): authored bench + recycling bin instanced
+// at every shop doorway (doorPoint computed in createShops), one
+// InstancedMesh per prop part for all 224 shops.
+// ---------------------------------------------------------------------------
+export function buildExteriorDressingPlacements(doorPoints) {
+    const benches = [], bins = [];
+    for (const p of doorPoints || []) {
+        const x = p.x ?? p[0] ?? 0;
+        const z = p.z ?? p[1] ?? 0;
+        benches.push({ x: x - 2.2, y: 0, z, ry: 0 });
+        bins.push({ x: x + 2.2, y: 0, z, ry: 0.4 });
+    }
+    return { benches, bins };
+}
+
+export async function placeExteriorDressing(renderer, scene, doorPoints) {
+    if (!renderer || !scene || !doorPoints?.length) return 0;
+    try {
+        const { benches, bins } = buildExteriorDressingPlacements(doorPoints);
+        let total = 0;
+        const m = new THREE.Matrix4();
+        const q = new THREE.Quaternion();
+        const Y = new THREE.Vector3(0, 1, 0);
+        const v = new THREE.Vector3();
+        const sc = new THREE.Vector3(1, 1, 1);
+        for (const [slug, list] of [['oak-plank-bench', benches], ['street-recycling-bin', bins]]) {
+            if (!list.length) continue;
+            const gltf = await loadModel(renderer, slug, 2);
+            const src = gltf.scene;
+            if (!src) continue;
+            src.updateMatrixWorld(true);
+            const parts = [];
+            src.traverse((o) => { if (o.isMesh) parts.push({ geo: o.geometry, mat: o.material, base: o.matrixWorld.clone() }); });
+            for (const part of parts) {
+                const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
+                im.castShadow = true;
+                im.receiveShadow = true;
+                im.frustumCulled = false;
+                list.forEach((t, i) => {
+                    q.setFromAxisAngle(Y, t.ry || 0);
+                    v.set(t.x, t.y || 0, t.z);
+                    m.compose(v, q, sc).multiply(part.base);
+                    im.setMatrixAt(i, m);
+                });
+                im.instanceMatrix.needsUpdate = true;
+                scene.add(im);
+            }
+            total += list.length;
+            try { renderer.compileAsync?.(gltf.scene); } catch (e) { /* ignore */ }
+        }
+        return total;
+    } catch (e) {
+        return 0;
+    }
+}
+
 export async function placeAuthoredBuildings(renderer, scene) {
     if (!renderer || !scene) return 0;
     let placed = 0;
