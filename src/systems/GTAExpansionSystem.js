@@ -10243,11 +10243,13 @@ export class GTAExpansionSystem {
         bind('[data-bj-deal]', () => {
             if (!this._pay(25)) { this._renderCasino('Not enough cash for blackjack!'); return; }
             this._bj = { player: [this._drawCard(), this._drawCard()], dealer: [this._drawCard(), this._drawCard()], bet: 25, active: true, done: false };
+            try { this.game.audioManager?.playCardSlide?.(); } catch (e) { /* ignore */ }
             this._renderCasino('Your move.');
         });
         bind('[data-bj-hit]', () => {
             const b = this._bj; if (!b?.active) return;
             b.player.push(this._drawCard());
+            try { this.game.audioManager?.playCardSlide?.(); } catch (e) { /* ignore */ }
             if (this._handValue(b.player) > 21) { b.active = false; b.done = true; this._bjSettle(b, false); }
             else this._renderCasino('Hit or stand?');
         });
@@ -10268,6 +10270,11 @@ export class GTAExpansionSystem {
         else if (pv === dv) { payout = b.bet; msg = `Push at ${pv}. Bet returned.`; }
         else msg = `Dealer wins ${dv} vs ${pv}. Lost SGD ${b.bet}.`;
         if (payout > 0) this.player.money += payout;
+        try {
+            if (payout > b.bet) this.game.audioManager?.playSlotWin?.(0.8);
+            else if (payout === b.bet) this.game.audioManager?.playSlotWin?.(0.3);
+            else this.game.audioManager?.playSlotLose?.();
+        } catch (e) { /* ignore */ }
         this._save();
         this._renderCasino(msg);
     }

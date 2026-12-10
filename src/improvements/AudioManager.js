@@ -793,6 +793,30 @@ export class AudioManager {
         } catch (e) { return false; }
     }
 
+    // ============ CARD SLIDE (blackjack deal/hit, v2.93) ============
+
+    playCardSlide() {
+        if (!this.audioContext) return false;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const src = ctx.createBufferSource();
+            src.buffer = this._noiseBuffer();
+            const f = ctx.createBiquadFilter();
+            f.type = 'bandpass';
+            f.Q.value = 1.1;
+            f.frequency.setValueAtTime(900, now);
+            f.frequency.exponentialRampToValueAtTime(2400, now + 0.09);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.exponentialRampToValueAtTime(0.12, now + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.start(now, Math.random() * 0.05, 0.16);
+            return true;
+        } catch (e) { return false; }
+    }
+
     // ============ BIRDSONG (daytime generative chirps, v2.46) ============
 
     playBirdsong(intensity = 0.6) {
