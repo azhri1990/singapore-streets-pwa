@@ -13,6 +13,9 @@ import { Fdx } from './core/Fdx.js';
 import { WebBackend } from './platform/web/WebBackend.js';
 import { AgentCoordinator } from './systems/AgentCoordinator.js';
 import { MobileSupervisor } from './systems/MobileSupervisor.js';
+import { installLogGate } from './core/Log.js';
+
+installLogGate();
 
 let fdxInstance = null;
 let gameInstance = null;
