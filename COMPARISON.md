@@ -3939,6 +3939,26 @@ replacement for the real thing.
   casters native + 150% vs 10,794 @ FPS 10 baseline.
   APK 43,353,601 B, SHA-256
   `0eb0ed3c7cbfd94994e938e5feb8b658114af889e4f0d4d73955eaed8a722d14`
+- v4.18 (S179 SA-mobile speed+load parity; counts otherwise
+  unchanged: 149 missions / 225 venues / 208 types / 316 roster,
+  208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
+  game speed follows SA mobile's locked simulation — SingaporeGame
+  now advances a fixed 30 Hz simulation (_consumeFixedSteps
+  accumulator, max 4 steps/frame with backlog drop, render on the
+  last step only) so speed is real-time regardless of render cap
+  (30 lock or 60 slider), mirroring SA DE mobile's 30 Hz sim and
+  the classic port's frame-limiter speed stability. Graphics load
+  follows SA DE mobile measured budgets (DF: ~600p max slider,
+  ~240p min, shadow draw pulled in): internal-width cap is now
+  1024px on mobile presets, 1600px kept on the ssao ultra preset.
+  Smoke: v418 ALL PASS (executed fixed-step accumulator incl.
+  hitch backlog drop + executed res caps) + sweep v241-v418
+  excl. v290 pass=177 prob=0 (smoke_v400 expectations patched to
+  the 1024 mobile cap, rebundled ALL PASS) + integration PASS.
+  RE-MEASURE REQUESTED: Benchmark FPS/Calls/render/PR/shadow
+  casters native + 150% vs 10,794 @ FPS 10 baseline.
+  APK 43,353,598 B, SHA-256
+  `1daecd8e1948748d972ebd523a16d689ebb5de85e498c18fba2b42737ad11861`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

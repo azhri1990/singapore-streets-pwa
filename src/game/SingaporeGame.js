@@ -1474,11 +1474,18 @@ export class SingaporeGame {
         if (elapsed < frameInterval) return;
         this.lastFrameTime = now - (elapsed % frameInterval);
 
-        // 60Hz fixed timestep
+        // v4.18: fixed 30 Hz simulation (SA mobile speed lock), render on
+        // the last consumed step only; a zero-step frame (60-cap slider)
+        // still renders once with dt=0 so presentation cadence is kept.
         const delta = Math.min(elapsed / 1000, 0.1);
 
         try {
-            this.animateStep(delta);
+            const steps = this._consumeFixedSteps(elapsed);
+            if (steps === 0) {
+                this.animateStep(0);
+            } else {
+                for (let s = 0; s < steps; s++) this.animateStep(1 / 30, s === steps - 1);
+            }
         } catch (e) {
             // A throwing system update must not freeze the frame forever:
             // log once (with stack, surfaced by the boot overlay) and render raw.
@@ -1521,8 +1528,21 @@ export class SingaporeGame {
     pump(dt) {
         this.animateStep(dt || 1/60);
     }
-    
-    animateStep(delta) {
+
+    // v4.18: fixed 30 Hz simulation step (GTA SA mobile game-speed parity —
+    // SA's simulation is tuned/locked at 30 Hz; variable render rates must
+    // not change game speed). Accumulates real elapsed time, consumes whole
+    // 1/30 steps (max 4/frame, backlog dropped past that spiral guard).
+    _consumeFixedSteps(elapsedMs) {
+        const STEP_MS = 1000 / 30;
+        this._simAcc = Math.min((this._simAcc || 0) + Math.max(0, elapsedMs || 0), 250);
+        let steps = 0;
+        while (this._simAcc >= STEP_MS && steps < 4) { this._simAcc -= STEP_MS; steps++; }
+        if (steps === 4) this._simAcc = 0;
+        return steps;
+    }
+
+    animateStep(delta, renderFrame = true) {
         const cappedDelta = Math.min(delta, 0.1) * (this._focusActive ? 0.35 : 1); // Cap delta (Focus slow-mo)
 
         // S61 (v2.99): spin authored landmark rotors (Ferris wheel, turbine).
@@ -1732,12 +1752,15 @@ export class SingaporeGame {
             }
         }
         
-        // Render the scene (with post-processing if quality preset enables it)
-        const quality = this.qualityManager?.get?.() || {};
-        if (quality.postProcessing && this.realisticGraphics?.composer) {
-            this.realisticGraphics.composer.render();
-        } else {
-            this.renderer.render(this.scene, this.camera);
+        // Render the scene (with post-processing if quality preset enables it).
+        // v4.18: intermediate fixed steps skip rendering (renderFrame=false).
+        if (renderFrame) {
+            const quality = this.qualityManager?.get?.() || {};
+            if (quality.postProcessing && this.realisticGraphics?.composer) {
+                this.realisticGraphics.composer.render();
+            } else {
+                this.renderer.render(this.scene, this.camera);
+            }
         }
     }
 
