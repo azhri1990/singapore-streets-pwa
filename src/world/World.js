@@ -134,6 +134,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Kampong Bahru Rd', x: -116, z: -138, ry: -0.6, kind: 'street' },
     { name: 'Changi Rd', x: 190, z: 60, ry: 0.2, kind: 'street' },
     { name: 'Yio Chu Kang Rd', x: 60, z: 150, ry: 1.0, kind: 'street' },
+    // v3.84 (S146): Lavender St/Middle Rd/Selegie Rd/Kerbau Rd.
+    { name: 'Lavender St', x: 130, z: -24, ry: 0.4, kind: 'street' },
+    { name: 'Middle Rd', x: 94, z: -80, ry: -1.0, kind: 'street' },
+    { name: 'Selegie Rd', x: 66, z: -104, ry: 0.7, kind: 'street' },
+    { name: 'Kerbau Rd', x: -151, z: -122, ry: -0.5, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
