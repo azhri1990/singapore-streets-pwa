@@ -633,6 +633,8 @@ const BUILDING_DIMS = {
     'village-church': [25.305, 12], 'round-tower': [10.3, 10.3],
     'ferris-wheel': [37.9, 14.963], 'wind-turbine': [80.055, 19.5],
     'swing-ride': [19.699, 19.77], 'ticket-hall': [21.32, 14.3],
+    'carousel': [15, 15], 'medieval-tavern': [15.22, 12.315],
+    'power-pylon': [16.3, 65.152],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -723,6 +725,13 @@ export function buildAuthoredBuildingPlacements() {
     // via LANDMARK_SPINNERS (no new lots needed for those).
     add('swing-ride', -150, 215, 0.4);
     add('ticket-hall', 190, 175, 0);
+    // S63 batch 10 (v3.01): carousel completes the NW amusement cluster
+    // (ferris + swing + carousel), tavern infill SE, twin power pylons
+    // along the south grass corridor (yawed so the 65 m span runs E-W).
+    add('carousel', -205, 155, 0.3);
+    add('medieval-tavern', 85, -190, 0.3);
+    add('power-pylon', -160, -230, Math.PI / 2);
+    add('power-pylon', -40, -240, Math.PI / 2);
     return list;
 }
 
@@ -950,6 +959,7 @@ export const FERRIS_PERIOD_S = 240;
 export const TURBINE_PERIOD_S = 8;
 export const CRANE_SLEW_PERIOD_S = 180;
 export const SWING_PERIOD_S = 12;
+export const CAROUSEL_PERIOD_S = 10;
 export function spinAngleFor(tSec, periodS) {
     const p = periodS > 0 ? periodS : TURBINE_PERIOD_S;
     const t = (((tSec || 0) % p) + p) % p;
@@ -963,6 +973,10 @@ export const LANDMARK_SPINNERS = {
     // the mast axis in lockstep (follower). Swing ride spins about Y.
     'tower-crane': { node: 'slewing', period: CRANE_SLEW_PERIOD_S, axis: 'y', follower: 'trolley' },
     'swing-ride': { node: 'top_spin', period: SWING_PERIOD_S, axis: 'y' },
+    // S63 (v3.01): carousel platform spins about Y; its canopy is a
+    // root-level sibling also pivoting on the centre axis (r=0), so the
+    // same follower mechanism re-yaws it in lockstep under the seats.
+    'carousel': { node: 'platform', period: CAROUSEL_PERIOD_S, axis: 'y', follower: 'canopy' },
 };
 const _landmarkSpinnerSets = [];
 export function findSpinnerNodes(root, slug) {
