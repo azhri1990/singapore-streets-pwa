@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
 
 /**
@@ -213,10 +214,35 @@ export class GraphicsUpgradeSystem {
         this._shadowDisabledCount = disabled;
     }
 
+    // S2 (GTA-fidelity plan): real HDR sky panoramas (tevy CC0) feed the
+    // PMREM environment — reflections get a real sky instead of our
+    // synthetic gradient dome. The shader sky still draws and tints by
+    // time-of-day; the HDR env is IBL only. Ultra preset picks golden-hour.
+    _pickSkyFile() {
+        try {
+            return this.game.qualityManager?.get()?.ssao ? 'golden-hour.jpg' : 'clear-noon.jpg';
+        } catch (e) { return 'clear-noon.jpg'; }
+    }
+
     _setupEnvironment() {
+        const pmrem = new THREE.PMREMGenerator(this.game.renderer);
+        // Async HIDR upgrade: procedural env applies immediately; the tevy
+        // panorama replaces it when loaded (failure keeps procedural).
+        try {
+            const url = `${import.meta.env?.BASE_URL || './'}models/${this._pickSkyFile()}`;
+            new UltraHDRLoader().loadAsync(url).then((tex) => {
+                try {
+                    tex.mapping = THREE.EquirectangularReflectionMapping;
+                    const rt = pmrem.fromEquirectangular(tex);
+                    if (rt?.texture) {
+                        this.scene.environment = rt.texture;
+                        tex.dispose?.();
+                    }
+                } catch (e) { /* keep procedural env */ }
+            }).catch(() => { /* keep procedural env */ });
+        } catch (e) { /* keep procedural env */ }
         // Outdoor IBL from our own sky dome + ground + sun disc (PMREM), so PBR
         // reflections match the visible sky instead of a studio room.
-        const pmrem = new THREE.PMREMGenerator(this.game.renderer);
         let envTex = null;
         try {
             const envScene = new THREE.Scene();

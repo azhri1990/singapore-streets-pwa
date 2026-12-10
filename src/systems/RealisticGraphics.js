@@ -10,6 +10,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { SSAOPass } from 'three/examples/jsm/postprocessing/SSAOPass.js';
+import { SSRPass } from 'three/examples/jsm/postprocessing/SSRPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { MeshBVH, acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
@@ -139,11 +140,26 @@ export class RealisticGraphics {
         );
         this.composer.addPass(this.bloomPass);
 
-        // SSAO is desktop-Ultra only (mobile presets keep bloom+SMAA; SSAO costs
-        // a full extra depth/AO render at phone resolutions).
-        if (this.game.qualityManager?.get()?.ssao) {
-            this.ssaoPass = new SSAOPass(scene, camera, window.innerWidth, window.innerHeight);
-            this.composer.addPass(this.ssaoPass);
+        // S3/S4 (GTA-fidelity plan): half-res SSR (city reflections on wet
+        // roads) + half-res SSAO contact shadowing on High+ — the two
+        // effects GTA VI leads with, at phone-safe cost (both passes run
+        // at 1/2 resolution and their strengths are conservative).
+        // Full-res SSAO remains Ultra-only.
+        const qo = this.game.qualityManager?.get?.() || {};
+        if (qo.ssao || qo.postProcessing) {
+            const halfW = Math.max(320, Math.floor(window.innerWidth / 2));
+            const halfH = Math.max(240, Math.floor(window.innerHeight / 2));
+            try {
+                this.ssrPass = new SSRPass({ renderer, scene, camera, width: halfW, height: halfH });
+                this.ssrPass.strength = 0.55;
+                this.composer.addPass(this.ssrPass);
+            } catch (e) { /* SSR optional — bloom chain still valid */ }
+            try {
+                const aoW = qo.ssao ? window.innerWidth : halfW;
+                const aoH = qo.ssao ? window.innerHeight : halfH;
+                this.ssaoPass = new SSAOPass(scene, camera, aoW, aoH);
+                this.composer.addPass(this.ssaoPass);
+            } catch (e) { /* AO optional */ }
         }
 
         // SMAA antialiasing — only when hardware MSAA is unavailable
