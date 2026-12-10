@@ -267,6 +267,15 @@ export const HERO_MODELS = {
     rallyTruck: { base: 'rally-car' },
     luxuryTruck: { base: 'vintage-truck' },
     iceCreamCart: { base: 'ice-cream-cart' },
+    // S75 expansion (v3.13): mint semi+trailer (delivered 0.439x1.9m,
+    // anisotropic ~1.27 stretch to the 2.5x8.5m spec — accepted over
+    // box bodies), mint blue minivan -> convertibleVan (closed-roof
+    // stand-in, documented), Grab3D pickup-truck -> convertiblePickup
+    // (closed cab stand-in, open bed correct). With these, ALL 208
+    // factory types are GLB-backed.
+    tractorTrailer: { base: 'mint-semi-trailer' },
+    convertibleVan: { base: 'mint-minivan' },
+    convertiblePickup: { base: 'pickup-truck' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).
@@ -294,6 +303,8 @@ const MODEL_DIMS = {
     'mint-kei-truck': [0.968, 1.878], 'mint-pedicab': [0.948, 1.897],
     'rally-car': [1.896, 4.393], 'vintage-truck': [1.98, 5.444],
     'ice-cream-cart': [1.6, 1.6],
+    'mint-semi-trailer': [0.439, 1.9], 'mint-minivan': [0.854, 1.902],
+    'pickup-truck': [2.26, 5.276],
 };
 
 let _loader = null;
@@ -340,12 +351,13 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
         const clone = src.clone(true);
         const facSpec = SingaporeVehicleTypes[type];
         // Footprint-match: per-axis scale so GLB width/length == collider
-        // spec (clamped 0.5-2.0 since v3.12 for normalized-scale Mint
-        // singles; Y = mean of XZ so wheels stay near-round).
+        // spec (clamped 0.5-6.0 since v3.13 for normalized-scale Mint
+        // singles incl. the 0.439m-wide semi; Y = mean of XZ so wheels
+        // stay near-round).
         const modelDims = MODEL_DIMS[baseName];
         if (modelDims && facSpec?.length && facSpec?.width) {
-            const sx = THREE.MathUtils.clamp(facSpec.width / modelDims[0], 0.5, 2.0);
-            const sz = THREE.MathUtils.clamp(facSpec.length / modelDims[1], 0.5, 2.0);
+            const sx = THREE.MathUtils.clamp(facSpec.width / modelDims[0], 0.5, 6.0);
+            const sz = THREE.MathUtils.clamp(facSpec.length / modelDims[1], 0.5, 6.0);
             clone.scale.set(sx, (sx + sz) / 2, sz);
         }
         // Ground lift: tevy/Grab3D origins sit on the ground plane, but

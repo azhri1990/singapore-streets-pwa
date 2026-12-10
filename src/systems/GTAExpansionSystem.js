@@ -1109,6 +1109,20 @@ export class GTAExpansionSystem {
                 room.add(pin);
             }
             this._box(7, 1, 1.4, 0x1e40af, c.x, 0.5, c.z + 3.5, room); // ball return counter
+            // S75 (v3.13): authored modular lane over the procedural slab
+            // (3DAssets CC0 kit): range-finder module at the foul line,
+            // two lane modules, gutter pairs alongside, pin deck with a
+            // full rack. Approach module omitted (would pierce the ball
+            // return counter). Procedural lane/pins retained underneath.
+            try {
+                const R = this.game?.renderer;
+                if (R) {
+                    placePropAt(R, room, 'bowling-lane-arrows', c.x, 0.44, c.z - 0.81, 0);
+                    for (const dz of [-3.85, -6.9]) placePropAt(R, room, 'bowling-lane-module', c.x, 0.44, c.z + dz, 0);
+                    for (const dz of [-0.81, -3.85, -6.9]) placePropAt(R, room, 'bowling-gutter-pair', c.x, 0.44, c.z + dz, 0);
+                    placePropAt(R, room, 'bowling-pin-deck', c.x, 0.44, c.z - 9.07, 0);
+                }
+            } catch (e) { /* procedural lane kit stays */ }
             try {
                 const R = this.game?.renderer;
                 if (R) placePropAt(R, room, 'coffee-table', c.x - 5.5, 0, c.z + 3.5, 0);
