@@ -630,6 +630,8 @@ const BUILDING_DIMS = {
     'tower-crane': [6.4, 67.12], 'karaoke-building': [9.76, 14.62],
     'scaffolding-ground-bay': [2.74, 2.7],
     'concrete-frame-build': [28.887, 19.935], 'harbour-office': [18.85, 12.3],
+    'village-church': [25.305, 12], 'round-tower': [10.3, 10.3],
+    'ferris-wheel': [37.9, 14.963], 'wind-turbine': [80.055, 19.5],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -708,6 +710,13 @@ export function buildAuthoredBuildingPlacements() {
     // S34 batch 7 (v2.72): construction frame shell + harbour office.
     add('concrete-frame-build', -150, 120, 0.2);
     add('harbour-office', 200, -190, 0);
+    // S60 batch 8 (v2.98): landmark infill — church, round tower, a
+    // Ferris wheel (Flyer analogue) NW, wind turbine far SW corner.
+    // Lots pairwise min-clear audited (see smoke_v298).
+    add('village-church', -140, -120, 0.5);
+    add('round-tower', 205, -60, 0);
+    add('ferris-wheel', -190, 205, 0.3);
+    add('wind-turbine', -240, -200, Math.PI / 2);
     return list;
 }
 
