@@ -84,6 +84,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Old Airport Rd', x: 191, z: 18, ry: -0.4, kind: 'street' },
     { name: 'Zion Rd', x: -122, z: 20, ry: 1.0, kind: 'street' },
     { name: 'Boat Quay', x: 168, z: -96, ry: 0.6, kind: 'street' },
+    // v3.74 (S136): Kreta Ayer Rd/Tanjong Pagar Rd/Kim Yam Rd/River Valley Rd.
+    { name: 'Kreta Ayer Rd', x: -118, z: 44, ry: -0.9, kind: 'street' },
+    { name: 'Tanjong Pagar Rd', x: -79, z: 18, ry: 0.5, kind: 'street' },
+    { name: 'Kim Yam Rd', x: 18, z: 57, ry: 1.3, kind: 'street' },
+    { name: 'River Valley Rd', x: 24, z: 38, ry: -0.3, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
