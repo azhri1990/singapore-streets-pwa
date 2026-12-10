@@ -159,6 +159,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Moulmein Rd', x: -74, z: 104, ry: -0.9, kind: 'street' },
     { name: 'Boon Keng Rd', x: 150, z: 30, ry: 0.3, kind: 'street' },
     { name: 'Jalan Rajah', x: 128, z: 36, ry: 1.0, kind: 'street' },
+    // v3.89 (S151): Tanjong Katong Rd/Marine Parade Rd/Bedok Rd/Towner Rd.
+    { name: 'Tanjong Katong Rd', x: 185, z: 42, ry: 0.5, kind: 'street' },
+    { name: 'Marine Parade Rd', x: 190, z: 80, ry: -0.7, kind: 'street' },
+    { name: 'Bedok Rd', x: 205, z: 95, ry: 1.2, kind: 'street' },
+    { name: 'Towner Rd', x: 168, z: 51, ry: -0.2, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
