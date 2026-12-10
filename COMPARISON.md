@@ -4090,6 +4090,23 @@ replacement for the real thing.
   pass=183 prob=0 + integration PASS.
   APK 43,492,145 B, SHA-256
   `55d59aaa8f3b8ce284234f03a8e1c5d3705ad46c92f7dac6a2f22ddedeebf460`
+- v4.25 (S186 render-alpha interpolation; counts otherwise
+  unchanged: 149 missions / 225 venues / 208 types / 316 roster,
+  208/208 GLB): gta7's GameLoop passes render alpha for visual
+  smoothness between fixed steps — SG now applies simAlpha to
+  the player vehicle: animate() runs the last 30 Hz step
+  unrendered, poses the vehicle at lerp(prev, curr, alpha) with
+  shortest-arc interpAngle, renders via the extracted
+  _renderFrame(), then restores the sim transform. Traffic/peds
+  still render at sim state (SA-mobile 30 Hz presentation).
+  Git-site round 4: gta7 forks are identical upstream snapshots
+  (no divergence); esc5221/drive-game already adopted v4.23;
+  GitLab HopRally is a README-only shell, A2-Racer-4 uses
+  original Davilex assets (not adoptable). Smoke: v425 ALL
+  PASS + unit suite 13/13 (incl. interpAngle wrap cases) +
+  sweep v241-v425 excl. v290 pass=184 prob=0 + integration PASS.
+  APK 43,492,146 B, SHA-256
+  `5c7938ca93d8daee6bc4a1d0bca0883b1033a65a525b2f046f82fbfc15c3bd7a`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { consumeFixedSteps } from '../core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle } from '../core/GameLoop.js';
 import { RealisticGraphics } from '../systems/RealisticGraphics.js';
 import { QualityManager } from '../systems/QualityManager.js';
 import { SingaporeCurrentState, getCurrentNews, getCurrentEvents } from '../systems/SingaporeCurrentState.js';
@@ -1485,7 +1485,31 @@ export class SingaporeGame {
             if (steps === 0) {
                 this.animateStep(0);
             } else {
-                for (let s = 0; s < steps; s++) this.animateStep(1 / 30, s === steps - 1);
+                // v4.25: render-alpha interpolation for the player vehicle
+                // (gta7 pattern): run the last step unrendered, pose the
+                // vehicle at lerp(prev, curr, simAlpha), render, restore.
+                const pv = this.player?.currentVehicle;
+                let renderedInterp = false;
+                for (let s = 0; s < steps; s++) {
+                    const last = s === steps - 1;
+                    if (last && pv && pv.position) {
+                        const beforePos = pv.position.clone();
+                        const beforeRotY = pv.rotation.y;
+                        this.animateStep(1 / 30, false);
+                        const afterPos = pv.position.clone();
+                        const afterRotY = pv.rotation.y;
+                        const a = simAlpha(this);
+                        pv.position.lerpVectors(beforePos, afterPos, a);
+                        pv.rotation.y = interpAngle(beforeRotY, afterRotY, a);
+                        this._renderFrame();
+                        pv.position.copy(afterPos);
+                        pv.rotation.y = afterRotY;
+                        renderedInterp = true;
+                    } else {
+                        this.animateStep(1 / 30, false);
+                    }
+                }
+                if (!renderedInterp) this._renderFrame();
             }
         } catch (e) {
             // A throwing system update must not freeze the frame forever:
@@ -1536,6 +1560,18 @@ export class SingaporeGame {
     // 1/30 steps (max 4/frame, backlog dropped past that spiral guard).
     _consumeFixedSteps(elapsedMs) {
         return consumeFixedSteps(this, elapsedMs);
+    }
+
+    // v4.25: single render entry (composer post chain when the preset
+    // enables it, raw renderer otherwise) — shared by animateStep and
+    // the interpolated presentation path in animate().
+    _renderFrame() {
+        const quality = this.qualityManager?.get?.() || {};
+        if (quality.postProcessing && this.realisticGraphics?.composer) {
+            this.realisticGraphics.composer.render();
+        } else {
+            this.renderer.render(this.scene, this.camera);
+        }
     }
 
     animateStep(delta, renderFrame = true) {
@@ -1750,14 +1786,7 @@ export class SingaporeGame {
         
         // Render the scene (with post-processing if quality preset enables it).
         // v4.18: intermediate fixed steps skip rendering (renderFrame=false).
-        if (renderFrame) {
-            const quality = this.qualityManager?.get?.() || {};
-            if (quality.postProcessing && this.realisticGraphics?.composer) {
-                this.realisticGraphics.composer.render();
-            } else {
-                this.renderer.render(this.scene, this.camera);
-            }
-        }
+        if (renderFrame) this._renderFrame();
     }
 
     // Benchmark stats for the phone Graphics app (avg/p95 frame ms over last ~300 frames)

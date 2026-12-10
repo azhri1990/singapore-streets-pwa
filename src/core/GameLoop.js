@@ -25,6 +25,16 @@ export function simAlpha(state, stepHz = 30) {
     return Math.max(0, Math.min(1, (state?._simAcc || 0) / STEP_MS));
 }
 
+// v4.25: shortest-arc angle interpolation for render-alpha visuals
+// (gta7 GameLoop passes alpha to render; SG applies it to the player
+// vehicle transform between sim steps). Pure, unit-tested.
+export function interpAngle(a, b, t) {
+    let d = (b - a) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return a + d * t;
+}
+
 export class GameLoop {
     constructor(fdx, options = {}) {
         this._fdx = fdx;

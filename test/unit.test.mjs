@@ -2,7 +2,7 @@
 // Run: npm run test:unit   (node:test; integration suite stays `npm test`)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { consumeFixedSteps, simAlpha } from '../src/core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
 import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager } from '../src/systems/QualityManager.js';
@@ -149,6 +149,13 @@ test('simAlpha: fraction of next 30Hz step accumulated, clamped 0..1', () => {
   assert.ok(Math.abs(simAlpha({ _simAcc: 1000 / 60 }) - 0.5) < 1e-9);
   assert.equal(simAlpha({ _simAcc: 9999 }), 1);
   assert.equal(simAlpha({}), 0);
+});
+
+test('interpAngle: shortest-arc interpolation (gta7 alpha pattern)', () => {
+  assert.ok(Math.abs(interpAngle(0, Math.PI / 2, 0.5) - Math.PI / 4) < 1e-12);
+  assert.ok(Math.abs(interpAngle(3.0, -3.0, 0.5) - Math.PI) < 1e-9, 'wraps through ±PI');
+  assert.equal(interpAngle(1.2, 1.2, 0.7), 1.2);
+  assert.ok(Math.abs(interpAngle(0, 0.2, 0) - 0) < 1e-12);
 });
 
 test('vehicle motion substep: _integrateMotion at 1/120 (drive-game pattern)', () => {
