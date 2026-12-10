@@ -708,6 +708,7 @@ const BUILDING_DIMS = {
     'abandoned-warehouse': [20.49, 30.2], 'workshop-building': [16.946, 14.6],
     'ruined-colonnade': [27.446, 12.814], 'frontier-saloon': [10.885, 16.655],
     'ruined-apartment-shell': [21.725, 17.727],
+    'quay-wall-straight': [10, 10.62], 'metro-tunnel-kit': [21.268, 10.298],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -835,6 +836,13 @@ export function buildAuthoredBuildingPlacements() {
     add('ruined-colonnade', -205, -60, 0.7);
     add('frontier-saloon', -85, 215, 0.2);
     add('ruined-apartment-shell', -235, -40, 0.9);
+    // S76 batch 16 (v3.14): harbour quay-wall segments along the south
+    // edge (port frontage) + an MRT tunnel portal on the west edge.
+    add('quay-wall-straight', -190, -240, 0);
+    add('quay-wall-straight', -120, -242, 0);
+    add('quay-wall-straight', 30, -242, 0);
+    add('quay-wall-straight', 85, -243, 0);
+    add('metro-tunnel-kit', -238, -110, Math.PI / 2);
     return list;
 }
 
