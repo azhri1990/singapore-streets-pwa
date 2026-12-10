@@ -61,6 +61,14 @@ export function trafficGainFor(dayF, raining) {
     return Math.min(0.14, 0.03 + 0.07 * d + (raining ? 0.02 : 0));
 }
 
+// Night cricket bed level (v3.22, S84): full after dark, fading out
+// across dusk (dayF 0.35 -> 0), silent in rain or indoors. Pure.
+export function cricketGainFor(dayF, raining, insideShop = null) {
+    if (raining || insideShop) return 0;
+    const night = Math.min(1, Math.max(0, (0.35 - (dayF || 0)) / 0.35));
+    return 0.08 * night;
+}
+
 export function cicadaGainForPos(x, z, insideShop = null) {
     if (insideShop) return 0;
     return (Math.abs(x || 0) > 220 || Math.abs(z || 0) > 220) ? 0.05 : 0;
@@ -676,6 +684,53 @@ export class AudioManager {
                 const ctx = this.audioContext;
                 const now = ctx.currentTime;
                 const g = this._trafficRec.gainNode;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 1.0);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    // Recorded CC0 night crickets (v3.22, S84): OpenGameArt "Crickets
+    // Ambient Noise - loopable" by Wolfgang_ (CC0, audio/crickets.mp3),
+    // gain from cricketGainFor (night only, dry, outdoors).
+    _ensureCricketRecording() {
+        if (this._cricketRec || this._cricketRecTried || !this.audioContext) return;
+        this._cricketRecTried = true;
+        const ctx = this.audioContext;
+        if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
+        const base = import.meta.env?.BASE_URL || './';
+        fetch(`${base}audio/crickets.mp3`)
+            .then(r => { if (!r.ok) throw new Error('crickets.mp3'); return r.arrayBuffer(); })
+            .then(ab => ctx.decodeAudioData(ab))
+            .then(buf => {
+                if (!buf || this.audioContext !== ctx) return;
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.loop = true;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(g); g.connect(ctx.destination);
+                src.start();
+                this._cricketRec = { src, gainNode: g, buffer: buf };
+                if (this._cricketTarget > 0) {
+                    g.gain.linearRampToValueAtTime(this._cricketTarget, ctx.currentTime + 1.5);
+                }
+            })
+            .catch(() => { /* silent night bed; synthesized stays */ });
+    }
+
+    setCricketIntensity(gainValue) {
+        const target = Math.min(0.2, Math.max(0, gainValue || 0));
+        if (this._cricketTarget !== undefined && Math.abs(target - this._cricketTarget) < 0.005) return;
+        this._cricketTarget = target;
+        if (!this.audioContext) return;
+        this._ensureCricketRecording();
+        if (this._cricketRec) {
+            try {
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+                const g = this._cricketRec.gainNode;
                 g.gain.cancelScheduledValues?.(now);
                 g.gain.setValueAtTime(g.gain.value, now);
                 g.gain.linearRampToValueAtTime(target, now + 1.0);
