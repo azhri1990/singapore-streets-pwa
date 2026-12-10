@@ -169,8 +169,8 @@ export class AgentCoordinator {
         const agent = this.agents.get(agentId);
         if (!agent || !this.game) return {};
         
-        const metrics = {};
-        
+        let metrics = {}; // v3.97: let (branches reassign whole object; const crashed strict bundlers)
+
         switch (agent.type) {
             case 'performance':
                 metrics = {

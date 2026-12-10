@@ -189,6 +189,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Stirling Rd', x: -145, z: -142, ry: -0.8, kind: 'street' },
     { name: 'Buona Vista Rd', x: -159, z: -120, ry: 1.1, kind: 'street' },
     { name: 'Dover Rd', x: -170, z: -97, ry: -0.3, kind: 'street' },
+    // v3.97 (S159): Upper Changi Rd/Thomson Rd/Marymount Rd/McNair Rd (deferred from v3.96 perf round).
+    { name: 'Upper Changi Rd', x: 215, z: 105, ry: 0.5, kind: 'street' },
+    { name: 'Thomson Rd', x: -30, z: 200, ry: -0.8, kind: 'street' },
+    { name: 'Marymount Rd', x: -60, z: 135, ry: 1.1, kind: 'street' },
+    { name: 'McNair Rd', x: 138, z: -26, ry: -0.2, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {

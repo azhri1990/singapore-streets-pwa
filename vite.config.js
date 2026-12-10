@@ -12,30 +12,16 @@ export default defineConfig({
     sourcemap: process.env.NODE_ENV === 'development',
     rollupOptions: {
       output: {
-        manualChunks: {
-          three: ['three'],
-          bvh: ['three-mesh-bvh'],
-          core: [
-            './src/core/GameLoop.js',
-            './src/core/Input.js',
-            './src/core/AssetManager.js',
-            './src/core/Fdx.js',
-          ],
-          combat: [
-            './src/combat/CombatSystem.js',
-            './src/systems/CombatStylesSystem.js',
-          ],
-          systems: [
-            './src/systems/EnhancedWantedSystem.js',
-            './src/systems/NPCLivingWorldSystem.js',
-            './src/systems/DisguiseStealthSystem.js',
-            './src/systems/SmartNationHackingSystem.js',
-          ],
-          expansion: ['./src/systems/GTAExpansionSystem.js'],
-          controls: [
-            './src/controls/DesktopControls.js',
-            './src/improvements/ControllerSupport.js',
-          ],
+        // Vite 8/Rolldown: manualChunks as function (object form removed).
+        manualChunks(id) {
+          if (id.includes('three-mesh-bvh')) return 'bvh';
+          if (id.includes('/three/') || id.includes('node_modules/three')) return 'three';
+          if (/src\/core\/(GameLoop|Input|AssetManager|Fdx)\.js$/.test(id)) return 'core';
+          if (id.endsWith('src/systems/CombatStylesSystem.js') || id.endsWith('src/combat/CombatSystem.js')) return 'combat';
+          if (/(EnhancedWantedSystem|NPCLivingWorldSystem|DisguiseStealthSystem|SmartNationHackingSystem)\.js$/.test(id)) return 'systems';
+          if (id.endsWith('src/systems/GTAExpansionSystem.js')) return 'expansion';
+          if (id.endsWith('src/controls/DesktopControls.js') || id.endsWith('src/improvements/ControllerSupport.js')) return 'controls';
+          return undefined;
         },
         chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash].[ext]',

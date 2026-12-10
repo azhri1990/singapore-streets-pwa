@@ -53,7 +53,7 @@ export class GameLoop {
 
         // Fixed timestep
         this._accumulator = Math.min(this._accumulator + Math.min(elapsed, 100) / 1000, this._maxDelta);
-        const delta = this._accumulator;
+        let delta = this._accumulator; // v3.97: let (decremented in fixed-step loop)
         let steps = 0;
         while (delta > 0 && steps < 4) {
             this._step(this._fixedTimestep);

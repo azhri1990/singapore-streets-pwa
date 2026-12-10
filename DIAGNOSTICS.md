@@ -639,3 +639,21 @@ REJECTED (searched, no honest fit/source):
 - Re-measure requested: Benchmark FPS/Calls native + 150%;
   remaining call sources if still >~3000: GLB prop placements,
   sign boards (133 groups), ped GLBs — tackle by measurement.
+
+### Latest-top-2026 audit (2026-12-11, executed checks)
+Dependencies vs npm registry (queried live):
+- three 0.187.0 == latest 0.187.0 (already top).
+- vite ^5.4.10 vs latest 8.4.2 -> upgrade in v3.97 (config is plain
+  defineConfig + manualChunks; Node v26 on device satisfies Vite 8).
+- three-mesh-bvh ^0.9.18 vs latest 0.10.1 -> upgrade in v3.97
+  (single import site: RealisticGraphics accelerated raycasting).
+
+GTA VI launch facts (verified via Rockstar/Take-Two/PS/Xbox listings):
+- Released November 19, 2026; PS5 (incl. PS5 Pro Enhanced) and
+  Xbox Series X|S only at launch; no PS4, no PC/Android at launch.
+- Standard $79.99, Ultimate Edition $99.99 (digital-only extras);
+  pre-orders from June 25, 2026; preload/physical code-in-box Nov 12.
+- Single-player Leonida (Jason + Lucia), "Plays Best On PS5".
+- Still console-encrypted: no public binary exists, so byte-level RE
+  remains impossible; all VI comparisons stay black-box. Our Android/
+  WebView niche (sideload APK, offline, SG-exact) is uncontested by VI.
