@@ -1172,6 +1172,27 @@ export async function placeDistrictDressing(renderer, scene) {
     return n;
 }
 
+// Pixel park plaza (v3.43, S105): 3x3 paving tiles + central fountain +
+// corner tree pits assembled on the north grass park lot (3DAssets
+// Pixel Modern City Street tiles, CC0), beside the north campfire.
+export const PLAZA_SPOT = { x: 3, z: 222 };
+
+export async function placePlaza(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    const { x, z } = PLAZA_SPOT;
+    let n = 0;
+    for (const dx of [-4, 0, 4]) {
+        for (const dz of [-4, 0, 4]) {
+            try { if (await placePropAt(renderer, scene, 'pixel-plaza-tile', x + dx, 0.02, z + dz, 0)) n++; } catch (e) { /* ignore */ }
+        }
+    }
+    try { if (await placePropAt(renderer, scene, 'pixel-fountain', x, 0.26, z, 0)) n++; } catch (e) { /* ignore */ }
+    for (const [dx, dz] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) {
+        try { if (await placePropAt(renderer, scene, 'pixel-tree-pit', x + dx, 0, z + dz, 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
 export async function placeCampfires(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
