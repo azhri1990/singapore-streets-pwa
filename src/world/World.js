@@ -551,6 +551,18 @@ export class World {
 
         const roofs = [];
 
+        // v4.06: split box into side-mesh + roof-mesh (single materials)
+        // instead of one 6-material mesh = 6 draw calls per tower.
+        const splitBox = (geo, sideMat, topMat) => {
+            const grp = new THREE.Group();
+            const sideGeo = geo.clone(); sideGeo.groups = [geo.groups[0], geo.groups[1], geo.groups[4], geo.groups[5]]; // +x,-x,+z,-z
+            const roofGeo = geo.clone(); roofGeo.groups = [geo.groups[2], geo.groups[3]]; // +y top, -y bottom
+            grp.add(new THREE.Mesh(sideGeo, sideMat));
+            grp.add(new THREE.Mesh(roofGeo, topMat));
+            return grp;
+        };
+        const prepBuilding = (b) => { b.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return b; };
+
         // HDB blocks
         for (let i = 0; i < 50; i++) {
             const width = 20 + Math.random() * 10;
@@ -558,7 +570,7 @@ export class World {
             const height = 30 + Math.random() * 50;
 
             const buildingGeo = new THREE.BoxGeometry(width, height, depth);
-            const building = new THREE.Mesh(buildingGeo, matsFor(height));
+            const building = prepBuilding(splitBox(buildingGeo, pickFacade(height), roofMat));
 
             const { x, z } = lotPos(-200, 200, -200, 200);
             building.position.set(x, height / 2, z);
@@ -583,7 +595,7 @@ export class World {
             const height = 80 + Math.random() * 120;
 
             const buildingGeo = new THREE.BoxGeometry(width, height, depth);
-            const building = new THREE.Mesh(buildingGeo, [glassMat, glassMat, roofMat, roofMat, glassMat, glassMat]);
+            const building = prepBuilding(splitBox(buildingGeo, glassMat, roofMat));
 
             const { x, z } = lotPos(-100, 100, 100, 300);
             building.position.set(x, height / 2, z);
