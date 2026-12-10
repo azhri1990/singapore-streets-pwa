@@ -290,6 +290,8 @@ export class GTAExpansionSystem {
             bendemeerwest: { name: 'Bendemeer West Café SG', exterior: new THREE.Vector3(-295, 0, -135), interior: new THREE.Vector3(22700, 0, 800), beam: 0x4ade80, floor: 0x052e16, wall: 0xdcfce7 },
             whampoaeast: { name: 'Whampoa East Café SG', exterior: new THREE.Vector3(295, 0, 235), interior: new THREE.Vector3(22800, 0, 800), beam: 0x38bdf8, floor: 0x082f49, wall: 0xe0f2fe },
             kallangwest: { name: 'Kallang West Café SG', exterior: new THREE.Vector3(-295, 0, -155), interior: new THREE.Vector3(22900, 0, 800), beam: 0xf97316, floor: 0x431407, wall: 0xffedd5 },
+            defulane: { name: 'Defu Lane Café SG', exterior: new THREE.Vector3(295, 0, 245), interior: new THREE.Vector3(23000, 0, 800), beam: 0x38bdf8, floor: 0x082f49, wall: 0xe0f2fe },
+            bendemeerroad: { name: 'Bendemeer Road Café SG', exterior: new THREE.Vector3(-295, 0, -165), interior: new THREE.Vector3(23100, 0, 800), beam: 0x4ade80, floor: 0x052e16, wall: 0xdcfce7 },
             ceramic: { name: 'Ceramic Painting Studio SG', exterior: new THREE.Vector3(-245, 0, 90), interior: new THREE.Vector3(11800, 0, 800), beam: 0xec4899, floor: 0x500724, wall: 0xfce7f3 },
             sushiClass: { name: 'Sushi Making Class SG', exterior: new THREE.Vector3(235, 0, -120), interior: new THREE.Vector3(11900, 0, 800), beam: 0xef4444, floor: 0x450a0a, wall: 0xfecaca },
             aroma: { name: 'Aromatherapy Studio SG', exterior: new THREE.Vector3(-255, 0, -30), interior: new THREE.Vector3(12000, 0, 800), beam: 0xc4b5fd, floor: 0x2e1065, wall: 0xede9fe },
@@ -3176,6 +3178,30 @@ export class GTAExpansionSystem {
                 this._box(2.8, 0.85, 1.5, 0x431407, c.x + i * 4, 0.42, c.z + 1, room); // café tables
             }
             this._box(8, 1, 1.2, 0x7c2d12, c.x, 0.5, c.z + 4, room); // counter
+        } else if (kind === 'defulane') {
+            for (let i = -1; i <= 1; i++) {
+                this._box(3, 0.85, 1.6, 0x082f49, c.x + i * 4, 0.42, c.z - 2, room); // workshop tables
+                const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 1.4 }));
+                lamp.position.set(c.x + i * 4, 1.7, c.z - 3.5);
+                room.add(lamp);
+            }
+            const arch = this._box(9, 0.4, 0.4, 0x0369a1, c.x, 2.6, c.z - 6, room);
+            arch.material = arch.material.clone();
+            arch.material.roughness = 0.8;
+            this._box(7, 1, 1.2, 0x082f49, c.x, 0.5, c.z + 4, room); // café counter
+        } else if (kind === 'bendemeerroad') {
+            for (let i = -1; i <= 1; i++) {
+                this._box(3.2, 1, 1.8, 0x14532d, c.x + i * 4, 0.5, c.z - 5, room); // river benches
+                const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 1.4 }));
+                lamp.position.set(c.x + i * 4, 1.7, c.z - 6);
+                room.add(lamp);
+            }
+            for (let i = -1; i <= 1; i++) {
+                this._box(2.8, 0.85, 1.5, 0x052e16, c.x + i * 4, 0.42, c.z + 1, room); // café tables
+            }
+            this._box(8, 1, 1.2, 0x14532d, c.x, 0.5, c.z + 4, room); // counter
         } else if (kind === 'electronics') {
             this._box(11, 1.1, 1.3, 0x155e75, c.x, 0.55, c.z - 6, room); // gadget counter
             for (let i = -2; i <= 2; i++) {
@@ -3446,6 +3472,8 @@ export class GTAExpansionSystem {
         else if (kind === 'bendemeerwest') this._renderBendemeerWest();
         else if (kind === 'whampoaeast') this._renderWhampoaEast();
         else if (kind === 'kallangwest') this._renderKallangWest();
+        else if (kind === 'defulane') this._renderDefuLane();
+        else if (kind === 'bendemeerroad') this._renderBendemeerRoad();
         else if (kind === 'ceramic') this._renderCeramic();
         else if (kind === 'sushiClass') this._renderSushiClass();
         else if (kind === 'aroma') this._renderAroma();
@@ -8541,6 +8569,57 @@ export class GTAExpansionSystem {
                 if (std) std.stamina = Math.min(100, (std.stamina || 0) + 10);
                 this._notify('🍵 ESTATE TEA', '+10 stamina. Shaded tables doing quiet work.');
                 this._renderKallangWest('Estate tea downed. +10 stamina.');
+            }
+            this._save();
+        });
+    }
+
+    _renderDefuLane(msg = '') {
+        const p = this.player;
+        const body = `<div style="margin-bottom:8px">🔧 Defu Lane Café — workshop-row mornings, kopi with intent.</div>
+            <button data-defulane="set">🔧 Workshop set breakfast — SGD 14 (+15 HP, +5 stamina)</button>
+            <button data-defulane="kopi">☕ Workshop kopi — SGD 4 (+10 HP, +5 stamina)</button>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🔧 Defu Lane Café SG', body);
+        bind('[data-defulane]', (el) => {
+            const set = el.dataset.defulane === 'set';
+            if (!this._pay(set ? 14 : 4)) return this._renderDefuLane(`Need SGD ${set ? 14 : 4}.`);
+            const std = this.game.gtaStandard;
+            if (set) {
+                try { std?.heal?.(15); } catch (e) { if (p) p.health = Math.min(p.maxHealth || 100, (p.health || 0) + 15); }
+                if (std) std.stamina = Math.min(100, (std.stamina || 0) + 5);
+                this._notify('🔧 WORKSHOP SET', '+15 HP/+5 stamina. Lane fuel: torqued and hot.');
+                this._renderDefuLane('Workshop set finished. +15 HP.');
+            } else {
+                try { std?.heal?.(10); } catch (e) { if (p) p.health = Math.min(p.maxHealth || 100, (p.health || 0) + 10); }
+                if (std) std.stamina = Math.min(100, (std.stamina || 0) + 5);
+                this._notify('☕ WORKSHOP KOPI', '+10 HP/+5 stamina. Spanner-grade strength, delivered.');
+                this._renderDefuLane('Workshop kopi downed. +10 HP.');
+            }
+            this._save();
+        });
+    }
+
+    _renderBendemeerRoad(msg = '') {
+        const p = this.player;
+        const body = `<div style="margin-bottom:8px">🌿 Bendemeer Road Café — river-bend calm, kopi done right.</div>
+            <button data-bendemeerroad="set">🌿 Road brunch set — SGD 18 (+16 HP, +10 stamina)</button>
+            <button data-bendemeerroad="tea">🍵 Road iced tea — SGD 5 (+10 stamina)</button>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🌿 Bendemeer Road Café SG', body);
+        bind('[data-bendemeerroad]', (el) => {
+            const set = el.dataset.bendemeerroad === 'set';
+            if (!this._pay(set ? 18 : 5)) return this._renderBendemeerRoad(`Need SGD ${set ? 18 : 5}.`);
+            const std = this.game.gtaStandard;
+            if (set) {
+                try { std?.heal?.(16); } catch (e) { if (p) p.health = Math.min(p.maxHealth || 100, (p.health || 0) + 16); }
+                if (std) std.stamina = Math.min(100, (std.stamina || 0) + 10);
+                this._notify('🌿 ROAD BRUNCH', '+16 HP/+10 stamina. Bend-side fuel: quiet and premium.');
+                this._renderBendemeerRoad('Road brunch finished. +16 HP.');
+            } else {
+                if (std) std.stamina = Math.min(100, (std.stamina || 0) + 10);
+                this._notify('🍵 ROAD TEA', '+10 stamina. Shaded tables doing quiet work.');
+                this._renderBendemeerRoad('Road tea downed. +10 stamina.');
             }
             this._save();
         });

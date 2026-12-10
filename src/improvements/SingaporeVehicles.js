@@ -1330,6 +1330,19 @@ export const SingaporeVehicleTypes = {
     },
 
     // Midi buggy max 4 (mid flagship beach buggy, blue edition)
+    // Midi buggy max 5 (mid flagship beach buggy, purple edition)
+    buggyMaxMidi5: {
+        maxSpeed: 32,
+        accel: 12.2,
+        grip: 5.9,
+        turn: 2.6,
+        hp: 430,
+        length: 4.6,
+        width: 1.94,
+        colors: [0x7c3aed, 0xf8fafc, 0x111827],
+        bodyH: 1.44, cabinScale: 0.44, cabinX: -0.3
+    },
+
     buggyMaxMidi4: {
         maxSpeed: 32,
         accel: 12.2,
@@ -1587,6 +1600,19 @@ export const SingaporeVehicleTypes = {
     },
 
     // Midi polaris max 4 (mid flagship side-by-side, teal edition)
+    // Midi polaris max 5 (mid flagship side-by-side, blue edition)
+    polarisMaxMidi5: {
+        maxSpeed: 32,
+        accel: 12.2,
+        grip: 5.9,
+        turn: 2.5,
+        hp: 425,
+        length: 4.6,
+        width: 1.94,
+        colors: [0x0ea5e9, 0xf8fafc, 0x111827],
+        bodyH: 1.46, cabinScale: 0.46, cabinX: -0.3
+    },
+
     polarisMaxMidi4: {
         maxSpeed: 32,
         accel: 12.2,
