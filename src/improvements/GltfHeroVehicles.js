@@ -642,6 +642,8 @@ const BUILDING_DIMS = {
     'grain-silos': [19.3, 9.595], 'korean-apartment-tower': [42.24, 18.5],
     'turntable': [25.2, 25.2], 'castle-keep': [32.4, 24.4],
     'abandoned-warehouse': [20.49, 30.2], 'workshop-building': [16.946, 14.6],
+    'ruined-colonnade': [27.446, 12.814], 'frontier-saloon': [10.885, 16.655],
+    'ruined-apartment-shell': [21.725, 17.727],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -764,6 +766,11 @@ export function buildAuthoredBuildingPlacements() {
     add('castle-keep', 180, 235, 0.4);
     add('abandoned-warehouse', -120, 140, 0.2);
     add('workshop-building', 140, 120, -0.3);
+    // S68 batch 15 (v3.06): ruined colonnade park piece SW, frontier
+    // saloon (swinging batwings) north, ruined apartment shell far west.
+    add('ruined-colonnade', -205, -60, 0.7);
+    add('frontier-saloon', -85, 215, 0.2);
+    add('ruined-apartment-shell', -235, -40, 0.9);
     return list;
 }
 
@@ -998,6 +1005,12 @@ export const WINDMILL_PERIOD_S = 16;
 export const LIGHTHOUSE_PERIOD_S = 12;
 export const STAGE_HEAD_PERIOD_S = 14;
 export const TURNTABLE_PERIOD_S = 90;
+export const BATWING_PERIOD_S = 3.2;
+// Saloon batwing swing (pure): doors ease in/out together, mirrored.
+export function batwingAngleFor(tSec, periodS) {
+    const p = periodS > 0 ? periodS : BATWING_PERIOD_S;
+    return 0.55 * Math.sin(((tSec || 0) / p) * Math.PI * 2);
+}
 // Concert moving-head sweep pose (pure): pan swings +-1.1 rad, tilt
 // rides at -0.5 +-0.35, per-head phase offsets decorrelate the rig.
 export function stageHeadPose(tSec, i) {
@@ -1053,6 +1066,9 @@ export const LANDMARK_SPINNERS = {
     // S67 (v3.05): railway turntable bridge indexes about Y (its end
     // wheels ride the circular pit track as the bridge turns).
     'turntable': { node: 'bridge', period: TURNTABLE_PERIOD_S, axis: 'y' },
+    // S68 (v3.06): frontier-saloon batwing doors swing mirrored about
+    // their jamb pivots (batwing_L / batwing_R groups at x=+-0.83).
+    'frontier-saloon': { node: 'batwing_L', period: BATWING_PERIOD_S, axis: 'batwing', mirror: 'batwing_R' },
 };
 const _landmarkSpinnerSets = [];
 export function findSpinnerNodes(root, slug) {
@@ -1075,6 +1091,14 @@ export function findSpinnerNodes(root, slug) {
     let node = null;
     root.traverse((o) => { if (o.name === cfg.node) node = o; });
     if (!node) return null;
+    if (cfg.axis === 'batwing') {
+        let mirror = null;
+        root.traverse((o) => { if (o.name === cfg.mirror) mirror = o; });
+        return {
+            slug, node, mirror, counters: [], followers: [], axis: 'batwing',
+            period: cfg.period, baseY: node.position.y, amp: 0,
+        };
+    }
     const counters = [];
     if (cfg.counterPrefix) {
         for (const c of node.children || []) {
@@ -1107,6 +1131,12 @@ export function animateSpinnerSet(set, tSec) {
     if (set.axis === 'flare') {
         const s = flareScaleFor(tSec);
         set.node.scale.set(s, s, s);
+        return true;
+    }
+    if (set.axis === 'batwing') {
+        const a = batwingAngleFor(tSec, set.period);
+        set.node.rotation.y = a;
+        if (set.mirror) set.mirror.rotation.y = -a;
         return true;
     }
     const a = spinAngleFor(tSec, set.period);
