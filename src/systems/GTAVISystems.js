@@ -1711,13 +1711,18 @@ export class GTAVISystems {
             }
             // S5: drive the tevy walker (if attached) from the same state;
             // its capsule instances are zero-scaled below.
+            // v4.02: GLB walker visible only within 400m (mixer 260m);
+            // beyond that the instanced capsule resumes (1 draw call for
+            // all far peds) instead of a frozen multi-mesh GLB per ped.
+            let gltfNear = false;
             if (ped._gltf) {
                 const g = ped._gltf.group;
                 g.position.set(ped.state.pos.x, 0, ped.state.pos.z);
                 g.rotation.y = ped.yaw || 0;
                 const s = ped.scaleVal || 1;
                 g.scale.set(s, s, s);
-                g.visible = true;
+                gltfNear = pdToPlayer < 400;
+                g.visible = gltfNear;
                 if (ped._gltf.walkAction) {
                     ped._gltf.walkAction.timeScale = THREE.MathUtils.clamp((ped.speed || 1.4) * 0.75, 0.6, 1.8);
                 }
@@ -1727,9 +1732,10 @@ export class GTAVISystems {
                 }
             }
             const bob = Math.abs(Math.sin(t + ped.phase)) * 0.08;
-            // Hide the capsule/head/arm instances once a tevy walker is
-            // attached (zero scale) — no double-body pedestrians.
-            const capsuleScale = ped._gltf ? 0 : (ped.scaleVal || 1);
+            // Hide the capsule/head/arm instances while a NEARBY tevy
+            // walker carries the ped (zero scale); far peds fall back to
+            // the instanced capsule (v4.02) — never both, never neither.
+            const capsuleScale = (ped._gltf && gltfNear) ? 0 : (ped.scaleVal || 1);
             this._pedDummy.rotation.set(0, 0, 0);
             this._pedDummy.scale.set(capsuleScale, capsuleScale, capsuleScale);
             this._pedDummy.position.set(ped.state.pos.x, 0.95 + bob, ped.state.pos.z);
@@ -1739,9 +1745,9 @@ export class GTAVISystems {
             this._pedDummy.updateMatrix();
             this.pedHeads.setMatrixAt(i, this._pedDummy.matrix);
             // Cap on the head (v2.52); zero-scaled for hatless peds and
-            // for peds carried by a tevy GLB walker (which has its own head).
+            // for peds carried by a NEARBY tevy GLB walker (own head).
             if (this.pedHats) {
-                const hatScale = (ped.hasHat && !ped._gltf) ? (ped.scaleVal || 1) : 0;
+                const hatScale = (ped.hasHat && !(ped._gltf && gltfNear)) ? (ped.scaleVal || 1) : 0;
                 this._pedDummy.position.set(ped.state.pos.x, 2.04 + bob, ped.state.pos.z);
                 this._pedDummy.scale.set(hatScale, hatScale, hatScale);
                 this._pedDummy.updateMatrix();
