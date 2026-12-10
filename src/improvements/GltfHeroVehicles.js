@@ -1193,6 +1193,22 @@ export async function placePlaza(renderer, scene) {
     return n;
 }
 
+// Park path (v3.44, S106): pixel park-path tiles run south from the
+// plaza (S105) toward the urban slab edge, lawn tiles flanking.
+export const PARK_PATH = { x: 3, zTiles: [214, 210, 206, 202, 198] };
+
+export async function placeParkPath(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const z of PARK_PATH.zTiles) {
+        try { if (await placePropAt(renderer, scene, 'pixel-park-path', PARK_PATH.x, 0.02, z, 0)) n++; } catch (e) { /* ignore */ }
+    }
+    for (const [dx, z] of [[-4, 206], [4, 206], [-4, 214], [4, 214]]) {
+        try { if (await placePropAt(renderer, scene, 'pixel-lawn-tile', PARK_PATH.x + dx, 0.02, z, 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
 export async function placeCampfires(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
