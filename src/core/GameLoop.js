@@ -3,6 +3,20 @@
  * No steady-state allocation - reuse objects per frame
  */
 
+// v4.21: pure fixed-step accumulator core (gta7-architecture pass — the
+// loop math lives in a DOM-free, unit-testable function; SingaporeGame's
+// _consumeFixedSteps delegates here). Semantics identical to v4.18:
+// accumulate real elapsed ms (capped 250ms), consume whole steps at
+// stepHz, at most maxSteps per call, backlog dropped at the cap.
+export function consumeFixedSteps(state, elapsedMs, stepHz = 30, maxSteps = 4) {
+    const STEP_MS = 1000 / (stepHz || 30);
+    state._simAcc = Math.min((state._simAcc || 0) + Math.max(0, elapsedMs || 0), 250);
+    let steps = 0;
+    while (state._simAcc >= STEP_MS && steps < maxSteps) { state._simAcc -= STEP_MS; steps++; }
+    if (steps === maxSteps) state._simAcc = 0;
+    return steps;
+}
+
 export class GameLoop {
     constructor(fdx, options = {}) {
         this._fdx = fdx;

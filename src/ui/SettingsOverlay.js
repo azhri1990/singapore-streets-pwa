@@ -18,7 +18,7 @@ export class SettingsOverlay {
     load() {
         try {
             return {
-                graphics: { quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 60, vsync: true, ...JSON.parse(localStorage.getItem('sg-graphics') || '{}') },
+                graphics: { quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true, ...JSON.parse(localStorage.getItem('sg-graphics') || '{}') },
                 sound: { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false, ...JSON.parse(localStorage.getItem('sg-sound') || '{}') },
                 controls: { gamepad: true, gamepadDeadzone: 0.15, invertY: false, vibration: true, keyboardRemap: {}, ...JSON.parse(localStorage.getItem('sg-controls') || '{}') },
                 touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7, ...JSON.parse(localStorage.getItem('sg-touch') || '{}') },
@@ -26,7 +26,7 @@ export class SettingsOverlay {
             };
         } catch {
             return {
-                graphics: { quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 60, vsync: true },
+                graphics: { quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true },
                 sound: { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false },
                 controls: { gamepad: true, gamepadDeadzone: 0.15, invertY: false, vibration: true, keyboardRemap: {} },
                 touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7 },
@@ -215,9 +215,9 @@ export class SettingsOverlay {
                     </div>
                     <div>
                         <label style="display: block; margin-bottom: 8px;">FPS Cap <span id="gfx-fps-value">${g.fpsCap}</span></label>
-                        <input type="range" id="gfx-fps" min="30" max="120" step="1" value="${g.fpsCap}" style="width: 100%;" list="fps-ticks">
+                        <input type="range" id="gfx-fps" min="30" max="60" step="5" value="${g.fpsCap}" style="width: 100%;" list="fps-ticks">
                         <datalist id="fps-ticks">
-                            <option value="30"><option value="60"><option value="90"><option value="120">
+                            <option value="30"><option value="60">
                         </datalist>
                     </div>
                     <div style="grid-column: 1/-1; padding: 12px; background: rgba(0,255,255,0.1); border-radius: 8px; border: 1px solid #00ffff;">

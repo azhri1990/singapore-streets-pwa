@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { consumeFixedSteps } from '../core/GameLoop.js';
 import { RealisticGraphics } from '../systems/RealisticGraphics.js';
 import { QualityManager } from '../systems/QualityManager.js';
 import { SingaporeCurrentState, getCurrentNews, getCurrentEvents } from '../systems/SingaporeCurrentState.js';
@@ -1534,12 +1535,7 @@ export class SingaporeGame {
     // not change game speed). Accumulates real elapsed time, consumes whole
     // 1/30 steps (max 4/frame, backlog dropped past that spiral guard).
     _consumeFixedSteps(elapsedMs) {
-        const STEP_MS = 1000 / 30;
-        this._simAcc = Math.min((this._simAcc || 0) + Math.max(0, elapsedMs || 0), 250);
-        let steps = 0;
-        while (this._simAcc >= STEP_MS && steps < 4) { this._simAcc -= STEP_MS; steps++; }
-        if (steps === 4) this._simAcc = 0;
-        return steps;
+        return consumeFixedSteps(this, elapsedMs);
     }
 
     animateStep(delta, renderFrame = true) {

@@ -6,7 +6,8 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node test-integration.js"
+    "test": "node test-integration.js",
+    "test:unit": "node --test test/unit.test.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",

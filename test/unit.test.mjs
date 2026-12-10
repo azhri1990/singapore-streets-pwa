@@ -1,0 +1,110 @@
+// Deterministic unit tests (v4.21, gta7-style rigor without new deps).
+// Run: npm run test:unit   (node:test; integration suite stays `npm test`)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { consumeFixedSteps } from '../src/core/GameLoop.js';
+import { QualityManager } from '../src/systems/QualityManager.js';
+import { GraphicsUpgradeSystem, AUTO_RES_FLOOR } from '../src/systems/GraphicsUpgradeSystem.js';
+import { cullScaleForLod } from '../src/improvements/GltfHeroVehicles.js';
+import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
+
+test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
+  const s = { _simAcc: 0 };
+  assert.equal(consumeFixedSteps(s, 34), 1);
+  assert.equal(consumeFixedSteps(s, 33), 1, 'remainder carries');
+  const s2 = { _simAcc: 0 };
+  assert.equal(consumeFixedSteps(s2, 16), 0);
+  assert.equal(consumeFixedSteps(s2, 16), 0);
+  assert.equal(consumeFixedSteps(s2, 16), 1, 'accumulates to a step');
+  const s3 = { _simAcc: 0 };
+  assert.equal(consumeFixedSteps(s3, 101), 3);
+  const s4 = { _simAcc: 0 };
+  assert.equal(consumeFixedSteps(s4, 5000), 4, 'hitch capped at maxSteps');
+  assert.equal(s4._simAcc, 0, 'backlog dropped (spiral guard)');
+});
+
+test('fixed-step accumulator: custom 60Hz step', () => {
+  const s = { _simAcc: 0 };
+  assert.equal(consumeFixedSteps(s, 17, 60), 1);
+  assert.equal(consumeFixedSteps(s, 8, 60), 0);
+  assert.equal(consumeFixedSteps(s, 9, 60), 1);
+});
+
+test('quality presets: SA-mobile 30 lock, ultra desktop 60', () => {
+  assert.equal(QualityManager.PRESETS.low.fpsCap, 30);
+  assert.equal(QualityManager.PRESETS.mid.fpsCap, 30);
+  assert.equal(QualityManager.PRESETS.high.fpsCap, 30);
+  assert.equal(QualityManager.PRESETS.ultra.fpsCap, 60);
+  assert.equal(QualityManager.PRESETS.high.postProcessing, true);
+  assert.equal(QualityManager.PRESETS.high.pbr, true);
+});
+
+test('res governor: target-relative steps at 60 and 30', () => {
+  const g = Object.create(GraphicsUpgradeSystem.prototype);
+  assert.equal(g._resGovernorStep(29, 60), -0.2);
+  assert.equal(g._resGovernorStep(49, 60), -0.1);
+  assert.equal(g._resGovernorStep(55, 60), 0);
+  assert.equal(g._resGovernorStep(58, 60), 0.05);
+  assert.equal(g._resGovernorStep(14, 30), -0.2);
+  assert.equal(g._resGovernorStep(24, 30), -0.1);
+  assert.equal(g._resGovernorStep(27, 30), 0);
+  assert.equal(g._resGovernorStep(29, 30), 0.05);
+  assert.equal(AUTO_RES_FLOOR, 0.55);
+});
+
+test('res caps: 1600 mobile / 1920 ultra, floor pr at governor floor', () => {
+  const inst = Object.create(GraphicsUpgradeSystem.prototype);
+  let captured = null;
+  const savedWindow = globalThis.window, savedLS = globalThis.localStorage;
+  const run = (preset, cssW, dpr, userScale, scale = 1) => {
+    inst.game = { renderer: { setPixelRatio: v => { captured = v; } },
+      qualityManager: { get: () => preset }, realisticGraphics: { syncComposer() {} } };
+    globalThis.window = { devicePixelRatio: dpr, innerWidth: cssW };
+    globalThis.localStorage = { getItem: () => userScale };
+    inst._autoResScale = scale;
+    inst._applyResScale();
+    return captured;
+  };
+  const close = (a, b) => Math.abs(a - b) < 1e-9;
+  assert.ok(close(run({ dpr: 3.25 }, 720, 3.25, '1'), 1600 / 720));
+  assert.ok(close(run({ dpr: 2, ssao: true }, 1170, 2, '1'), 1920 / 1170));
+  assert.ok(close(run({ dpr: 3.25 }, 720, 3.25, '1', AUTO_RES_FLOOR), 3.25 * 0.55));
+  globalThis.window = savedWindow; globalThis.localStorage = savedLS;
+});
+
+test('draw-distance cull scale', () => {
+  assert.equal(cullScaleForLod(200), 1);
+  assert.equal(cullScaleForLod(100), 0.5);
+  assert.equal(cullScaleForLod(50), 0.35);
+  assert.equal(cullScaleForLod(300), 1.5);
+  assert.equal(cullScaleForLod(undefined), 1);
+});
+
+function makeWanted(witnessed = false) {
+  const w = Object.create(EnhancedWantedSystem.prototype);
+  w.game = { player: { state: 'alive', position: { x: 0, y: 0, z: 0 } }, showNotification() {} };
+  w.heat = 0; w.maxHeat = 2900; w.lastCrime = -99; w.lastSeen = 0; w.peak = 0;
+  w.thresholds = [0, 138, 366, 698, 1148, 1730, 2450]; w.maxStars = 6;
+  w.crimeHeat = { hit_ped: 20, kill_ped: 70, jack: 58, shoot_car: 18, hit_car: 5, kill_cop: 170, steal_police: 75, hit_cop_car: 26, speeding: 10, running_red: 30, shooting: 50, robbery: 80 };
+  w.alwaysHeat = { kill_cop: 1, steal_police: 1 }; w.perVictim = { kill_ped: 1, kill_cop: 1 };
+  w.crimeCooldown = {}; w.policeUnits = []; w.helicopter = null; w.roadblocks = []; w.spikes = []; w.announcedArmy = false;
+  w.isWitnessed = () => witnessed;
+  w.updateUI = () => {}; w.spawnPoliceResponse = () => {};
+  return w;
+}
+
+test('wanted legacy compat: commitCrime/addHeat/getHeat/accessors', () => {
+  const w = makeWanted(false);
+  w.commitCrime('theft', 1);
+  assert.equal(w.heat, 58, 'unwitnessed theft maps to jack heat');
+  const w2 = makeWanted(true);
+  w2.commitCrime('murder', 5);
+  assert.equal(w2.heat, 70, 'witnessed murder via reportCrime');
+  w.addHeat(3);
+  assert.equal(w.getHeat(), 61);
+  const w3 = makeWanted();
+  w3.heat = 400;
+  assert.equal(w3.wantedLevel, 2);
+  w3.wantedLevel = 0;
+  assert.equal(w3.heat, 0);
+});

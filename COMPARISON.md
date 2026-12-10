@@ -34,6 +34,22 @@ Singapore Streets figures are from the v1.22 local build.
 | Price | **Free** | $6.99 US / $9.98 SG | $19.99 US / $28.90 SG or Netflix | $79.99 console |
 | Mods | Open web build, own APK pipeline | Huge mod scene (CLEO, TXD/img tools) | Pak mods (modloader projects exist) | None (console) |
 
+## vs the open-source gta7 slice (depixeled-chris/gta7) + SA-mobile conversion
+
+Verified 2026-12-11 against a full-history clone (73 commits, Chris Sparks,
+MIT; fresh test run 164/164 pass). gta7 is a from-scratch TS+Three.js
+GTA-style *slice*: streamed simplex-noise city (ChunkManager/SpatialGrid),
+fixed-timestep GameLoop with render alpha, unified keyboard/touch/gamepad
+Controls, quality tiers by DPR cap (1/1.5/2), 17 test files. Singapore
+Streets adopts its architecture discipline (pure fixed-step core in
+GameLoop.consumeFixedSteps, repo unit tests via `npm run test:unit`,
+sanitized/persisted options) converted to SA-mobile rules (30 Hz sim,
+30 FPS lock, draw-distance slider, 1600px internal cap). SG is far larger
+in content (149-mission chain, 225 interiors, 208 GLB vehicle types vs a
+driving slice) but gta7's chunk-streamed infinite city and interpolation
+alpha remain ahead of SG's fixed-map cull radii — documented gap, not
+papered over.
+
 ## Where Singapore Streets is genuinely better
 - **Size/price:** 750 KB free vs 2.65 GB / ~1 GB+ paid — ~3,500× smaller than Original
 - **Frame-rate ceiling on phones:** 30 locked by default like SA Definitive mobile (optional 60 via slider, like classic mobile's limiter-off) vs Definitive's hard 30 cap
@@ -4000,6 +4016,25 @@ replacement for the real thing.
   casters native + 150% vs 10,794 @ FPS 10 baseline.
   APK 43,488,051 B, SHA-256
   `678364900dd5b682cea1c4dfd3960237c8bf2b6727b68bd28b0fefd26469817e`
+- v4.21 (S182 gta7-architecture rebuild, SA-mobile conversion;
+  counts otherwise unchanged: 149 missions / 225 venues / 208
+  types / 316 roster, 208/208 GLB, 142 authored lots, 137 signs,
+  14 zones, 14 pads): verified against depixeled-chris/gta7
+  (73 commits, MIT, fresh run 164/164 tests pass) and SA mobile
+  (DE 30 cap / ~600p / classic lighting / draw-distance; classic
+  30-limiter sim speed). Rebuild adopts gta7's pure fixed-step
+  loop core — consumeFixedSteps extracted to GameLoop.js
+  (SingaporeGame delegates, semantics identical to v4.18) — plus
+  a repo-local deterministic unit suite (test/unit.test.mjs,
+  node:test, zero new deps, `npm run test:unit`: fixed-step,
+  presets, governor, res caps, cull scale, wanted compat) and
+  SA-mobile FPS parity in the legacy SettingsOverlay (default
+  30, slider capped 60). Smoke: v421 ALL PASS + unit 7/7 +
+  sweep v241-v421 excl. v290 pass=180 prob=0 + integration
+  PASS. RE-MEASURE REQUESTED: Benchmark FPS/Calls/render/PR/
+  shadow casters native + 150% vs 10,794 @ FPS 10 baseline.
+  APK 43,488,051 B, SHA-256
+  `ecd6e669121c3f6f931348fcd24e2366c67f67be6b95c07efd39513ba9d3181f`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
