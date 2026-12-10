@@ -127,6 +127,15 @@ test('sanitizeGraphics: clamps persisted blobs to SA-mobile ranges (gta7 pattern
   assert.equal(sanitizeGraphics({}).shadows, true);
 });
 
+test('qualityFromUrl: ?q= override validated (svrljig pattern)', () => {
+  assert.equal(QualityManager.qualityFromUrl('?q=low'), 'low');
+  assert.equal(QualityManager.qualityFromUrl('?q=ultra&x=1'), 'ultra');
+  assert.equal(QualityManager.qualityFromUrl('?quality=mid'), 'mid');
+  assert.equal(QualityManager.qualityFromUrl('?q=bogus'), null);
+  assert.equal(QualityManager.qualityFromUrl(''), null);
+  assert.equal(QualityManager.qualityFromUrl(null), null);
+});
+
 test('sanitizeSound: volumes clamped 0..1 with per-field defaults', () => {
   assert.deepEqual(sanitizeSound(null), { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false });
   assert.equal(sanitizeSound({ master: 2 }).master, 1);

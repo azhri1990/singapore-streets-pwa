@@ -78,7 +78,11 @@ export class QualityManager {
   constructor(game) {
     this.game = game;
     const saved = this.loadQuality();
-    this.quality = saved ? saved : this.detectQuality();
+    // v4.24: ?q=low|mid|high|ultra URL override (svrljig-style quick quality
+    // switch for weak devices/testing) wins over the persisted choice.
+    let urlQ = null;
+    try { urlQ = QualityManager.qualityFromUrl(window.location?.search || ''); } catch (e) { /* ignore */ }
+    this.quality = urlQ || (saved ? saved : this.detectQuality());
     this.preset = { ...QualityManager.PRESETS[this.quality] };
     // 4K-mobile lift: on high-DPR (>=2.5) 6+ core phones, render at (near)
     // native panel resolution instead of the 1.5x cap (which rendered at
@@ -103,6 +107,14 @@ export class QualityManager {
       const dd = parseFloat(localStorage.getItem('sg-draw-distance'));
       if (dd >= 50 && dd <= 300) this.preset.lodDistance = dd;
     } catch (e) { /* ignore */ }
+  }
+
+  // Pure: extract a validated quality tier from a query string (?q= / ?quality=).
+  static qualityFromUrl(search) {
+    try {
+      const q = new URLSearchParams(search || '').get('q') || new URLSearchParams(search || '').get('quality');
+      return QualityManager.PRESETS[q] ? q : null;
+    } catch (e) { return null; }
   }
 
   loadQuality() {

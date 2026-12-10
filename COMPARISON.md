@@ -4073,6 +4073,23 @@ replacement for the real thing.
   — fixed, ALL PASS) + integration PASS.
   APK 43,488,047 B, SHA-256
   `1e0682561f2594a314133ace505cee11737dedeaaaaaef8a158c83bba5d78052`
+- v4.24 (S185 git-site rebuild round 3: URL quality override +
+  benchmark settings fields; counts otherwise unchanged: 149
+  missions / 225 venues / 208 types / 316 roster, 208/208 GLB):
+  fresh GitHub searches (capacitor/threejs, topic:webgl driving,
+  SA-mobile settings) surfaced overdrive-city (desktop-only, no
+  touch yet), nova-city (signed ~350KB WebView APK — SG's 43MB is
+  content, not wrapper), and svrljig-auto-theft (real-town OSM,
+  ?q=low halves res/disables shadows+AA). Rebuild adopts the
+  ?q=low pattern: QualityManager.qualityFromUrl (?q=/?quality=,
+  validated, wins over persisted+detected) and expands
+  getPerfStats + the Benchmark overlay with fpsCap and
+  drawDistance so on-device reports carry the settings that
+  produced them. Smoke: v424 ALL PASS + unit suite 12/12
+  (incl. qualityFromUrl cases) + sweep v241-v424 excl. v290
+  pass=183 prob=0 + integration PASS.
+  APK 43,492,145 B, SHA-256
+  `55d59aaa8f3b8ce284234f03a8e1c5d3705ad46c92f7dac6a2f22ddedeebf460`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
