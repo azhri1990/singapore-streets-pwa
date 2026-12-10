@@ -166,12 +166,6 @@ export class SingaporeGame {
             this.showErrorOverlay(e);
         }
 
-        this.mobileOptimization = null;
-    }
-
-    // Set mobile optimization system (called from main.js after initialization)
-    setMobileOptimization(mobileOptimization) {
-        this.mobileOptimization = mobileOptimization;
     }
 
     // Lazy system loaders - load heavy systems on demand
@@ -1514,18 +1508,13 @@ export class SingaporeGame {
         }
     }
 
-    // Apply battery scaling from mobile optimization
+    // Battery scaling / performance-throttle hooks.
+    // (MobileOptimization cluster removed 2026-12-10: dormant wiring never
+    // landed; kept as no-op compat stubs for guarded external callers.)
     applyBatteryScaling(budget, mode) {
-        if (this.mobileOptimization && this.mobileOptimization.applyBatteryScaling) {
-            this.mobileOptimization.applyBatteryScaling(budget, mode);
-        }
     }
 
-    // For backward compatibility with existing code
     onPerformanceThrottle(factor) {
-        if (this.mobileOptimization && this.mobileOptimization.onPerformanceThrottle) {
-            this.mobileOptimization.onPerformanceThrottle(factor);
-        }
     }
     
     // Deterministic step for automated testing/recording
@@ -1540,11 +1529,7 @@ export class SingaporeGame {
         this._spinnerT = (this._spinnerT || 0) + cappedDelta;
         try { updateLandmarkSpinners(this._spinnerT); } catch (e) { /* ignore */ }
 
-        // Update mobile optimization system
-        if (this.mobileOptimization) {
-            this.mobileOptimization.update(cappedDelta);
-        }
-        
+
         // Update player and its arcade vehicle, if occupied.
         if (this.player && this.player.mesh) {
             this.player.update(cappedDelta);

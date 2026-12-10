@@ -66,9 +66,6 @@ export class SettingsOverlay {
         }
         if (this.game.setGraphicsQuality) this.game.setGraphicsQuality(g.quality);
         if (this.game.setRenderScale) this.game.setRenderScale(g.renderScale);
-        if (this.game.mobileOptimization) {
-            this.game.mobileOptimization.applyBatteryScaling(g.renderScale, g.quality);
-        }
     }
 
     applySound() {
