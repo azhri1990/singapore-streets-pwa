@@ -593,3 +593,25 @@ Install v3.62 from Download; report Benchmark FPS/Calls at native +
 screenshots (plaza, Geylang neon, glass-tower floor joints, temple
 gate walk-through). Headless Chrome GPU is wedged in this environment
 (WebGL2 refused), so no in-tool FPS/screenshot evidence can exist.
+
+### Singapore-accuracy ledger (smallest-detail pass, v3.62–v3.63)
+
+FOUND + FIXED (executed):
+- 4 district sign boards inside building footprints since S90 -> moved
+  2-8 m to nearest rect-clear spots; zone centres followed (v329).
+- Eu Tong Sen St blade 60 m adrift of Chinatown -> pad east edge (16 m).
+- Geylang lorong naming was a lone blade -> 12/14/16 sequence, even
+  parity, collinear uniform spacing (map-scale compressed, documented).
+
+PROXY (documented approximations, not claimed exact):
+- HDB slabs 30.24x17.3 m authored lots vs real block dimensions;
+  void-deck lounges sit on front aprons (slab meshes are solid, no
+  hollow ground floor to furnish).
+- Rain trees: tevy plane-tree 19.9 m canopy vs real 20-30 m crowns.
+- Lorong spacing 12 m at map scale vs ~100 m+ real spacing.
+
+REJECTED (searched, no honest fit/source):
+- Covered wooden bridge (no watercourse), frontier street set
+  (off-theme), temperate trees (cherry/ginkgo/apple — wrong climate),
+  child-on-swing/jogger/cyclist figures (frozen-motion poses),
+  bowling approach module (pierces ball-return counter by design).
