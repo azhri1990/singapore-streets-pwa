@@ -10233,6 +10233,10 @@ export class GTAExpansionSystem {
             else if (spin[0] === spin[1] || spin[1] === spin[2] || spin[0] === spin[2]) mult = 1.5;
             const payout = Math.floor(bet * mult);
             if (payout > 0) this.player.money += payout;
+            try {
+                if (payout > 0) this.game.audioManager?.playSlotWin?.(mult >= 5 ? 1 : 0.6);
+                else this.game.audioManager?.playSlotLose?.();
+            } catch (e) { /* ignore */ }
             this._renderCasino(`${spin.join(' ')} — ${payout > 0 ? `won SGD ${payout}!` : `lost SGD ${bet}.`}`);
             this._save();
         });

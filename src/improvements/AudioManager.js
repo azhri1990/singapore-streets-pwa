@@ -45,6 +45,11 @@ export function trafficBulletinFor(hour, idx) {
 export function stationIdLine(name) {
     return `You're listening to ${name} on Singapore Streets Radio.`;
 }
+export const SLOT_WIN_NOTES = [523.25, 659.25, 783.99, 1046.5];
+export function slotWinGainFor(intensity) {
+    const x = Math.min(1, Math.max(0, intensity ?? 0.8));
+    return 0.06 + 0.12 * x;
+}
 export function birdsongGainFor(intensity) {
     const x = Math.min(1, Math.max(0, intensity ?? 0.6));
     return 0.02 + 0.05 * x;
@@ -740,6 +745,52 @@ export class AudioManager {
         const text = stationIdLine(name || 'Singapore Streets Radio');
         try { this.voiceSynthesizer?.speak?.(text, 'chinese_singaporean'); } catch (e) { /* ignore */ }
         return text;
+    }
+
+    // ============ SLOT MACHINE (win arpeggio / lose descend, v2.92) ============
+
+    playSlotWin(intensity = 0.8) {
+        if (!this.audioContext) return false;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const peak = slotWinGainFor(intensity);
+            SLOT_WIN_NOTES.forEach((freq, i) => {
+                const t = now + i * 0.09;
+                const osc = ctx.createOscillator();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, t);
+                const g = ctx.createGain();
+                const p = peak * (1 - i * 0.12);
+                g.gain.setValueAtTime(0.001, t);
+                g.gain.exponentialRampToValueAtTime(p, t + 0.015);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(t); osc.stop(t + 0.26);
+            });
+            return true;
+        } catch (e) { return false; }
+    }
+
+    playSlotLose() {
+        if (!this.audioContext) return false;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            [220, 174.61].forEach((freq, i) => {
+                const t = now + i * 0.16;
+                const osc = ctx.createOscillator();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, t);
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0.001, t);
+                g.gain.exponentialRampToValueAtTime(0.09, t + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(t); osc.stop(t + 0.22);
+            });
+            return true;
+        } catch (e) { return false; }
     }
 
     // ============ BIRDSONG (daytime generative chirps, v2.46) ============
