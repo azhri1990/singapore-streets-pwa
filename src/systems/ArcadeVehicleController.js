@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { spinGltfWheels } from '../improvements/GltfHeroVehicles.js';
 
+// Wet-road handling factors (v2.47) — pure, unit-tested headless.
+export function wetGripFactor(raining) { return raining ? 0.72 : 1; }
+export function wetBrakeFactor(raining) { return raining ? 0.8 : 1; }
+
 /**
  * Accessible arcade vehicle motion for the lightweight Three.js city.
  * It intentionally favours responsive controls over full rigid-body simulation.
@@ -59,7 +63,9 @@ export class ArcadeVehicleController {
         const input = this.game.actionInput?.getDrivingInput() || {};
         const maxSpeed = spec.maxSpeed * (state.condition <= 25 ? 0.72 : 1);
         const accel = spec.accel || 9;
-        const brakePower = accel * 2.4;
+        // Wet roads (v2.47): longer braking + skirting grip while raining.
+        const raining = !!this.game.graphicsUpgrade?._isRaining;
+        const brakePower = accel * 2.4 * wetBrakeFactor(raining);
         const drag = input.handbrake ? 5.2 : 1.15;
 
         if (input.throttle) state.speed += accel * delta;
@@ -93,6 +99,8 @@ export class ArcadeVehicleController {
                 if (this._engineOn) {
                     const rpm = THREE.MathUtils.clamp(0.18 + speedRatio * 0.82 + (input.throttle ? 0.12 : 0), 0, 1);
                     am.setEngineRPM(this._engineId, rpm);
+                    // Wind rush grows with speed (v2.47).
+                    try { am.setWindIntensity?.(speedRatio); } catch (e) { /* ignore */ }
                     am.spatialAudio.updateSoundPosition?.(this._engineId, [vehicle.position.x, vehicle.position.y, vehicle.position.z]);
                 }
             }
@@ -132,9 +140,20 @@ export class ArcadeVehicleController {
         this.forward.set(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), vehicle.rotation.y);
         this.right.set(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), vehicle.rotation.y);
         const desired = this.forward.multiplyScalar(state.speed);
-        const traction = input.handbrake ? 2.4 : (settings.assist === false ? 5.5 : 10.5) + (spec.grip || 5) * 0.35;
+        const traction = (input.handbrake ? 2.4 : (settings.assist === false ? 5.5 : 10.5) + (spec.grip || 5) * 0.35) * wetGripFactor(raining);
         this.velocity.lerp(desired, Math.min(1, traction * delta));
         vehicle.position.addScaledVector(this.velocity, delta);
+        // Wet-road spray mist behind the car at speed (v2.47).
+        this._sprayCooldown = (this._sprayCooldown || 0) - delta;
+        if (raining && Math.abs(state.speed) > 6 && this._sprayCooldown <= 0) {
+            this._sprayCooldown = 0.12;
+            try {
+                const back = this.velocity.clone().normalize().multiplyScalar(-2.4);
+                const sprayPos = vehicle.position.clone().add(back);
+                sprayPos.y = 0.35;
+                this.game.particleEffects?.triggerExhaust?.(sprayPos, 3);
+            } catch (e) { /* ignore */ }
+        }
         vehicle.position.y = Math.max(0.5, vehicle.position.y);
         state.distance += Math.abs(state.speed) * delta;
         vehicle.userData.speed = state.speed;

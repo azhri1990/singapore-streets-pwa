@@ -83,6 +83,19 @@ export const HERO_MODELS = {
     miniSedanLux: { base: 'city-taxi' },
     miniCoupeMini: { base: 'city-taxi' },
     stretchHatchMini: { base: 'city-taxi' },
+    // S9 expansion (v2.47): audited tranche 3.
+    cargoJeepLux: { base: 'suv' },
+    jeepVan: { base: 'estate-car' },
+    cargoBuggyMini: { base: 'hatchback' },
+    cargoBuggyLux: { base: 'hatchback' },
+    cargoCoupe: { base: 'estate-car' },
+    cargoPolarisLux: { base: 'estate-car' },
+    miniCoupeLux: { base: 'estate-car' },
+    miniHatchLux: { base: 'estate-car' },
+    stretchSedanMini: { base: 'estate-car' },
+    buggyMaxMidi6: { base: 'estate-car' },
+    polarisMaxMini: { base: 'estate-car' },
+    stretchCoupeMini: { base: 'estate-car' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).

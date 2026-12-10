@@ -18,6 +18,11 @@ export function thunderGainFor(intensity) {
     const x = Math.min(1, Math.max(0, intensity ?? 0.7));
     return 0.08 + 0.5 * x;
 }
+export function windGainFor(speedRatio) {
+    const x = Math.min(1, Math.max(0, speedRatio || 0));
+    const t = Math.min(1, Math.max(0, (x - 0.25) / 0.75));
+    return t * t * 0.2;
+}
 export function birdsongGainFor(intensity) {
     const x = Math.min(1, Math.max(0, intensity ?? 0.6));
     return 0.02 + 0.05 * x;
@@ -562,6 +567,42 @@ export class AudioManager {
             og.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
             osc.connect(og); og.connect(ctx.destination);
             osc.start(now); osc.stop(now + 1.6);
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ WIND RUSH (speed-driven loop, v2.47) ============
+
+    setWindIntensity(speedRatio) {
+        const target = windGainFor(speedRatio);
+        if (this._windTarget !== undefined && Math.abs(target - this._windTarget) < 0.01) return;
+        this._windTarget = target;
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            if (target > 0.001 && !this._windNodes) {
+                const src = ctx.createBufferSource();
+                src.buffer = this._noiseBuffer();
+                src.loop = true;
+                const f = ctx.createBiquadFilter();
+                f.type = 'lowpass';
+                f.frequency.value = 480;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(f); f.connect(g); g.connect(ctx.destination);
+                src.start(now);
+                this._windNodes = { src, f, g };
+            }
+            if (this._windNodes) {
+                const { src, g } = this._windNodes;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 0.25);
+                if (target <= 0.001) {
+                    this._windNodes = null;
+                    try { src.stop(now + 0.3); } catch (e) { /* ignore */ }
+                }
+            }
         } catch (e) { /* ignore */ }
     }
 
