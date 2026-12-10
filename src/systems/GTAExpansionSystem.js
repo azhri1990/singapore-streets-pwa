@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
 import { placeInteriorDressing, placePropAt, placeExteriorDressing, CAMPFIRE_SPOTS } from '../improvements/GltfHeroVehicles.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
-import { distToRects, waterGainFor, campfireGainFor } from '../improvements/AudioManager.js';
+import { distToRects, waterGainFor, campfireGainFor, caveGainFor } from '../improvements/AudioManager.js';
 
 /**
  * GTAExpansionSystem — closes the remaining GTA gaps:
@@ -10733,6 +10733,10 @@ export class GTAExpansionSystem {
             this._campfireRects = this._campfireRects || CAMPFIRE_SPOTS.map(s => ({ x: s.x, z: s.z, hw: 2, hd: 2 }));
             const cd = distToRects(pos.x, pos.z, this._campfireRects);
             this.game?.audioManager?.setCampfireIntensity?.(campfireGainFor(cd));
+            // S99 (v3.37): cave drip bed by proximity to the MRT tunnel portal.
+            this._tunnelRects = this._tunnelRects || [{ x: -238, z: -110, hw: 12, hd: 6 }];
+            const td = distToRects(pos.x, pos.z, this._tunnelRects);
+            this.game?.audioManager?.setCaveIntensity?.(caveGainFor(td));
         } catch (e) { /* ignore */ }
     }
 

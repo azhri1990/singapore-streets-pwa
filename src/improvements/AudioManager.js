@@ -90,6 +90,14 @@ export function forestGainFor(dayF, raining, insideShop = null, surface = null) 
 // City-at-night bed level (v3.36, S98): night-weighted urban hum —
 // full 0.07 after dark, fading out by dayF 0.5, silent indoors.
 // Pure + unit-testable headless.
+// Cave/tunnel drip bed level (v3.37, S99): linear 0.10 at the tunnel
+// portal rect to silence at 30 m. Pure + unit-testable headless.
+export function caveGainFor(dist) {
+    const d = dist;
+    if (!(d < 30)) return 0;
+    return 0.10 * (1 - Math.max(0, d) / 30);
+}
+
 export function cityNightGainFor(dayF, raining, insideShop = null) {
     if (insideShop) return 0;
     const night = Math.min(1, Math.max(0, (0.5 - (dayF || 0)) / 0.5));
@@ -1046,6 +1054,53 @@ export class AudioManager {
                 const ctx = this.audioContext;
                 const now = ctx.currentTime;
                 const g = this._cityNightRec.gainNode;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 1.0);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    // Recorded CC0 cave/tunnel drip bed (v3.37, S99): SpritePilot
+    // "Cave" loop (CC0, public/audio/cave.ogg, 13.2 s), proximity gain
+    // from caveGainFor against the MRT tunnel portal rect.
+    _ensureCaveRecording() {
+        if (this._caveRec || this._caveRecTried || !this.audioContext) return;
+        this._caveRecTried = true;
+        const ctx = this.audioContext;
+        if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
+        const base = import.meta.env?.BASE_URL || './';
+        fetch(`${base}audio/cave.ogg`)
+            .then(r => { if (!r.ok) throw new Error('cave.ogg'); return r.arrayBuffer(); })
+            .then(ab => ctx.decodeAudioData(ab))
+            .then(buf => {
+                if (!buf || this.audioContext !== ctx) return;
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.loop = true;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(g); g.connect(ctx.destination);
+                src.start();
+                this._caveRec = { src, gainNode: g, buffer: buf };
+                if (this._caveTarget > 0) {
+                    g.gain.linearRampToValueAtTime(this._caveTarget, ctx.currentTime + 1.5);
+                }
+            })
+            .catch(() => { /* silent tunnel bed */ });
+    }
+
+    setCaveIntensity(gainValue) {
+        const target = Math.min(0.2, Math.max(0, gainValue || 0));
+        if (this._caveTarget !== undefined && Math.abs(target - this._caveTarget) < 0.005) return;
+        this._caveTarget = target;
+        if (!this.audioContext) return;
+        this._ensureCaveRecording();
+        if (this._caveRec) {
+            try {
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+                const g = this._caveRec.gainNode;
                 g.gain.cancelScheduledValues?.(now);
                 g.gain.setValueAtTime(g.gain.value, now);
                 g.gain.linearRampToValueAtTime(target, now + 1.0);
