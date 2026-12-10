@@ -3289,6 +3289,10 @@ export class GTAExpansionSystem {
             }
             this._box(8, 1, 1.2, 0x082f49, c.x, 0.5, c.z + 4, room); // drinks counter
         } else if (kind === 'farrer') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z - 0.6, Math.PI);
+            } catch (e) { /* procedural park tables stay */ }
             for (let i = -1; i <= 1; i++) {
                 this._box(3, 0.85, 1.6, 0x052e16, c.x + i * 4, 0.42, c.z - 2, room); // park tables
                 const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
@@ -3301,6 +3305,10 @@ export class GTAExpansionSystem {
             arch.material.roughness = 0.8;
             this._box(7, 1, 1.2, 0x052e16, c.x, 0.5, c.z + 4, room); // café counter
         } else if (kind === 'mustafa') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-3.4, 3.4]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 8.2, 0);
+            } catch (e) { /* procedural bazaar stalls stay */ }
             for (let i = -2; i <= 2; i++) {
                 this._box(2.8, 1.8, 1.4, [0xfacc15, 0xef4444, 0x22c55e, 0x38bdf8, 0xf97316][i + 2], c.x + i * 3.4, 0.9, c.z - 9, room); // bazaar stalls
             }
@@ -3313,6 +3321,10 @@ export class GTAExpansionSystem {
             }
             this._box(8, 1, 1.2, 0x713f12, c.x, 0.5, c.z + 4, room); // drinks counter
         } else if (kind === 'aljunied') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z - 0.6, Math.PI);
+            } catch (e) { /* procedural neighbourhood tables stay */ }
             for (let i = -1; i <= 1; i++) {
                 this._box(3, 0.85, 1.6, 0x082f49, c.x + i * 4, 0.42, c.z - 2, room); // neighbourhood tables
                 const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
@@ -3325,6 +3337,10 @@ export class GTAExpansionSystem {
             arch.material.roughness = 0.8;
             this._box(7, 1, 1.2, 0x082f49, c.x, 0.5, c.z + 4, room); // café counter
         } else if (kind === 'payalebar') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z + 2.4, Math.PI);
+            } catch (e) { /* procedural café tables stay */ }
             for (let i = -1; i <= 1; i++) {
                 this._box(3.2, 1, 1.8, 0x4c1d95, c.x + i * 4, 0.5, c.z - 5, room); // quarter benches
                 const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
@@ -3337,6 +3353,10 @@ export class GTAExpansionSystem {
             }
             this._box(8, 1, 1.2, 0x4c1d95, c.x, 0.5, c.z + 4, room); // counter
         } else if (kind === 'potong') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z - 0.6, Math.PI);
+            } catch (e) { /* procedural pasir tables stay */ }
             for (let i = -1; i <= 1; i++) {
                 this._box(3, 0.85, 1.6, 0x082f49, c.x + i * 4, 0.42, c.z - 2, room); // pasir tables
                 const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
@@ -3349,6 +3369,10 @@ export class GTAExpansionSystem {
             arch.material.roughness = 0.8;
             this._box(7, 1, 1.2, 0x082f49, c.x, 0.5, c.z + 4, room); // café counter
         } else if (kind === 'bendemeer') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z + 2.4, Math.PI);
+            } catch (e) { /* procedural river tables stay */ }
             for (let i = -1; i <= 1; i++) {
                 this._box(3, 0.85, 1.6, 0x431407, c.x + i * 4, 0.42, c.z + 1, room); // river tables
             }
@@ -3363,6 +3387,10 @@ export class GTAExpansionSystem {
             }
             this._box(7, 1, 1.2, 0x431407, c.x, 0.5, c.z + 4, room); // café counter
         } else if (kind === 'kovan') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z - 0.6, Math.PI);
+            } catch (e) { /* procedural neighbourhood tables stay */ }
             for (let i = -1; i <= 1; i++) {
                 this._box(3, 0.85, 1.6, 0x082f49, c.x + i * 4, 0.42, c.z - 2, room); // neighbourhood tables
                 const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
@@ -3375,6 +3403,10 @@ export class GTAExpansionSystem {
             arch.material.roughness = 0.8;
             this._box(7, 1, 1.2, 0x082f49, c.x, 0.5, c.z + 4, room); // café counter
         } else if (kind === 'bartley') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z + 2.4, Math.PI);
+            } catch (e) { /* procedural garden tables stay */ }
             for (let i = -1; i <= 1; i++) {
                 this._box(3, 0.85, 1.6, 0x052e16, c.x + i * 4, 0.42, c.z + 1, room); // garden tables
             }
@@ -3386,6 +3418,10 @@ export class GTAExpansionSystem {
             }
             this._box(7, 1, 1.2, 0x052e16, c.x, 0.5, c.z + 4, room); // café counter
         } else if (kind === 'tiongbahru') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z - 0.6, Math.PI);
+            } catch (e) { /* procedural heritage tables stay */ }
             for (let i = -1; i <= 1; i++) {
                 this._box(3, 0.85, 1.6, 0x451a03, c.x + i * 4, 0.42, c.z - 2, room); // heritage tables
                 const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
