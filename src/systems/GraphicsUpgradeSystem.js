@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
+import { cicadaGainForPos } from '../improvements/AudioManager.js';
 
 /**
  * GraphicsUpgradeSystem — visual overhaul on top of RealisticGraphics:
@@ -823,6 +824,15 @@ export class GraphicsUpgradeSystem {
         // Visible bird flocks (v3.07): instanced silhouettes circling by
         // day, hidden at night/in rain (same gates as the birdsong).
         try { this._updateBirds(dayF); } catch (e) { /* ignore */ }
+        // Cicada chorus on the grass edges (v3.09): dry + daylight only,
+        // scaled by dayF so it fades out at dusk. Player position only.
+        try {
+            const cp = this.game.player?.position;
+            const cg = (!this._isRaining && cp)
+                ? cicadaGainForPos(cp.x, cp.z, this.game.gtaExpansion?.insideShop) * Math.min(1, dayF * 2)
+                : 0;
+            this.game.audioManager?.setCicadaIntensity?.(cg);
+        } catch (e) { /* ignore */ }
         // Rush-hour traffic bulletins via device TTS (v2.60).
         {
             const hrNow = new Date().getHours();

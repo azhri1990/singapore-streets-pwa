@@ -51,6 +51,14 @@ export function distToRects(x, z, rects) {
     }
     return best;
 }
+// Cicada chorus (v3.09, S71): tropical insects live on the grass beyond
+// the 440x440 urban slab (same bounds as footstepSurfaceFor), never
+// indoors or on pavement. Pure + unit-testable headless.
+export function cicadaGainForPos(x, z, insideShop = null) {
+    if (insideShop) return 0;
+    return (Math.abs(x || 0) > 220 || Math.abs(z || 0) > 220) ? 0.05 : 0;
+}
+
 export function waterGainFor(dist) {
     const d = dist;
     if (!(d < 60)) return 0;
@@ -738,6 +746,50 @@ export class AudioManager {
                     this._waterNodes = null;
                     try { src.stop(now + 0.5); } catch (e) { /* ignore */ }
                     try { lfo.stop(now + 0.5); } catch (e) { /* ignore */ }
+                }
+            }
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ CICADA CHORUS (grass-edge insect loop, v3.09) ============
+
+    setCicadaIntensity(gainValue) {
+        const target = Math.min(0.2, Math.max(0, gainValue || 0));
+        if (this._cicadaTarget !== undefined && Math.abs(target - this._cicadaTarget) < 0.005) return;
+        this._cicadaTarget = target;
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            if (target > 0.001 && !this._cicadaNodes) {
+                const src = ctx.createBufferSource();
+                src.buffer = this._noiseBuffer();
+                src.loop = true;
+                const f = ctx.createBiquadFilter();
+                f.type = 'bandpass';
+                f.frequency.value = 4200;
+                f.Q.value = 2;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                const lfo = ctx.createOscillator();
+                lfo.type = 'sine';
+                lfo.frequency.value = 11;
+                const depth = ctx.createGain();
+                depth.gain.value = 0.018;
+                lfo.connect(depth); depth.connect(g.gain);
+                src.connect(f); f.connect(g); g.connect(ctx.destination);
+                src.start(now); lfo.start(now);
+                this._cicadaNodes = { src, f, g, lfo, depth };
+            }
+            if (this._cicadaNodes) {
+                const { src, lfo, g } = this._cicadaNodes;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 0.5);
+                if (target <= 0.001) {
+                    this._cicadaNodes = null;
+                    try { src.stop(now + 0.6); } catch (e) { /* ignore */ }
+                    try { lfo.stop(now + 0.6); } catch (e) { /* ignore */ }
                 }
             }
         } catch (e) { /* ignore */ }
