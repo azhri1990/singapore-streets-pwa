@@ -1241,6 +1241,28 @@ export async function placeParkCorner(renderer, scene) {
     return n;
 }
 
+// District gateway plaza pads (v3.48, S110): 2x2 plaza-tile pads beside
+// the Chinatown hawker cluster and the Geylang neon strip (reuses S105
+// tiles). Centres offset from the gateway signs to stay clear of the
+// school/karaoke footprints (audited in smoke).
+export const GATEWAY_PLAZA_SPOTS = [
+    { x: -106, z: 52 },
+    { x: 156, z: 46 },
+];
+
+export async function placeGatewayPlazas(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const s of GATEWAY_PLAZA_SPOTS) {
+        for (const dx of [-2, 2]) {
+            for (const dz of [-2, 2]) {
+                try { if (await placePropAt(renderer, scene, 'pixel-plaza-tile', s.x + dx, 0.02, s.z + dz, 0)) n++; } catch (e) { /* ignore */ }
+            }
+        }
+    }
+    return n;
+}
+
 export async function placeCampfires(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;

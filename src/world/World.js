@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WeatherSystem } from '../systems/WeatherSystem.js';
 import { ProceduralTextures } from '../systems/ProceduralTextures.js';
-import { loadTevyGroundMaps, placeStreetProps, placeStreetLightsGLB, buildAuthoredBuildingPlacements, placeAuthoredBuildings, placeCampfires, placeShophouseRow, placeDistrictDressing, placePlaza, placeParkPath, placeParkCorner } from '../improvements/GltfHeroVehicles.js';
+import { loadTevyGroundMaps, placeStreetProps, placeStreetLightsGLB, buildAuthoredBuildingPlacements, placeAuthoredBuildings, placeCampfires, placeShophouseRow, placeDistrictDressing, placePlaza, placeParkPath, placeParkCorner, placeGatewayPlazas } from '../improvements/GltfHeroVehicles.js';
 import { MRTStations } from '../systems/MRTTravelSystem.js';
 
 // Procedural tower facade palettes by height band (v2.63: widened 4 -> 8
@@ -220,6 +220,7 @@ export class World {
         try { await placePlaza(this.renderer, this.scene); } catch (e) { /* optional */ }
         try { await placeParkPath(this.renderer, this.scene); } catch (e) { /* optional */ }
         try { await placeParkCorner(this.renderer, this.scene); } catch (e) { /* optional */ }
+        try { await placeGatewayPlazas(this.renderer, this.scene); } catch (e) { /* optional */ }
     }
 
     async _placeStreetProps() {
