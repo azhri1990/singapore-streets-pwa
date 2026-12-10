@@ -1359,6 +1359,34 @@ export async function placeGatewayFurniture(renderer, scene) {
     return n;
 }
 
+// Garden-city greenery around the north plaza (v3.56, S118): street
+// trees in grates, staked saplings, flower beds flanking the park path,
+// hedge blocks behind the playground, litter bins at bench/playground
+// (Pixel Modern City Street, CC0; KIN 29049/29050/29059/29058/29037).
+export const GREENERY_SPOTS = [
+    { slug: 'pixel-street-tree-grate', x: -20, z: 222, ry: 0.2, half: 1.84 },
+    { slug: 'pixel-street-tree-grate', x: -20, z: 216, ry: -0.4, half: 1.84 },
+    { slug: 'pixel-street-tree-grate', x: 16, z: 218, ry: 0.7, half: 1.84 },
+    { slug: 'pixel-street-tree-grate', x: 17, z: 233, ry: 0.1, half: 1.84 },
+    { slug: 'pixel-sapling', x: -17, z: 228, ry: 0.5, half: 0.67 },
+    { slug: 'pixel-sapling', x: 18, z: 221, ry: -0.8, half: 0.67 },
+    { slug: 'pixel-flower-bed', x: -2, z: 199, ry: 0, half: 1.44 },
+    { slug: 'pixel-flower-bed', x: 8, z: 199, ry: 0.3, half: 1.44 },
+    { slug: 'pixel-hedge-block', x: -14, z: 210, ry: 0, half: 1.11 },
+    { slug: 'pixel-hedge-block', x: -8, z: 210, ry: 0, half: 1.11 },
+    { slug: 'pixel-litter-bin', x: 3, z: 229.5, ry: 0, half: 0.41 },
+    { slug: 'pixel-litter-bin', x: -11, z: 219, ry: 0.4, half: 0.41 },
+];
+
+export async function placeGreenery(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const s of GREENERY_SPOTS) {
+        try { if (await placePropAt(renderer, scene, s.slug, s.x, 0, s.z, s.ry || 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
 export async function placeCampfires(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
