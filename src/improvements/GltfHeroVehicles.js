@@ -1387,6 +1387,38 @@ export async function placeGreenery(renderer, scene) {
     return n;
 }
 
+// Street dressing wave 3 (v3.57, S119): cafe tables west of the hawker
+// cluster, A-boards on the Geylang shopfront pavement, recycling-bin
+// trios (blue/yellow/green SG standard) at plaza + hawker corner,
+// parking meters on the south kerb, road-sign posts at Chinatown/
+// Geylang pads, dog-waste bin by the park path (Pixel, CC0).
+export const STREET_DRESSING2_SPOTS = [
+    { slug: 'pixel-cafe-table', x: -121, z: 46, ry: 0.4, half: 1.70 },
+    { slug: 'pixel-cafe-table', x: -121, z: 53, ry: -0.6, half: 1.70 },
+    { slug: 'pixel-a-board-sign', x: 144, z: 40, ry: 0.3, half: 0.50 },
+    { slug: 'pixel-a-board-sign', x: 160, z: 34, ry: -0.5, half: 0.50 },
+    { slug: 'pixel-a-board-sign', x: 186, z: 44, ry: 0.8, half: 0.50 },
+    { slug: 'pixel-recycling-trio', x: 3, z: 232.5, ry: 0, half: 1.09 },
+    { slug: 'pixel-recycling-trio', x: -117, z: 47, ry: -0.3, half: 1.09 },
+    // North kerb (v3.57 fix): south-kerb spots collided with the loop-
+    // generated village-shop lots at (55..95,-25) — caught by smoke.
+    { slug: 'pixel-parking-meter', x: 75, z: 18.5, ry: 0, half: 0.25 },
+    { slug: 'pixel-parking-meter', x: 80, z: 18.5, ry: 0, half: 0.25 },
+    { slug: 'pixel-parking-meter', x: 85, z: 18.5, ry: 0, half: 0.25 },
+    { slug: 'pixel-road-sign-post', x: -100, z: 46, ry: 0.6, half: 0.52 },
+    { slug: 'pixel-road-sign-post', x: 148, z: 52, ry: -0.4, half: 0.52 },
+    { slug: 'pixel-dog-waste-bin', x: 8.5, z: 210, ry: 0.2, half: 0.33 },
+];
+
+export async function placeStreetDressing2(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const s of STREET_DRESSING2_SPOTS) {
+        try { if (await placePropAt(renderer, scene, s.slug, s.x, 0, s.z, s.ry || 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
 export async function placeCampfires(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
