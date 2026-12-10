@@ -621,6 +621,10 @@ export class GTAExpansionSystem {
             this._box(10, 1.1, 1.2, 0x1f2937, c.x, 0.55, c.z - 6, room); // gun counter
             for (let i = -2; i <= 2; i++) this._box(1.6, 0.25, 0.3, 0x111827, c.x + i * 2, 1.5, c.z - 11.5, room); // wall rifles
             this._box(3, 2.2, 0.8, 0x374151, c.x - 9, 1.1, c.z - 4, room);
+            try {
+                const R = this.game?.renderer;
+                if (R) placePropAt(R, room, 'bookshelf', c.x - 11.3, 0, c.z - 8, Math.PI / 2);
+            } catch (e) { /* procedural cabinet stays */ }
         } else if (kind === 'clothes') {
             this._box(9, 1, 1.2, 0x9d174d, c.x, 0.5, c.z - 6, room); // counter
             for (let i = -1; i <= 1; i++) {
@@ -694,6 +698,7 @@ export class GTAExpansionSystem {
                 room.add(art);
             }
         } else if (kind === 'barber') {
+            const R = this.game?.renderer;
             for (let i = -1; i <= 1; i++) {
                 const chairBase = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.5, 12), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.5 }));
                 chairBase.position.set(c.x + i * 3.2, 0.55, c.z - 3); chairBase.castShadow = true; room.add(chairBase);
@@ -703,6 +708,7 @@ export class GTAExpansionSystem {
                     new THREE.MeshStandardMaterial({ color: 0xbfe3f5, roughness: 0.08, metalness: 0.9, envMapIntensity: 1.8 }));
                 mirror.position.set(c.x + i * 3.2, 1.9, c.z - 5.5);
                 room.add(mirror);
+                if (R) placePropAt(R, room, 'armchair', c.x + i * 3.2, 0, c.z - 3, Math.PI);
             }
             this._box(10, 0.9, 1, 0x075985, c.x, 0.45, c.z - 8, room); // tool counter
         } else if (kind === 'pitstop') {
@@ -745,6 +751,10 @@ export class GTAExpansionSystem {
                 }
             }
             this._box(2.4, 1.6, 1.2, 0xdc2626, c.x + 8, 0.8, c.z - 2, room); // tool cabinet
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dz of [-8, -4, 4]) placePropAt(R, room, 'bookshelf', c.x - 11.3, 0, c.z + dz, Math.PI / 2);
+            } catch (e) { /* procedural shelving stays */ }
         } else if (kind === 'carlot') {
             this._box(11, 1.1, 1.3, 0x1e40af, c.x, 0.55, c.z - 6, room); // sales counter
             for (let i = -1; i <= 1; i++) {
@@ -813,6 +823,7 @@ export class GTAExpansionSystem {
             this._box(4, 1.2, 1, 0x38bdf8, c.x + 7, 0.6, c.z - 2, room); // aquarium
             this._box(9, 1, 1.2, 0x831843, c.x, 0.5, c.z + 4, room); // checkout
         } else if (kind === 'cinema') {
+            const R = this.game?.renderer;
             const screen = this._box(11, 4.5, 0.25, 0xf8fafc, c.x, 2.6, c.z - 11.4, room); // cinema screen
             screen.material = screen.material.clone();
             screen.material.emissive = new THREE.Color(0x334155);
@@ -821,6 +832,7 @@ export class GTAExpansionSystem {
                 for (let i = -2; i <= 2; i++) {
                     const seat = this._box(1.1, 0.6, 0.9, 0x991b1b, c.x + i * 1.9, 0.45, c.z - 3 + r * 3, room);
                     seat.castShadow = true;
+                    if (R) placePropAt(R, room, 'armchair', c.x + i * 1.9, 0, c.z - 3 + r * 3, Math.PI);
                 }
             }
             this._box(0.4, 2.2, 0.4, 0xfacc15, c.x - 8, 1.1, c.z - 8, room); // projector beam post
@@ -863,6 +875,13 @@ export class GTAExpansionSystem {
             this._box(3, 1, 1.4, 0xf8fafc, c.x - 5, 0.5, c.z - 5, room); // exam bed
             this._box(3, 0.2, 1.4, 0x38bdf8, c.x - 5, 1.05, c.z - 5, room); // bed sheet
             this._box(1.4, 2.2, 0.7, 0xe0f2fe, c.x + 6, 1.1, c.z - 5, room); // cabinet
+            try {
+                const R = this.game?.renderer;
+                if (R) {
+                    placePropAt(R, room, 'wardrobe', c.x + 6, 0, c.z - 5, 0);
+                    placePropAt(R, room, 'bookshelf', c.x - 11.3, 0, c.z - 9, Math.PI / 2);
+                }
+            } catch (e) { /* procedural clinic kit stays */ }
             this._box(0.9, 1.5, 0.9, 0xf8fafc, c.x + 8.5, 0.75, c.z - 2, room); // stool-ish trolley
             this._box(9, 1.05, 1.3, 0x0284c7, c.x, 0.52, c.z + 3, room); // reception counter
         } else if (kind === 'bank') {
