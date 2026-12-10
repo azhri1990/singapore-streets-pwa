@@ -250,9 +250,12 @@ export class GraphicsUpgradeSystem {
             try {
                 o.geometry?.computeBoundingBox?.();
                 if (!o.geometry?.boundingBox) return;
-                box.copy(o.geometry.boundingBox).transform(o.matrixWorld);
+                box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); // v4.09: was .transform() (nonexistent — trimmer silently no-oped)
                 box.getSize(size);
-                if (Math.max(size.x, size.y, size.z) < 2.5) { o.castShadow = false; disabled++; }
+                // v4.09: also trim thin poles/posts (both horizontal axes
+                // <0.3m — sign poles, lamp posts: hairline shadows not
+                // worth a shadow-pass draw at mobile budgets).
+                if (Math.max(size.x, size.y, size.z) < 2.5 || (size.x < 0.3 && size.z < 0.3)) { o.castShadow = false; disabled++; }
             } catch (e) { /* ignore */ }
         });
         if (disabled) console.log(`[GraphicsUpgrade] shadow casters trimmed: ${disabled} small meshes`);
