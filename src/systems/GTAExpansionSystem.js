@@ -1124,6 +1124,12 @@ export class GTAExpansionSystem {
             this._box(0.6, 3.1, 0.8, 0x0369a1, c.x - 3.2, 1.55, c.z - 4, room);
             this._box(0.6, 3.1, 0.8, 0x0369a1, c.x + 3.2, 1.55, c.z - 4, room);
             this._box(9, 2, 0.3, 0x0ea5e9, c.x, 2, c.z - 11.6, room); // foam sign wall
+            // S73 (v3.11): authored wash portal behind the arch — 3DAssets
+            // CC0 bus-wash frame with spinning brushes (auto-registered).
+            try {
+                const R = this.game?.renderer;
+                if (R) placePropAt(R, room, 'bus-wash-frame', c.x, 0, c.z - 6.5, 0);
+            } catch (e) { /* procedural gantry stays */ }
             try {
                 const R = this.game?.renderer;
                 if (R) placePropAt(R, room, 'street-food-counter', c.x - 5.5, 0, c.z + 1, 0);

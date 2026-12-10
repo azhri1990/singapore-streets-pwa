@@ -248,6 +248,16 @@ export const HERO_MODELS = {
     convertible: { base: 'cozy-convertible' },
     roadster: { base: 'cozy-convertible' },
     retroRoadster: { base: 'cozy-convertible' },
+    // S73 expansion (v3.11): more Grab3D Cozy-Kit CC0 vehicles, world-
+    // bbox dimension-audited (node-transform-aware, post-clamp within
+    // 20% of factory spec): monster truck (length clamped 1.3),
+    // tuk-tuk (near-exact), ice-cream truck, tow truck (length clamped
+    // 0.7). The 18.2 m semi-truck was REJECTED for tractorTrailer
+    // (8.5 m spec -> +49% post-clamp, fails audit).
+    monsterTruck: { base: 'monster-truck' },
+    tukTuk: { base: 'tuk-tuk' },
+    iceCreamTruck: { base: 'ice-cream-truck' },
+    towTruckMini: { base: 'tow-truck' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).
@@ -270,6 +280,8 @@ const MODEL_DIMS = {
     'fuel-truck': [3.18, 9.131], 'cargo-hauler-van': [2.59, 5.81],
     'armoured-scrap-truck': [2.4, 6.653], 'farm-tractor': [2.43, 4.345],
     'cozy-convertible': [1.755, 4.35],
+    'monster-truck': [2.92, 4.58], 'tuk-tuk': [1.46, 2.761],
+    'ice-cream-truck': [2.88, 5.856], 'tow-truck': [2.689, 7.91],
 };
 
 let _loader = null;
@@ -935,6 +947,11 @@ export async function placePropAt(renderer, scene, slug, x, y, z, ry = 0, s = 1)
         clone.rotation.y = ry;
         if (s !== 1) clone.scale.setScalar(s);
         scene.add(clone);
+        // Animated props (bus-wash brushes) join the landmark registry.
+        try {
+            const spinnerSet = findSpinnerNodes(clone, slug);
+            if (spinnerSet) _landmarkSpinnerSets.push(spinnerSet);
+        } catch (e) { /* static prop is fine */ }
         return true;
     } catch (e) {
         return false;
@@ -1018,6 +1035,7 @@ export const LIGHTHOUSE_PERIOD_S = 12;
 export const STAGE_HEAD_PERIOD_S = 14;
 export const TURNTABLE_PERIOD_S = 90;
 export const BATWING_PERIOD_S = 3.2;
+export const BRUSH_PERIOD_S = 2;
 // Saloon batwing swing (pure): doors ease in/out together, mirrored.
 export function batwingAngleFor(tSec, periodS) {
     const p = periodS > 0 ? periodS : BATWING_PERIOD_S;
@@ -1081,11 +1099,25 @@ export const LANDMARK_SPINNERS = {
     // S68 (v3.06): frontier-saloon batwing doors swing mirrored about
     // their jamb pivots (batwing_L / batwing_R groups at x=+-0.83).
     'frontier-saloon': { node: 'batwing_L', period: BATWING_PERIOD_S, axis: 'batwing', mirror: 'batwing_R' },
+    // S73 (v3.11): 3DAssets bus-wash brushes (brush-l/r vertical spin
+    // about Y, brush-top overhead spins about X) — registered whenever
+    // the prop is placed via placePropAt.
+    'bus-wash-frame': { period: BRUSH_PERIOD_S, axis: 'brush' },
 };
 const _landmarkSpinnerSets = [];
 export function findSpinnerNodes(root, slug) {
     const cfg = LANDMARK_SPINNERS[slug];
     if (!root || !cfg) return null;
+    if (cfg.axis === 'brush') {
+        const brushes = [];
+        root.traverse((o) => {
+            const m = /^brush-(l|r|top)$/.exec(o.name || '');
+            if (m) brushes.push({ node: o, top: m[1] === 'top' });
+        });
+        return brushes.length
+            ? { slug, node: null, brushes, counters: [], followers: [], axis: 'brush', period: cfg.period, baseY: 0, amp: 0 }
+            : null;
+    }
     if (cfg.axis === 'heads') {
         const heads = [];
         root.traverse((o) => {
@@ -1129,6 +1161,16 @@ export function findSpinnerNodes(root, slug) {
     };
 }
 export function animateSpinnerSet(set, tSec) {
+    if (set?.axis === 'brush') {
+        let n = 0;
+        const a = spinAngleFor(tSec, set.period);
+        for (const b of set.brushes || []) {
+            if (b.top) b.node.rotation.x = a;
+            else b.node.rotation.y = a;
+            n++;
+        }
+        return n > 0;
+    }
     if (set?.axis === 'heads') {
         let n = 0;
         for (const h of set.heads || []) {
