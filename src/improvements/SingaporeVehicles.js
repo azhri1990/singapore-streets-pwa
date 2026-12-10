@@ -44,6 +44,7 @@ export const SingaporeVehicleTypes = {
 
     // Yellow Taxis - iconic Singapore cabs
     singaporeTaxi: {
+        hero: true, // S1: tevy city-taxi GLB swap (LOD0 near / LOD2 far)
         maxSpeed: 28,
         accel: 10.5,
         grip: 5.2,

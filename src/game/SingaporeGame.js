@@ -9,6 +9,7 @@ import { RoadSigns } from '../world/RoadSigns.js';
 import { Player } from '../entities/Player.js';
 import { VehicleManager } from '../entities/VehicleManager.js';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
+import { maybeUpgradeVehicle } from '../improvements/GltfHeroVehicles.js';
 import { HDBBuildingGenerator } from '../improvements/HDBBuildings.js';
 import { SingaporeAtmosphere } from '../improvements/SingaporeAtmosphere.js';
 import { ProceduralCBD } from '../improvements/ProceduralCBD.js';
@@ -933,6 +934,9 @@ export class SingaporeGame {
             
             // Create Three.js visual mesh
             const vehicle = SingaporeVehicleFactory.createVehicle(v.type);
+            // S1 (v2.41): async-swap hero types to tevy GLBs; procedural
+            // car stays on any failure (physics/userData untouched).
+            try { maybeUpgradeVehicle(this.renderer, vehicle, v.type, spec); } catch (e) { /* ignore */ }
             vehicle.position.set(...v.pos);
             vehicle.userData.type = 'Vehicle_' + v.type;
             vehicle.userData.health = 100;
