@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
+import { tryUpgradePedestrian } from '../improvements/GltfHeroVehicles.js';
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -1636,6 +1637,13 @@ export class GTAVISystems {
         const stars = this._stars();
         const t = performance.now() / 280;
         this.peds.forEach((ped, i) => {
+            // S5: kick off tevy walker upgrade for the first few peds once.
+            if (i < 6 && !ped._gltfTried && this.game?.renderer) {
+                ped._gltfTried = true;
+                tryUpgradePedestrian(this.game.renderer, ped, i).then((h) => {
+                    if (h) { ped._gltf = h; this.scene.add(h.group); }
+                }).catch(() => {});
+            }
             const target = ped.route[ped.idx];
             const dx = target.x - ped.state.pos.x;
             const dz = target.z - ped.state.pos.z;
@@ -1651,9 +1659,26 @@ export class GTAVISystems {
                 ped.yaw = Math.atan2(dx, dz);
                 ped.walkPhase = (ped.walkPhase || 0) + sp * dt * 2.4;
             }
+            // S5: drive the tevy walker (if attached) from the same state;
+            // its capsule instances are zero-scaled below.
+            if (ped._gltf) {
+                const g = ped._gltf.group;
+                g.position.set(ped.state.pos.x, 0, ped.state.pos.z);
+                g.rotation.y = ped.yaw || 0;
+                const s = ped.scaleVal || 1;
+                g.scale.set(s, s, s);
+                g.visible = true;
+                if (ped._gltf.walkAction) {
+                    ped._gltf.walkAction.timeScale = THREE.MathUtils.clamp((ped.speed || 1.4) * 0.75, 0.6, 1.8);
+                }
+                try { ped._gltf.mixer?.update(dt); } catch (e) { /* ignore */ }
+            }
             const bob = Math.abs(Math.sin(t + ped.phase)) * 0.08;
+            // Hide the capsule/head/arm instances once a tevy walker is
+            // attached (zero scale) — no double-body pedestrians.
+            const capsuleScale = ped._gltf ? 0 : (ped.scaleVal || 1);
             this._pedDummy.rotation.set(0, 0, 0);
-            this._pedDummy.scale.set(ped.scaleVal || 1, ped.scaleVal || 1, ped.scaleVal || 1);
+            this._pedDummy.scale.set(capsuleScale, capsuleScale, capsuleScale);
             this._pedDummy.position.set(ped.state.pos.x, 0.95 + bob, ped.state.pos.z);
             this._pedDummy.updateMatrix();
             this.pedBodies.setMatrixAt(i, this._pedDummy.matrix);
@@ -1672,7 +1697,7 @@ export class GTAVISystems {
                 );
                 const armSwing = (side > 0 && ped.phonePose) ? -2.3 : (side < 0 ? swing : -swing);
                 this._pedDummy.rotation.set(armSwing, yaw, 0);
-                this._pedDummy.scale.set(ped.scaleVal || 1, ped.scaleVal || 1, ped.scaleVal || 1);
+                this._pedDummy.scale.set(capsuleScale, capsuleScale, capsuleScale);
                 this._pedDummy.updateMatrix();
                 this.pedArms.setMatrixAt(i * 2 + (side < 0 ? 0 : 1), this._pedDummy.matrix);
             }

@@ -22,12 +22,21 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
  *   -90° around Y so the car's nose matches the procedural convention.
  */
 const HERO_MODELS = {
-    singaporeTaxi: { base: 'city-taxi' },
+    singaporeTaxi: { base: 'city-taxi', alt: 'yellow-taxi', altChance: 0.35 },
     hatchback: { base: 'hatchback' },
     // No 'suv' factory type exists in the roster — jeep/jeepHatch carry
     // the SUV silhouette in our fleet, so the tevy suv GLB maps there.
     jeep: { base: 'suv' },
     jeepHatch: { base: 'suv' },
+    // S5 expansion (v2.43): remaining downloaded tevy road vehicles,
+    // mapped onto spawning factory types with matching silhouettes.
+    van: { base: 'delivery-van' },
+    cargoVanMini: { base: 'delivery-van' },
+    doubleDecker: { base: 'city-bus' },
+    tourBus: { base: 'city-bus' },
+    microVan: { base: 'kei-van' },
+    microVanMini: { base: 'kei-van' },
+    cargoHatch: { base: 'estate-car' },
 };
 
 let _loader = null;
@@ -64,7 +73,8 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
     const model = HERO_MODELS[type];
     if (!model || !group) return false;
     try {
-        const gltf = await loadModel(renderer, model.base, lod);
+        const baseName = (model.alt && Math.random() < (model.altChance || 0)) ? model.alt : model.base;
+        const gltf = await loadModel(renderer, baseName, lod);
         const src = gltf.scene;
         if (!src) return false;
 
@@ -84,17 +94,20 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
         wrap.rotation.y = -Math.PI / 2;
         wrap.add(clone);
 
-        // Identify wheels by tevy pivot names for the anim loop.
+        // Identify wheels + steering pivots by tevy names for the anim loop.
         const wheels = [];
+        const steers = [];
         clone.traverse((o) => {
             if (/^wheel_/i.test(o.name || '')) wheels.push(o);
+            else if (/^steer_/i.test(o.name || '')) steers.push(o);
         });
 
         // Swap visual children, keep group + userData identical.
         while (group.children.length) group.remove(group.children[0]);
         group.add(wrap);
         group.userData.gltfWheels = wheels;
-        group.userData.heroModel = `${model.base}-lod${lod}`;
+        group.userData.gltfSteers = steers;
+        group.userData.heroModel = `${baseName}-lod${lod}`;
 
         // Prewarm: compile programs + upload textures now, not on screen.
         try { renderer.compileAsync?.(gltf.scene); } catch (e) { /* ignore */ }
@@ -104,10 +117,112 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
     }
 }
 
+/**
+ * Roll tevy wheel pivots (and yaw steering pivots) for a swapped vehicle.
+ * No-op for procedural cars. Wheel radius ~0.34 m (tevy road cars).
+ * `steer` is the damped steering input (-1..1, + = right turn).
+ */
+export function spinGltfWheels(group, speed, delta, steer = 0) {
+    const wheels = group?.userData?.gltfWheels;
+    if (!Array.isArray(wheels) || !wheels.length) return false;
+    const dTheta = (speed * (delta || 0)) / 0.34;
+    for (const w of wheels) w.rotation.x += dTheta;
+    const steers = group.userData.gltfSteers;
+    if (Array.isArray(steers)) {
+        const yaw = THREE.MathUtils.clamp(-(steer || 0) * 0.45, -0.5, 0.5);
+        for (const s of steers) s.rotation.y = yaw;
+    }
+    return true;
+}
+
 /** Returned-vehicle async entry used by SingaporeGame (fire-and-forget). */
 export function maybeUpgradeVehicle(renderer, group, type, spec) {
     if (!HERO_MODELS[type]) return;
     const lod = spec?.hero ? 0 : 2;
     // Don't block spawn; failures silently keep the procedural car.
     tryUpgradeVehicle(renderer, group, type, lod).catch(() => {});
+}
+
+// ---------------------------------------------------------------------------
+// S5 people: tevy skinned walkers (shared 55-joint skeleton, idle/walk
+// clips) for the first few pedestrians; the instanced capsule crowd stays
+// for everyone else. Driven by the same route/yaw state in GTAVISystems.
+// ---------------------------------------------------------------------------
+const PEOPLE_MODELS = ['casual-walker', 'dog-walker'];
+const _peopleCache = new Map();
+
+function loadPerson(renderer, slug) {
+    if (!_peopleCache.has(slug)) {
+        const url = `${import.meta.env?.BASE_URL || './'}models/${slug}-lod2.glb`;
+        _peopleCache.set(slug, getLoader(renderer).loadAsync(url));
+    }
+    return _peopleCache.get(slug);
+}
+
+/**
+ * Attach a tevy walker to `ped` (state object with route/idx/speed/scaleVal).
+ * Returns a handle {group, mixer, walkAction} or null on any failure.
+ * The caller drives group.position/rotation from ped state each frame and
+ * updates mixer with dt; the instanced capsule for this ped should be
+ * hidden (scale 0) by the caller once a handle exists.
+ */
+export async function tryUpgradePedestrian(renderer, ped, index = 0) {
+    try {
+        const slug = PEOPLE_MODELS[index % PEOPLE_MODELS.length];
+        const gltf = await loadPerson(renderer, slug);
+        const src = gltf.scene;
+        if (!src) return null;
+        const clone = src.clone(true);
+        clone.traverse((o) => {
+            if (o.isMesh) {
+                o.castShadow = true;
+                o.receiveShadow = true;
+                o.matrixAutoUpdate = false;
+                o.updateMatrix();
+            }
+        });
+        const mixer = new THREE.AnimationMixer(clone);
+        let walkAction = null;
+        for (const clip of gltf.animations || []) {
+            const act = mixer.clipAction(clip);
+            if (clip.name === 'walk') { walkAction = act; act.enabled = true; act.play(); }
+            else if (clip.name === 'idle') { act.enabled = true; act.play(); }
+        }
+        try { renderer.compileAsync?.(gltf.scene); } catch (e) { /* ignore */ }
+        return { group: clone, mixer, walkAction, slug };
+    } catch (e) {
+        return null; // capsule ped stays; never throw into the ped loop
+    }
+}
+
+/**
+ * S5 grounds: tevy KTX2 PBR sets (asphalt / worn-concrete @1K, tileable).
+ * Applies color+normal+ORM to a material in place; returns false on any
+ * failure so procedural canvas textures stay. Repeat is set by caller via
+ * material.map.repeat (textures share the material's repeat through the
+ * loader clones below).
+ */
+const _matCache = new Map();
+export async function loadTevyGroundMaps(renderer, slug) {
+    const key = slug;
+    if (!_matCache.has(key)) {
+        _matCache.set(key, (async () => {
+            const ktx2 = getLoader(renderer).userData?.ktx2 || null;
+            const loader = ktx2 || _ktx2;
+            if (!loader) return null;
+            const base = `${import.meta.env?.BASE_URL || './'}models/${slug}`;
+            const [color, normal, orm] = await Promise.all([
+                loader.loadAsync(`${base}-color-1k.ktx2`),
+                loader.loadAsync(`${base}-normal-1k.ktx2`),
+                loader.loadAsync(`${base}-orm-1k.ktx2`),
+            ]);
+            for (const t of [color, normal, orm]) {
+                t.wrapS = t.wrapT = THREE.RepeatWrapping;
+                t.anisotropy = 8;
+            }
+            color.colorSpace = THREE.SRGBColorSpace;
+            return { color, normal, orm };
+        })());
+    }
+    return _matCache.get(key);
 }

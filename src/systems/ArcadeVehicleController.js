@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { spinGltfWheels } from '../improvements/GltfHeroVehicles.js';
 
 /**
  * Accessible arcade vehicle motion for the lightweight Three.js city.
@@ -138,7 +139,7 @@ export class ArcadeVehicleController {
         state.distance += Math.abs(state.speed) * delta;
         vehicle.userData.speed = state.speed;
 
-        this.updateVisuals(vehicle, state, input);
+        this.updateVisuals(vehicle, state, input, delta);
         // Suspension pitch/roll (smoothed): squat under acceleration, lean in turns
         const accelNow = (state.speed - (state._prevSpeed || 0)) / Math.max(delta, 0.001);
         state._prevSpeed = state.speed;
@@ -149,7 +150,9 @@ export class ArcadeVehicleController {
         this.checkBounds(vehicle, state);
     }
 
-    updateVisuals(vehicle, state, input) {
+    updateVisuals(vehicle, state, input, delta = 1 / 60) {
+        // S5: roll/yaw tevy GLB wheel pivots on swapped hero cars.
+        try { spinGltfWheels(vehicle, state.speed || 0, delta, state.steering ?? input.steer ?? 0); } catch (e) { /* ignore */ }
         vehicle.children.forEach((child) => {
             if (child.geometry?.type === 'CylinderGeometry' && child.position.y < 0.6) {
                 child.rotation.z -= state.speed * 0.08;

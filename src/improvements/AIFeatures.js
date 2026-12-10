@@ -5,6 +5,7 @@ import { SingaporeAreas, SingaporeHawkerCentres, SingaporeRadioStations } from '
 import { spatialAudio } from './SpatialAudio.js';
 import { OmniroutePassthrough, getOmniroutePassthrough } from './OmniroutePassthrough.js';
 import { BehaviorTrees } from './BehaviorTree.js';
+import { spinGltfWheels } from './GltfHeroVehicles.js';
 
 /**
  * AI Features for Singapore Streets
@@ -358,6 +359,8 @@ export class AITrafficSystem {
                 // Roll the wheels while driving; brake lights glow into turns,
                 // indicators blink while approaching a turn waypoint
                 vehicle._blinkT = (vehicle._blinkT || 0) + delta;
+                // S5: roll tevy GLB wheel pivots on swapped traffic cars.
+                try { spinGltfWheels(mesh, speed, delta, 0); } catch (e) { /* ignore */ }
                 mesh.children.forEach(c => {
                     if (c.geometry?.type === 'CylinderGeometry' && c.position.y < 0.6) c.rotation.z -= speed * delta * 1.8;
                     if (c.name === 'TailLight' && c.material) {

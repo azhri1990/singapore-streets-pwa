@@ -238,7 +238,7 @@ export class SingaporeGame {
         this.atmosphere.createHumidityHaze();
         
         // Create world
-        this.world = new World(this.scene);
+        this.world = new World(this.scene, this.renderer);
         
         // Populate spatial hash grid with buildings
         if (this.world && this.world.buildings) {

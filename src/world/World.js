@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { WeatherSystem } from '../systems/WeatherSystem.js';
 import { ProceduralTextures } from '../systems/ProceduralTextures.js';
+import { loadTevyGroundMaps } from '../improvements/GltfHeroVehicles.js';
 
 export class World {
-    constructor(scene) {
+    constructor(scene, renderer = null) {
         this.scene = scene;
+        this.renderer = renderer;
         this.weather = new WeatherSystem();
         this.createGround();
         this.createRoads();
@@ -13,6 +15,37 @@ export class World {
         this.createStreetLights();
         this.createFlyer();
         this.createVegetation();
+        // S5 (v2.43): swap procedural canvas ground/road textures for tevy
+        // KTX2 PBR sets async; procedural maps stay on any failure.
+        this._upgradeGroundMaterials();
+    }
+
+    async _upgradeGroundMaterials() {
+        if (!this.renderer) return;
+        try {
+            const [asphalt, concrete] = await Promise.all([
+                loadTevyGroundMaps(this.renderer, 'asphalt'),
+                loadTevyGroundMaps(this.renderer, 'worn-concrete'),
+            ]);
+            const apply = (mat, maps, rx, ry) => {
+                if (!mat || !maps) return;
+                const prep = (t) => { const c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c; };
+                const orm = prep(maps.orm);
+                mat.map = prep(maps.color);
+                mat.normalMap = prep(maps.normal);
+                mat.roughnessMap = orm;
+                mat.metalnessMap = orm;
+                mat.normalScale = new THREE.Vector2(0.8, 0.8);
+                mat.roughness = 1.0;
+                mat.metalness = 1.0;
+                mat.envMapIntensity = 0.7;
+                mat.needsUpdate = true;
+            };
+            apply(this._roadMatNS, asphalt, 28, 1);
+            apply(this._roadMatEW, asphalt, 1, 28);
+            apply(this._urbanMat, concrete, 80, 80);
+            apply(this._walkMat, concrete, 46, 1);
+        } catch (e) { /* procedural canvas textures stay */ }
     }
 
     // Ground height lookup used by vehicle physics for road slopes
@@ -38,9 +71,10 @@ export class World {
         // Urban core: concrete ground under the city districts (grass only at the edges)
         const urbanTex = ProceduralTextures.concreteNoise(43);
         urbanTex.repeat.set(80, 80);
+        this._urbanMat = new THREE.MeshStandardMaterial({ map: urbanTex, roughness: 0.95, metalness: 0.0 });
         const urban = new THREE.Mesh(
             new THREE.PlaneGeometry(440, 440),
-            new THREE.MeshStandardMaterial({ map: urbanTex, roughness: 0.95, metalness: 0.0 })
+            this._urbanMat
         );
         urban.rotation.x = -Math.PI / 2;
         urban.position.y = 0.005;
@@ -59,10 +93,13 @@ export class World {
         roadTexEW.repeat.set(1, 28);
         roadTexEW.needsUpdate = true;
         const roadMatEW = new THREE.MeshStandardMaterial({ map: roadTexEW, roughness: 0.82, metalness: 0.0 });
+        this._roadMatNS = roadMatNS;
+        this._roadMatEW = roadMatEW;
 
         const walkTex = ProceduralTextures.concreteNoise(43);
         walkTex.repeat.set(46, 1);
         const walkMat = new THREE.MeshStandardMaterial({ map: walkTex, roughness: 0.88, metalness: 0.0 });
+        this._walkMat = walkMat;
 
         const addPlane = (w, d, x, z, mat, y = 0.01) => {
             const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
