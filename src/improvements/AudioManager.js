@@ -9,6 +9,16 @@ import { SingaporeRadioContent } from './SingaporeRadio.js';
 import { VoiceSynthesizer } from './VoiceSynthesizer.js';
 import { SingaporeVoiceProfiles } from './SingaporeVoices.js';
 
+// Pure gain curves for the rain/thunder system (unit-testable headless).
+export function rainGainFor(intensity) {
+    const x = Math.min(1, Math.max(0, intensity || 0));
+    return Math.pow(x, 1.5) * 0.22;
+}
+export function thunderGainFor(intensity) {
+    const x = Math.min(1, Math.max(0, intensity ?? 0.7));
+    return 0.08 + 0.5 * x;
+}
+
 export class AudioManager {
     constructor() {
         this.audioContext = null;
@@ -474,6 +484,81 @@ export class AudioManager {
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
         this._noiseBuf = buf;
         return buf;
+    }
+
+    // ============ RAIN LOOP (driven by GraphicsUpgradeSystem weather) ============
+
+    setRainIntensity(intensity) {
+        const target = rainGainFor(intensity);
+        this._rainTarget = target;
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            if (target > 0 && !this._rainNodes) {
+                if (!this._rainBuf) {
+                    const len = Math.floor(ctx.sampleRate * 2);
+                    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+                    const d = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+                    this._rainBuf = buf;
+                }
+                const src = ctx.createBufferSource();
+                src.buffer = this._rainBuf;
+                src.loop = true;
+                const f = ctx.createBiquadFilter();
+                f.type = 'lowpass';
+                f.frequency.value = 900;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(f); f.connect(g); g.connect(ctx.destination);
+                src.start(now);
+                this._rainNodes = { src, f, g };
+            }
+            if (this._rainNodes) {
+                const { src, g } = this._rainNodes;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + (target > 0 ? 1.5 : 1.0));
+                if (target <= 0) {
+                    this._rainNodes = null;
+                    try { src.stop(now + 1.1); } catch (e) { /* ignore */ }
+                }
+            }
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ THUNDER (one-shot rumble + sub thump) ============
+
+    playThunder(intensity = 0.7) {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const peak = thunderGainFor(intensity);
+            const src = ctx.createBufferSource();
+            src.buffer = this._noiseBuffer();
+            src.playbackRate.value = 0.5 + Math.random() * 0.15;
+            const f = ctx.createBiquadFilter();
+            f.type = 'lowpass';
+            f.frequency.setValueAtTime(420, now);
+            f.frequency.exponentialRampToValueAtTime(55, now + 1.5);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.exponentialRampToValueAtTime(peak, now + 0.04);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
+            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.start(now, Math.random() * 0.05, 1.9);
+            const osc = ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(58, now);
+            osc.frequency.exponentialRampToValueAtTime(31, now + 1.4);
+            const og = ctx.createGain();
+            og.gain.setValueAtTime(peak * 0.55, now);
+            og.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+            osc.connect(og); og.connect(ctx.destination);
+            osc.start(now); osc.stop(now + 1.6);
+        } catch (e) { /* ignore */ }
     }
 
     // ============ TYRE SKID (handbrake) ============

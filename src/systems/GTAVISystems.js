@@ -1637,9 +1637,12 @@ export class GTAVISystems {
         const stars = this._stars();
         const t = performance.now() / 280;
         this.peds.forEach((ped, i) => {
-            // S5: kick off tevy walker upgrade for the first few peds once.
-            // (v2.44: cap raised 6 -> 12 — two walkers per city center.)
-            if (i < 12 && !ped._gltfTried && this.game?.renderer) {
+            // S5: kick off tevy walker upgrade once per ped. (v2.44: cap
+            // 6 -> 12. v2.45: ALL peds, but loads only start within 120 m
+            // of the player and mixers only tick within 70 m — far peds
+            // keep capsule bodies until approached, no clone-storm.)
+            const pdToPlayer = Math.hypot(playerPos.x - ped.state.pos.x, playerPos.z - ped.state.pos.z);
+            if (!ped._gltfTried && pdToPlayer < 120 && this.game?.renderer) {
                 ped._gltfTried = true;
                 tryUpgradePedestrian(this.game.renderer, ped, i).then((h) => {
                     if (h) { ped._gltf = h; this.scene.add(h.group); }
@@ -1672,7 +1675,10 @@ export class GTAVISystems {
                 if (ped._gltf.walkAction) {
                     ped._gltf.walkAction.timeScale = THREE.MathUtils.clamp((ped.speed || 1.4) * 0.75, 0.6, 1.8);
                 }
-                try { ped._gltf.mixer?.update(dt); } catch (e) { /* ignore */ }
+                // Distance gate: far walkers freeze (offscreen anyway).
+                if (pdToPlayer < 70) {
+                    try { ped._gltf.mixer?.update(dt); } catch (e) { /* ignore */ }
+                }
             }
             const bob = Math.abs(Math.sin(t + ped.phase)) * 0.08;
             // Hide the capsule/head/arm instances once a tevy walker is

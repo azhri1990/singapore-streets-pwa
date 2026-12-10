@@ -33,6 +33,8 @@ export class GraphicsUpgradeSystem {
         this._hlLights = [];
         this._hlVehicle = null;
         this._weatherTimer = 50;
+        this._thunderTimer = 9;
+        this._lightningT = 0;
         this._isRaining = false;
         this.rainFx = null;
         // Hyper-real surface pass state (normal maps, anisotropy, wet sheen)
@@ -701,7 +703,8 @@ export class GraphicsUpgradeSystem {
         // (multiplied by the user's Graphics-app brightness).
         try {
             const r = this.game.renderer;
-            if (r) r.toneMappingExposure = (0.98 + dayF * 0.18) * (this._isRaining ? 0.94 : 1) * (this.game.qualityManager?.brightness || 1);
+            if (this._lightningT > 0) this._lightningT = Math.max(0, this._lightningT - dt);
+            if (r) r.toneMappingExposure = (0.98 + dayF * 0.18) * (this._isRaining ? 0.94 : 1) * (this.game.qualityManager?.brightness || 1) + this._lightningT * 2.2;
         } catch (e) { /* ignore */ }
         // Hyper-real surface pass: rolling batches after load, then periodic
         // rediscovery for late-spawned objects (traffic, props).
@@ -737,6 +740,17 @@ export class GraphicsUpgradeSystem {
             }
             this._applyCanvasGrade();
             this._setWet(this._isRaining);
+            // Rain audio follows the visual weather toggle (v2.45).
+            try { this.game.audioManager?.setRainIntensity?.(this._isRaining ? 0.7 : 0); } catch (e) { /* ignore */ }
+        }
+        // Thunder + lightning flash while raining (v2.45).
+        if (this._isRaining) {
+            this._thunderTimer -= dt;
+            if (this._thunderTimer <= 0) {
+                this._thunderTimer = 7 + Math.random() * 14;
+                this._lightningT = 0.14;
+                try { this.game.audioManager?.playThunder?.(0.5 + Math.random() * 0.5); } catch (e) { /* ignore */ }
+            }
         }
         if (this._isRaining && this.rainFx) {
             try {
