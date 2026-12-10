@@ -1958,6 +1958,10 @@ export class GTAExpansionSystem {
                 room.add(clutter);
             }
             this._box(10, 2, 0.3, 0xb45309, c.x, 1.8, c.z - 11.4, room); // banner wall
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.8, 2.8]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 5.1, 0);
+            } catch (e) { /* procedural stalls stay */ }
         } else if (kind === 'prata') {
             this._box(9, 1.05, 1.3, 0x9a3412, c.x, 0.52, c.z - 6, room); // griddle counter
             const griddle = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.15, 18),
@@ -1967,6 +1971,10 @@ export class GTAExpansionSystem {
             for (let i = -1; i <= 1; i++) {
                 this._box(2.8, 0.85, 1.6, 0x7c2d12, c.x + i * 4, 0.42, c.z + 1, room); // tables
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 5.1, 0);
+            } catch (e) { /* procedural griddle counter stays */ }
         } else if (kind === 'durian') {
             for (let i = -1; i <= 1; i++) {
                 const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8),
@@ -1977,6 +1985,10 @@ export class GTAExpansionSystem {
                 this._box(1.6, 0.8, 1.2, 0x4d7c0f, c.x + i * 3, 0.4, c.z - 6, room); // crates
             }
             this._box(8, 1, 1.2, 0x365314, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-6, 6]) placePropAt(R, room, 'oak-plank-bench', c.x + dx, 0, c.z - 4.5, 0);
+            } catch (e) { /* procedural crates stay */ }
         } else if (kind === 'gramophone') {
             const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.18, 0.9, 14, 1, true),
                 new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.6, roughness: 0.35, side: THREE.DoubleSide }));
@@ -1987,6 +1999,10 @@ export class GTAExpansionSystem {
             for (let i = -1; i <= 1; i++) {
                 this._box(2.6, 0.8, 1.4, 0x44403c, c.x + i * 4, 0.4, c.z + 1, room); // café tables
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-4, 4]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 2.2, Math.PI);
+            } catch (e) { /* procedural café tables stay */ }
         } else if (kind === 'rooftopCinema') {
             const screen = this._box(11, 4.4, 0.3, 0xe0f2fe, c.x, 2.4, c.z - 11.4, room); // outdoor screen
             screen.material = screen.material.clone();
@@ -1998,6 +2014,10 @@ export class GTAExpansionSystem {
                 }
             }
             this._box(7, 1, 1.2, 0x1e1b4b, c.x, 0.5, c.z + 3, room); // concession counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -2; i <= 2; i++) placePropAt(R, room, 'armchair', c.x + i * 2.2, 0, c.z - 0.6, Math.PI);
+            } catch (e) { /* procedural deck seats stay */ }
         } else if (kind === 'pettingzoo') {
             for (let i = -1; i <= 1; i++) {
                 for (let b = 0; b < 4; b++) {
@@ -2014,6 +2034,10 @@ export class GTAExpansionSystem {
                 room.add(goat);
             }
             this._box(8, 1, 1.2, 0x14532d, c.x, 0.5, c.z + 3, room); // feed counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-5, 5]) placePropAt(R, room, 'oak-plank-bench', c.x + dx, 0, c.z + 5, 0);
+            } catch (e) { /* procedural pens stay */ }
         } else if (kind === 'bubblefootball') {
             const court = this._box(12, 0.22, 7, 0x075985, c.x, 0.4, c.z - 4, room); // pitch surface
             court.material = court.material.clone();
@@ -2028,6 +2052,10 @@ export class GTAExpansionSystem {
                 room.add(bubble);
             }
             this._box(7, 1, 1.2, 0x082f49, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-6, 6]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 5, Math.PI);
+            } catch (e) { /* procedural pitch stays */ }
         } else if (kind === 'waffle') {
             this._box(9, 1.3, 1.1, 0xfde68a, c.x, 0.65, c.z - 7, room); // display case
             for (let i = -3; i <= 3; i++) {
@@ -2039,6 +2067,10 @@ export class GTAExpansionSystem {
             for (let i = -1; i <= 1; i++) {
                 this._box(2.6, 0.8, 1.4, 0x92400e, c.x + i * 4, 0.4, c.z + 1, room); // tables
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 6.1, 0);
+            } catch (e) { /* procedural display case stays */ }
         } else if (kind === 'bungee') {
             const tower = this._box(1.2, 7, 1.2, 0x991b1b, c.x - 5, 3.5, c.z - 7, room); // jump tower
             tower.castShadow = true;
@@ -2052,6 +2084,10 @@ export class GTAExpansionSystem {
             mat.position.set(c.x - 5, 0.25, c.z - 7);
             room.add(mat); // landing cushion
             this._box(7, 1, 1.2, 0x450a0a, c.x + 2, 0.5, c.z + 2, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [4, 7]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 5, Math.PI);
+            } catch (e) { /* procedural tower stays */ }
         } else if (kind === 'churros') {
             this._box(8, 1.2, 1.1, 0xfde68a, c.x, 0.6, c.z - 7, room); // fryer counter
             for (let i = -2; i <= 2; i++) {
@@ -2062,6 +2098,10 @@ export class GTAExpansionSystem {
                 room.add(ch);
             }
             this._box(7, 1, 1.2, 0x92400e, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 6.1, 0);
+            } catch (e) { /* procedural fryer counter stays */ }
         } else if (kind === 'lasertag') {
             for (let i = -1; i <= 1; i++) {
                 this._box(2.6, 1.6, 1, 0x27272a, c.x + i * 3.6, 0.8, c.z - 6, room); // cover blocks
@@ -2072,6 +2112,10 @@ export class GTAExpansionSystem {
             }
             this._box(12, 0.2, 0.2, 0xef4444, c.x, 2.9, c.z - 11.4, room); // neon strip
             this._box(7, 1, 1.2, 0x18181b, c.x, 0.5, c.z + 3, room); // gear counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-5, 5]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 5, Math.PI);
+            } catch (e) { /* procedural cover blocks stay */ }
         } else if (kind === 'pancakes') {
             this._box(9, 1.3, 1.1, 0xfde68a, c.x, 0.65, c.z - 7, room); // display case
             for (let i = -3; i <= 3; i++) {
@@ -2080,6 +2124,10 @@ export class GTAExpansionSystem {
                 stack.position.set(c.x + i * 1.15, 1.45, c.z - 7);
                 room.add(stack);
             }
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 6.1, 0);
+            } catch (e) { /* procedural display case stays */ }
             for (let i = -1; i <= 1; i++) {
                 this._box(2.6, 0.8, 1.4, 0x92400e, c.x + i * 4, 0.4, c.z + 1, room); // tables
             }
