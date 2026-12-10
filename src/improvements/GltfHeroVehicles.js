@@ -727,6 +727,8 @@ const BUILDING_DIMS = {
     'petrol-canopy': [12, 8], 'workshop-shed': [8.2, 10.65],
     'split-level-home': [8.2, 9.49], 'glass-atrium': [8.2, 8.46],
     'porch-bungalow': [8.2, 8.29],
+    'voxel-police-station': [8.2, 8.74], 'duplex-stoop': [8.2, 8.1],
+    'garage-house': [8.2, 6.66], 'courtyard-rowhouse': [8.2, 6.29],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -909,6 +911,13 @@ export function buildAuthoredBuildingPlacements() {
     add('split-level-home', 185, -31, 0.45);
     add('glass-atrium', -31, -190, 0.1);
     add('porch-bungalow', -187, 125, -0.35);
+    // S93 batch 24 (v3.31): last four standalone Voxel City buildings
+    // (remaining manifest entries are flat road/sidewalk tiles) on
+    // re-gapped lots >=24 m from all 122 prior placements.
+    add('voxel-police-station', -154, -190, 0.3);
+    add('duplex-stoop', -169, -73, -0.25);
+    add('garage-house', 146, 65, 0.45);
+    add('courtyard-rowhouse', 149, -112, -0.15);
     return list;
 }
 
