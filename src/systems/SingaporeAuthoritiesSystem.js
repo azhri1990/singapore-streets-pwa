@@ -353,11 +353,17 @@ export class SingaporeAuthoritiesSystem {
         heli.receiveShadow = true;
         this.game.scene.add(heli);
 
-        // Searchlight
-        const light = new THREE.SpotLight(0xFFFFFF, 2, 100, Math.PI / 6);
+        // Searchlight (v3.72: ONE reused spotlight — per-spawn SpotLights
+        // leaked toward the fragment-uniform limit; target added to scene
+        // so its matrix updates).
+        if (!this._heliLight) {
+            this._heliLight = new THREE.SpotLight(0xFFFFFF, 2, 100, Math.PI / 6);
+            this.game.scene.add(this._heliLight);
+            this.game.scene.add(this._heliLight.target);
+        }
+        const light = this._heliLight;
         light.position.copy(heli.position);
         light.target.position.copy(position);
-        this.game.scene.add(light);
 
         return heli;
     }

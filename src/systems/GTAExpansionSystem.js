@@ -555,7 +555,24 @@ export class GTAExpansionSystem {
 
     /* ---------------- Shops ---------------- */
 
+    // v3.72: ONE shared interior light, synced per-frame to the active
+    // shop interior (was: 224 always-on PointLights -> shader uniform
+    // overflow + FPS collapse on device GPUs; found via on-device boot log).
+    _syncInteriorLight() {
+        if (!this._interiorLight) return;
+        const def = this.insideShop ? this.shops[this.insideShop] : null;
+        if (def && def.interior) {
+            this._interiorLight.position.set(def.interior.x, 3.6, def.interior.z);
+            this._interiorLight.intensity = 55;
+        } else {
+            this._interiorLight.intensity = 0;
+        }
+    }
+
     createShops() {
+        this._interiorLight = new THREE.PointLight(0xffe3b3, 0, 42, 1.6);
+        this._interiorLight.position.set(1000, 3.6, 800);
+        if (this.scene) this.scene.add(this._interiorLight);
         // S19 (v2.57): textured interior shells — shared concrete canvas
         // texture (repeat 10) tinted per venue (lightened 35% to white so
         // the multiply keeps the venue hue without going mud-black).
@@ -599,8 +616,10 @@ export class GTAExpansionSystem {
             };
             wall(c.x, c.z - 12, 24, 0.4); wall(c.x - 12, c.z, 0.4, 24); wall(c.x + 12, c.z, 0.4, 24);
             wall(c.x - 7, c.z + 12, 10, 0.4); wall(c.x + 7, c.z + 12, 10, 0.4);
-            const light = new THREE.PointLight(0xffe3b3, 55, 42, 1.6);
-            light.position.set(c.x, 3.6, c.z); room.add(light);
+            // v3.72: ceiling panel only — a real PointLight per shop (224)
+            // blew MAX_FRAGMENT_UNIFORM_VECTORS on device GPUs. One shared
+            // light is synced to the active interior (_syncInteriorLight).
+            this._box(3.2, 0.12, 1.2, 0xffe3b3, c.x, 3.9, c.z, room);
             this.scene.add(room);
             def.spawn = new THREE.Vector3(c.x, 1, c.z + 9);
             def.exitPoint = new THREE.Vector3(c.x, 1, c.z + 11);
@@ -10684,6 +10703,7 @@ export class GTAExpansionSystem {
             this._lastMissionCompleted = completed;
             if (completed >= 1) this._chapterSceneTimer = 5;
         }
+        this._syncInteriorLight();
         // Auto-close shop panel if somehow teleported far away
         if (this.insideShop) {
             const def = this.shops[this.insideShop];

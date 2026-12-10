@@ -142,11 +142,15 @@ export class SexualContentSystem {
     }
 
     addAmbientEffects(position) {
-        // Add mood lighting
-        const light = new THREE.PointLight(0xFF1493, 2, 10);
+        // Add mood lighting (v3.72: ONE reused light — a new PointLight per
+        // call leaked uniforms toward the 256-vector fragment limit).
+        if (!this._ambientLight) {
+            this._ambientLight = new THREE.PointLight(0xFF1493, 2, 10);
+            this.game.scene.add(this._ambientLight);
+        }
+        const light = this._ambientLight;
         light.position.copy(position);
         light.position.y += 3;
-        this.game.scene.add(light);
         
         // Add particle effects
         this.createHeartParticles(position);

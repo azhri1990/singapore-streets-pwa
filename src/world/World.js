@@ -74,6 +74,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Victoria St', x: 98, z: -44, ry: -0.8, kind: 'street' },
     { name: 'Bras Basah Rd', x: 58, z: -84, ry: 1.0, kind: 'street' },
     { name: 'Robinson Rd', x: 162, z: -104, ry: 0.3, kind: 'street' },
+    // v3.71 (S133): Dunlop St/Upper Cross St/Tanglin Rd/Marina Blvd.
+    { name: 'Dunlop St', x: -128, z: -84, ry: 1.1, kind: 'street' },
+    { name: 'Upper Cross St', x: -84, z: 33, ry: -0.6, kind: 'street' },
+    { name: 'Tanglin Rd', x: 22, z: 96, ry: 0.4, kind: 'street' },
+    { name: 'Marina Blvd', x: 200, z: -132, ry: 0.8, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
