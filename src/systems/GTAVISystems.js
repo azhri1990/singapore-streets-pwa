@@ -489,12 +489,22 @@ export class GTAVISystems {
         const body = `
             <button data-wx="rain">🌧 Force rain — wet roads, spray, thunder</button>
             <button data-wx="clear">☀️ Clear skies</button>
+            <button data-time="7.5">🌅 Morning 07:30</button>
+            <button data-time="12">☀️ Noon 12:00</button>
+            <button data-time="17.5">🌇 Golden hour 17:30</button>
+            <button data-time="19.5">🌆 Dusk 19:30</button>
+            <button data-time="22">🌙 Night 22:00</button>
             <div style="color:#fde68a;margin-top:6px">${msg || (raining ? 'Raining now — auto-cycle resumes after this shower.' : 'Clear now — auto-cycle will bring rain later.')}</div>`;
-        const bind = this._panel('🌦 Weather', body);
+        const bind = this._panel('🌦 Weather & Time', body);
         bind('[data-wx]', (el) => {
             const want = el.dataset.wx === 'rain';
             try { this.game.graphicsUpgrade?.setWeather?.(want); } catch (e) { /* ignore */ }
             this._renderWeather(want ? 'Rain forced — check the wet roads + thunder audio.' : 'Skies cleared.');
+        });
+        bind('[data-time]', (el) => {
+            const h = parseFloat(el.dataset.time);
+            try { this.game.graphicsUpgrade?.setTimeOfDay?.(h); } catch (e) { /* ignore */ }
+            this._renderWeather(`Time of day set to ${el.dataset.time}:00 — sun, sky and lamps follow.`);
         });
     }
 
@@ -1815,7 +1825,7 @@ export class GTAVISystems {
             ['🤝 Fence', 'fence', `Sell loot bag (SGD ${this.lootBag})`],
             ['📻 Radio SG', 'radio', 'Generative synth stations'],
             ['🎨 Graphics', 'graphics', 'Classic lighting · controls · resolution'],
-            ['🌦 Weather', 'weather', 'Force rain or clear skies'],
+            ['🌦 Weather & Time', 'weather', 'Force rain · set time of day'],
             ['☁️ Cloud Save', 'cloud', 'Export / import save code'],
             ['🏋️ Fitness', 'fitness', 'Profile, Focus, strengths'],
             ['🎯 Missions', 'missions', `Story chain ${this._missionsDone || 0}/149`],

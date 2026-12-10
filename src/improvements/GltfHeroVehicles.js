@@ -607,6 +607,9 @@ const BUILDING_DIMS = {
     'hospital-building': [54, 38.5], 'corner-shop-block': [20.02, 20.4],
     'railway-station': [18.8, 13.33], 'pencil-building': [8.24, 13.81],
     'mixed-tenant-block': [12.28, 11.62], 'korean-villa-block': [12.585, 11.9],
+    'gatehouse': [21.04, 17.88], 'factory-hall': [25.3, 46.35],
+    'indoor-pool-hall': [34.61, 20.6], 'truck-stop-canopy': [33, 19],
+    'skyscraper-kit': [25.2, 29.1],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -667,6 +670,13 @@ export function buildAuthoredBuildingPlacements() {
     add('mixed-tenant-block', -185, 30, 0.4);
     add('mixed-tenant-block', 30, 185, -0.3);
     add('korean-villa-block', -120, -185, 0.2);
+    // S22 batch 5 (v2.60): gatehouse/industrial/pool/canopy + ring towers.
+    add('gatehouse', 150, -60, 0.8);
+    add('factory-hall', -195, -95, Math.PI / 2);
+    add('indoor-pool-hall', 60, 170, 0);
+    add('truck-stop-canopy', 170, -140, Math.PI / 2);
+    add('skyscraper-kit', 235, -160, 0);
+    add('skyscraper-kit', -235, 180, 0);
     return list;
 }
 

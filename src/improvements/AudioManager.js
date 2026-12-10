@@ -31,6 +31,17 @@ export function backfireGainFor(intensity) {
     const x = Math.min(1, Math.max(0, intensity ?? 0.7));
     return 0.1 + 0.3 * x;
 }
+export const TRAFFIC_BULLETINS = [
+    'Traffic update: the PIE heading into the city is slow near Kallang, expect delays of about ten minutes.',
+    'The CTE is building up from Serangoon Road. Consider using the KPE instead.',
+    'East Coast Parkway is moving well. Heavy rain reported near Bedok, drive carefully.',
+    'The AYE towards Tuas is congested at the Alexandra stretch. Peak ERP rates are in effect.',
+    'Traffic is easing across the island. Travel safe, and thank you for listening.',
+];
+export function trafficBulletinFor(hour, idx) {
+    const n = TRAFFIC_BULLETINS.length;
+    return TRAFFIC_BULLETINS[((Math.floor(idx) % n) + n) % n];
+}
 export function birdsongGainFor(intensity) {
     const x = Math.min(1, Math.max(0, intensity ?? 0.6));
     return 0.02 + 0.05 * x;
@@ -682,6 +693,15 @@ export class AudioManager {
             osc.connect(og); og.connect(ctx.destination);
             osc.start(now); osc.stop(now + 0.14);
         } catch (e) { /* ignore */ }
+    }
+
+    // ============ TRAFFIC BULLETIN (rush-hour TTS, v2.60) ============
+
+    playTrafficBulletin(hour) {
+        this._bulletinIdx = (this._bulletinIdx || 0) + 1;
+        const text = trafficBulletinFor(hour, this._bulletinIdx);
+        try { this.voiceSynthesizer?.speak?.(text, 'chinese_singaporean'); } catch (e) { /* ignore */ }
+        return text;
     }
 
     // ============ BIRDSONG (daytime generative chirps, v2.46) ============

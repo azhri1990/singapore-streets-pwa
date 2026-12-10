@@ -12,6 +12,12 @@ import { ProceduralTextures } from './ProceduralTextures.js';
  *  - Slow tropical day cycle: sun orbit, sky tint, fog colour, hemisphere intensity
  *  - Animated expansion water textures
  */
+// Hour-of-day -> day-cycle phase (pure; 6h sunrise, 12h noon, 18h sunset).
+export function timePhaseForHour(hour) {
+    const h = ((hour % 24) + 24) % 24;
+    return h / 24;
+}
+
 export class GraphicsUpgradeSystem {
     constructor(game) {
         this.game = game;
@@ -583,7 +589,7 @@ export class GraphicsUpgradeSystem {
 
         // Full day cycle (12 minutes): sunrise -> noon -> sunset -> night -> sunrise.
         // GTA-style: sun dips below horizon, moonlight/lamps/headlights take over.
-        const phase = (now / 720000) % 1;
+        const phase = ((now + (this._timeOffset || 0)) / 720000) % 1;
         const az = phase * Math.PI * 2;
         const elevSin = Math.sin(az - Math.PI / 2);
         const elev = 0.12 + elevSin * 0.75;                                // -0.63..0.87 rad
@@ -744,6 +750,17 @@ export class GraphicsUpgradeSystem {
                 try { this.game.audioManager?.playBirdsong?.(0.35 + dayF * 0.6); } catch (e) { /* ignore */ }
             }
         }
+        // Rush-hour traffic bulletins via device TTS (v2.60).
+        {
+            const hrNow = new Date().getHours();
+            if ((hrNow >= 7 && hrNow < 9) || (hrNow >= 17 && hrNow < 20)) {
+                this._bulletinTimer = (this._bulletinTimer ?? 45) - dt;
+                if (this._bulletinTimer <= 0) {
+                    this._bulletinTimer = 75 + Math.random() * 45;
+                    try { this.game.audioManager?.playTrafficBulletin?.(hrNow); } catch (e) { /* ignore */ }
+                }
+            }
+        }
         // Thunder + lightning flash while raining (v2.45).
         if (this._isRaining) {
             this._thunderTimer -= dt;
@@ -781,6 +798,17 @@ export class GraphicsUpgradeSystem {
         try { this.game.audioManager?.setRainIntensity?.(this._isRaining ? 0.7 : 0); } catch (e) { /* ignore */ }
         if (this._isRaining) this._thunderTimer = Math.min(this._thunderTimer ?? 9, 3);
         return this._isRaining;
+    }
+
+    // Manual time-of-day (v2.60, phone Weather & Time app): shifts the
+    // 12-minute day cycle so the sun phase matches the requested hour
+    // (hour/24: 6h sunrise, 12h noon, 18h sunset, 0h midnight).
+    setTimeOfDay(hour) {
+        const phase = timePhaseForHour(hour);
+        const now = performance.now();
+        this._timeOffset = phase * 720000 - (now % 720000);
+        this._timeOfDayHour = ((hour % 24) + 24) % 24;
+        return phase;
     }
 
     serialize() { return {}; }
