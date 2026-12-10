@@ -726,6 +726,10 @@ export class GTAExpansionSystem {
                 post.castShadow = true;
             }
             this._box(9, 0.25, 1.2, 0x44403c, c.x, 3.4, c.z - 1, room); // lift crossbar
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dz of [-6, 3.5]) placePropAt(R, room, 'bookshelf', c.x - 11.3, 0, c.z + dz, Math.PI / 2);
+            } catch (e) { /* procedural lift kit stays */ }
             for (let i = 0; i < 3; i++) {
                 const tire = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.18, 8, 16),
                     new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 }));
@@ -780,6 +784,10 @@ export class GTAExpansionSystem {
                 seat.castShadow = true;
             }
             this._box(10, 2.4, 0.3, 0x67e8f9, c.x, 2, c.z - 11.6, room); // departure board
+            try {
+                const R = this.game?.renderer;
+                if (R) placePropAt(R, room, 'oak-plank-bench', c.x, 0, c.z + 5.5, 0);
+            } catch (e) { /* procedural seats stay */ }
             const boat = SingaporeVehicleFactory.createVehicle('mpv', new THREE.Vector3(c.x - 7, 0.1, c.z - 8), 0.4);
             boat.traverse(o => { if (o.isMesh) o.castShadow = false; });
             room.add(boat); // model ferryprop display
@@ -925,6 +933,10 @@ export class GTAExpansionSystem {
             this._box(2, 3.4, 1, 0x27272a, c.x - 9, 1.7, c.z - 6, room); // speaker stack L
             this._box(2, 3.4, 1, 0x27272a, c.x + 9, 1.7, c.z - 6, room); // speaker stack R
             this._box(13, 1.6, 0.3, 0x18181b, c.x, 3.6, c.z - 11.4, room); // DJ booth backboard
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-6, 6]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 4, Math.PI);
+            } catch (e) { /* procedural speaker stacks stay */ }
         } else if (kind === 'airport') {
             for (let i = -1; i <= 1; i++) {
                 this._box(3.4, 1.15, 1.1, 0x0369a1, c.x + i * 4.2, 0.57, c.z - 7, room); // check-in counters
@@ -944,6 +956,10 @@ export class GTAExpansionSystem {
             }
             this._box(4.4, 2.6, 0.3, 0x1e3a8a, c.x - 6, 1.3, c.z - 11.4, room); // cell back wall
             this._box(8, 1.6, 0.3, 0x2563eb, c.x + 3, 2.2, c.z - 11.6, room); // division sign
+            try {
+                const R = this.game?.renderer;
+                if (R) placePropAt(R, room, 'bookshelf', c.x + 11.3, 0, c.z - 9, -Math.PI / 2);
+            } catch (e) { /* procedural custody kit stays */ }
         } else if (kind === 'spa') {
             for (let i = -1; i <= 1; i++) {
                 const bed = this._box(2.6, 0.7, 1.3, 0xffffff, c.x + i * 4, 0.45, c.z - 5, room); // massage beds
@@ -972,11 +988,19 @@ export class GTAExpansionSystem {
             }
             this._box(11, 2.4, 0.3, 0xef4444, c.x, 2, c.z - 11.6, room); // line map wall
             this._box(12, 0.15, 1, 0xfacc15, c.x, 0.08, c.z + 2, room); // platform yellow line
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-7, 7]) placePropAt(R, room, 'oak-plank-bench', c.x + dx, 0, c.z + 3.5, 0);
+            } catch (e) { /* procedural gates stay */ }
         } else if (kind === 'escape') {
             this._box(2, 3.2, 0.35, 0x7c2d12, c.x, 1.6, c.z - 11.4, room); // vault door
             this._box(1.1, 1.5, 0.2, 0xfacc15, c.x + 2.2, 1.4, c.z - 11.4, room); // keypad panel
             this._box(5, 0.9, 2.4, 0x3b0764, c.x - 5, 0.45, c.z - 3, room); // clue table
             this._box(8, 2.2, 0.25, 0x581c87, c.x + 4, 1.6, c.z - 11.5, room); // clue board
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-6.5, -3.5]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z - 1.5, Math.PI);
+            } catch (e) { /* procedural clue table stays */ }
         } else if (kind === 'pool') {
             const water = this._box(12, 0.25, 6, 0x38bdf8, c.x, 0.55, c.z - 4, room); // pool surface
             water.material = water.material.clone();
@@ -1034,6 +1058,10 @@ export class GTAExpansionSystem {
                 room.add(pin);
             }
             this._box(7, 1, 1.4, 0x1e40af, c.x, 0.5, c.z + 3.5, room); // ball return counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-3, 3]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 5.5, Math.PI);
+            } catch (e) { /* procedural lane kit stays */ }
             const ball = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10),
                 new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.35 }));
             ball.position.set(c.x - 2, 0.85, c.z + 3.5);
@@ -1045,6 +1073,10 @@ export class GTAExpansionSystem {
             this._box(0.6, 3.1, 0.8, 0x0369a1, c.x + 3.2, 1.55, c.z - 4, room);
             this._box(9, 2, 0.3, 0x0ea5e9, c.x, 2, c.z - 11.6, room); // foam sign wall
             this._box(6, 1, 1.2, 0x075985, c.x, 0.5, c.z + 3, room); // pay counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-7, 7]) placePropAt(R, room, 'oak-plank-bench', c.x + dx, 0, c.z + 3, 0);
+            } catch (e) { /* procedural gantry stays */ }
         } else if (kind === 'rooftop') {
             for (let i = -1; i <= 1; i++) {
                 this._box(2.6, 1.05, 1, 0x92400e, c.x + i * 4, 0.52, c.z - 6, room); // bar counter segments
@@ -1076,6 +1108,10 @@ export class GTAExpansionSystem {
             const mat = this._box(12, 0.4, 4, 0x1c1917, c.x, 0.2, c.z - 7.5, room); // crash mat
             mat.castShadow = true;
             this._box(8, 1, 1.2, 0x7c2d12, c.x, 0.5, c.z + 3, room); // reception
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-7, 7]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 5, Math.PI);
+            } catch (e) { /* procedural climbing kit stays */ }
         } else if (kind === 'vr') {
             const screen = this._box(11, 3.4, 0.3, 0x0e7490, c.x, 2.2, c.z - 11.4, room); // arena screen
             screen.material = screen.material.clone();
@@ -1093,6 +1129,10 @@ export class GTAExpansionSystem {
         } else if (kind === 'driving') {
             this._box(4, 1.6, 2, 0x854d0e, c.x - 4, 0.8, c.z - 5, room); // simulator rig base
             this._box(2, 1.2, 0.4, 0x111827, c.x - 4, 1.6, c.z - 6.4, room); // sim screen
+            try {
+                const R = this.game?.renderer;
+                if (R) placePropAt(R, room, 'armchair', c.x - 4, 0, c.z - 3.2, Math.PI);
+            } catch (e) { /* procedural sim rig stays */ }
             for (let i = -1; i <= 1; i++) {
                 const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.3, 0.7, 8),
                     new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.7 }));
