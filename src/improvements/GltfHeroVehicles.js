@@ -241,6 +241,13 @@ export const HERO_MODELS = {
     fireVan: { base: 'delivery-van' },
     policeVan: { base: 'police-car' },
     miniBikeMini: { base: 'motor-scooter' },
+    // S72 expansion (v3.10): non-tevy CC0 source (Grab3D "Cozy Cars Kit",
+    // convertible.glb, 18,325 tris, embedded PBR). Dimension-audited vs
+    // factory specs (post-scale within clamp) — breaks the convertibles
+    // exception: convertible/roadster/retroRoadster now GLB-backed.
+    convertible: { base: 'cozy-convertible' },
+    roadster: { base: 'cozy-convertible' },
+    retroRoadster: { base: 'cozy-convertible' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).
@@ -262,6 +269,7 @@ const MODEL_DIMS = {
     'dump-truck': [3.24, 9.35], 'tow-truck': [2.95, 8.855],
     'fuel-truck': [3.18, 9.131], 'cargo-hauler-van': [2.59, 5.81],
     'armoured-scrap-truck': [2.4, 6.653], 'farm-tractor': [2.43, 4.345],
+    'cozy-convertible': [1.755, 4.35],
 };
 
 let _loader = null;
@@ -331,7 +339,7 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
                     const arr = Array.isArray(o.material);
                     const mats = arr ? o.material : [o.material];
                     const mapped = mats.map((m) => {
-                        if (m?.name === 'paint') {
+                        if (m?.name && /paint/i.test(m.name)) {
                             if (!paintClones.has(m)) {
                                 const c = m.clone();
                                 c.color?.setHex(paintHex);
@@ -356,8 +364,12 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
         const steers = [];
         const doors = [];
         clone.traverse((o) => {
-            if (/^wheel_/i.test(o.name || '')) wheels.push(o);
-            else if (/^steer_/i.test(o.name || '')) steers.push(o);
+            // Wheel pivots: tevy 'wheel_*' and Grab3D '<model>_wheel_*'
+            // ('convertible_wheel_fl' etc). The steering wheel node
+            // ('convertible_steering_wheel') matches neither pattern:
+            // no trailing '_' after 'wheel', and 'steer_' needs '_'.
+            if (/(^|_)wheel_/i.test(o.name || '')) wheels.push(o);
+            else if (/(^|_)steer_/i.test(o.name || '')) steers.push(o);
             else if (/^door_/i.test(o.name || '')) doors.push(o);
         });
 

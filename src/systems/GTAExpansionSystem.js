@@ -677,6 +677,17 @@ export class GTAExpansionSystem {
                 const R = this.game?.renderer;
                 if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'coffee-table', c.x + i * 6 + 3.2, 0, c.z - 3, 0);
             } catch (e) { /* procedural card tables stay */ }
+            // S72 (v3.10): authored card tables from non-tevy CC0 sources
+            // (Grab3D poker set + 3DAssets saloon card tables) join the
+            // cylinder tables — the slots/blackjack floor finally has
+            // real gaming furniture.
+            try {
+                const R = this.game?.renderer;
+                if (R) {
+                    placePropAt(R, room, 'poker-table', c.x, 0, c.z - 8.5, 0.4, 1.15);
+                    for (const dx of [-3, 3]) placePropAt(R, room, 'saloon-card-table', c.x + dx, 0, c.z - 7.5, dx < 0 ? 0.3 : -0.3, 1.2);
+                }
+            } catch (e) { /* procedural card tables stay */ }
         } else if (kind === 'kopitiam') {
             this._box(11, 1.1, 1.4, 0x9a3412, c.x, 0.55, c.z - 6, room); // drinks counter
             this._box(10, 0.9, 1.1, 0x78350f, c.x, 0.45, c.z - 9.5, room); // food stall
