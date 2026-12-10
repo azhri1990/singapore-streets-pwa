@@ -625,3 +625,7 @@ REJECTED (searched, no honest fit/source):
 - Void-deck chess/carrom tables (v3.66): REJECTED — tevy CC0 index
   has zero chess/carrom/mahjong assets; shipped poker-table is a
   saloon card table and mislabelling it would be false detail.
+- Covered wooden bridge / steel truss bridge / water tower
+  (v3.76 fit search): only corridor-centre fits (x~0), duplicating
+  shipped footbridge spans or violating off-corridor lot rule —
+  documented rejects, not shipped.

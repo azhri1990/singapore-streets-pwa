@@ -94,6 +94,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Lorong 20 Geylang', x: 176, z: 58, ry: -0.4, kind: 'street' },
     { name: 'Jalan Besar', x: 120, z: -20, ry: 0.9, kind: 'street' },
     { name: 'Telok Ayer St', x: 150, z: -132, ry: -0.7, kind: 'street' },
+    // v3.76 (S138): food-road blades Maxwell Rd/Adam Rd/Upper Thomson Rd/Beach Rd.
+    { name: 'Maxwell Rd', x: -102, z: 26, ry: 0.4, kind: 'street' },
+    { name: 'Adam Rd', x: -30, z: -44, ry: -1.1, kind: 'street' },
+    { name: 'Upper Thomson Rd', x: -38, z: 153, ry: 0.2, kind: 'street' },
+    { name: 'Beach Rd', x: 108, z: -62, ry: 0.8, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
