@@ -610,6 +610,8 @@ const BUILDING_DIMS = {
     'gatehouse': [21.04, 17.88], 'factory-hall': [25.3, 46.35],
     'indoor-pool-hall': [34.61, 20.6], 'truck-stop-canopy': [33, 19],
     'skyscraper-kit': [25.2, 29.1],
+    'tower-crane': [6.4, 67.12], 'karaoke-building': [9.76, 14.62],
+    'scaffolding-ground-bay': [2.74, 2.7],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -677,6 +679,14 @@ export function buildAuthoredBuildingPlacements() {
     add('truck-stop-canopy', 170, -140, Math.PI / 2);
     add('skyscraper-kit', 235, -160, 0);
     add('skyscraper-kit', -235, 180, 0);
+    // S28 batch 6 (v2.66): construction cranes + karaoke tower + scaffold
+    // bays clustered at the east crane site (lots pairwise-audited).
+    add('tower-crane', 205, 120, 0.3);
+    add('tower-crane', -205, -35, 0.8);
+    add('karaoke-building', 170, 40, 0);
+    add('scaffolding-ground-bay', 190, 104, 0.4);
+    add('scaffolding-ground-bay', 220, 136, -0.3);
+    add('scaffolding-ground-bay', 192, 138, 1.2);
     return list;
 }
 

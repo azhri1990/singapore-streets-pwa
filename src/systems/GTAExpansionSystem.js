@@ -902,6 +902,10 @@ export class GTAExpansionSystem {
                 room.add(candle);
             }
             this._box(9, 1.05, 1.3, 0x065f46, c.x, 0.52, c.z + 3, room); // reception
+            try {
+                const R = this.game?.renderer;
+                if (R) placePropAt(R, room, 'sauna', c.x + 9.8, 0, c.z - 8, -Math.PI / 2);
+            } catch (e) { /* procedural spa kit stays */ }
             this._box(0.25, 2.4, 6, 0xa7f3d0, c.x - 7, 1.2, c.z - 4, room); // privacy screens
             this._box(0.25, 2.4, 6, 0xa7f3d0, c.x + 7, 1.2, c.z - 4, room);
         } else if (kind === 'mrt') {
