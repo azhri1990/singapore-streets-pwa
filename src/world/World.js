@@ -109,6 +109,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Bencoolen St', x: 76, z: -86, ry: 0.6, kind: 'street' },
     { name: 'Sims Ave', x: 209, z: 18, ry: 0.9, kind: 'street' },
     { name: 'Cantonment Rd', x: -64, z: -91, ry: -0.4, kind: 'street' },
+    // v3.79 (S141): Hill St/Anson Rd/Phillip St/Church St (CBD heritage).
+    { name: 'Hill St', x: 65, z: -42, ry: 0.7, kind: 'street' },
+    { name: 'Anson Rd', x: 140, z: -110, ry: -0.5, kind: 'street' },
+    { name: 'Phillip St', x: 181, z: -140, ry: 1.0, kind: 'street' },
+    { name: 'Church St', x: 180, z: -115, ry: -0.9, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
