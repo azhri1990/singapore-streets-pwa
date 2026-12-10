@@ -119,6 +119,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Farrer Rd', x: -72, z: 66, ry: -0.5, kind: 'street' },
     { name: 'Mohamed Sultan Rd', x: 48, z: 24, ry: 1.2, kind: 'street' },
     { name: 'Havelock Rd', x: 68, z: 28, ry: -0.2, kind: 'street' },
+    // v3.81 (S143): Grange Rd/Cuscaden Rd/Alexandra Rd/Commonwealth Dr.
+    { name: 'Grange Rd', x: 18, z: 89, ry: 0.9, kind: 'street' },
+    { name: 'Cuscaden Rd', x: 22, z: 108, ry: -0.1, kind: 'street' },
+    { name: 'Alexandra Rd', x: -92, z: -133, ry: 0.6, kind: 'street' },
+    { name: 'Commonwealth Dr', x: -124, z: -169, ry: -0.8, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
