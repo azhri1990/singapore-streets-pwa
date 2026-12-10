@@ -731,6 +731,8 @@ const BUILDING_DIMS = {
     'garage-house': [8.2, 6.66], 'courtyard-rowhouse': [8.2, 6.29],
     'conveyor-transfer-tower': [10.4, 10.408], 'radio-mast-camp': [12.571, 10.886],
     'landing-pad': [30, 31.11],
+    'hay-barn': [18.75, 17.5], 'watermill': [14.1, 15.621],
+    'jungle-temple-ruin-kit': [19.852, 10.75],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -926,6 +928,11 @@ export function buildAuthoredBuildingPlacements() {
     add('landing-pad', -61, -109, 0.2);
     add('conveyor-transfer-tower', 116, -49, -0.3);
     add('radio-mast-camp', 89, 35, 0.45);
+    // S96 batch 26 (v3.34): rural tevy structures on physically-audited
+    // lots — hay barn + turning watermill + jungle ruin kit.
+    add('hay-barn', 53, 125, 0.35);
+    add('watermill', 98, 65, -0.2);
+    add('jungle-temple-ruin-kit', -94, -61, 0.7);
     return list;
 }
 
@@ -1186,6 +1193,7 @@ export const TURNTABLE_PERIOD_S = 90;
 export const BATWING_PERIOD_S = 3.2;
 export const BRUSH_PERIOD_S = 2;
 export const HARBOUR_SLEW_PERIOD_S = 150;
+export const WATERWHEEL_PERIOD_S = 6;
 // Saloon batwing swing (pure): doors ease in/out together, mirrored.
 export function batwingAngleFor(tSec, periodS) {
     const p = periodS > 0 ? periodS : BATWING_PERIOD_S;
@@ -1257,6 +1265,8 @@ export const LANDMARK_SPINNERS = {
     // boom/trolley/forestay/cable_reel are root siblings with arbitrary
     // (x,z) offsets, carried around Y in lockstep (generic slew axis).
     'harbour-crane': { period: HARBOUR_SLEW_PERIOD_S, axis: 'slew', followers: ['boom', 'trolley', 'forestay', 'cable_reel'] },
+    // S96 (v3.34): watermill water wheel turns about its axle (local X).
+    'watermill': { node: 'water_wheel', period: WATERWHEEL_PERIOD_S, axis: 'x' },
 };
 const _landmarkSpinnerSets = [];
 export function findSpinnerNodes(root, slug) {
@@ -1370,6 +1380,10 @@ export function animateSpinnerSet(set, tSec) {
         return true;
     }
     const a = spinAngleFor(tSec, set.period);
+    if (set.axis === 'x') {
+        set.node.rotation.x = a;
+        return true;
+    }
     if (set.axis === 'lift') {
         set.node.position.y = dropTowerY(tSec, set.period, set.baseY, set.amp);
         return true;
