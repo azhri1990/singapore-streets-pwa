@@ -67,6 +67,13 @@ be removed.
 - **AND** no cluster file is deleted or wired by that evaluation change;
   the decision stays tracked as an open follow-up bead for the owner
 
+#### Scenario: Dormant cluster removed after decision default triggers
+- **WHEN** the owner authorizes executing the recorded default (remove)
+- **THEN** the 32 cluster files and every MobileOptimization reference
+  in src/ are gone
+- **AND** `npm test` and `npm run build` pass with the reachable-file
+  count unchanged (102)
+
 ### Requirement: No shadowed duplicate methods in reachable graph
 No class in any file reachable from `src/main.js` SHALL define the same
 (kind, static, name) method more than once. The guard SHALL be enforced
