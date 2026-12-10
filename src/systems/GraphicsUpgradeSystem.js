@@ -14,6 +14,10 @@ import { districtAt, districtTrafficBonus } from '../world/World.js';
  *  - Slow tropical day cycle: sun orbit, sky tint, fog colour, hemisphere intensity
  *  - Animated expansion water textures
  */
+// Dynamic-res governor floor (v4.04): auto scale never below 0.35x —
+// still renders a readable image on weak GPUs (DE-mobile-style auto-res).
+export const AUTO_RES_FLOOR = 0.35;
+
 // Hour-of-day -> day-cycle phase (pure; 6h sunrise, 12h noon, 18h sunset).
 export function timePhaseForHour(hour) {
     const h = ((hour % 24) + 24) % 24;
@@ -499,13 +503,15 @@ export class GraphicsUpgradeSystem {
             sun.shadow.mapSize.set(capped, capped);
             if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
         }
-        // Tighter 150m span (was 190m): sharper texels around the player.
-        sun.shadow.camera.left = -75;
-        sun.shadow.camera.right = 75;
-        sun.shadow.camera.top = 75;
-        sun.shadow.camera.bottom = -75;
+        // Tighter 120m span (was 190m, then 150m): sharper texels + fewer
+        // casters in the shadow frustum (DE-mobile pulls shadow draw in
+        // hard; 120m span / 350m far is our mobile equivalent).
+        sun.shadow.camera.left = -60;
+        sun.shadow.camera.right = 60;
+        sun.shadow.camera.top = 60;
+        sun.shadow.camera.bottom = -60;
         sun.shadow.camera.near = 20;
-        sun.shadow.camera.far = 520;
+        sun.shadow.camera.far = 350;
         sun.shadow.camera.updateProjectionMatrix();
         sun.shadow.bias = -0.0004;
         sun.shadow.normalBias = 0.03;
@@ -706,22 +712,27 @@ export class GraphicsUpgradeSystem {
             if (this.scene.environmentIntensity !== undefined) this.scene.environmentIntensity = this._envIntensityFor(dayF, this._isRaining);
         } catch (e) { /* ignore */ }
 
-        // Dynamic resolution: hold ~60 fps by scaling pixel ratio down/up
-        // (auto scale multiplies any manual Graphics-app scale; 5s cooldown).
+        // Dynamic resolution (v4.04, DE-mobile-style auto-res): 1s windows,
+        // 1.5s cooldown, proportional steps, floor 0.35 — a struggling phone
+        // reaches its budget in ~3s instead of ~12s at the old 0.6/4s tuning.
         this._fpsFrames++;
         this._fpsTime += dt;
-        if (this._fpsTime >= 2) {
+        if (this._fpsTime >= 1) {
             const fps = this._fpsFrames / this._fpsTime;
             this._fpsFrames = 0;
             this._fpsTime = 0;
             const nowMs = performance.now();
-            if (nowMs - this._lastResChangeAt > 4000) {
-                if (fps < 50 && this._autoResScale > 0.6) {
-                    this._autoResScale = Math.max(0.6, this._autoResScale - 0.15);
+            if (nowMs - this._lastResChangeAt > 1500) {
+                if (fps < 30 && this._autoResScale > AUTO_RES_FLOOR) {
+                    this._autoResScale = Math.max(AUTO_RES_FLOOR, this._autoResScale - 0.2);
                     this._lastResChangeAt = nowMs;
                     this._applyResScale();
-                } else if (fps > 59 && this._autoResScale < 1) {
-                    this._autoResScale = Math.min(1, this._autoResScale + 0.1);
+                } else if (fps < 50 && this._autoResScale > AUTO_RES_FLOOR) {
+                    this._autoResScale = Math.max(AUTO_RES_FLOOR, this._autoResScale - 0.1);
+                    this._lastResChangeAt = nowMs;
+                    this._applyResScale();
+                } else if (fps > 57 && this._autoResScale < 1) {
+                    this._autoResScale = Math.min(1, this._autoResScale + 0.05);
                     this._lastResChangeAt = nowMs;
                     this._applyResScale();
                 }

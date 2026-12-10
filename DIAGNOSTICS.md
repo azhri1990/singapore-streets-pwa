@@ -686,3 +686,5 @@ PC technique (2026 top) -> our mobile equivalent (executed/shipped):
 Not feasible on this device class (documented): hardware RT, path
 tracing, WebGPU compute passes at console fidelity — WebGL2 + the above
 is the 2026 mobile ceiling we ship; re-measure FPS/calls per round.
+- v4.04 governor v2: floor 0.35, 1s windows, 1.5s cooldown,
+  proportional steps; shadow span 120m/far350 (DE-mobile refs).
