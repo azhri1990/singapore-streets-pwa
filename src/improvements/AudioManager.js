@@ -81,6 +81,15 @@ export function campfireGainFor(dist) {
 // Forest bed level (v3.33, S95): grass-ring daytime ambience — full
 // 0.06 in daylight on grass, silent on pavement/indoors/in rain and
 // fading out at dusk (dayF<0.2). Pure + unit-testable headless.
+// Desert-wind bed level (v3.38, S100): hot exposed-grass midday wind —
+// ramps in as dayF passes 0.6 to full 0.05 at noon, silent on
+// pavement/indoors/in rain. Pure + unit-testable headless.
+export function desertWindGainFor(dayF, raining, insideShop = null, surface = null) {
+    if (raining || insideShop || surface !== 'grass') return 0;
+    const heat = Math.min(1, Math.max(0, ((dayF || 0) - 0.6) / 0.4));
+    return 0.05 * heat;
+}
+
 export function forestGainFor(dayF, raining, insideShop = null, surface = null) {
     if (raining || insideShop || surface !== 'grass') return 0;
     const d = Math.min(1, Math.max(0, dayF || 0));
@@ -1101,6 +1110,53 @@ export class AudioManager {
                 const ctx = this.audioContext;
                 const now = ctx.currentTime;
                 const g = this._caveRec.gainNode;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 1.0);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    // Recorded CC0 desert-wind bed (v3.38, S100): SpritePilot
+    // "Desert wind" loop (CC0, public/audio/desert-wind.ogg, 13.2 s),
+    // gain from desertWindGainFor (midday grass exposure only).
+    _ensureDesertWindRecording() {
+        if (this._desertWindRec || this._desertWindRecTried || !this.audioContext) return;
+        this._desertWindRecTried = true;
+        const ctx = this.audioContext;
+        if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
+        const base = import.meta.env?.BASE_URL || './';
+        fetch(`${base}audio/desert-wind.ogg`)
+            .then(r => { if (!r.ok) throw new Error('desert-wind.ogg'); return r.arrayBuffer(); })
+            .then(ab => ctx.decodeAudioData(ab))
+            .then(buf => {
+                if (!buf || this.audioContext !== ctx) return;
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.loop = true;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(g); g.connect(ctx.destination);
+                src.start();
+                this._desertWindRec = { src, gainNode: g, buffer: buf };
+                if (this._desertWindTarget > 0) {
+                    g.gain.linearRampToValueAtTime(this._desertWindTarget, ctx.currentTime + 1.5);
+                }
+            })
+            .catch(() => { /* silent desert bed */ });
+    }
+
+    setDesertWindIntensity(gainValue) {
+        const target = Math.min(0.2, Math.max(0, gainValue || 0));
+        if (this._desertWindTarget !== undefined && Math.abs(target - this._desertWindTarget) < 0.005) return;
+        this._desertWindTarget = target;
+        if (!this.audioContext) return;
+        this._ensureDesertWindRecording();
+        if (this._desertWindRec) {
+            try {
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+                const g = this._desertWindRec.gainNode;
                 g.gain.cancelScheduledValues?.(now);
                 g.gain.setValueAtTime(g.gain.value, now);
                 g.gain.linearRampToValueAtTime(target, now + 1.0);
