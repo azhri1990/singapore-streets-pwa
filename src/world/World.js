@@ -69,6 +69,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'New Bridge Rd', x: -92, z: 40, ry: -0.2, kind: 'street' },
     { name: 'Somerset Rd', x: 36, z: 74, ry: 0.9, kind: 'street' },
     { name: 'Shenton Way', x: 176, z: -122, ry: -1.0, kind: 'street' },
+    // v3.70 (S132): Bugis/CBD arterial blades.
+    { name: 'Stamford Rd', x: 87, z: -51, ry: 0.6, kind: 'street' },
+    { name: 'Victoria St', x: 98, z: -44, ry: -0.8, kind: 'street' },
+    { name: 'Bras Basah Rd', x: 58, z: -84, ry: 1.0, kind: 'street' },
+    { name: 'Robinson Rd', x: 162, z: -104, ry: 0.3, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
