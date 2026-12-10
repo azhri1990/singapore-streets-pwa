@@ -153,7 +153,58 @@ export class EnhancedWantedSystem {
         this.updateUI();
         this.spawnPoliceResponse();
     }
-    
+
+    // Legacy WantedSystem compatibility (v4.16). The game wires this
+    // Enhanced system, but older callers (VehicleTheft.startSteal, Combat,
+    // Consequence, PhoneCall, RandomEvents) still invoke the old
+    // commitCrime(type, severity) API and threw
+    // "commitCrime is not a function" at runtime (desktop CDP smoke, KeyE
+    // vehicle steal). Map legacy crime names onto the heat table and reuse
+    // reportCrime so witness/cooldown/star-cap rules stay in one place;
+    // when unwitnessed (reportCrime adds nothing) apply the mapped heat
+    // directly, since those legacy callers committed the crime regardless.
+    commitCrime(crimeType, severity = 1) {
+        const legacyMap = { theft: 'jack', murder: 'kill_ped', drug_trafficking: 'robbery', general: 'robbery' };
+        const type = legacyMap[crimeType] || crimeType;
+        const pos = this.game?.player?.position;
+        const beforeHeat = this.heat;
+        this.reportCrime(type, pos);
+        if (this.heat !== beforeHeat) return;
+        const beforeStars = this.getStars();
+        const gain = (this.crimeHeat[type] || 20) * Math.max(1, severity || 1) * (1 + beforeStars * 0.10);
+        this.heat = Math.min(this.maxHeat, this.heat + gain);
+        const capStar = Math.min(5, beforeStars + 1);
+        if (capStar < 5) this.heat = Math.min(this.heat, this.thresholds[capStar + 1] - 8);
+        this.lastCrime = Date.now();
+        this.lastSeen = 0;
+        if (this.getStars() > beforeStars && this.game.showNotification) {
+            this.game.showNotification('🚨 WANTED', `Wanted level: ${this.getStars()} stars`);
+        }
+        this.updateUI();
+        this.spawnPoliceResponse();
+    }
+
+    // Legacy addHeat(amount): literal heat points, matching
+    // SingaporeRealismSystem.addHeat semantics (Disguise cover-blown,
+    // SmartNation intrusion-detected callers). Previously threw TypeError.
+    addHeat(amount) {
+        this.heat = Math.min(this.maxHeat, this.heat + (amount || 0));
+        this.lastCrime = Date.now();
+        this.updateUI();
+    }
+
+    // Legacy getHeat() (NPCLivingWorld suspicion checks). Previously threw.
+    getHeat() {
+        return this.heat;
+    }
+
+    // Legacy wantedLevel/level accessors (SaveSystem persistence,
+    // ControllerSupport light bar). Derived from heat so saves round-trip.
+    get wantedLevel() { return this.getStars(); }
+    set wantedLevel(n) { this.setWanted(n); }
+    get level() { return this.getStars(); }
+    set level(n) { this.setWanted(n); }
+
     // Note gunfire
     noteGunfire(pos) {
         if (!this.game.player || this.game.player.state !== 'alive') return;

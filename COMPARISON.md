@@ -3894,6 +3894,30 @@ replacement for the real thing.
   FPS 10 baseline.
   APK 43,353,600 B, SHA-256
   `18126f56fbc0257dc54f65b7844202fbc78eec95e1eb93aa2decded9ec554a44`
+- v4.16 (S177 wanted-system legacy API compatibility fix; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB, 142 authored lots, 137 signs, 14
+  zones, 14 pads): interactive desktop CDP smoke (KeyE vehicle
+  steal) exposed a real runtime TypeError — the game wires
+  EnhancedWantedSystem, but VehicleTheft.startSteal and other
+  legacy callers invoke the old WantedSystem.commitCrime API
+  ("commitCrime is not a function", BOOT ERRORS overlay). Added
+  a compatibility layer to EnhancedWantedSystem: commitCrime
+  (legacy crime-name map onto the heat table via reportCrime,
+  unwitnessed fallback with the same +1-star cap), addHeat
+  (literal points, Disguise/SmartNation callers), getHeat
+  (NPCLivingWorld), and wantedLevel/level accessors derived
+  from heat (SaveSystem round-trip). Smoke: v416 ALL PASS
+  (executed commitCrime/addHeat/getHeat + the exact
+  VehicleTheft.startSteal repro path) + live CDP rerun with no
+  BOOT ERRORS overlay + full fresh sweep v241-v416 excl. v290
+  pass=175 prob=0 + integration test PASS. Note: SwiftShader
+  desktop smoke still logs THREE shader VALIDATE_STATUS errors
+  (software-GL limitation; canvas white in headless shots).
+  RE-MEASURE REQUESTED: Benchmark FPS/Calls/render/PR/shadow
+  casters native + 150% vs 10,794 @ FPS 10 baseline.
+  APK 43,353,600 B, SHA-256
+  `5a9fba81b521b0939b94fae790d3b36edd4a6f62da098133ef2d3927bb9e6fd9`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
