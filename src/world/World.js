@@ -54,11 +54,11 @@ export const SINGAPORE_SIGNS = [
     // v3.65 (S127): KG micro-lanes + Katong/Holland Village districts.
     { name: 'Bali Ln', x: 36, z: -42, ry: 1.1, kind: 'street' },
     { name: 'Haji Ln', x: 46, z: -30, ry: 0.2, kind: 'street' },
-    { name: 'Katong', x: 175, z: 30, ry: -0.7, kind: 'district' }, // z=30: off EW corridor (v328 rule)
+    { name: 'Katong', x: 167, z: 30, ry: -0.7, kind: 'district' }, // v3.67: 8m west of its pad centre
     { name: 'Holland Village', x: -125, z: 39, ry: 0.9, kind: 'district' },
     // v3.66 (S128): Bugis + Joo Chiat named districts (signs+zones).
-    { name: 'Bugis', x: 72, z: -64, ry: -0.5, kind: 'district' },
-    { name: 'Joo Chiat', x: 205, z: 55, ry: 0.4, kind: 'district' },
+    { name: 'Bugis', x: 64, z: -64, ry: -0.5, kind: 'district' }, // v3.67: 8m west of pad centre
+    { name: 'Joo Chiat', x: 205, z: 47, ry: 0.4, kind: 'district' }, // v3.67: 8m north of pad centre
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
@@ -142,10 +142,10 @@ export const DISTRICT_ZONES = [
     { name: 'Geylang', x: 150, z: 40, r: 50, trafficBonus: 0.03 },
     { name: 'Tiong Bahru', x: -70, z: -148, r: 45, trafficBonus: 0.01 },
     { name: 'Kampong Glam', x: 58, z: -38, r: 40, trafficBonus: 0.01 }, // v3.64
-    { name: 'Katong', x: 175, z: 30, r: 40, trafficBonus: 0.01 }, // v3.65
+    { name: 'Katong', x: 167, z: 30, r: 40, trafficBonus: 0.01 }, // v3.65, sign-matched v3.67
     { name: 'Holland Village', x: -125, z: 39, r: 40, trafficBonus: 0.01 }, // v3.65
-    { name: 'Bugis', x: 72, z: -64, r: 40, trafficBonus: 0.02 }, // v3.66
-    { name: 'Joo Chiat', x: 205, z: 55, r: 40, trafficBonus: 0.01 }, // v3.66
+    { name: 'Bugis', x: 64, z: -64, r: 40, trafficBonus: 0.02 }, // v3.66, sign-matched v3.67
+    { name: 'Joo Chiat', x: 205, z: 47, r: 40, trafficBonus: 0.01 }, // v3.66, sign-matched v3.67
 ];
 
 export function districtAt(x, z) {

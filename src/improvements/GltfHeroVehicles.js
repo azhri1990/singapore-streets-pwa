@@ -1290,6 +1290,12 @@ export const GATEWAY_PLAZA_SPOTS = [
     { x: 50, z: 86 },
     // v3.64 (S126): Kampong Glam gateway pad (7th district, audited lot).
     { x: 48, z: -48 },
+    // v3.67 (S129): pads for the four zones-only districts (audited lots,
+    // mutually >=26m from existing pads; signs relocated >=8m off-centre).
+    { x: 165, z: 20 },   // Katong (v349 centre-circle >=5m audit formula)
+    { x: -112, z: 22 },  // Holland Village
+    { x: 73, z: -70 },   // Bugis
+    { x: 214, z: 43 },   // Joo Chiat
 ];
 
 export async function placeGatewayPlazas(renderer, scene) {
@@ -1368,6 +1374,10 @@ export const GATEWAY_FURNITURE = [
     { slug: 'pixel-phone-kiosk', x: 185, z: -109, ry: -0.7 },
     { slug: 'pixel-bus-stop-shelter', x: 45, z: 91, ry: 0.9 },
     { slug: 'pixel-post-box', x: 43, z: -43, ry: 0.5 }, // Kampong Glam (v3.64)
+    { slug: 'pixel-bus-stop-shelter', x: 160, z: 25, ry: 0.3 }, // Katong (v3.67)
+    { slug: 'pixel-post-box', x: -117, z: 27, ry: -0.6 }, // Holland Village
+    { slug: 'pixel-phone-kiosk', x: 68, z: -65, ry: 0.4 }, // Bugis
+    { slug: 'pixel-fire-hydrant', x: 209, z: 48, ry: 0 }, // Joo Chiat
 ];
 // Second furniture piece per pad (v3.55, S117): opposite corners.
 export const GATEWAY_FURNITURE_2 = [
@@ -1378,6 +1388,10 @@ export const GATEWAY_FURNITURE_2 = [
     { slug: 'pixel-planter-box', x: 195, z: -119, ry: 0.1 },
     { slug: 'pixel-newspaper-stand', x: 55, z: 81, ry: -0.9 },
     { slug: 'pixel-planter-box', x: 53, z: -53, ry: -0.2 }, // Kampong Glam (v3.64)
+    { slug: 'pixel-planter-box', x: 170, z: 15, ry: 0.7 }, // Katong (v3.67)
+    { slug: 'pixel-bike-rack', x: -107, z: 17, ry: 0.1 }, // Holland Village
+    { slug: 'pixel-newspaper-stand', x: 78, z: -75, ry: -0.5 }, // Bugis
+    { slug: 'pixel-planter-box', x: 219, z: 38, ry: 0.3 }, // Joo Chiat
 ];
 
 export async function placeGatewayFurniture(renderer, scene) {
