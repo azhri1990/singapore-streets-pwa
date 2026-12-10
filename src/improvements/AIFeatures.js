@@ -359,6 +359,12 @@ export class AITrafficSystem {
         const mesh = vehicle.mesh;
         if (mesh && mesh.position && Array.isArray(vehicle.route) && vehicle.route.length
             && gameState?.player?.currentVehicle !== mesh) {
+            // v4.05: traffic vehicles hide beyond 250m (route movement
+            // continues cheaply; wheel/light/honk work skipped when hidden).
+            try {
+                const pp0 = gameState?.player?.currentVehicle?.position || gameState?.player?.position;
+                if (pp0) mesh.visible = Math.hypot(pp0.x - mesh.position.x, pp0.z - mesh.position.z) < 250;
+            } catch (e) { /* ignore */ }
             const target = vehicle.route[vehicle.routeIdx || 0];
             const dx = target.x - mesh.position.x;
             const dz = target.z - mesh.position.z;
@@ -410,6 +416,7 @@ export class AITrafficSystem {
                     }
                 });
             }
+            if (mesh.visible === false) return; // v4.05: skip ERP/lane work when culled
         }
 
         // ERP avoidance
