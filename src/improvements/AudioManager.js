@@ -78,6 +78,15 @@ export function campfireGainFor(dist) {
     return 0.14 * (1 - Math.max(0, d) / 25);
 }
 
+// Forest bed level (v3.33, S95): grass-ring daytime ambience — full
+// 0.06 in daylight on grass, silent on pavement/indoors/in rain and
+// fading out at dusk (dayF<0.2). Pure + unit-testable headless.
+export function forestGainFor(dayF, raining, insideShop = null, surface = null) {
+    if (raining || insideShop || surface !== 'grass') return 0;
+    const d = Math.min(1, Math.max(0, dayF || 0));
+    return 0.06 * Math.min(1, d * 1.5);
+}
+
 export function cricketGainFor(dayF, raining, insideShop = null) {
     if (raining || insideShop) return 0;
     const night = Math.min(1, Math.max(0, (0.35 - (dayF || 0)) / 0.35));
@@ -887,6 +896,53 @@ export class AudioManager {
                 const ctx = this.audioContext;
                 const now = ctx.currentTime;
                 const g = this._campfireRec.gainNode;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 1.0);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    // Recorded CC0 forest bed (v3.33, S95): SpritePilot "Forest" loop
+    // (CC0, public/audio/forest.ogg, 13.2 s), gain from forestGainFor
+    // (grass + daylight + dry only), driven from GUS beside cicadas.
+    _ensureForestRecording() {
+        if (this._forestRec || this._forestRecTried || !this.audioContext) return;
+        this._forestRecTried = true;
+        const ctx = this.audioContext;
+        if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
+        const base = import.meta.env?.BASE_URL || './';
+        fetch(`${base}audio/forest.ogg`)
+            .then(r => { if (!r.ok) throw new Error('forest.ogg'); return r.arrayBuffer(); })
+            .then(ab => ctx.decodeAudioData(ab))
+            .then(buf => {
+                if (!buf || this.audioContext !== ctx) return;
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.loop = true;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(g); g.connect(ctx.destination);
+                src.start();
+                this._forestRec = { src, gainNode: g, buffer: buf };
+                if (this._forestTarget > 0) {
+                    g.gain.linearRampToValueAtTime(this._forestTarget, ctx.currentTime + 1.5);
+                }
+            })
+            .catch(() => { /* silent forest bed */ });
+    }
+
+    setForestIntensity(gainValue) {
+        const target = Math.min(0.2, Math.max(0, gainValue || 0));
+        if (this._forestTarget !== undefined && Math.abs(target - this._forestTarget) < 0.005) return;
+        this._forestTarget = target;
+        if (!this.audioContext) return;
+        this._ensureForestRecording();
+        if (this._forestRec) {
+            try {
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+                const g = this._forestRec.gainNode;
                 g.gain.cancelScheduledValues?.(now);
                 g.gain.setValueAtTime(g.gain.value, now);
                 g.gain.linearRampToValueAtTime(target, now + 1.0);

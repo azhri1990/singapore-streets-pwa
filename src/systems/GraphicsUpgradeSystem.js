@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
-import { cicadaGainForPos, trafficGainFor, cricketGainFor, windBedGainFor } from '../improvements/AudioManager.js';
+import { cicadaGainForPos, trafficGainFor, cricketGainFor, windBedGainFor, forestGainFor, footstepSurfaceFor } from '../improvements/AudioManager.js';
 import { districtAt, districtTrafficBonus } from '../world/World.js';
 
 /**
@@ -843,6 +843,12 @@ export class GraphicsUpgradeSystem {
         try { this.game.audioManager?.setCricketIntensity?.(cricketGainFor(dayF, this._isRaining, this.game.gtaExpansion?.insideShop)); } catch (e) { /* ignore */ }
         // Ambient wind bed (v3.24): recorded CC0 loop, storm-louder in rain.
         try { this.game.audioManager?.setWindBedIntensity?.(windBedGainFor(this._isRaining, this.game.gtaExpansion?.insideShop)); } catch (e) { /* ignore */ }
+        // Forest bed (v3.33): recorded CC0 loop on grass by day, dry only.
+        try {
+            const fp = this.game.player?.position;
+            const surf = fp ? footstepSurfaceFor(fp.x, fp.z, this.game.gtaExpansion?.insideShop) : null;
+            this.game.audioManager?.setForestIntensity?.(forestGainFor(dayF, this._isRaining, this.game.gtaExpansion?.insideShop, surf));
+        } catch (e) { /* ignore */ }
         // Rush-hour traffic bulletins via device TTS (v2.60).
         {
             const hrNow = new Date().getHours();
