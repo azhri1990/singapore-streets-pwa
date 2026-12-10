@@ -27,8 +27,13 @@ export const FOOTSTEP_SURFACES = {
     grass: { freq: 260, gain: 0.05, rate: 0.72 },
     floor: { freq: 620, gain: 0.09, rate: 1.08 },
 };
-export function footstepParamsFor(surface) {
-    return FOOTSTEP_SURFACES[surface] || FOOTSTEP_SURFACES.pavement;
+export function footstepParamsFor(surface, wet = false) {
+    const key = FOOTSTEP_SURFACES[surface] ? surface : 'pavement';
+    const base = FOOTSTEP_SURFACES[key];
+    // Wet pavement splashes duller/louder/slower; indoor floors stay dry
+    // and grass already reads soft, so only pavement changes (v2.97).
+    if (!wet || key !== 'pavement') return base;
+    return { freq: Math.round(base.freq * 0.75), gain: base.gain * 1.15, rate: base.rate * 0.92 };
 }
 export function footstepSurfaceFor(x, z, insideShop = null) {
     if (insideShop) return 'floor';
@@ -916,12 +921,12 @@ export class AudioManager {
 
     // ============ FOOTSTEP (on-foot stride tick, surface-aware v2.96) ============
 
-    playFootstep(position = [0, 0, 0], surface = 'pavement') {
+    playFootstep(position = [0, 0, 0], surface = 'pavement', wet = false) {
         if (!this.audioContext) return false;
         try {
             const ctx = this.audioContext;
             const now = ctx.currentTime;
-            const params = footstepParamsFor(surface);
+            const params = footstepParamsFor(surface, wet);
             const src = ctx.createBufferSource();
             src.buffer = this._noiseBuffer();
             src.playbackRate.value = params.rate * (0.9 + Math.random() * 0.2);

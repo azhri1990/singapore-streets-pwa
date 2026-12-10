@@ -664,7 +664,8 @@ export class GTAVISystems {
             this._stepAcc = 0;
             try {
                 const surface = footstepSurfaceFor(pos.x, pos.z, this.game?.gtaExpansion?.insideShop);
-                this.game?.audioManager?.playFootstep?.([pos.x, pos.y, pos.z], surface);
+                const wet = !!this.game?.graphicsUpgrade?._isRaining;
+                this.game?.audioManager?.playFootstep?.([pos.x, pos.y, pos.z], surface, wet);
             } catch (e) { /* ignore */ }
         }
     }

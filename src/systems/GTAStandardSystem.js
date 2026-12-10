@@ -149,6 +149,9 @@ export class GTAStandardSystem {
                 { x: L.safehouse.x, z: L.safehouse.z + 5.5 },
                 { x: L.hospital.x, z: L.hospital.z + 6 },
                 { x: L.policeStation.x, z: L.policeStation.z + 6 },
+                // S59 (v2.97): Pay'n Spray pads join the same pass, 5.5 m
+                // in front of the pillar line (clear of the 4.5 m pad).
+                ...L.spray.map(p => ({ x: p.x, z: p.z + 5.5 })),
             ];
             placeExteriorDressing(this.game?.renderer, this.scene, coreDoors).catch(() => {});
         } catch (e) { /* optional dressing */ }
