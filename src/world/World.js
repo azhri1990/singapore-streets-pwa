@@ -253,11 +253,12 @@ export function placeSingaporeSigns(scene) {
             }
             // v3.98: paired planes instead of 6-material box (6 draw calls
             // -> 2; correct text on both faces). Edge-on sliver is 7cm thin.
+            // v4.14: boards are thin/low-value shadow casters on mobile; keep poles.
             for (const sgn of [1, -1]) {
                 const board = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), faceMat);
                 board.position.set(0, by, sgn * 0.036);
                 if (sgn < 0) board.rotation.y = Math.PI;
-                board.castShadow = true;
+                board.castShadow = false;
                 group.add(board);
             }
             scene.add(group);
@@ -330,11 +331,12 @@ export function placeMRTSigns(scene) {
             pole.castShadow = true;
             group.add(pole);
             // v3.98: paired planes (2 calls vs box's 6 groups).
+            // v4.14: boards are thin/low-value shadow casters on mobile; keep poles.
             for (const sgn of [1, -1]) {
                 const board = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.42), faceMat);
                 board.position.set(0, 2.35, sgn * 0.03);
                 if (sgn < 0) board.rotation.y = Math.PI;
-                board.castShadow = true;
+                board.castShadow = false;
                 group.add(board);
             }
             scene.add(group);

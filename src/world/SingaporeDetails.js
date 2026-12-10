@@ -53,7 +53,8 @@ export class SingaporeDetails {
                 metalness: 0.1 
             });
             const box = new THREE.Mesh(boxGeo, boxMat);
-            box.castShadow = true;
+            // mobile perf: small signal box doesn't need shadow-caster cost
+            box.castShadow = false;
             box.receiveShadow = true;
             box.position.set(pos[0] + 8, 5.5, pos[1] + 8);
             this.scene.add(box);
@@ -96,7 +97,8 @@ export class SingaporeDetails {
             
             const roofGeo = new THREE.BoxGeometry(9, 0.1, 2.5);
             const roof = new THREE.Mesh(roofGeo, shelterMat);
-            roof.castShadow = true;
+            // mobile perf: thin shelter roof/sign are low-value shadow casters
+            roof.castShadow = false;
             roof.receiveShadow = true;
             roof.position.set(x + 3, 3, 18);
             this.scene.add(roof);
@@ -109,8 +111,8 @@ export class SingaporeDetails {
                 metalness: 0.0 
             });
             const sign = new THREE.Mesh(signGeo, signMat);
-            sign.castShadow = true;
-            sign.receiveShadow = true;
+            sign.castShadow = false;
+            sign.receiveShadow = false;
             sign.position.set(x + 3, 2, 18 - 1.26);
             this.scene.add(sign);
         }
@@ -125,7 +127,8 @@ export class SingaporeDetails {
         });
         const beamGeo = new THREE.BoxGeometry(16, 0.8, 0.3);
         const beam = new THREE.Mesh(beamGeo, frameMat);
-        beam.castShadow = true;
+        // mobile perf: thin ERP gantry parts are low-value shadow casters
+        beam.castShadow = false;
         beam.receiveShadow = true;
         beam.position.set(0, 5, -15);
         this.scene.add(beam);
@@ -153,7 +156,7 @@ export class SingaporeDetails {
             emissiveIntensity: 0.5
         });
         const unit = new THREE.Mesh(unitGeo, unitMat);
-        unit.castShadow = true;
+        unit.castShadow = false;
         unit.receiveShadow = true;
         unit.position.set(0, 5, -15);
         this.scene.add(unit);
@@ -172,7 +175,8 @@ export class SingaporeDetails {
                 });
                 const voidDeck = new THREE.Mesh(voidGeo, voidMat);
                 voidDeck.rotation.x = -Math.PI / 2;
-                voidDeck.castShadow = true;
+                // mobile perf: ground slab/pillars under void decks are low-value shadow casters
+                voidDeck.castShadow = false;
                 voidDeck.receiveShadow = true;
                 voidDeck.position.set(x + (Math.random()-0.5)*5, 0.012, z + (Math.random()-0.5)*5);
                 this.scene.add(voidDeck);
@@ -186,7 +190,7 @@ export class SingaporeDetails {
                 });
                 [[-5,-5],[5,-5],[-5,5],[5,5]].forEach(([px,pz]) => {
                     const pillar = new THREE.Mesh(pillarGeo, pillarMat);
-                    pillar.castShadow = true;
+                    pillar.castShadow = false;
                     pillar.receiveShadow = true;
                     pillar.position.set(x + (Math.random()-0.5)*5 + px*0.5, 1.5, z + (Math.random()-0.5)*5 + pz*0.5);
                     this.scene.add(pillar);
