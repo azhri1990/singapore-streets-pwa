@@ -107,6 +107,14 @@ export class ArcadeVehicleController {
                 }
             }
         } catch (e) { /* ignore */ }
+        // Exhaust backfire on throttle lift at speed (edge-triggered, v2.51)
+        {
+            const thrNow = !!input.throttle;
+            if (!thrNow && state._thrPrev && Math.abs(state.speed) > 12 && Math.random() < 0.6) {
+                try { this.game.audioManager?.playBackfire?.(0.4 + Math.random() * 0.6); } catch (e) { /* ignore */ }
+            }
+            state._thrPrev = thrNow;
+        }
         // Speed FOV kick: widen slightly with speed for a sense of velocity
         try {
             const cam = this.game.camera;

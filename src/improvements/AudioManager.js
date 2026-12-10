@@ -27,6 +27,10 @@ export function sprayGainFor(speedRatio) {
     const x = Math.min(1, Math.max(0, speedRatio || 0));
     return x * x * 0.14;
 }
+export function backfireGainFor(intensity) {
+    const x = Math.min(1, Math.max(0, intensity ?? 0.7));
+    return 0.1 + 0.3 * x;
+}
 export function birdsongGainFor(intensity) {
     const x = Math.min(1, Math.max(0, intensity ?? 0.6));
     return 0.02 + 0.05 * x;
@@ -644,6 +648,39 @@ export class AudioManager {
                     try { src.stop(now + 0.3); } catch (e) { /* ignore */ }
                 }
             }
+        } catch (e) { /* ignore */ }
+    }
+
+    // ============ EXHAUST BACKFIRE (throttle-lift pop, v2.51) ============
+
+    playBackfire(intensity = 0.7) {
+        if (!this.audioContext) return;
+        try {
+            const ctx = this.audioContext;
+            const now = ctx.currentTime;
+            const peak = backfireGainFor(intensity);
+            const src = ctx.createBufferSource();
+            src.buffer = this._noiseBuffer();
+            src.playbackRate.value = 0.6 + Math.random() * 0.2;
+            const f = ctx.createBiquadFilter();
+            f.type = 'bandpass';
+            f.frequency.value = 320;
+            f.Q.value = 0.9;
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.exponentialRampToValueAtTime(peak, now + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.start(now, Math.random() * 0.05, 0.16);
+            const osc = ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(95, now);
+            osc.frequency.exponentialRampToValueAtTime(48, now + 0.1);
+            const og = ctx.createGain();
+            og.gain.setValueAtTime(peak * 0.6, now);
+            og.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.connect(og); og.connect(ctx.destination);
+            osc.start(now); osc.stop(now + 0.14);
         } catch (e) { /* ignore */ }
     }
 

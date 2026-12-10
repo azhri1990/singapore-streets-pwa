@@ -120,6 +120,23 @@ export const HERO_MODELS = {
     polarisMaxMidi5: { base: 'estate-car' },
     polarisMaxMidi6: { base: 'estate-car' },
     cargoPolarisMini: { base: 'estate-car' },
+    // S13 expansion (v2.51): tranche 6 — family-matched picks from the
+    // remaining-pool audit (47 eligible; tuk-tuk/open-bed pickups skipped
+    // on silhouette grounds despite passing the footprint test).
+    schoolBus: { base: 'city-bus' },
+    minibus: { base: 'delivery-van' },
+    stretchVanLux: { base: 'delivery-van' },
+    stretchVanMini: { base: 'delivery-van' },
+    miniVanMini: { base: 'delivery-van' },
+    cargoSedanMini: { base: 'city-taxi' },
+    luxuryVanMini: { base: 'estate-car' },
+    cargoCoupeMini: { base: 'hatchback' },
+    microHatch: { base: 'hatchback' },
+    microJeepMini: { base: 'suv' },
+    smartCar: { base: 'kei-van' },
+    stretchCoupeLux: { base: 'estate-car' },
+    buggyMaxLux3: { base: 'estate-car' },
+    vanJeep: { base: 'suv' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).
