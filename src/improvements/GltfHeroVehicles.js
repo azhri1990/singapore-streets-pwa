@@ -1105,6 +1105,31 @@ export const CAMPFIRE_SPOTS = [
     { x: 225, z: 35 },
 ];
 
+// Pixel shophouse row (v3.39, S101): five 4 m facade bays front + back
+// with pitched roofs, assembled on a physically-audited core lot —
+// Singapore's signature terraced shophouse frontage from 3DAssets
+// Pixel Modern City Street bays (CC0).
+export const SHOPHOUSE_ROW = { x: -67, z: 140, ry: 0.15 };
+const SHOPHOUSE_FRONT = ['pixel-bay-cafe', 'pixel-bay-bookshop', 'pixel-bay-laundrette', 'pixel-bay-awning', 'pixel-bay-apartment'];
+
+export async function placeShophouseRow(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    const { x, z, ry } = SHOPHOUSE_ROW;
+    const cos = Math.cos(ry), sin = Math.sin(ry);
+    const at = (dx, dz) => [x + dx * cos + dz * sin, z - dx * sin + dz * cos];
+    let n = 0;
+    for (let i = 0; i < SHOPHOUSE_FRONT.length; i++) {
+        const dx = (i - 2) * 4;
+        const [fx, fz] = at(dx, 2.2);
+        const [bx, bz] = at(dx, -2.2);
+        try { if (await placePropAt(renderer, scene, SHOPHOUSE_FRONT[i], fx, 0, fz, ry)) n++; } catch (e) { /* ignore */ }
+        try { if (await placePropAt(renderer, scene, 'pixel-pitched-roof', fx, 3.2, fz, ry)) n++; } catch (e) { /* ignore */ }
+        try { if (await placePropAt(renderer, scene, SHOPHOUSE_FRONT[SHOPHOUSE_FRONT.length - 1 - i], bx, 0, bz, ry + Math.PI)) n++; } catch (e) { /* ignore */ }
+        try { if (await placePropAt(renderer, scene, 'pixel-pitched-roof', bx, 3.2, bz, ry + Math.PI)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
 export async function placeCampfires(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
