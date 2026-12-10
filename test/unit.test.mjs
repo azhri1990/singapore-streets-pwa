@@ -158,6 +158,19 @@ test('interpAngle: shortest-arc interpolation (gta7 alpha pattern)', () => {
   assert.ok(Math.abs(interpAngle(0, 0.2, 0) - 0) < 1e-12);
 });
 
+test('day length: setDayLength clamps 60-1800s and re-anchors phase math', () => {
+  const g = Object.create(GraphicsUpgradeSystem.prototype);
+  assert.equal(g.setDayLength(480), 480000);
+  assert.equal(g._dayLengthMs, 480000);
+  assert.equal(g.setDayLength(10), 60000);
+  assert.equal(g.setDayLength(99999), 1800000);
+  assert.equal(g.setDayLength(undefined), 720000);
+  g.setDayLength(480);
+  const phase = g.setTimeOfDay(12);
+  assert.ok(Math.abs(phase - 0.5) < 1e-9, 'noon phase = 0.5');
+  assert.ok(Math.abs(g._timeOffset) <= 480000, 'offset within one cycle');
+});
+
 test('vehicle motion substep: _integrateMotion at 1/120 (drive-game pattern)', () => {
   const c = Object.create(ArcadeVehicleController.prototype);
   c.velocity = new THREE.Vector3(); c.forward = new THREE.Vector3(); c.right = new THREE.Vector3();

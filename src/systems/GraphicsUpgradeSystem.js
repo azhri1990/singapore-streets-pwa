@@ -64,6 +64,9 @@ export class GraphicsUpgradeSystem {
         // Default ON for the GTA look unless the player turned it off.
         try { this.classicLighting = localStorage.getItem('sg-classic-lighting') !== '0'; }
         catch (e) { this.classicLighting = true; }
+        // v4.27: day length (gta7 options pattern; default 720s = shipped 12-min cycle)
+        try { const dl = parseFloat(localStorage.getItem('sg-day-length')); this._dayLengthMs = (dl >= 60 && dl <= 1800) ? dl * 1000 : 720000; }
+        catch (e) { this._dayLengthMs = 720000; }
         this.waterTextures = [];
         this.sky = null;
         this.clouds = null;
@@ -694,9 +697,10 @@ export class GraphicsUpgradeSystem {
             try { this.game.renderer?.forceContextRestore?.(); } catch (e) { /* ignore */ }
         }
 
-        // Full day cycle (12 minutes): sunrise -> noon -> sunset -> night -> sunrise.
+        // Full day cycle (default 12 minutes, configurable 60-1800s v4.27):
+        // sunrise -> noon -> sunset -> night -> sunrise.
         // GTA-style: sun dips below horizon, moonlight/lamps/headlights take over.
-        const phase = ((now + (this._timeOffset || 0)) / 720000) % 1;
+        const phase = ((now + (this._timeOffset || 0)) / (this._dayLengthMs || 720000)) % 1;
         const az = phase * Math.PI * 2;
         const elevSin = Math.sin(az - Math.PI / 2);
         const elev = 0.12 + elevSin * 0.75;                                // -0.63..0.87 rad
@@ -945,10 +949,21 @@ export class GraphicsUpgradeSystem {
     // Manual time-of-day (v2.60, phone Weather & Time app): shifts the
     // 12-minute day cycle so the sun phase matches the requested hour
     // (hour/24: 6h sunrise, 12h noon, 18h sunset, 0h midnight).
+    // v4.27: set full day-cycle length in seconds (clamped 60-1800,
+    // persisted). Changing length re-anchors phase via _timeOffset math
+    // in setTimeOfDay/update using the same _dayLengthMs divisor.
+    setDayLength(seconds) {
+        const s = Math.max(60, Math.min(1800, Math.round(seconds || 720)));
+        this._dayLengthMs = s * 1000;
+        try { localStorage.setItem('sg-day-length', String(s)); } catch (e) { /* ignore */ }
+        return this._dayLengthMs;
+    }
+
     setTimeOfDay(hour) {
         const phase = timePhaseForHour(hour);
         const now = performance.now();
-        this._timeOffset = phase * 720000 - (now % 720000);
+        const len = this._dayLengthMs || 720000;
+        this._timeOffset = phase * len - (now % len);
         this._timeOfDayHour = ((hour % 24) + 24) % 24;
         return phase;
     }

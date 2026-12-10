@@ -232,6 +232,7 @@ export class QualityManager {
     `;
 
     const auto = this.detectQuality();
+    const daySec = Math.round((this.game.graphicsUpgrade?._dayLengthMs || 720000) / 1000);
     menu.innerHTML = `
       <div style="font-weight: bold; margin-bottom: 8px;">Graphics Quality</div>
       <button data-quality="low" style="width:100%; margin:2px 0; padding:6px; background:${this.quality==='low'?'#00ffff':'#333'}; color:black; border:none; border-radius:4px; cursor:pointer">Low</button>
@@ -243,6 +244,8 @@ export class QualityManager {
       <input id="quality-fps" type="range" min="30" max="60" step="5" value="${this.preset.fpsCap}" style="width:100%">
       <div style="margin:10px 0 4px; font-size:12px;">Draw Distance <span id="draw-value">${this.preset.lodDistance||200}m</span></div>
       <input id="quality-draw" type="range" min="50" max="300" step="10" value="${this.preset.lodDistance||200}" style="width:100%">
+      <div style="margin:10px 0 4px; font-size:12px;">Day Length <span id="day-value">${daySec}s</span></div>
+      <input id="quality-day" type="range" min="60" max="1800" step="60" value="${daySec}" style="width:100%">
       <button id="quality-auto-reset" style="width:100%; margin:8px 0 2px; padding:6px; background:#555; color:white; border:none; border-radius:4px; cursor:pointer">Reset to Auto</button>
       <div style="font-size:11px; margin-top:8px; opacity:0.7;">Auto-detected: ${auto}</div>
     `;
@@ -279,6 +282,17 @@ export class QualityManager {
         const dv = menu.querySelector('#draw-value');
         if (dv) dv.textContent = val + 'm';
         try { localStorage.setItem('sg-draw-distance', String(val)); } catch (err) { /* ignore */ }
+      };
+    }
+
+    // v4.27: Day Length slider (gta7 options pattern) -> GraphicsUpgrade.setDayLength
+    const dayInput = menu.querySelector('#quality-day');
+    if (dayInput) {
+      dayInput.oninput = (e) => {
+        const val = parseInt(e.target.value);
+        this.game.graphicsUpgrade?.setDayLength?.(val);
+        const dv = menu.querySelector('#day-value');
+        if (dv) dv.textContent = val + 's';
       };
     }
 

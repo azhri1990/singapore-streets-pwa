@@ -4119,6 +4119,22 @@ replacement for the real thing.
   launched, tap pending; pm-path hash tracks whichever lands.
   APK 43,492,146 B, SHA-256
   `1fdc9fbef98fb433c8a3deb9f52b5d9b55d904d012805f91358b17ef91c943af`
+- v4.27 (S188 configurable day length; counts otherwise
+  unchanged: 149 missions / 225 venues / 208 types / 316 roster,
+  208/208 GLB): gta7 options include dayLength (default 480s,
+  clamped 30-1800, persisted) — SG's day cycle was hardcoded at
+  720s in two places. GraphicsUpgradeSystem now carries
+  _dayLengthMs (persisted sg-day-length, validated 60-1800s on
+  load), setDayLength() clamps+persists, sun phase and
+  setTimeOfDay share the divisor, and the Quality menu gains a
+  Day Length slider (60-1800s). Git round 5: GitLab HopRally is
+  a README-only shell; A2-Racer-4 carries original Davilex
+  assets (not adoptable). Smoke: v427 ALL PASS + unit suite
+  14/14 (incl. day-length clamp/phase) + sweep v241-v427
+  excl. v290 pass=186 prob=0 + integration PASS. Install state:
+  handset still v4.20 (67836490) — v4.27 installer launched.
+  APK 43,492,144 B, SHA-256
+  `f3d2ab0890135305d06cb82614b2b1299045f111dd6b25127f1ab2327ad46741`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
