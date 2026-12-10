@@ -101,6 +101,12 @@ export function forestGainFor(dayF, raining, insideShop = null, surface = null) 
 // Pure + unit-testable headless.
 // Cave/tunnel drip bed level (v3.37, S99): linear 0.10 at the tunnel
 // portal rect to silence at 30 m. Pure + unit-testable headless.
+// Dungeon/tunnel drip level (v3.41, S103): only inside MRT station
+// interiors (shop kind 'mrt'), silent everywhere else. Pure.
+export function dungeonGainFor(insideShop) {
+    return insideShop === 'mrt' ? 0.07 : 0;
+}
+
 export function caveGainFor(dist) {
     const d = dist;
     if (!(d < 30)) return 0;
@@ -1157,6 +1163,53 @@ export class AudioManager {
                 const ctx = this.audioContext;
                 const now = ctx.currentTime;
                 const g = this._desertWindRec.gainNode;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 1.0);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    // Recorded CC0 dungeon bed (v3.41, S103): SpritePilot "Dungeon"
+    // loop (CC0, public/audio/dungeon.ogg, 13.2 s), gain from
+    // dungeonGainFor (MRT station interiors only).
+    _ensureDungeonRecording() {
+        if (this._dungeonRec || this._dungeonRecTried || !this.audioContext) return;
+        this._dungeonRecTried = true;
+        const ctx = this.audioContext;
+        if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
+        const base = import.meta.env?.BASE_URL || './';
+        fetch(`${base}audio/dungeon.ogg`)
+            .then(r => { if (!r.ok) throw new Error('dungeon.ogg'); return r.arrayBuffer(); })
+            .then(ab => ctx.decodeAudioData(ab))
+            .then(buf => {
+                if (!buf || this.audioContext !== ctx) return;
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.loop = true;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(g); g.connect(ctx.destination);
+                src.start();
+                this._dungeonRec = { src, gainNode: g, buffer: buf };
+                if (this._dungeonTarget > 0) {
+                    g.gain.linearRampToValueAtTime(this._dungeonTarget, ctx.currentTime + 1.5);
+                }
+            })
+            .catch(() => { /* silent dungeon bed */ });
+    }
+
+    setDungeonIntensity(gainValue) {
+        const target = Math.min(0.2, Math.max(0, gainValue || 0));
+        if (this._dungeonTarget !== undefined && Math.abs(target - this._dungeonTarget) < 0.005) return;
+        this._dungeonTarget = target;
+        if (!this.audioContext) return;
+        this._ensureDungeonRecording();
+        if (this._dungeonRec) {
+            try {
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+                const g = this._dungeonRec.gainNode;
                 g.gain.cancelScheduledValues?.(now);
                 g.gain.setValueAtTime(g.gain.value, now);
                 g.gain.linearRampToValueAtTime(target, now + 1.0);

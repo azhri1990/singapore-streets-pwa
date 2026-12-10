@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
 import { placeInteriorDressing, placePropAt, placeExteriorDressing, CAMPFIRE_SPOTS } from '../improvements/GltfHeroVehicles.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
-import { distToRects, waterGainFor, campfireGainFor, caveGainFor } from '../improvements/AudioManager.js';
+import { distToRects, waterGainFor, campfireGainFor, caveGainFor, dungeonGainFor } from '../improvements/AudioManager.js';
 
 /**
  * GTAExpansionSystem — closes the remaining GTA gaps:
@@ -10737,6 +10737,8 @@ export class GTAExpansionSystem {
             this._tunnelRects = this._tunnelRects || [{ x: -238, z: -110, hw: 12, hd: 6 }];
             const td = distToRects(pos.x, pos.z, this._tunnelRects);
             this.game?.audioManager?.setCaveIntensity?.(caveGainFor(td));
+            // S103 (v3.41): dungeon drip bed inside MRT station interiors.
+            this.game?.audioManager?.setDungeonIntensity?.(dungeonGainFor(this.insideShop));
         } catch (e) { /* ignore */ }
     }
 
