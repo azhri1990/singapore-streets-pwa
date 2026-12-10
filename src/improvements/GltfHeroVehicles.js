@@ -710,6 +710,8 @@ const BUILDING_DIMS = {
     'ruined-apartment-shell': [21.725, 17.727],
     'quay-wall-straight': [10, 10.62], 'metro-tunnel-kit': [21.268, 10.298],
     'harbour-crane': [52, 97.09], 'jungle-stepped-temple': [34.068, 32.661],
+    'department-store': [12.2, 11.695], 'office-setback': [8.2, 8.654],
+    'corner-tenement': [9.426, 9.62], 'garden-apartment': [13, 10.045],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -848,6 +850,13 @@ export function buildAuthoredBuildingPlacements() {
     // slew via the slew axis) + jungle stepped temple NE grassland.
     add('harbour-crane', 120, -200, 0);
     add('jungle-stepped-temple', 120, 232, 0);
+    // S80 batch 18 (v3.18): Voxel City Districts core infill (3DAssets
+    // CC0) on gap-audited lots >=44 m from every existing authored
+    // placement and clear of the |x|,|z|<16 road corridors.
+    add('department-store', -38, 146, 0.2);
+    add('office-setback', 30, 110, -0.3);
+    add('corner-tenement', -30, -118, 0.5);
+    add('garden-apartment', 110, 182, 0.1);
     return list;
 }
 
