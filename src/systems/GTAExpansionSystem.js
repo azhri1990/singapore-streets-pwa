@@ -10725,6 +10725,8 @@ export class GTAExpansionSystem {
             if (!pos) return;
             const d = distToRects(pos.x, pos.z, this.waterRects);
             this.game?.audioManager?.setWaterIntensity?.(waterGainFor(d));
+            // S87 (v3.25): recorded ocean loop rides the same proximity.
+            this.game?.audioManager?.setOceanIntensity?.(waterGainFor(d) * 1.5);
         } catch (e) { /* ignore */ }
     }
 
