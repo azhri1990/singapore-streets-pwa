@@ -958,6 +958,9 @@ export class GTAExpansionSystem {
             try {
                 const R = this.game?.renderer;
                 if (R) placePropAt(R, room, 'dj-booth', c.x, 0, c.z - 10.5, 0);
+                // S74 (v3.12): authored speaker stacks flank the booth
+                // (3DAssets CC0 stadium stack, scaled to club size).
+                if (R) for (const dx of [-3.4, 3.4]) placePropAt(R, room, 'speaker-stack', c.x + dx, 0, c.z - 10.5, dx < 0 ? 0.35 : -0.35, 1.15);
             } catch (e) { /* procedural booth stays */ }
             for (let i = -2; i <= 2; i++) {
                 for (let j = 0; j < 2; j++) {

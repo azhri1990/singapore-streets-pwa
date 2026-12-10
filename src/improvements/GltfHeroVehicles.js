@@ -258,6 +258,15 @@ export const HERO_MODELS = {
     tukTuk: { base: 'tuk-tuk' },
     iceCreamTruck: { base: 'ice-cream-truck' },
     towTruckMini: { base: 'tow-truck' },
+    // S74 expansion (v3.12): Mint normalized-scale singles (kei truck,
+    // pedicab — static meshes, no wheel pivots) + Grab3D rally car /
+    // vintage truck + 3DAssets ice-cream cart. Widened footprint clamp
+    // (0.5-2.0) + cached ground-lift (Mint origins sit mid-height).
+    keiTruck: { base: 'mint-kei-truck' },
+    pedicab: { base: 'mint-pedicab' },
+    rallyTruck: { base: 'rally-car' },
+    luxuryTruck: { base: 'vintage-truck' },
+    iceCreamCart: { base: 'ice-cream-cart' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).
@@ -282,10 +291,14 @@ const MODEL_DIMS = {
     'cozy-convertible': [1.755, 4.35],
     'monster-truck': [2.92, 4.58], 'tuk-tuk': [1.46, 2.761],
     'ice-cream-truck': [2.88, 5.856], 'tow-truck': [2.689, 7.91],
+    'mint-kei-truck': [0.968, 1.878], 'mint-pedicab': [0.948, 1.897],
+    'rally-car': [1.896, 4.393], 'vintage-truck': [1.98, 5.444],
+    'ice-cream-cart': [1.6, 1.6],
 };
 
 let _loader = null;
 let _ktx2 = null;
+const _groundLift = new Map(); // base -> unscaled bbox minY (v3.12)
 const _cache = new Map(); // `${base}-lod${n}` -> Promise<gltf>
 
 function getLoader(renderer) {
@@ -327,13 +340,28 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
         const clone = src.clone(true);
         const facSpec = SingaporeVehicleTypes[type];
         // Footprint-match: per-axis scale so GLB width/length == collider
-        // spec (clamped 0.7-1.3; Y = mean of XZ so wheels stay near-round).
+        // spec (clamped 0.5-2.0 since v3.12 for normalized-scale Mint
+        // singles; Y = mean of XZ so wheels stay near-round).
         const modelDims = MODEL_DIMS[baseName];
         if (modelDims && facSpec?.length && facSpec?.width) {
-            const sx = THREE.MathUtils.clamp(facSpec.width / modelDims[0], 0.7, 1.3);
-            const sz = THREE.MathUtils.clamp(facSpec.length / modelDims[1], 0.7, 1.3);
+            const sx = THREE.MathUtils.clamp(facSpec.width / modelDims[0], 0.5, 2.0);
+            const sz = THREE.MathUtils.clamp(facSpec.length / modelDims[1], 0.5, 2.0);
             clone.scale.set(sx, (sx + sz) / 2, sz);
         }
+        // Ground lift: tevy/Grab3D origins sit on the ground plane, but
+        // Mint singles are centre-origin (minY<0). Cached per base,
+        // applied scaled so tires meet the road exactly.
+        if (!_groundLift.has(baseName)) {
+            let lift = 0;
+            try {
+                src.updateMatrixWorld(true);
+                const bb = new THREE.Box3().setFromObject(src);
+                if (Number.isFinite(bb.min.y)) lift = bb.min.y;
+            } catch (e) { lift = 0; }
+            _groundLift.set(baseName, lift);
+        }
+        const liftY = _groundLift.get(baseName) || 0;
+        if (liftY) clone.position.y = -liftY * clone.scale.y;
         // Per-spawn paint tint: tevy 'paint' is untextured clearcoat, so
         // tinting it with a factory spec color restores the color variety
         // the procedural body had (shared material cloned once per spawn).
