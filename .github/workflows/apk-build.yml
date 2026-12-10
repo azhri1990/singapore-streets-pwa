@@ -242,7 +242,7 @@ jobs:
           cat /tmp/fingerprint.txt
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: singapore-streets-apk
           path: twa/app-release-signed.apk
@@ -251,7 +251,7 @@ jobs:
 
       - name: Upload keystore artifact (first-run only)
         if: env.HAS_KEYSTORE != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-keystore-export
           path: |
