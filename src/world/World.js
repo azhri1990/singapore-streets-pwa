@@ -64,6 +64,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Joo Chiat Rd', x: 226, z: 38, ry: 0.7, kind: 'street' },
     { name: 'East Coast Rd', x: 152, z: 20, ry: 0.1, kind: 'street' },
     { name: 'Holland Ave', x: -99, z: 18, ry: 1.2, kind: 'street' },
+    // v3.69 (S131): side-street blades for Little India/Chinatown/Orchard/CBD.
+    { name: 'Campbell Ln', x: -140, z: -108, ry: 0.7, kind: 'street' },
+    { name: 'New Bridge Rd', x: -92, z: 40, ry: -0.2, kind: 'street' },
+    { name: 'Somerset Rd', x: 36, z: 74, ry: 0.9, kind: 'street' },
+    { name: 'Shenton Way', x: 176, z: -122, ry: -1.0, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
