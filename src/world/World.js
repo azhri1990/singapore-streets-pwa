@@ -3,6 +3,20 @@ import { WeatherSystem } from '../systems/WeatherSystem.js';
 import { ProceduralTextures } from '../systems/ProceduralTextures.js';
 import { loadTevyGroundMaps, placeStreetProps, placeStreetLightsGLB, buildAuthoredBuildingPlacements, placeAuthoredBuildings } from '../improvements/GltfHeroVehicles.js';
 
+// Procedural tower facade palettes by height band (v2.63: widened 4 -> 8
+// distinct palettes/seeds so the ~65 procedural towers stop looking like
+// four photocopies; last band catches all taller CBD glass).
+export const FACADE_BUCKETS = [
+    { max: 26, base: '#e8ddcb', floors: 7, cols: 7, seed: 55 },
+    { max: 42, base: '#d8cfc0', floors: 10, cols: 8, seed: 101 },
+    { max: 58, base: '#c9b8a3', floors: 12, cols: 9, seed: 707 },
+    { max: 72, base: '#c4ccd4', floors: 16, cols: 9, seed: 202 },
+    { max: 92, base: '#a8c4c9', floors: 20, cols: 10, seed: 808 },
+    { max: 115, base: '#9fb2c3', floors: 24, cols: 10, seed: 303 },
+    { max: 150, base: '#8b93a8', floors: 30, cols: 11, seed: 909 },
+    { max: Infinity, base: '#8fa3b8', floors: 34, cols: 12, seed: 404 },
+];
+
 export class World {
     constructor(scene, renderer = null) {
         this.scene = scene;
@@ -164,12 +178,7 @@ export class World {
             m.userData.nightGlow = true;
             return m;
         };
-        const buckets = [
-            { max: 42, mat: facadeMat('#d8cfc0', 10, 8, 101) },
-            { max: 72, mat: facadeMat('#c4ccd4', 16, 9, 202) },
-            { max: 115, mat: facadeMat('#9fb2c3', 24, 10, 303) },
-            { max: Infinity, mat: facadeMat('#8fa3b8', 34, 12, 404) },
-        ];
+        const buckets = FACADE_BUCKETS.map(b => ({ max: b.max, mat: facadeMat(b.base, b.floors, b.cols, b.seed) }));
         const pickFacade = (h) => buckets.find(b => h <= b.max).mat;
         const matsFor = (h) => { const f = pickFacade(h); return [f, f, roofMat, roofMat, f, f]; };
 

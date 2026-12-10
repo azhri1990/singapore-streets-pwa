@@ -47,6 +47,23 @@ export function birdsongGainFor(intensity) {
     return 0.02 + 0.05 * x;
 }
 
+// Per-family engine voices (v2.63): exact legacy configs for the four
+// hand-tuned types, two-stroke putter for bikes/scooters, diesel thrum
+// for trucks/buses/tractors, generic car otherwise. Pure + headless-testable.
+export function engineConfigFor(vehicleType) {
+    const t = String(vehicleType || '');
+    const exact = {
+        'singaporeTaxi': { baseFreq: 80, rpm: 2500, gain: 0.1, wave: 'sawtooth', putter: false },
+        'mpv': { baseFreq: 70, rpm: 2200, gain: 0.08, wave: 'sawtooth', putter: false },
+        'cityBus': { baseFreq: 60, rpm: 1800, gain: 0.12, wave: 'sawtooth', putter: false },
+        'singaporePolice': { baseFreq: 90, rpm: 2800, gain: 0.15, wave: 'sawtooth', putter: false },
+    }[t];
+    if (exact) return { ...exact };
+    if (/bike|scooter|motorcycle/i.test(t)) return { baseFreq: 110, rpm: 5200, gain: 0.07, wave: 'square', putter: true };
+    if (/truck|bus|tractor/i.test(t)) return { baseFreq: 55, rpm: 2000, gain: 0.12, wave: 'sawtooth', putter: false };
+    return { baseFreq: 75, rpm: 2400, gain: 0.1, wave: 'sawtooth', putter: false };
+}
+
 export class AudioManager {
     constructor() {
         this.audioContext = null;
@@ -315,12 +332,7 @@ export class AudioManager {
     createEngineSound(vehicleId, vehicleType = 'singaporeTaxi', position = [0, 0, 0]) {
         if (!this.audioContext || !this.spatialAudio) return null;
 
-        const config = {
-            'singaporeTaxi': { baseFreq: 80, rpm: 2500, gain: 0.1 },
-            'mpv': { baseFreq: 70, rpm: 2200, gain: 0.08 },
-            'cityBus': { baseFreq: 60, rpm: 1800, gain: 0.12 },
-            'singaporePolice': { baseFreq: 90, rpm: 2800, gain: 0.15 }
-        }[vehicleType] || { baseFreq: 75, rpm: 2400, gain: 0.1 };
+        const config = engineConfigFor(vehicleType);
 
         // Register as a spatial sound source so it pans in 3D
         const spatialSource = this.spatialAudio.registerSound(vehicleId, {
@@ -338,7 +350,7 @@ export class AudioManager {
         const filter = this.audioContext.createBiquadFilter();
         const gainNode = this.audioContext.createGain();
 
-        osc.type = 'sawtooth';
+        osc.type = config.wave || 'sawtooth';
         osc.frequency.setValueAtTime(config.baseFreq, this.audioContext.currentTime);
         filter.type = 'bandpass';
         filter.frequency.setValueAtTime(config.baseFreq * 4, this.audioContext.currentTime);
@@ -349,6 +361,20 @@ export class AudioManager {
         gainNode.gain.setValueAtTime(config.gain, this.audioContext.currentTime);
         gainNode.connect(spatialSource.panner);
         gainNode.connect(this.audioContext.destination);
+        // Two-stroke putter (v2.63): LFO amplitude modulation for bikes.
+        let lfo = null;
+        if (config.putter) {
+            try {
+                lfo = this.audioContext.createOscillator();
+                lfo.type = 'square';
+                lfo.frequency.setValueAtTime(8, this.audioContext.currentTime);
+                const lfoGain = this.audioContext.createGain();
+                lfoGain.gain.value = config.gain * 0.6;
+                lfo.connect(lfoGain);
+                lfoGain.connect(gainNode.gain);
+                lfo.start();
+            } catch (e) { lfo = null; }
+        }
 
         // RPM-based frequency sweep
         let rpmPercent = 0;
@@ -358,10 +384,11 @@ export class AudioManager {
             osc.frequency.setValueAtTime(config.baseFreq * (0.8 + ratio * 2), this.audioContext.currentTime);
             filter.frequency.setValueAtTime(config.baseFreq * 4 * ratio, this.audioContext.currentTime);
             gainNode.gain.setValueAtTime(0.1 + ratio * 0.4, this.audioContext.currentTime);
+            if (lfo) lfo.frequency.setValueAtTime(6 + ratio * 26, this.audioContext.currentTime);
         };
 
         osc.start();
-        this.engineSounds.set(vehicleId, { osc, filter, gainNode, stop: osc.stop.bind(osc), updateRPM });
+        this.engineSounds.set(vehicleId, { osc, filter, gainNode, lfo, stop: osc.stop.bind(osc), updateRPM });
         return { osc, updateRPM };
     }
 
