@@ -612,6 +612,7 @@ const BUILDING_DIMS = {
     'skyscraper-kit': [25.2, 29.1],
     'tower-crane': [6.4, 67.12], 'karaoke-building': [9.76, 14.62],
     'scaffolding-ground-bay': [2.74, 2.7],
+    'concrete-frame-build': [28.887, 19.935], 'harbour-office': [18.85, 12.3],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -687,6 +688,9 @@ export function buildAuthoredBuildingPlacements() {
     add('scaffolding-ground-bay', 190, 104, 0.4);
     add('scaffolding-ground-bay', 220, 136, -0.3);
     add('scaffolding-ground-bay', 192, 138, 1.2);
+    // S34 batch 7 (v2.72): construction frame shell + harbour office.
+    add('concrete-frame-build', -150, 120, 0.2);
+    add('harbour-office', 200, -190, 0);
     return list;
 }
 

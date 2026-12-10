@@ -9,6 +9,12 @@ export function doorSwingAngle(t) {
     return THREE.MathUtils.clamp(Math.min(t / 0.3, (1.2 - t) / 0.3), 0, 1) * 0.85;
 }
 export function wetBrakeFactor(raining) { return raining ? 0.8 : 1; }
+// Reverse beep cadence (v2.72): interval shrinks as reverse speed grows.
+export function reverseBeepInterval(speed) {
+    const s = Math.abs(speed || 0);
+    if (s <= 0.5) return 0.55;
+    return Math.min(0.55, Math.max(0.18, 1.1 / s));
+}
 
 /**
  * Accessible arcade vehicle motion for the lightweight Three.js city.
@@ -172,7 +178,7 @@ export class ArcadeVehicleController {
         }
         this._beepCooldown -= delta;
         if (state.speed < -0.5 && this._beepCooldown <= 0) {
-            this._beepCooldown = 0.55;
+            this._beepCooldown = reverseBeepInterval(state.speed);
             try { this.game.audioManager?.playReverseBeep?.([vehicle.position.x, vehicle.position.y, vehicle.position.z]); } catch (e) { /* ignore */ }
         }
         const turnRate = (spec.turn || 2) * lowSpeedTurn;

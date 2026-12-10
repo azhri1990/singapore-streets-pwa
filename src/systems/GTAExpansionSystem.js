@@ -1236,7 +1236,15 @@ export class GTAExpansionSystem {
                 room.add(bucket);
             }
             this._box(8, 1, 1.2, 0x075985, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-5.5, 5.5]) placePropAt(R, room, 'oak-plank-bench', c.x + dx, 0, c.z - 0.2, 0);
+            } catch (e) { /* procedural pond kit stays */ }
         } else if (kind === 'pottery') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z - 3.6, Math.PI);
+            } catch (e) { /* procedural wheels stay */ }
             for (let i = -1; i <= 1; i++) {
                 const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.9, 12),
                     new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.6 }));
