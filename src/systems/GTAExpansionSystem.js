@@ -567,6 +567,14 @@ export class GTAExpansionSystem {
         } else {
             this._interiorLight.intensity = 0;
         }
+        // v3.96: only the active interior is visible — 224 always-visible
+        // rooms (thousands of meshes) cost thousands of draw calls/frame
+        // (device report: 10,794 calls @ FPS 10). Toggled here per-frame.
+        if (this.shops) {
+            for (const [kind, d] of Object.entries(this.shops)) {
+                if (d._room) d._room.visible = (this.insideShop === kind);
+            }
+        }
     }
 
     createShops() {
@@ -620,6 +628,8 @@ export class GTAExpansionSystem {
             // blew MAX_FRAGMENT_UNIFORM_VECTORS on device GPUs. One shared
             // light is synced to the active interior (_syncInteriorLight).
             this._box(3.2, 0.12, 1.2, 0xffe3b3, c.x, 3.9, c.z, room);
+            room.visible = false; // v3.96: shown only while insideShop === kind
+            def._room = room;
             this.scene.add(room);
             def.spawn = new THREE.Vector3(c.x, 1, c.z + 9);
             def.exitPoint = new THREE.Vector3(c.x, 1, c.z + 11);

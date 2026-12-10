@@ -629,3 +629,13 @@ REJECTED (searched, no honest fit/source):
   (v3.76 fit search): only corridor-centre fits (x~0), duplicating
   shipped footbridge spans or violating off-corridor lot rule —
   documented rejects, not shipped.
+
+### Device perf report (2026-12-11, handset) + v3.96 fix
+- Report: Scene OK | Renderer OK | FPS 10 | Calls 10794. The
+  MAX_FRAGMENT_UNIFORM_VECTORS shader error from the previous
+  boot log is GONE -> v3.72 shared-light fix confirmed on device.
+- 10,794 calls @10FPS traced to 224 always-visible shop interior
+  rooms. v3.96 hides inactive rooms (per-frame sync toggles).
+- Re-measure requested: Benchmark FPS/Calls native + 150%;
+  remaining call sources if still >~3000: GLB prop placements,
+  sign boards (133 groups), ped GLBs — tackle by measurement.
