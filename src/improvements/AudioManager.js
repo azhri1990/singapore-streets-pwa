@@ -950,6 +950,53 @@ export class AudioManager {
         }
     }
 
+    // Recorded CC0 river bed (v3.35, S97): SpritePilot "River" loop
+    // (CC0, public/audio/river.ogg, 13.2 s) layered under the ocean at
+    // the shoreline rects (0.9x the lap gain, softer running water).
+    _ensureRiverRecording() {
+        if (this._riverRec || this._riverRecTried || !this.audioContext) return;
+        this._riverRecTried = true;
+        const ctx = this.audioContext;
+        if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
+        const base = import.meta.env?.BASE_URL || './';
+        fetch(`${base}audio/river.ogg`)
+            .then(r => { if (!r.ok) throw new Error('river.ogg'); return r.arrayBuffer(); })
+            .then(ab => ctx.decodeAudioData(ab))
+            .then(buf => {
+                if (!buf || this.audioContext !== ctx) return;
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.loop = true;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(g); g.connect(ctx.destination);
+                src.start();
+                this._riverRec = { src, gainNode: g, buffer: buf };
+                if (this._riverTarget > 0) {
+                    g.gain.linearRampToValueAtTime(this._riverTarget, ctx.currentTime + 1.5);
+                }
+            })
+            .catch(() => { /* synthesized lap stays */ });
+    }
+
+    setRiverIntensity(gainValue) {
+        const target = Math.min(0.3, Math.max(0, gainValue || 0));
+        if (this._riverTarget !== undefined && Math.abs(target - this._riverTarget) < 0.005) return;
+        this._riverTarget = target;
+        if (!this.audioContext) return;
+        this._ensureRiverRecording();
+        if (this._riverRec) {
+            try {
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+                const g = this._riverRec.gainNode;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 1.0);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
     setRainIntensity(intensity) {
         const target = rainGainFor(intensity);
         this._rainTarget = target;
