@@ -721,6 +721,9 @@ const BUILDING_DIMS = {
     'branch-library': [12.2, 10.796], 'rail-station': [12.2, 11.494],
     'voxel-fire-station': [12.2, 10.67], 'arcade-market': [12.2, 8.46],
     'clinic-cross': [8.2, 10.295],
+    'museum-portico': [12.2, 11.49], 'bus-depot': [12, 10.2],
+    'restaurant-terrace': [8.5, 11.54], 'community-hall': [8.2, 10.65],
+    'waterworks': [8.6, 8.65],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -888,6 +891,14 @@ export function buildAuthoredBuildingPlacements() {
     add('voxel-fire-station', 158, -181, 0.5);
     add('arcade-market', -31, 104, 0.1);
     add('clinic-cross', 71, 98, -0.4);
+    // S88 batch 22 (v3.26): five more Voxel City Districts buildings on
+    // re-gapped lots (>=30 m from all 112 existing authored placements;
+    // largest footprints on the largest gaps).
+    add('museum-portico', 32, 68, 0.25);
+    add('bus-depot', 53, -73, -0.35);
+    add('restaurant-terrace', 152, 188, 0.5);
+    add('community-hall', -127, 32, 0.15);
+    add('waterworks', 32, 146, -0.5);
     return list;
 }
 
