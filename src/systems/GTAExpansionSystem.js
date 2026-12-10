@@ -3027,10 +3027,6 @@ export class GTAExpansionSystem {
                 this._box(3, 0.85, 1.6, 0x082f49, c.x + i * 4, 0.42, c.z + 1, room); // pond-view tables
             }
             this._box(7, 1, 1.2, 0x082f49, c.x, 0.5, c.z + 4, room); // café counter
-            try {
-                const R = this.game?.renderer;
-                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z + 2.4, Math.PI);
-            } catch (e) { /* procedural pond tables stay */ }
         } else if (kind === 'serangoon') {
             for (let i = -2; i <= 2; i++) {
                 const bush = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10),
@@ -3045,7 +3041,15 @@ export class GTAExpansionSystem {
             arch.material = arch.material.clone();
             arch.material.roughness = 0.8;
             this._box(7, 1, 1.2, 0x14532d, c.x, 0.5, c.z + 4, room); // café counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z + 2.4, Math.PI);
+            } catch (e) { /* procedural garden tables stay */ }
         } else if (kind === 'hougang') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-3.4, 3.4]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 8.2, 0);
+            } catch (e) { /* procedural stalls stay */ }
             for (let i = -2; i <= 2; i++) {
                 this._box(2.8, 1.8, 1.4, [0xf97316, 0x22c55e, 0xfacc15, 0xef4444, 0x38bdf8][i + 2], c.x + i * 3.4, 0.9, c.z - 9, room); // hawker stalls
             }
@@ -3073,6 +3077,10 @@ export class GTAExpansionSystem {
             shell.position.set(c.x + 4, 1.1, c.z - 10);
             room.add(shell);
             this._box(7, 1, 1.2, 0x042f2e, c.x, 0.5, c.z + 4, room); // café counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z + 2.4, Math.PI);
+            } catch (e) { /* procedural park tables stay */ }
         } else if (kind === 'clementi') {
             for (let i = -1; i <= 1; i++) {
                 this._box(3.2, 1, 1.8, 0x713f12, c.x + i * 4, 0.5, c.z - 5, room); // mall benches
@@ -3085,6 +3093,10 @@ export class GTAExpansionSystem {
                 this._box(2.8, 0.85, 1.5, 0x713f12, c.x + i * 4, 0.42, c.z + 1, room); // café tables
             }
             this._box(8, 1, 1.2, 0x713f12, c.x, 0.5, c.z + 4, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z + 2.4, Math.PI);
+            } catch (e) { /* procedural café tables stay */ }
         } else if (kind === 'queenstown') {
             for (let i = -1; i <= 1; i++) {
                 this._box(3, 0.85, 1.6, 0x052e16, c.x + i * 4, 0.42, c.z - 2, room); // neighbourhood tables
@@ -3098,7 +3110,15 @@ export class GTAExpansionSystem {
             crown.position.set(c.x, 2, c.z - 9);
             room.add(crown);
             this._box(7, 1, 1.2, 0x052e16, c.x, 0.5, c.z + 4, room); // café counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z - 0.6, Math.PI);
+            } catch (e) { /* procedural neighbourhood tables stay */ }
         } else if (kind === 'bukit') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z + 2.4, Math.PI);
+            } catch (e) { /* procedural jungle-edge tables stay */ }
             for (let i = -2; i <= 2; i++) {
                 const fern = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.8, 10),
                     new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 }));
@@ -3110,6 +3130,10 @@ export class GTAExpansionSystem {
             }
             this._box(7, 1, 1.2, 0x052e16, c.x, 0.5, c.z + 4, room); // café counter
         } else if (kind === 'toapayoh') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z + 2.4, Math.PI);
+            } catch (e) { /* procedural hub benches stay */ }
             for (let i = -1; i <= 1; i++) {
                 this._box(3.2, 1, 1.8, 0x7c2d12, c.x + i * 4, 0.5, c.z - 5, room); // hub benches
                 const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
@@ -3133,6 +3157,10 @@ export class GTAExpansionSystem {
                 room.add(bowl);
             }
             this._box(8, 1, 1.2, 0x450a0a, c.x, 0.5, c.z + 4, room); // drinks counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-3.4, 3.4]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 8.2, 0);
+            } catch (e) { /* procedural stalls stay */ }
         } else if (kind === 'woodleigh') {
             for (let i = -1; i <= 1; i++) {
                 this._box(3, 0.85, 1.6, 0x082f49, c.x + i * 4, 0.42, c.z - 2, room); // village tables
