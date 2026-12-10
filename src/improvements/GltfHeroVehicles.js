@@ -635,6 +635,7 @@ const BUILDING_DIMS = {
     'swing-ride': [19.699, 19.77], 'ticket-hall': [21.32, 14.3],
     'carousel': [15, 15], 'medieval-tavern': [15.22, 12.315],
     'power-pylon': [16.3, 65.152],
+    'drop-tower': [16, 16], 'windmill': [23.895, 12.862],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -732,6 +733,11 @@ export function buildAuthoredBuildingPlacements() {
     add('medieval-tavern', 85, -190, 0.3);
     add('power-pylon', -160, -230, Math.PI / 2);
     add('power-pylon', -40, -240, Math.PI / 2);
+    // S64 batch 11 (v3.02): drop tower completes the NW amusement cluster
+    // (ferris + swing + carousel + drop tower), windmill on the east
+    // grassland. Both animated via LANDMARK_SPINNERS.
+    add('drop-tower', -225, 215, 0);
+    add('windmill', 215, -140, -0.4);
     return list;
 }
 
@@ -960,6 +966,20 @@ export const TURBINE_PERIOD_S = 8;
 export const CRANE_SLEW_PERIOD_S = 180;
 export const SWING_PERIOD_S = 12;
 export const CAROUSEL_PERIOD_S = 10;
+export const DROPTOWER_PERIOD_S = 24;
+export const DROPTOWER_AMP = 38;
+export const WINDMILL_PERIOD_S = 16;
+// Drop-tower carriage cycle: smooth rise (0-65%), hold (65-75%), fast
+// drop (75-90%), dwell at base (90-100%). Pure + unit-testable.
+export function dropTowerY(tSec, periodS, baseY, amp) {
+    const p = periodS > 0 ? periodS : DROPTOWER_PERIOD_S;
+    const ph = (((tSec || 0) % p) + p) % p / p;
+    const b = baseY || 0, a = amp || 0;
+    if (ph < 0.65) { const u = ph / 0.65; return b + a * (u * u * (3 - 2 * u)); }
+    if (ph < 0.75) return b + a;
+    if (ph < 0.9) { const u = (ph - 0.75) / 0.15; return b + a * (1 - u * u); }
+    return b;
+}
 export function spinAngleFor(tSec, periodS) {
     const p = periodS > 0 ? periodS : TURBINE_PERIOD_S;
     const t = (((tSec || 0) % p) + p) % p;
@@ -977,6 +997,10 @@ export const LANDMARK_SPINNERS = {
     // root-level sibling also pivoting on the centre axis (r=0), so the
     // same follower mechanism re-yaws it in lockstep under the seats.
     'carousel': { node: 'platform', period: CAROUSEL_PERIOD_S, axis: 'y', follower: 'canopy' },
+    // S64 (v3.02): drop-tower seat ring rides the mast (lift axis);
+    // windmill sails turn about their hub (local Z, like the turbine).
+    'drop-tower': { node: 'seat_ring', period: DROPTOWER_PERIOD_S, axis: 'lift', amp: DROPTOWER_AMP },
+    'windmill': { node: 'sails', period: WINDMILL_PERIOD_S },
 };
 const _landmarkSpinnerSets = [];
 export function findSpinnerNodes(root, slug) {
@@ -997,11 +1021,18 @@ export function findSpinnerNodes(root, slug) {
         root.traverse((o) => { if (o.name === cfg.follower) fNode = o; });
         if (fNode) followers.push({ node: fNode, r: fNode.position.z, y: fNode.position.y });
     }
-    return { slug, node, counters, followers, axis: cfg.axis || 'z', period: cfg.period };
+    return {
+        slug, node, counters, followers, axis: cfg.axis || 'z', period: cfg.period,
+        baseY: node.position.y, amp: cfg.amp || 0,
+    };
 }
 export function animateSpinnerSet(set, tSec) {
     if (!set?.node) return false;
     const a = spinAngleFor(tSec, set.period);
+    if (set.axis === 'lift') {
+        set.node.position.y = dropTowerY(tSec, set.period, set.baseY, set.amp);
+        return true;
+    }
     if (set.axis === 'y') {
         set.node.rotation.y = a;
         for (const f of set.followers || []) {
