@@ -184,6 +184,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Queenstown', x: -130, z: -185, ry: -0.5, kind: 'district' },
     { name: 'Ang Mo Kio', x: 45, z: 155, ry: 0.9, kind: 'district' },
     { name: 'Braddell Rd', x: -70, z: 95, ry: 1.2, kind: 'street' },
+    // v3.95 (S157): Lorong Toa Payoh/Stirling Rd/Buona Vista Rd/Dover Rd.
+    { name: 'Lorong Toa Payoh', x: -80, z: 125, ry: 0.5, kind: 'street' },
+    { name: 'Stirling Rd', x: -145, z: -142, ry: -0.8, kind: 'street' },
+    { name: 'Buona Vista Rd', x: -159, z: -120, ry: 1.1, kind: 'street' },
+    { name: 'Dover Rd', x: -170, z: -97, ry: -0.3, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
