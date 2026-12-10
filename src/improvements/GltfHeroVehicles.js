@@ -1124,7 +1124,7 @@ export async function placePropAt(renderer, scene, slug, x, y, z, ry = 0, s = 1)
             const spinnerSet = findSpinnerNodes(clone, slug);
             if (spinnerSet) _landmarkSpinnerSets.push(spinnerSet);
         } catch (e) { /* static prop is fine */ }
-        return true;
+        return clone; // v4.01: callers may register for culling (was: true)
     } catch (e) {
         return false;
     }
@@ -1550,10 +1550,32 @@ export async function placeGlassTower(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
     for (const s of GLASS_TOWER_STACK) {
-        try { if (await placePropAt(renderer, scene, s.slug, GLASS_TOWER_LOT.x, s.y, GLASS_TOWER_LOT.z, 0.2)) n++; } catch (e) { /* ignore */ }
+        try {
+            const clone = await placePropAt(renderer, scene, s.slug, GLASS_TOWER_LOT.x, s.y, GLASS_TOWER_LOT.z, 0.2);
+            if (clone) { _registerAuthoredForCull(clone, GLASS_TOWER_LOT.x, GLASS_TOWER_LOT.z); n++; }
+        } catch (e) { /* ignore */ }
     }
     return n;
 }
+
+// --- Authored-building distance culling (v4.01, draw-call round 4) ---
+// 142 authored GLB clones total ~941 meshes if all drawn; hide lots beyond
+// 300m from the player (per-frame toggle from SingaporeGame.animateStep).
+export const AUTHORED_CULL_RADIUS = 300;
+const _authoredCullList = [];
+export function _registerAuthoredForCull(obj, x, z) {
+    if (obj) _authoredCullList.push({ obj, x, z });
+}
+export function cullAuthoredByDistance(px, pz) {
+    let vis = 0;
+    for (const e of _authoredCullList) {
+        const v = Math.hypot(e.x - px, e.z - pz) <= AUTHORED_CULL_RADIUS;
+        if (e.obj.visible !== v) e.obj.visible = v;
+        if (v) vis++;
+    }
+    return vis;
+}
+export function authoredCullCount() { return _authoredCullList.length; }
 
 export async function placeIconDressing(renderer, scene) {
     if (!renderer || !scene) return 0;
@@ -1941,6 +1963,7 @@ export async function placeAuthoredBuildings(renderer, scene) {
             clone.position.set(p.x, 0, p.z);
             clone.rotation.y = p.ry;
             scene.add(clone);
+            _registerAuthoredForCull(clone, p.x, p.z); // v4.01 draw-call cull
             try {
                 const spinnerSet = findSpinnerNodes(clone, p.slug);
                 if (spinnerSet) _landmarkSpinnerSets.push(spinnerSet);
