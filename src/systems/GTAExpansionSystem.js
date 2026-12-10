@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
-import { placeInteriorDressing } from '../improvements/GltfHeroVehicles.js';
+import { placeInteriorDressing, placePropAt } from '../improvements/GltfHeroVehicles.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
 
 /**
@@ -665,6 +665,15 @@ export class GTAExpansionSystem {
                 }
             }
             this._box(6, 2.6, 0.3, 0x9a3412, c.x, 1.8, c.z - 11.6, room); // menu sign board
+            // Authored counters in front of the procedural ones (v2.64).
+            try {
+                const R = this.game?.renderer;
+                if (R) {
+                    placePropAt(R, room, 'street-food-counter', c.x - 2.9, 0, c.z - 5.1, 0);
+                    placePropAt(R, room, 'street-food-counter', c.x + 2.9, 0, c.z - 5.1, 0);
+                    placePropAt(R, room, 'street-food-counter', c.x, 0, c.z - 8.6, 0);
+                }
+            } catch (e) { /* procedural counters stay */ }
         } else if (kind === 'tattoo') {
             this._box(9, 1, 1.2, 0x3b0764, c.x, 0.5, c.z - 6, room); // counter
             this._box(2.2, 0.7, 1, 0x701a75, c.x - 3, 0.45, c.z - 1, room); // recliner bed
@@ -713,6 +722,10 @@ export class GTAExpansionSystem {
                 }
             }
             this._box(9, 1.05, 1.3, 0x0369a1, c.x, 0.52, c.z + 3, room); // checkout counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-3.4, 0, 3.4]) placePropAt(R, room, 'checkout-counter', c.x + dx, 0, c.z + 3, Math.PI);
+            } catch (e) { /* procedural checkout stays */ }
             this._box(1.4, 2.6, 1, 0xf0f9ff, c.x - 8, 1.3, c.z - 6, room); // fridge
         } else if (kind === 'hardware') {
             this._box(11, 1.1, 1.3, 0x57534e, c.x, 0.55, c.z - 6, room); // counter
@@ -755,9 +768,11 @@ export class GTAExpansionSystem {
             }
             this._box(9, 1, 1.2, 0x701a75, c.x, 0.5, c.z + 3, room); // prize counter
         } else if (kind === 'hawker') {
+            const R = this.game?.renderer;
             for (let i = -2; i <= 2; i++) {
                 this._box(3.4, 1, 1.1, 0x991b1b, c.x + i * 3.6, 0.5, c.z - 7, room); // stall counters
                 this._box(3, 0.5, 0.8, 0xfecdd3, c.x + i * 3.6, 1.15, c.z - 7, room); // stall canopy
+                if (R) placePropAt(R, room, 'street-food-counter', c.x + i * 3.6, 0, c.z - 6.1, 0);
             }
             for (let i = -1; i <= 1; i++) {
                 const table = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.08, 14), new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.5 }));

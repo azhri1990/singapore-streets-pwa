@@ -809,6 +809,32 @@ export async function placeStreetLightsGLB(renderer, scene) {
     }
 }
 
+// Single authored-prop placement (v2.64): clone a tevy LOD2 prop at an
+// absolute transform (interior furniture swaps). Returns false on any
+// failure so callers keep their procedural fallback geometry.
+export async function placePropAt(renderer, scene, slug, x, y, z, ry = 0, s = 1) {
+    if (!renderer || !scene || !slug) return false;
+    try {
+        const gltf = await loadModel(renderer, slug, 2);
+        const clone = gltf.scene.clone(true);
+        clone.traverse((o) => {
+            if (o.isMesh) {
+                o.castShadow = true;
+                o.receiveShadow = true;
+                o.matrixAutoUpdate = false;
+                o.updateMatrix();
+            }
+        });
+        clone.position.set(x, y || 0, z);
+        clone.rotation.y = ry;
+        if (s !== 1) clone.scale.setScalar(s);
+        scene.add(clone);
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
 export async function placeAuthoredBuildings(renderer, scene) {
     if (!renderer || !scene) return 0;
     let placed = 0;
