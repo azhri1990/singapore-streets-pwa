@@ -724,6 +724,9 @@ const BUILDING_DIMS = {
     'museum-portico': [12.2, 11.49], 'bus-depot': [12, 10.2],
     'restaurant-terrace': [8.5, 11.54], 'community-hall': [8.2, 10.65],
     'waterworks': [8.6, 8.65],
+    'petrol-canopy': [12, 8], 'workshop-shed': [8.2, 10.65],
+    'split-level-home': [8.2, 9.49], 'glass-atrium': [8.2, 8.46],
+    'porch-bungalow': [8.2, 8.29],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -899,6 +902,13 @@ export function buildAuthoredBuildingPlacements() {
     add('restaurant-terrace', 152, 188, 0.5);
     add('community-hall', -127, 32, 0.15);
     add('waterworks', 32, 146, -0.5);
+    // S92 batch 23 (v3.30): five more Voxel City Districts buildings on
+    // re-gapped lots (>=24 m criterion; executed minima 35-36 m).
+    add('petrol-canopy', -106, -91, 0.3);
+    add('workshop-shed', -118, -148, -0.2);
+    add('split-level-home', 185, -31, 0.45);
+    add('glass-atrium', -31, -190, 0.1);
+    add('porch-bungalow', -187, 125, -0.35);
     return list;
 }
 
