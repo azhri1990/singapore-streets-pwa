@@ -715,6 +715,9 @@ const BUILDING_DIMS = {
     'cinema-marquee': [12.2, 12.45], 'voxel-town-hall': [12.2, 11.49],
     'hotel-canopy': [8.2, 12.79], 'supermarket': [12.2, 11.7],
     'balcony-walkup': [8.2, 9.62],
+    'loading-warehouse': [13.851, 14.495], 'voxel-primary-school': [14.5, 8.655],
+    'sawtooth-lofts': [12.2, 8.655], 'terraced-penthouse': [8.201, 9.62],
+    'corner-cafe': [9.45, 9.695],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -867,6 +870,14 @@ export function buildAuthoredBuildingPlacements() {
     add('hotel-canopy', -190, 90, Math.PI / 2);
     add('supermarket', -78, 114, -0.2);
     add('balcony-walkup', -30, -62, 0.3);
+    // S83 batch 20 (v3.21): five more Voxel City Districts buildings on
+    // re-gapped lots (>=36 m from all existing authored placements,
+    // road corridors avoided; largest footprints on the largest gaps).
+    add('loading-warehouse', -76, 170, 0.15);
+    add('voxel-primary-school', -190, -190, 0.4);
+    add('sawtooth-lofts', 179, -97, -0.3);
+    add('terraced-penthouse', 110, 89, 0.2);
+    add('corner-cafe', -31, 188, 0.6);
     return list;
 }
 
