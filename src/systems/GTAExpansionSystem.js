@@ -656,6 +656,10 @@ export class GTAExpansionSystem {
                 }
             } catch (e) { /* procedural gym kit stays */ }
         } else if (kind === 'casino') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 6, 0, c.z - 0.4, Math.PI);
+            } catch (e) { /* procedural card tables stay */ }
             for (let i = -1; i <= 1; i++) {
                 const table = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.9, 20), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.7 }));
                 table.position.set(c.x + i * 6, 0.45, c.z - 3); table.castShadow = true; room.add(table);
@@ -937,6 +941,10 @@ export class GTAExpansionSystem {
                 }
             } catch (e) { /* procedural ATM block stays */ }
         } else if (kind === 'club') {
+            try {
+                const R = this.game?.renderer;
+                if (R) placePropAt(R, room, 'dj-booth', c.x, 0, c.z - 10.5, 0);
+            } catch (e) { /* procedural booth stays */ }
             for (let i = -2; i <= 2; i++) {
                 for (let j = 0; j < 2; j++) {
                     const tile = this._box(2.2, 0.12, 2.2, [0xe879f9, 0x22d3ee, 0xfacc15][(i + j + 5) % 3],
@@ -996,6 +1004,10 @@ export class GTAExpansionSystem {
             this._box(0.25, 2.4, 6, 0xa7f3d0, c.x - 7, 1.2, c.z - 4, room); // privacy screens
             this._box(0.25, 2.4, 6, 0xa7f3d0, c.x + 7, 1.2, c.z - 4, room);
         } else if (kind === 'mrt') {
+            try {
+                const R = this.game?.renderer;
+                if (R) placePropAt(R, room, 'ticket-gate-row', c.x, 0, c.z - 5, 0);
+            } catch (e) { /* procedural gates stay */ }
             for (let i = -1; i <= 1; i++) {
                 const gate = this._box(1.2, 1.1, 1.6, 0x991b1b, c.x + i * 3.4, 0.55, c.z - 5, room); // ticket gates
                 gate.castShadow = true;
@@ -1082,6 +1094,10 @@ export class GTAExpansionSystem {
             this._box(7, 1, 1.4, 0x1e40af, c.x, 0.5, c.z + 3.5, room); // ball return counter
             try {
                 const R = this.game?.renderer;
+                if (R) placePropAt(R, room, 'coffee-table', c.x - 5.5, 0, c.z + 3.5, 0);
+            } catch (e) { /* procedural lane kit stays */ }
+            try {
+                const R = this.game?.renderer;
                 if (R) for (const dx of [-3, 3]) placePropAt(R, room, 'armchair', c.x + dx, 0, c.z + 5.5, Math.PI);
             } catch (e) { /* procedural lane kit stays */ }
             const ball = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10),
@@ -1094,6 +1110,10 @@ export class GTAExpansionSystem {
             this._box(0.6, 3.1, 0.8, 0x0369a1, c.x - 3.2, 1.55, c.z - 4, room);
             this._box(0.6, 3.1, 0.8, 0x0369a1, c.x + 3.2, 1.55, c.z - 4, room);
             this._box(9, 2, 0.3, 0x0ea5e9, c.x, 2, c.z - 11.6, room); // foam sign wall
+            try {
+                const R = this.game?.renderer;
+                if (R) placePropAt(R, room, 'street-food-counter', c.x - 5.5, 0, c.z + 1, 0);
+            } catch (e) { /* procedural gantry stays */ }
             this._box(6, 1, 1.2, 0x075985, c.x, 0.5, c.z + 3, room); // pay counter
             try {
                 const R = this.game?.renderer;
