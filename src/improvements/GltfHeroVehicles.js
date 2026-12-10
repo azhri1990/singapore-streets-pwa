@@ -729,6 +729,8 @@ const BUILDING_DIMS = {
     'porch-bungalow': [8.2, 8.29],
     'voxel-police-station': [8.2, 8.74], 'duplex-stoop': [8.2, 8.1],
     'garage-house': [8.2, 6.66], 'courtyard-rowhouse': [8.2, 6.29],
+    'conveyor-transfer-tower': [10.4, 10.408], 'radio-mast-camp': [12.571, 10.886],
+    'landing-pad': [30, 31.11],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -918,6 +920,12 @@ export function buildAuthoredBuildingPlacements() {
     add('duplex-stoop', -169, -73, -0.25);
     add('garage-house', 146, 65, 0.45);
     add('courtyard-rowhouse', 149, -112, -0.15);
+    // S94 batch 25 (v3.32): tevy leftovers on physically-audited lots —
+    // landing pad (30m footprint, only one spot on the map clears it),
+    // conveyor transfer tower, radio mast camp.
+    add('landing-pad', -61, -109, 0.2);
+    add('conveyor-transfer-tower', 116, -49, -0.3);
+    add('radio-mast-camp', 89, 35, 0.45);
     return list;
 }
 
