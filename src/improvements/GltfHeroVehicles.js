@@ -396,6 +396,23 @@ export function spinGltfWheels(group, speed, delta, steer = 0) {
     return true;
 }
 
+/** Current GLB LOD of a swapped vehicle group (null = procedural/LOD2-less). */
+export function heroModelLod(group) {
+    const m = /lod(\d+)$/.exec(group?.userData?.heroModel || '');
+    return m ? Number(m[1]) : null;
+}
+
+/**
+ * Upgrade a traffic-LOD2 vehicle the player just entered to LOD0 hero
+ * quality (v2.73) — the car you drive gets the 40k-tri model; parked
+ * traffic stays cheap. No-op unless the group currently carries LOD2.
+ */
+export async function upgradeVehicleToLOD0(renderer, group, type) {
+    if (!renderer || !group || !type) return false;
+    if (heroModelLod(group) !== 2) return false;
+    return tryUpgradeVehicle(renderer, group, type, 0);
+}
+
 /** Returned-vehicle async entry used by SingaporeGame (fire-and-forget). */
 export function maybeUpgradeVehicle(renderer, group, type, spec) {
     if (!HERO_MODELS[type]) return;

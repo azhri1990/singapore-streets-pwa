@@ -961,10 +961,12 @@ export class GTAExpansionSystem {
                 if (R) placePropAt(R, room, 'bookshelf', c.x + 11.3, 0, c.z - 9, -Math.PI / 2);
             } catch (e) { /* procedural custody kit stays */ }
         } else if (kind === 'spa') {
+            const R = this.game?.renderer;
             for (let i = -1; i <= 1; i++) {
                 const bed = this._box(2.6, 0.7, 1.3, 0xffffff, c.x + i * 4, 0.45, c.z - 5, room); // massage beds
                 bed.castShadow = true;
                 this._box(2.6, 0.15, 1.3, 0x6ee7b7, c.x + i * 4, 0.88, c.z - 5, room); // towel sheet
+                if (R) placePropAt(R, room, 'double-bed', c.x + i * 4, 0.55, c.z - 5, Math.PI / 2);
                 const candle = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6),
                     new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 1.8 }));
                 candle.position.set(c.x + i * 4 - 1.8, 0.95, c.z - 5);

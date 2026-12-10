@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { spinGltfWheels } from '../improvements/GltfHeroVehicles.js';
+import { spinGltfWheels, upgradeVehicleToLOD0 } from '../improvements/GltfHeroVehicles.js';
 
 // Wet-road handling factors (v2.47) — pure, unit-tested headless.
 export function wetGripFactor(raining) { return raining ? 0.72 : 1; }
@@ -140,6 +140,14 @@ export class ArcadeVehicleController {
             state._doorT = 1.2; // GLB door swing (v2.53)
             try { this.game.audioManager?.playDoorThunk?.([vehicle.position.x, vehicle.position.y, vehicle.position.z]); } catch (e) { /* ignore */ }
             try { this.game.audioManager?.playStarter?.(); } catch (e) { /* ignore */ }
+            // Entered car upgrades to LOD0 hero geometry (v2.73).
+            try {
+                const vt = String(vehicle.userData.type || '').replace('Vehicle_', '');
+                if (vt && !vehicle.userData._lod0Tried) {
+                    vehicle.userData._lod0Tried = true;
+                    upgradeVehicleToLOD0(this.game.renderer, vehicle, vt).catch(() => {});
+                }
+            } catch (e) { /* ignore */ }
         }
         if (state._doorT > 0) state._doorT = Math.max(0, state._doorT - delta);
         this._skidCooldown -= delta;
