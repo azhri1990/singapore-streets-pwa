@@ -1331,16 +1331,29 @@ export async function placePlayground(renderer, scene) {
 export const GATEWAY_FURNITURE = [
     { slug: 'pixel-phone-kiosk', x: -111, z: 57, ry: 0.3 },
     { slug: 'pixel-fire-hydrant', x: 151, z: 51, ry: 0 },
-    { slug: 'pixel-post-box', x: -149, z: -91, ry: -0.4 },
-    { slug: 'pixel-bus-stop-shelter', x: -93, z: -141, ry: 0.2 },
-    { slug: 'pixel-phone-kiosk', x: 195, z: -109, ry: -0.7 },
+    // v3.55: three pieces moved off pad-bench spots they shared (S117 fix).
+    { slug: 'pixel-post-box', x: -159, z: -91, ry: -0.4 },
+    { slug: 'pixel-bus-stop-shelter', x: -103, z: -141, ry: 0.2 },
+    { slug: 'pixel-phone-kiosk', x: 185, z: -109, ry: -0.7 },
     { slug: 'pixel-bus-stop-shelter', x: 45, z: 91, ry: 0.9 },
+];
+// Second furniture piece per pad (v3.55, S117): opposite corners.
+export const GATEWAY_FURNITURE_2 = [
+    { slug: 'pixel-bike-rack', x: -111, z: 47, ry: 0.5 },
+    { slug: 'pixel-newspaper-stand', x: 161, z: 41, ry: -0.3 },
+    { slug: 'pixel-bollard', x: -159, z: -101, ry: 0 },
+    { slug: 'pixel-planter-box', x: -103, z: -151, ry: 0.8 },
+    { slug: 'pixel-planter-box', x: 195, z: -119, ry: 0.1 },
+    { slug: 'pixel-newspaper-stand', x: 55, z: 81, ry: -0.9 },
 ];
 
 export async function placeGatewayFurniture(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
     for (const s of GATEWAY_FURNITURE) {
+        try { if (await placePropAt(renderer, scene, s.slug, s.x, 0, s.z, s.ry || 0)) n++; } catch (e) { /* ignore */ }
+    }
+    for (const s of GATEWAY_FURNITURE_2) {
         try { if (await placePropAt(renderer, scene, s.slug, s.x, 0, s.z, s.ry || 0)) n++; } catch (e) { /* ignore */ }
     }
     return n;
