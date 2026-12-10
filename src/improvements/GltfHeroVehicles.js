@@ -1419,6 +1419,34 @@ export async function placeStreetDressing2(renderer, scene) {
     return n;
 }
 
+// Street life (v3.58, S120): static Pixel people at their natural spots
+// (bus passenger under each shelter, street musician by the playground,
+// tourist photographing Marina Bay from its pad, dog walker at the park
+// path south end, cafe customer seated at the hawker cafe table) plus
+// warning sign posts and tall street lamps (Pixel, CC0).
+export const STREET_LIFE_SPOTS = [
+    { slug: 'pixel-street-musician', x: -16.5, z: 230, ry: 2.6, half: 0.72 },
+    { slug: 'pixel-tourist-camera', x: 192, z: -121, ry: Math.PI, half: 0.55 },
+    { slug: 'pixel-bus-passenger', x: 47, z: 93.5, ry: -0.9, half: 0.58 },
+    { slug: 'pixel-bus-passenger', x: -101.5, z: -139.5, ry: 0.8, half: 0.58 },
+    { slug: 'pixel-dog-walker', x: 6.5, z: 196, ry: 0.3, half: 0.92 },
+    { slug: 'pixel-cafe-customer', x: -123.4, z: 46, ry: Math.PI / 2, half: 0.52 },
+    { slug: 'pixel-warning-sign-post', x: 100, z: 18.5, ry: 0, half: 0.52 },
+    { slug: 'pixel-warning-sign-post', x: -40, z: 18.5, ry: 0.4, half: 0.52 },
+    { slug: 'pixel-street-lamp', x: -1, z: 210, ry: 0, half: 0.76 },
+    { slug: 'pixel-street-lamp', x: 7, z: 210, ry: 0, half: 0.76 },
+    { slug: 'pixel-street-lamp', x: -101, z: 63, ry: 0, half: 0.76 },
+];
+
+export async function placeStreetLife(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const s of STREET_LIFE_SPOTS) {
+        try { if (await placePropAt(renderer, scene, s.slug, s.x, 0, s.z, s.ry || 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
 export async function placeCampfires(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
