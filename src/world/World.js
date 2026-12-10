@@ -169,6 +169,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Lorong 28 Geylang', x: 224, z: 53, ry: -0.4, kind: 'street' },
     { name: 'Aljunied Rd', x: 144, z: -20, ry: 0.8, kind: 'street' },
     { name: 'Paya Lebar Rd', x: 170, z: -30, ry: -0.1, kind: 'street' },
+    // v3.91 (S153): Jalan Bukit Merah/Henderson Rd/Spottiswoode Park Rd/Dorset Rd.
+    { name: 'Jalan Bukit Merah', x: -110, z: -190, ry: 0.7, kind: 'street' },
+    { name: 'Henderson Rd', x: -95, z: -205, ry: -0.4, kind: 'street' },
+    { name: 'Spottiswoode Park Rd', x: -71, z: -124, ry: 1.1, kind: 'street' },
+    { name: 'Dorset Rd', x: 153, z: -48, ry: -0.8, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
