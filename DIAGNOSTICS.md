@@ -688,3 +688,17 @@ tracing, WebGPU compute passes at console fidelity — WebGL2 + the above
 is the 2026 mobile ceiling we ship; re-measure FPS/calls per round.
 - v4.04 governor v2: floor 0.35, 1s windows, 1.5s cooldown,
   proportional steps; shadow span 120m/far350 (DE-mobile refs).
+
+### WebGPU evaluation (2026-12-11 research) — decision: STAY WebGLRenderer
+- three.js manual: WebGLRenderer remains recommended for pure WebGL2
+  apps; WebGPURenderer still experimental, missing features possible.
+- Nov 2026 measured devlog (three r186, iPhone 15 Pro Max + M1/RTX):
+  WebGPU GPU time better but CPU 1.5-2.4x classic, startup to first
+  frame 6-13s (fallback up to 27s) vs 0.5-3.3s classic; draw counts
+  ballooned (57k worst vs 489 classic) until meshes merged; fallback
+  path slowest of all. Forum/GitHub #30560: per-object uniform buffers.
+- Our scene is exactly the bad case: many objects, phone target,
+  custom ShaderMaterials (sky) + onBeforeCompile-free but composer
+  passes (SSR/SSAO/Bloom) that would need TSL rewrites.
+- Decision: stay on WebGLRenderer (three 0.187.0 latest). Revisit when
+  phone CPU/startup numbers catch classic (per devlog authors' plan).

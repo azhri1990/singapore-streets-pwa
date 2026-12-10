@@ -1746,13 +1746,23 @@ export class SingaporeGame {
         const samples = [...(this._frameSamples || [])].sort((a, b) => a - b);
         const avg = samples.length ? samples.reduce((a, b) => a + b, 0) / samples.length : 0;
         const p95 = samples.length ? samples[Math.min(samples.length - 1, Math.floor(samples.length * 0.95))] : 0;
-        let calls = '?', tris = '?';
+        let calls = '?', tris = '?', pixelRatio = '?', renderW = '?', renderH = '?', shadowCasters = '?';
         try { calls = this.renderer.info.render.calls; tris = this.renderer.info.render.triangles; } catch (e) { /* ignore */ }
+        try {
+            pixelRatio = Math.round(this.renderer.getPixelRatio() * 100) / 100;
+            renderW = this.renderer.domElement?.width ?? '?';
+            renderH = this.renderer.domElement?.height ?? '?';
+        } catch (e) { /* ignore */ }
+        try { // v4.11: live shadow-caster census (tap-only cost, not per-frame)
+            let n = 0;
+            this.scene?.traverse(o => { if (o.isMesh && o.castShadow) n++; });
+            shadowCasters = n;
+        } catch (e) { /* ignore */ }
         return {
             fps: avg > 0 ? Math.round(1000 / avg) : 0,
             avgMs: Math.round(avg * 10) / 10,
             p95Ms: Math.round(p95 * 10) / 10,
-            calls, tris,
+            calls, tris, pixelRatio, renderW, renderH, shadowCasters,
             quality: this.qualityManager?.quality || 'unknown',
             autoResScale: this.graphicsUpgrade?._autoResScale ?? 1,
             samples: samples.length,

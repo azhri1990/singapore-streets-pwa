@@ -2154,7 +2154,7 @@ export class GTAVISystems {
             let txt = 'No frame samples yet — play a few seconds, then reopen.';
             try {
                 const s = this.game.getPerfStats?.();
-                if (s) txt = `FPS ~${s.fps} (avg ${s.avgMs} ms, p95 ${s.p95Ms} ms over ${s.samples} frames)\nDraw calls: ${s.calls} · Triangles: ${s.tris}\nQuality: ${s.quality} · Auto-res: ${Math.round((s.autoResScale || 1) * 100)}%`;
+                if (s) txt = `FPS ~${s.fps} (avg ${s.avgMs} ms, p95 ${s.p95Ms} ms over ${s.samples} frames)\nDraw calls: ${s.calls} · Triangles: ${s.tris}\nRender: ${s.renderW}x${s.renderH} @PR ${s.pixelRatio} · Shadow casters: ${s.shadowCasters}\nQuality: ${s.quality} · Auto-res: ${Math.round((s.autoResScale || 1) * 100)}%`;
             } catch (e) { txt = 'Benchmark unavailable: ' + (e.message || e); }
             this._renderGraphics(txt);
         });

@@ -1092,7 +1092,7 @@ export async function placeStreetLightsGLB(renderer, scene) {
         const sc = new THREE.Vector3();
         for (const part of parts) {
             const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
-            im.castShadow = true;
+            im.castShadow = false; // v4.12: lamp poles are hairline casters (optimizer skips instanced)
             im.receiveShadow = true;
             im.frustumCulled = false;
             list.forEach((t, i) => {
