@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { WeatherSystem } from '../systems/WeatherSystem.js';
 import { ProceduralTextures } from '../systems/ProceduralTextures.js';
 import { loadTevyGroundMaps, placeStreetProps, placeStreetLightsGLB, buildAuthoredBuildingPlacements, placeAuthoredBuildings, placeCampfires } from '../improvements/GltfHeroVehicles.js';
+import { MRTStations } from '../systems/MRTTravelSystem.js';
 
 // Procedural tower facade palettes by height band (v2.63: widened 4 -> 8
 // distinct palettes/seeds so the ~65 procedural towers stop looking like
@@ -103,6 +104,73 @@ export function placeSingaporeSigns(scene) {
     return placed;
 }
 
+// District ambience zones (v3.29, S91): named areas around the district
+// sign gateways. districtAt() is pure; the traffic bed gains a small
+// bonus in busy districts (Orchard/Geylang loudest).
+export const DISTRICT_ZONES = [
+    { name: 'Marina Bay', x: 168, z: -128, r: 55, trafficBonus: 0.02 },
+    { name: 'Orchard', x: 40, z: 90, r: 55, trafficBonus: 0.03 },
+    { name: 'Chinatown', x: -120, z: 70, r: 45, trafficBonus: 0.02 },
+    { name: 'Little India', x: -150, z: -70, r: 45, trafficBonus: 0.02 },
+    { name: 'Geylang', x: 150, z: 40, r: 50, trafficBonus: 0.03 },
+    { name: 'Tiong Bahru', x: -70, z: -150, r: 45, trafficBonus: 0.01 },
+];
+
+export function districtAt(x, z) {
+    let best = null;
+    for (const zn of DISTRICT_ZONES) {
+        const d = Math.hypot((x || 0) - zn.x, (z || 0) - zn.z);
+        if (d <= zn.r && (!best || d < best.d)) best = { name: zn.name, d, trafficBonus: zn.trafficBonus };
+    }
+    return best;
+}
+
+export function districtTrafficBonus(name) {
+    const zn = DISTRICT_ZONES.find(z => z.name === name);
+    return zn ? zn.trafficBonus : 0;
+}
+
+// MRT station totems (v3.29, S91): hero stations get a red MRT sign
+// offset (+5,+5) from the station coord onto the pavement edge.
+export const MRT_SIGN_STATIONS = [
+    'Marina Bay', 'Orchard', 'Dhoby Ghaut', 'Chinatown', 'Little India',
+    'Bugis', 'Jurong East', 'Woodlands', 'Tampines', 'Bayshore',
+];
+
+export function placeMRTSigns(scene) {
+    if (!scene) return 0;
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ab, metalness: 0.7, roughness: 0.45 });
+    const edgeMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, metalness: 0.3, roughness: 0.6 });
+    let placed = 0;
+    for (const name of MRT_SIGN_STATIONS) {
+        try {
+            const st = (MRTStations || []).find(s => s.name === name);
+            if (!st) continue;
+            const tex = makeSignTexture(`MRT ${name}`, '#a1121c');
+            const faceMat = tex
+                ? new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.1 })
+                : new THREE.MeshStandardMaterial({ color: new THREE.Color('#a1121c'), roughness: 0.55, metalness: 0.1 });
+            const group = new THREE.Group();
+            group.position.set(st.x + 5, 0, st.z + 5);
+            group.rotation.y = Math.PI / 4;
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.6, 8), poleMat);
+            pole.position.set(0, 1.3, 0);
+            pole.castShadow = true;
+            group.add(pole);
+            const board = new THREE.Mesh(
+                new THREE.BoxGeometry(1.5, 0.42, 0.06),
+                [edgeMat, edgeMat, edgeMat, edgeMat, faceMat, faceMat]
+            );
+            board.position.set(0, 2.35, 0);
+            board.castShadow = true;
+            group.add(board);
+            scene.add(group);
+            placed++;
+        } catch (e) { /* one station failing must not stop the rest */ }
+    }
+    return placed;
+}
+
 export class World {
     constructor(scene, renderer = null) {
         this.scene = scene;
@@ -140,6 +208,7 @@ export class World {
 
     _placeStreetSigns() {
         try { placeSingaporeSigns(this.scene); } catch (e) { /* optional dressing */ }
+        try { placeMRTSigns(this.scene); } catch (e) { /* optional dressing */ }
     }
 
     async _placeAuthoredBuildings() {

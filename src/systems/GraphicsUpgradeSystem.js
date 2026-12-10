@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
 import { cicadaGainForPos, trafficGainFor, cricketGainFor, windBedGainFor } from '../improvements/AudioManager.js';
+import { districtAt, districtTrafficBonus } from '../world/World.js';
 
 /**
  * GraphicsUpgradeSystem — visual overhaul on top of RealisticGraphics:
@@ -834,7 +835,10 @@ export class GraphicsUpgradeSystem {
             this.game.audioManager?.setCicadaIntensity?.(cg);
         } catch (e) { /* ignore */ }
         // City traffic bed (v3.20): recorded CC0 loop follows daylight.
-        try { this.game.audioManager?.setTrafficIntensity?.(trafficGainFor(dayF, this._isRaining)); } catch (e) { /* ignore */ }
+        try {
+            const dz = districtAt(pp.x, pp.z);
+            this.game.audioManager?.setTrafficIntensity?.(trafficGainFor(dayF, this._isRaining) + districtTrafficBonus(dz?.name));
+        } catch (e) { /* ignore */ }
         // Night crickets (v3.22): recorded CC0 bed, dusk-faded, dry/outdoor only.
         try { this.game.audioManager?.setCricketIntensity?.(cricketGainFor(dayF, this._isRaining, this.game.gtaExpansion?.insideShop)); } catch (e) { /* ignore */ }
         // Ambient wind bed (v3.24): recorded CC0 loop, storm-louder in rain.
