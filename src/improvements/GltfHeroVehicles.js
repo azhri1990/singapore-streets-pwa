@@ -137,6 +137,18 @@ export const HERO_MODELS = {
     stretchCoupeLux: { base: 'estate-car' },
     buggyMaxLux3: { base: 'estate-car' },
     vanJeep: { base: 'suv' },
+    // S14 expansion (v2.52): tranche 7 (single-spawn micro/mini family).
+    luxuryCoupe: { base: 'estate-car' },
+    microCoupeMini: { base: 'kei-van' },
+    microHatchLux: { base: 'hatchback' },
+    microHatchMini: { base: 'hatchback' },
+    microSedanLux: { base: 'city-taxi' },
+    microSedanMini: { base: 'city-taxi' },
+    miniBuggyMini: { base: 'kei-van' },
+    miniSedanMini: { base: 'city-taxi' },
+    stretchCoupe: { base: 'estate-car' },
+    stretchPolarisLux: { base: 'estate-car' },
+    buggyMaxMini2: { base: 'hatchback' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).

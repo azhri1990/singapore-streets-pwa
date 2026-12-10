@@ -278,6 +278,12 @@ export class GTAVISystems {
         this.pedArms = new THREE.InstancedMesh(armGeo, new THREE.MeshStandardMaterial({ roughness: 0.85 }), N * 2);
         this.pedArms.castShadow = true;
         this.pedArms.receiveShadow = true;
+        // v2.52: instanced caps for the capsule crowd (far peds read much
+        // better with headwear variety; hidden under tevy GLB walkers).
+        const hatGeo = new THREE.CylinderGeometry(0.17, 0.21, 0.15, 10);
+        this.pedHats = new THREE.InstancedMesh(hatGeo, new THREE.MeshStandardMaterial({ roughness: 0.8 }), N);
+        this.pedHats.castShadow = true;
+        this.pedHats.receiveShadow = true;
         this.peds = [];
         this.pedStates = [];
         const col = new THREE.Color();
@@ -295,6 +301,7 @@ export class GTAVISystems {
                 speed: 1.8 + ((i * 37) % 10) / 6,
                 scaleVal: 0.92 + ((i * 29) % 10) / 40,
                 phonePose: i % 5 === 2,
+                hasHat: i % 3 !== 0,
                 phase: (i * 1.37) % (Math.PI * 2),
                 state: { pos: { x: start.x, z: start.z }, dead: false, isCop },
             };
@@ -310,13 +317,17 @@ export class GTAVISystems {
             this.pedHeads.setColorAt(i, new THREE.Color(skinTones[i % skinTones.length]));
             this.pedArms.setColorAt(i * 2, col);
             this.pedArms.setColorAt(i * 2 + 1, col);
+            const hatColors = [0xdc2626, 0x2563eb, 0xf8fafc, 0x111827, 0xd6a05a, 0x16a34a];
+            this.pedHats.setColorAt(i, new THREE.Color(isCop ? 0x1d4ed8 : hatColors[i % hatColors.length]));
         }
         if (this.pedBodies.instanceColor) this.pedBodies.instanceColor.needsUpdate = true;
         if (this.pedHeads.instanceColor) this.pedHeads.instanceColor.needsUpdate = true;
         if (this.pedArms.instanceColor) this.pedArms.instanceColor.needsUpdate = true;
+        if (this.pedHats.instanceColor) this.pedHats.instanceColor.needsUpdate = true;
         this.scene.add(this.pedBodies);
         this.scene.add(this.pedHeads);
         this.scene.add(this.pedArms);
+        this.scene.add(this.pedHats);
         this._pedDummy = new THREE.Object3D();
         this._pedDummy.rotation.order = 'YXZ';
         // Expose to EnhancedWantedSystem.isWitnessed (reads game.world.peds)
@@ -1692,6 +1703,15 @@ export class GTAVISystems {
             this._pedDummy.position.y = 1.82 + bob;
             this._pedDummy.updateMatrix();
             this.pedHeads.setMatrixAt(i, this._pedDummy.matrix);
+            // Cap on the head (v2.52); zero-scaled for hatless peds and
+            // for peds carried by a tevy GLB walker (which has its own head).
+            if (this.pedHats) {
+                const hatScale = (ped.hasHat && !ped._gltf) ? (ped.scaleVal || 1) : 0;
+                this._pedDummy.position.set(ped.state.pos.x, 2.04 + bob, ped.state.pos.z);
+                this._pedDummy.scale.set(hatScale, hatScale, hatScale);
+                this._pedDummy.updateMatrix();
+                this.pedHats.setMatrixAt(i, this._pedDummy.matrix);
+            }
             // Swinging arms (opposite phase per side, yaw-aligned to heading)
             const yaw = ped.yaw || 0;
             const rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -1713,6 +1733,7 @@ export class GTAVISystems {
         this.pedBodies.instanceMatrix.needsUpdate = true;
         this.pedHeads.instanceMatrix.needsUpdate = true;
         if (this.pedArms) this.pedArms.instanceMatrix.needsUpdate = true;
+        if (this.pedHats) this.pedHats.instanceMatrix.needsUpdate = true;
     }
 
     /* ---------------- DOM: phone + profile chip ---------------- */
