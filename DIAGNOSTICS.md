@@ -383,3 +383,75 @@
 - **Visual verification**: unchanged — headless WebGL refused (GPU
   process wedged since v1.96); on-device screenshot + FPS/Calls on the
   native-res default remains the outstanding check.
+
+## Graphics realism research (2026-12-10) — is it Roblox or better than GTA?
+
+Verdict up front: **today it reads as stylized low-poly (Roblox-adjacent)**.
+The lighting stack (ACES, PMREM IBL, bloom, PCFSoft shadows, Sobel normals,
+512px fBm) is modern, but the *geometry* is the ceiling: vehicles are a box
+body + box cabin + emissive light boxes (~200 tris), pedestrians are
+instanced capsules, buildings are textured boxes. GTA's look comes from
+authored meshes (20-60k tris/vehicle), real PBR texture sets, skeletal
+characters, and dense set dressing — none of which post-processing can fake.
+
+### The path found (researched + verified on-device)
+
+Source: **tevy.dev** — CC0 1.0 (public domain, commercial use, no
+attribution), no account/API key, CORS-open. 1,760 models; **104 road
+vehicles** with 3 LOD tiers each, meshopt-compressed geometry + KTX2
+textures, glTF PBR with clearcoat paint / transmission glass, named wheel
+pivots (`wheel_FL` etc.), some with door/steering parts. Verified against
+the live index + downloaded SHA-256/size checks (16/16 match, tmp dir):
+
+| Model | LOD0 | LOD2 | Use |
+|---|---|---|---|
+| city-taxi | 641 KB / 41,250 tris | 113 KB / 4,215 tris | SG taxi hero |
+| yellow-taxi | 695 KB / 39,690 | 77 KB / 3,408 | taxi variant |
+| hatchback | 697 KB / 46,170 | 77 KB / 4,086 | player car |
+| suv | 735 KB / 44,605 | 73 KB / 3,581 | traffic |
+| estate-car | 649 KB / 44,776 | 72 KB / 3,560 | traffic |
+| delivery-van | 607 KB / 38,486 | 67 KB / 3,253 | van |
+| kei-van | 620 KB / 35,228 | 112 KB / 4,050 | kei van |
+| city-bus | 641 KB / 34,909 | 96 KB / 4,036 | bus |
+
+Three.js 0.187 here already ships GLTFLoader + KTX2Loader +
+meshopt_decoder + basis transcoder (516 KB wasm, must be **bundled** for
+offline APK use — the jsdelivr transcoder URL points online-only).
+LOD strategy from the 3D-Asset field guide (336-vehicle test): THREE.LOD
+only switches prepared levels; prewarm with compileAsync/initTexture or
+the first switch hitches 280-310ms; hysteresis prevents flicker at
+thresholds. LOD2 (~4k tris) matches our current visual density, LOD0 for
+the player's car / near traffic.
+
+### Honest costs
+
+- **APK growth**: hero set of 8 cars at LOD0+LOD2 ≈ 5.8 MB compressed →
+  APK 530 KB → ~6.3 MB. Still ~400x smaller than the GTA SA repack.
+- **50x triangles on hero cars** (200 → 40k) — fine for a handful of
+  near vehicles; traffic keeps LOD2/box bodies (draw-call math unchanged:
+  ~6-10 meshes/car either way).
+- **Integration work**: GLTF loader wiring, KTX2 transcoder bundling,
+  wheel-pivot animation hookup (replace current rolling-wheel code),
+  paint-color slot mapping (`Paint` material), scale/orientation
+  normalization (+Z front vs our +X), collision unchanged (box colliders
+  already match approx dims).
+- **What it does NOT fix**: characters (capsule peds), buildings
+  (textured boxes), interiors (box rooms). Tevy also has people
+  (55-joint skeleton, idle/walk clips) and props/buildings — a full
+  pass is a multi-version program, not one diff.
+
+### Plan (staged, not yet implemented)
+
+1. Bundle basis transcoder; add GLTF/KTX2 loader path in
+   SingaporeVehicles (feature-flagged, procedural fallback intact).
+2. Swap 3 hero types first (city-taxi, hatchback, suv) at LOD0 near /
+   LOD2 far via THREE.LOD + prewarm; keep all other 200+ types procedural.
+3. Measure on-device (Benchmark panel) before expanding the swap set.
+4. Later: tevy people for peds, tevy materials (KTX2 PBR sets) for
+   roads/ground, HDR sky panoramas for scene.environment.
+
+Rejected from the same research sweep: Unreal-ecosystem repos from the
+Kensei post (unreal-mcp, GASShooter, Cesium-Unreal, etc. — wrong engine),
+Mint/Cosmo asset packs (worse LOD story than tevy), Streamline/DLSS
+(native-only; our dyn-res + supersample is the web equivalent), Tracy
+(native profiler; Benchmark panel is ours).
