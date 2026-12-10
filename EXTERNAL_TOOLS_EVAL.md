@@ -223,3 +223,56 @@ meshoptimizer→instancing/LOD, streamline→dyn-res scaler) or don't
 survive contact with a 530 KB offline APK. **0 of 12 adopted into the
 game; 1 concept recorded (meshoptimizer, offline-first).** No code
 changed for this post; COMPARISON.md standings unchanged.
+
+
+---
+
+# Addendum 2026-12-10: four X posts (user-supplied)
+
+All four post bodies were read via public web fetch (no login). Hidden
+t.co links were resolved with curl. Verdicts per post:
+
+## 1. @Maxdkhye — OpenDCAI/GameFactory-3A (~1.8K stars, Apache-2.0)
+
+AI asset factory: image/3D/motion/audio/CG generation via Meshy +
+Hunyuan3D generation services, Mixamo motion, Puppeteer+MoMask
+rigging/motion, VFX effect-tree recovery from text/video (UE5/Unity/
+Godot native compile). **Not adoptable on this device:** generation
+requires external AI APIs (keys, cost) and/or GPU pipelines; rigging
+chains target desktop engines. Recorded as research reference only —
+its editable-effect-tree concept independently validates our
+procedural VFX approach. 0 adopted.
+
+## 2. @dapeng667 — gamedev-skills/awesome-gamedev-agent-skills (8.2K stars)
+
+77 game-dev SKILLS (49 engine / 15 systems / 9 genres / 4 publishing).
+**Already in our vault** since the v2.x skill-vault installs
+(`skill-vault/awesome-gamedev/`, 79 skills + router, pointer skill
+`vault-awesome-gamedev`). No new content; no action.
+
+## 3. @renproton — 18-tool anime factory list
+
+Mostly mature known repos (three.js, Blender, Rapier, Theatre.js,
+Tone.js, Howler.js, Playwright, Remotion, FFmpeg, spec-kit...).
+On-device relevance triage: **glTF-Transform (donmccurdy) ADOPTED**
+in v3.17 — the 13 Grab3D/Mint GLBs were re-encoded pivot-preserving
+(`webp` + `meshopt` commands only; the `optimize` preset's
+instance/flatten/palette steps destroyed wheel pivots and renamed
+paint materials, verified by node-graph diff and rejected). Raw
+21.8 MB -> 6.8 MB, all node/material names byte-identical. sharp has
+no android-arm64 build; @img/sharp-wasm32 works. Everything else
+rejected for this stack: Howler/Tone (native WebAudio already),
+Rapier (no rigid-body need), Theatre.js/Motion Canvas/Remotion
+(video pipeline, not a game), Playwright (headless Chrome GPU is
+wedged on this device), Blender (no binary on Termux).
+
+## 4. @_made_by_joy — 5 AI x Blender skill repos
+
+EL4CTEO/blender-skills, scenario-labs/skills, zkhCreator/blender-
+character-goal, oh-ashen-one/blender-agent-skills, MPFB (Blender
+addon). **scenario-labs is already vaulted** (gamedev-os, 192
+skills). The rest are Blender-agent skill packs / a Blender addon:
+no Blender binary exists on this Android/Termux device, so there is
+nothing to execute them against. Reference only; MPFB human-gen
+concept noted for the ped-mocap gap if a desktop pipeline ever
+appears. 0 adopted.
