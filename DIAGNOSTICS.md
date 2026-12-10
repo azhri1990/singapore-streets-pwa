@@ -455,3 +455,85 @@ Kensei post (unreal-mcp, GASShooter, Cesium-Unreal, etc. — wrong engine),
 Mint/Cosmo asset packs (worse LOD story than tevy), Streamline/DLSS
 (native-only; our dyn-res + supersample is the web equivalent), Tracy
 (native profiler; Benchmark panel is ours).
+
+## GTA VI fidelity gap analysis (2026-12-10) — what "better than GTA VI" actually requires
+
+Digital Foundry + Rockstar tech interviews (Researched 2026-12-10):
+GTA VI targets **locked 30 fps** at **1440p internal, spatially upscaled**
+(no temporal upscaler on PS5 per DF), deliberately trading frame rate and
+image sharpness for density + material quality. Its stack:
+
+1. **RT global illumination** (hardware RT on console, denoised, per-pixel
+   gather at reduced res) — bounce light, colour bleeding, characters
+   lighting nearby surfaces. DF: "arguably where RT is most indispensable."
+2. **RT reflections** (all consoles) + **RT shadows** (PS5 Pro only/augmented).
+   Refined shadow MAPS still carry most shadow work (variable penumbra).
+3. **Strand-based hair on basically every character** (physics-driven,
+   wet-clumping, specular sheen) — a primary reason 60fps was off the table.
+4. **Skin SSS pass** (separable blur, dual-specular BRDF) — ears glow,
+   sweat/makeup sheen.
+5. **Physically-calibrated PBR material library** + film-modeled imaging
+   pipeline (HDR tone mapping chain). Rockstar: light sources calibrated
+   to real-world physical properties.
+6. **Density**: authored meshes, set dressing, animation nuance
+   (months on one door-open). VFX verdict: "materials, light placement,
+   atmosphere, model detail and above all ANIMATION" make it real —
+   shaders alone don't.
+
+### Our stack vs theirs (honest matrix)
+
+| Area | GTA VI | Singapore Streets today | Gap |
+|---|---|---|---|
+| GI | RT hardware, denoised | PMREM IBL (static env) + hemi/dir | **Big** — no bounce, no occlusion beyond shadows |
+| Reflections | RT (chars in reflections) | PMREM env only; no SSR/planar | **Big** — wet roads reflect sky, not the city |
+| Shadows | refined maps (+RT on Pro) | PCFSoft maps, 150m span, <=4096 | Parity-ish (the one area we're genuinely close) |
+| Resolution | 1440p spatial upscale, 30fps | native panel (<=3.25 DPR lift) or 150% supersample, 60 target | **We win on fps + sharpness** |
+| Vehicles | authored 20-60k tri, damage | boxes ~200 tris (208 types) | **Big** — tevy GLB path researched (v2.42 note below) |
+| Characters | strand hair, SSS skin, mocap | capsule rigs, instanced PBR peds | **Biggest** — no path on web/mobile in 2026 |
+| Materials | physical library, wet PBR | procedural canvas + Sobel normals | Medium — tevy KTX2 sets close ground/roads |
+| Sky/env | HDR sky + RT | shader sky + synthetic PMREM | Medium — tevy HDR skies (42-120 KB) close it |
+| AO/contact | RTGI occlusion | SSAO pass exists but OFF on mobile presets | Small-medium — enable at High with half-res? |
+
+### What "better than GTA VI" can honestly mean on this device
+
+NOT photoreal parity: no WebGL2 phone does RTGI + strand hair at 60fps,
+and WebGPU path tracing on mobile (2025-26 research: MobileRC, NRC,
+Mobile3DGS) is room-scale demos, not an open city. DF itself notes GTA VI
+pays for its look with 30fps + soft 1440p upscale + RT noise. The winnable
+axes, in order:
+
+1. **Frame rate + native sharpness** (already ours: 60fps target, native
+   panel res, supersample option vs their locked 30 + spatial upscale).
+2. **Hero vehicles** (tevy plan below) — the single biggest visual delta
+   per byte; cars fill the screen in a driving game.
+3. **Environment reflections** — SSRPass (three addons, exists unused in
+   our tree) or planar Reflector for wet roads/water: city reflections
+   instead of sky-only. GTA VI does this via RT; SSR is the web-feasible
+   80% version at low res.
+4. **Mobile SSAO** — our SSAOPass is Ultra-only today; a half-res GTAO
+   pass at High closes the contact-shadow gap cheaply (DF: GI/contact
+   shadowing is where GTA VI reads most "real").
+5. **Tevy skies + materials** — real HDR environment (better IBL than our
+   synthetic dome) for 42-120 KB; KTX2 asphalt (306 KB @1K) + concrete
+   (318 KB @1K) replace 512px canvas fBm on the ground plane.
+6. **Characters** — tevy people (55-joint skeleton, idle/walk clips) for
+   hero NPCs near the player; crowd stays instanced capsules. Strand
+   hair: not feasible; card hair is the ceiling.
+
+### Staged plan (each stage separately measurable on-device)
+
+S1. Tevy hero cars (city-taxi/hatchback/suv LOD0 near + LOD2 far,
+    THREE.LOD + prewarm, bundled basis transcoder). APK ~6 MB.
+S2. Tevy sky (clear-noon 42 KB + dusk 97 KB) as scene.environment,
+    keep shader sky for day-cycle tinting.
+S3. SSR at half-res on High preset (wet-road city reflections).
+S4. GTAO/AO at half-res on High (contact shadows).
+S5. Tevy people for near NPCs; KTX2 ground materials.
+S6. Re-measure FPS at every stage (Benchmark panel); revert any stage
+    that costs >5fps at native res.
+
+Rejected for this device: WebGPU path tracing (three-gpu-pathtracer was
+removed in v2.00 as dead weight — mobile WebGPU path tracing remains
+room-scale research), neural supersampling (NPU-dependent, no stable
+WebGL path), 3DGS city capture (WebSplatter-class viewers exist but
+authoring a splat city isn't available to us), DLSS/Streamline (native).
