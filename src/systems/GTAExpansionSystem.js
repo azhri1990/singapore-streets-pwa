@@ -2796,6 +2796,10 @@ export class GTAExpansionSystem {
                 this._box(2.6, 0.85, 1.5, 0x431407, c.x + i * 4, 0.42, c.z + 1, room); // tables
             }
             this._box(7, 1, 1.2, 0x7c2d12, c.x, 0.5, c.z + 3, room); // counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-2.9, 2.9]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z + 3.9, 0);
+            } catch (e) { /* procedural counter stays */ }
         } else if (kind === 'botanic') {
             for (let i = -2; i <= 2; i++) {
                 const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.3, 0.6, 12),
@@ -2815,7 +2819,15 @@ export class GTAExpansionSystem {
             swan.scale.set(1.2, 0.8, 0.8);
             swan.position.set(c.x + 4, 1.1, c.z - 10);
             room.add(swan);
+            try {
+                const R = this.game?.renderer;
+                if (R) for (let i = -1; i <= 1; i++) placePropAt(R, room, 'armchair', c.x + i * 4, 0, c.z + 2.2, Math.PI);
+            } catch (e) { /* procedural café tables stay */ }
         } else if (kind === 'tekka') {
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-3.4, 0, 3.4]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 8.2, 0);
+            } catch (e) { /* procedural stalls stay */ }
             for (let i = -2; i <= 2; i++) {
                 this._box(2.8, 1.8, 1.4, [0xfacc15, 0x22c55e, 0xef4444, 0x38bdf8, 0xf472b6][i + 2], c.x + i * 3.4, 0.9, c.z - 9, room); // market stalls
             }
@@ -2843,6 +2855,10 @@ export class GTAExpansionSystem {
             kayak.position.set(c.x + 4, 1, c.z - 10);
             room.add(kayak);
             this._box(7, 1, 1.2, 0x042f2e, c.x, 0.5, c.z + 3, room); // café counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-5, 5]) placePropAt(R, room, 'oak-plank-bench', c.x + dx, 0, c.z - 1.5, 0);
+            } catch (e) { /* procedural boardwalk stays */ }
         } else if (kind === 'eastcoast') {
             for (let i = -2; i <= 2; i++) {
                 this._box(2.8, 1.8, 1.4, [0x38bdf8, 0xfacc15, 0xef4444, 0x22c55e, 0xf472b6][i + 2], c.x + i * 3.4, 0.9, c.z - 9, room); // lagoon stalls
@@ -2851,6 +2867,10 @@ export class GTAExpansionSystem {
                 this._box(3, 0.85, 1.6, 0x082f49, c.x + i * 4, 0.42, c.z + 1, room); // sea-view tables
             }
             this._box(10, 0.8, 0.3, 0x0369a1, c.x, 1.8, c.z - 10.8, room); // village sign board
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-3.4, 3.4]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 8.2, 0);
+            } catch (e) { /* procedural stalls stay */ }
         } else if (kind === 'changivillage') {
             for (let i = -2; i <= 2; i++) {
                 this._box(2.8, 1.8, 1.4, [0xf97316, 0x22c55e, 0xfacc15, 0x38bdf8, 0xef4444][i + 2], c.x + i * 3.4, 0.9, c.z - 9, room); // hawker stalls
@@ -2863,6 +2883,10 @@ export class GTAExpansionSystem {
                 this._box(3, 0.85, 1.6, 0x431407, c.x + i * 4, 0.42, c.z + 1, room); // tables
             }
             this._box(8, 1, 1.2, 0x431407, c.x, 0.5, c.z + 4, room); // drinks counter
+            try {
+                const R = this.game?.renderer;
+                if (R) for (const dx of [-3.4, 3.4]) placePropAt(R, room, 'street-food-counter', c.x + dx, 0, c.z - 8.2, 0);
+            } catch (e) { /* procedural stalls stay */ }
         } else if (kind === 'jurong') {
             for (let i = -2; i <= 2; i++) {
                 const bush = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10),
