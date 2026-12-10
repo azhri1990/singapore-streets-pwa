@@ -1103,3 +1103,15 @@ replacement for the real thing.
   bound handler ships, inline onclick gone.
   APK 534,302 B, SHA-256
   `452e7f0009498356c0678920e31f6a32fde690dfcc948b78afea131092ecde36`
+- v2.40 (age-gate hardening, second on-device report: tap still did not
+  pass): the v2.39 single binding ran at module-eval time and could miss
+  the button if the bundle executed before the body parsed (no listener
+  ever attached), and init-success auto-hide only fires when initGame()
+  resolves. Gate binding is now triple-redundant: direct bind +
+  DOMContentLoaded retry (guarded by _sgBound) + document-level
+  delegated pointerdown backstop matching #confirm-18 or any #age-gate
+  child. Content counts unchanged (149 missions / 225 venues / 208
+  types / 316 roster). Gate simulation 8/8 PASS (incl. delegated-
+  backstop cases); minified bundle greps confirm all three wirings ship.
+  APK 534,305 B, SHA-256
+  `530e9b0c7669f4c7a778f8d275197fa63f2eb4181ae93fa911f356c3e80b82c1`
