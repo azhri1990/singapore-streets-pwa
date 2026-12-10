@@ -15,6 +15,9 @@ android-keystore
 *.keystore
 local.properties
 
+# graphify generated knowledge graph (regenerate with `graphify . --code-only`)
+graphify-out/
+
 # Beads / Dolt files (added by bd init)
 .dolt/
 *.db
