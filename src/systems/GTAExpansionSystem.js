@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
-import { placeInteriorDressing, placePropAt, placeExteriorDressing, CAMPFIRE_SPOTS } from '../improvements/GltfHeroVehicles.js';
+import { placeInteriorDressing, placePropAt, placeExteriorDressing, CAMPFIRE_SPOTS, setInteriorDressingVisible } from '../improvements/GltfHeroVehicles.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
 import { distToRects, waterGainFor, campfireGainFor, caveGainFor, dungeonGainFor } from '../improvements/AudioManager.js';
 
@@ -576,6 +576,7 @@ export class GTAExpansionSystem {
         // benchmarking targets: Epic mobile guidance ~700 calls (Tab S6) /
         // <500 low-end; classic GTA frame ~660 (re3 RenderDoc). Exterior
         // group + beam + door pad hide together; exit pad follows room.
+        try { setInteriorDressingVisible(!!def); } catch (e) { /* ignore */ } // v4.10
         if (this.shops) {
             let pp = null;
             try { pp = this._pos(); } catch (e) { pp = null; }

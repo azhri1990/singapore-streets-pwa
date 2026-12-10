@@ -999,10 +999,21 @@ export function buildInteriorDressingPlacements(centers) {
     return placements;
 }
 
+// Interior dressing visibility registry (v4.10): instanced meshes covering
+// all 224 rooms submit every frame if left visible (frustumCulled=false);
+// GTAExpansionSystem toggles them with shop occupancy.
+const _interiorDressingMeshes = [];
+export function _registerInteriorDressingMesh(im) { if (im) _interiorDressingMeshes.push(im); }
+export function setInteriorDressingVisible(v) {
+    for (const im of _interiorDressingMeshes) im.visible = !!v;
+    return _interiorDressingMeshes.length;
+}
+export function interiorDressingCount() { return _interiorDressingMeshes.length; }
+
 export async function placeInteriorDressing(renderer, scene, centers) {
     if (!renderer || !scene || !centers?.length) return 0;
     try {
-        const placements = buildInteriorDressingPlacements(centers);
+        const placements = buildInteriorDressingPlacements(centers); // v4.10 interior-only (see registry above)
         let total = 0;
         const m = new THREE.Matrix4();
         const q = new THREE.Quaternion();
@@ -1029,6 +1040,8 @@ export async function placeInteriorDressing(renderer, scene, centers) {
                     im.setMatrixAt(i, m);
                 });
                 im.instanceMatrix.needsUpdate = true;
+                im.visible = false; // v4.10: shown only while inside a shop
+                _registerInteriorDressingMesh(im);
                 scene.add(im);
             }
             total += list.length;
