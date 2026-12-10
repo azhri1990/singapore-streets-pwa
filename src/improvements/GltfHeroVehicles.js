@@ -1110,23 +1110,34 @@ export const CAMPFIRE_SPOTS = [
 // Singapore's signature terraced shophouse frontage from 3DAssets
 // Pixel Modern City Street bays (CC0).
 export const SHOPHOUSE_ROW = { x: -67, z: 140, ry: 0.15 };
+export const SHOPHOUSE_ROW2 = { x: -55, z: -55, ry: -0.35 };
 const SHOPHOUSE_FRONT = ['pixel-bay-cafe', 'pixel-bay-bookshop', 'pixel-bay-laundrette', 'pixel-bay-awning', 'pixel-bay-apartment'];
+const SHOPHOUSE_FRONT2 = ['pixel-bay-corner', 'pixel-bay-cafe', 'pixel-bay-awning', 'pixel-bay-apartment', 'pixel-bay-bookshop'];
 
-export async function placeShophouseRow(renderer, scene) {
-    if (!renderer || !scene) return 0;
-    const { x, z, ry } = SHOPHOUSE_ROW;
+async function placeShophouseRowAt(renderer, scene, row, fronts, roofSlug) {
+    const { x, z, ry } = row;
     const cos = Math.cos(ry), sin = Math.sin(ry);
     const at = (dx, dz) => [x + dx * cos + dz * sin, z - dx * sin + dz * cos];
     let n = 0;
-    for (let i = 0; i < SHOPHOUSE_FRONT.length; i++) {
+    for (let i = 0; i < fronts.length; i++) {
         const dx = (i - 2) * 4;
         const [fx, fz] = at(dx, 2.2);
         const [bx, bz] = at(dx, -2.2);
-        try { if (await placePropAt(renderer, scene, SHOPHOUSE_FRONT[i], fx, 0, fz, ry)) n++; } catch (e) { /* ignore */ }
-        try { if (await placePropAt(renderer, scene, 'pixel-pitched-roof', fx, 3.2, fz, ry)) n++; } catch (e) { /* ignore */ }
-        try { if (await placePropAt(renderer, scene, SHOPHOUSE_FRONT[SHOPHOUSE_FRONT.length - 1 - i], bx, 0, bz, ry + Math.PI)) n++; } catch (e) { /* ignore */ }
-        try { if (await placePropAt(renderer, scene, 'pixel-pitched-roof', bx, 3.2, bz, ry + Math.PI)) n++; } catch (e) { /* ignore */ }
+        try { if (await placePropAt(renderer, scene, fronts[i], fx, 0, fz, ry)) n++; } catch (e) { /* ignore */ }
+        try { if (await placePropAt(renderer, scene, roofSlug, fx, 3.2, fz, ry)) n++; } catch (e) { /* ignore */ }
+        try { if (await placePropAt(renderer, scene, fronts[fronts.length - 1 - i], bx, 0, bz, ry + Math.PI)) n++; } catch (e) { /* ignore */ }
+        try { if (await placePropAt(renderer, scene, roofSlug, bx, 3.2, bz, ry + Math.PI)) n++; } catch (e) { /* ignore */ }
     }
+    return n;
+}
+
+export async function placeShophouseRow(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    // S101 row 1 (v3.39): pitched roofs. S102 row 2 (v3.40): corner-led
+    // frontage with flat parapet roofs on its own audited lot.
+    n += await placeShophouseRowAt(renderer, scene, SHOPHOUSE_ROW, SHOPHOUSE_FRONT, 'pixel-pitched-roof');
+    n += await placeShophouseRowAt(renderer, scene, SHOPHOUSE_ROW2, SHOPHOUSE_FRONT2, 'pixel-flat-roof');
     return n;
 }
 
