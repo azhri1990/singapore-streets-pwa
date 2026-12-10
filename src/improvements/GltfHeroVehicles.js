@@ -149,6 +149,21 @@ export const HERO_MODELS = {
     stretchCoupe: { base: 'estate-car' },
     stretchPolarisLux: { base: 'estate-car' },
     buggyMaxMini2: { base: 'hatchback' },
+    // S15 expansion (v2.53): tranche 8 — remaining family-matched pool.
+    luxuryJeepVan: { base: 'delivery-van' },
+    miniVanLux: { base: 'delivery-van' },
+    stretchJeep: { base: 'suv' },
+    cargoVanLux: { base: 'delivery-van' },
+    retroVanLux: { base: 'delivery-van' },
+    microBuggyLux: { base: 'kei-van' },
+    microBuggyMini: { base: 'kei-van' },
+    microCoupe: { base: 'kei-van' },
+    microPolarisLux: { base: 'hatchback' },
+    miniBuggyLux: { base: 'kei-van' },
+    miniCoupe: { base: 'kei-van' },
+    miniPolarisLux: { base: 'hatchback' },
+    sidecarJeep: { base: 'suv' },
+    vanCoupe: { base: 'estate-car' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).
@@ -250,9 +265,11 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
         // Identify wheels + steering pivots by tevy names for the anim loop.
         const wheels = [];
         const steers = [];
+        const doors = [];
         clone.traverse((o) => {
             if (/^wheel_/i.test(o.name || '')) wheels.push(o);
             else if (/^steer_/i.test(o.name || '')) steers.push(o);
+            else if (/^door_/i.test(o.name || '')) doors.push(o);
         });
 
         // Swap visual children, keep group + userData identical.
@@ -260,6 +277,7 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
         group.add(wrap);
         group.userData.gltfWheels = wheels;
         group.userData.gltfSteers = steers;
+        group.userData.gltfDoors = doors;
         group.userData.heroModel = `${baseName}-lod${lod}`;
         group.userData.gltfPaint = paintHex;
 

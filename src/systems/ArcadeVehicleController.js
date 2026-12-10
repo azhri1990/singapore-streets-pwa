@@ -3,6 +3,11 @@ import { spinGltfWheels } from '../improvements/GltfHeroVehicles.js';
 
 // Wet-road handling factors (v2.47) — pure, unit-tested headless.
 export function wetGripFactor(raining) { return raining ? 0.72 : 1; }
+// GLB door swing envelope (v2.53): opens 0-0.3s, holds, closes by 1.2s.
+export function doorSwingAngle(t) {
+    if (!(t > 0) || t >= 1.2) return 0;
+    return THREE.MathUtils.clamp(Math.min(t / 0.3, (1.2 - t) / 0.3), 0, 1) * 0.85;
+}
 export function wetBrakeFactor(raining) { return raining ? 0.8 : 1; }
 
 /**
@@ -126,9 +131,11 @@ export class ArcadeVehicleController {
         // Door thunk on hop-in + tyre skid while handbraking at speed
         if (!this._wasInVehicle) {
             this._wasInVehicle = true;
+            state._doorT = 1.2; // GLB door swing (v2.53)
             try { this.game.audioManager?.playDoorThunk?.([vehicle.position.x, vehicle.position.y, vehicle.position.z]); } catch (e) { /* ignore */ }
             try { this.game.audioManager?.playStarter?.(); } catch (e) { /* ignore */ }
         }
+        if (state._doorT > 0) state._doorT = Math.max(0, state._doorT - delta);
         this._skidCooldown -= delta;
         // Skid marks (v2.50): fade aging + lay marks every ~0.45 m of slide.
         try { this.game.particleEffects?.skidMarks?.update?.(delta); } catch (e) { /* ignore */ }
@@ -206,6 +213,14 @@ export class ArcadeVehicleController {
     updateVisuals(vehicle, state, input, delta = 1 / 60) {
         // S5: roll/yaw tevy GLB wheel pivots on swapped hero cars.
         try { spinGltfWheels(vehicle, state.speed || 0, delta, state.steering ?? input.steer ?? 0); } catch (e) { /* ignore */ }
+        // GLB door swing on hop-in (v2.53): left doors hinge +, right −.
+        try {
+            const doors = vehicle.userData.gltfDoors;
+            if (Array.isArray(doors) && doors.length) {
+                const a = doorSwingAngle(state._doorT || 0);
+                for (const d of doors) d.rotation.y = (/L$/i.test(d.name || '') ? 1 : -1) * a;
+            }
+        } catch (e) { /* ignore */ }
         vehicle.children.forEach((child) => {
             if (child.geometry?.type === 'CylinderGeometry' && child.position.y < 0.6) {
                 child.rotation.z -= state.speed * 0.08;
