@@ -79,6 +79,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Upper Cross St', x: -84, z: 33, ry: -0.6, kind: 'street' },
     { name: 'Tanglin Rd', x: 22, z: 96, ry: 0.4, kind: 'street' },
     { name: 'Marina Blvd', x: 200, z: -132, ry: 0.8, kind: 'street' },
+    // v3.73 (S135): Geylang Rd/Old Airport Rd/Zion Rd/Boat Quay.
+    { name: 'Geylang Rd', x: 138, z: 44, ry: 0.2, kind: 'street' },
+    { name: 'Old Airport Rd', x: 191, z: 18, ry: -0.4, kind: 'street' },
+    { name: 'Zion Rd', x: -122, z: 20, ry: 1.0, kind: 'street' },
+    { name: 'Boat Quay', x: 168, z: -96, ry: 0.6, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
