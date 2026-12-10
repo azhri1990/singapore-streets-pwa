@@ -1209,6 +1209,25 @@ export async function placeParkPath(renderer, scene) {
     return n;
 }
 
+// West park corner (v3.45, S107): 2x2 plaza tiles + corner tree pits on
+// the west grass ring beside the west campfire spot (reuses S105 tiles).
+export const PARK_CORNER_SPOT = { x: -225, z: 52 };
+
+export async function placeParkCorner(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    const { x, z } = PARK_CORNER_SPOT;
+    let n = 0;
+    for (const dx of [-2, 2]) {
+        for (const dz of [-2, 2]) {
+            try { if (await placePropAt(renderer, scene, 'pixel-plaza-tile', x + dx, 0.02, z + dz, 0)) n++; } catch (e) { /* ignore */ }
+        }
+    }
+    for (const [dx, dz] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) {
+        try { if (await placePropAt(renderer, scene, 'pixel-tree-pit', x + dx, 0, z + dz, 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
 export async function placeCampfires(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
