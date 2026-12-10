@@ -104,6 +104,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'North Bridge Rd', x: 84, z: -34, ry: -0.6, kind: 'street' },
     { name: 'Kallang Rd', x: 196, z: 25, ry: 1.1, kind: 'street' },
     { name: 'Bukit Timah Rd', x: -44, z: -30, ry: 0.3, kind: 'street' },
+    // v3.78 (S140): Queen St/Bencoolen St/Sims Ave/Cantonment Rd.
+    { name: 'Queen St', x: 112, z: -30, ry: -1.2, kind: 'street' },
+    { name: 'Bencoolen St', x: 76, z: -86, ry: 0.6, kind: 'street' },
+    { name: 'Sims Ave', x: 209, z: 18, ry: 0.9, kind: 'street' },
+    { name: 'Cantonment Rd', x: -64, z: -91, ry: -0.4, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
