@@ -736,6 +736,7 @@ const BUILDING_DIMS = {
     'primary-crusher': [22.55, 34.358],
     'red-sandstone-arch': [26.476, 9.312], 'overgrown-temple-gate': [11.715, 6.873],
     'billboard-tower': [13.448, 3.886], 'plane-tree': [19.891, 19.09],
+    'glass-tower-lobby-floor': [25.2, 29.1], 'military-guard-tower': [15.284, 5.802],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -949,6 +950,12 @@ export function buildAuthoredBuildingPlacements() {
     add('overgrown-temple-gate', 0, -186, 0);
     add('billboard-tower', 198, 52, -Math.PI / 2);
     add('plane-tree', 26, -158, 0.5);
+    // S122 batch 29 (v3.60): glass-tower stack base lot (SE gap; floors
+    // stacked by placeGlassTower) + military guard tower (NW gap, north
+    // camp setting; the (32,216) gap sat 9m from the north campfire and
+    // was rejected). Covered bridge rejected: no watercourse to span.
+    add('glass-tower-lobby-floor', 218, -218, 0.2);
+    add('military-guard-tower', -58, 196, -0.3);
     return list;
 }
 
@@ -1470,7 +1477,35 @@ export const ICON_SPOTS = [
     { slug: 'roadside-shrine', x: 172, z: 52, ry: -0.3, half: 0.92 },
     { slug: 'vertical-sign-tower-tall', x: 191, z: 63, ry: 0.2, half: 0.64 },
     { slug: 'market-stall', x: -107, z: 36, ry: 0.15, half: 2.46 },
+    // v3.60 (S122): overhead link bridge across the NS avenue at z=-80
+    // (SG-style pedestrian bridge; deck passes over corridor props) +
+    // palisade watchtowers at the W/S park corners.
+    { slug: 'track-footbridge', x: 0, z: -80, ry: 0, half: 17.83 },
+    { slug: 'wooden-palisade-watchtower', x: -238, z: 66, ry: 0.4, half: 2.97 },
+    { slug: 'wooden-palisade-watchtower', x: 14, z: -208, ry: -0.6, half: 2.97 },
 ];
+
+// Glass tower stack (v3.60, S122): upper floors stacked on the SE lot
+// by floor heights from the index. The lobby piece is already placed by
+// placeAuthoredBuildings (same lot/ry/y=0) — stacking it again would
+// z-fight, so this list starts at the first office floor (y=7.2).
+export const GLASS_TOWER_STACK = [
+    { slug: 'glass-tower-office-floor', y: 7.2 },
+    { slug: 'glass-tower-office-floor', y: 10.8 },
+    { slug: 'glass-tower-terrace-floor', y: 14.4 },
+    { slug: 'glass-tower-plant-floor', y: 18.0 },
+    { slug: 'glass-tower-crown', y: 22.8 },
+];
+export const GLASS_TOWER_LOT = { x: 218, z: -218 };
+
+export async function placeGlassTower(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const s of GLASS_TOWER_STACK) {
+        try { if (await placePropAt(renderer, scene, s.slug, GLASS_TOWER_LOT.x, s.y, GLASS_TOWER_LOT.z, 0.2)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
 
 export async function placeIconDressing(renderer, scene) {
     if (!renderer || !scene) return 0;
