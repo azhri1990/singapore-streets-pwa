@@ -1296,6 +1296,10 @@ export const GATEWAY_PLAZA_SPOTS = [
     { x: -112, z: 22 },  // Holland Village
     { x: 73, z: -70 },   // Bugis
     { x: 214, z: 43 },   // Joo Chiat
+    // v3.94 (S156): heartland pads (Toa Payoh/Queenstown/Ang Mo Kio).
+    { x: -98, z: 110 },  // Toa Payoh
+    { x: -139, z: -179 }, // Queenstown
+    { x: 29, z: 163 },   // Ang Mo Kio
 ];
 
 export async function placeGatewayPlazas(renderer, scene) {
@@ -1378,6 +1382,9 @@ export const GATEWAY_FURNITURE = [
     { slug: 'pixel-post-box', x: -117, z: 27, ry: -0.6 }, // Holland Village
     { slug: 'pixel-phone-kiosk', x: 68, z: -65, ry: 0.4 }, // Bugis
     { slug: 'pixel-fire-hydrant', x: 209, z: 48, ry: 0 }, // Joo Chiat
+    { slug: 'pixel-bus-stop-shelter', x: -103, z: 115, ry: 0.6 }, // Toa Payoh (v3.94)
+    { slug: 'pixel-post-box', x: -144, z: -174, ry: -0.4 }, // Queenstown
+    { slug: 'pixel-phone-kiosk', x: 24, z: 168, ry: 0.2 }, // Ang Mo Kio
 ];
 // Second furniture piece per pad (v3.55, S117): opposite corners.
 export const GATEWAY_FURNITURE_2 = [
@@ -1392,6 +1399,9 @@ export const GATEWAY_FURNITURE_2 = [
     { slug: 'pixel-bike-rack', x: -107, z: 17, ry: 0.1 }, // Holland Village
     { slug: 'pixel-newspaper-stand', x: 78, z: -75, ry: -0.5 }, // Bugis
     { slug: 'pixel-planter-box', x: 219, z: 38, ry: 0.3 }, // Joo Chiat
+    { slug: 'pixel-newspaper-stand', x: -93, z: 105, ry: -0.7 }, // Toa Payoh (v3.94)
+    { slug: 'pixel-planter-box', x: -134, z: -184, ry: 0.5 }, // Queenstown
+    { slug: 'pixel-bike-rack', x: 34, z: 158, ry: 0.9 }, // Ang Mo Kio
 ];
 
 export async function placeGatewayFurniture(renderer, scene) {
