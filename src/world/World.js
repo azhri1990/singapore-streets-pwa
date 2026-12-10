@@ -179,6 +179,11 @@ export const SINGAPORE_SIGNS = [
     { name: 'Dawson Rd', x: -152, z: -166, ry: -0.6, kind: 'street' },
     { name: 'Queensway', x: -110, z: -215, ry: 1.0, kind: 'street' },
     { name: 'Margaret Dr', x: -130, z: -200, ry: -0.2, kind: 'street' },
+    // v3.93 (S155): Toa Payoh/Queenstown/Ang Mo Kio districts + Braddell Rd.
+    { name: 'Toa Payoh', x: -90, z: 110, ry: 0.6, kind: 'district' },
+    { name: 'Queenstown', x: -130, z: -185, ry: -0.5, kind: 'district' },
+    { name: 'Ang Mo Kio', x: 45, z: 155, ry: 0.9, kind: 'district' },
+    { name: 'Braddell Rd', x: -70, z: 95, ry: 1.2, kind: 'street' },
 ];
 
 export function makeSignTexture(name, bg = '#14532d') {
@@ -266,6 +271,9 @@ export const DISTRICT_ZONES = [
     { name: 'Holland Village', x: -125, z: 39, r: 40, trafficBonus: 0.01 }, // v3.65
     { name: 'Bugis', x: 64, z: -64, r: 40, trafficBonus: 0.02 }, // v3.66, sign-matched v3.67
     { name: 'Joo Chiat', x: 205, z: 47, r: 40, trafficBonus: 0.01 }, // v3.66, sign-matched v3.67
+    { name: 'Toa Payoh', x: -90, z: 110, r: 45, trafficBonus: 0.02 }, // v3.93
+    { name: 'Queenstown', x: -130, z: -185, r: 45, trafficBonus: 0.01 }, // v3.93
+    { name: 'Ang Mo Kio', x: 45, z: 155, r: 45, trafficBonus: 0.01 }, // v3.93
 ];
 
 export function districtAt(x, z) {
