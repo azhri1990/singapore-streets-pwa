@@ -169,6 +169,27 @@ export const HERO_MODELS = {
     microCoupeLux: { base: 'kei-van' },
     stretchJeepLux: { base: 'suv' },
     miniPolarisMaxLux: { base: 'estate-car' },
+    // S17 expansion (v2.55): two-wheelers + pickup + police bases.
+    policeBike: { base: 'cruiser-motorcycle' },
+    luxuryBike: { base: 'cruiser-motorcycle' },
+    towBike: { base: 'cruiser-motorcycle' },
+    stretchBikeLux: { base: 'cruiser-motorcycle' },
+    stretchBikeMini: { base: 'cruiser-motorcycle' },
+    sportsBike: { base: 'sport-motorcycle' },
+    retroBike: { base: 'sport-motorcycle' },
+    microBikeLux: { base: 'sport-motorcycle' },
+    fireBike: { base: 'sport-motorcycle' },
+    scooter: { base: 'motor-scooter' },
+    miniBike: { base: 'motor-scooter' },
+    electricScooter: { base: 'electric-kick-scooter' },
+    motorcycleCourier: { base: 'delivery-scooter' },
+    cargoBike: { base: 'delivery-scooter' },
+    cargoBikeMini: { base: 'delivery-scooter' },
+    cargoBikeLux: { base: 'delivery-scooter' },
+    pickup: { base: 'pickup-truck' },
+    vanPickup: { base: 'pickup-truck' },
+    jeepPickup: { base: 'pickup-truck' },
+    singaporePolice: { base: 'police-car' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).
@@ -178,6 +199,10 @@ const MODEL_DIMS = {
     'city-taxi': [1.747, 4.7], 'hatchback': [2.03, 4.099], 'suv': [2.14, 4.65],
     'estate-car': [2.08, 4.7], 'delivery-van': [2.455, 5.948], 'city-bus': [2.893, 12.4],
     'kei-van': [1.78, 3.395], 'yellow-taxi': [2.13, 5.05],
+    'cruiser-motorcycle': [0.908, 2.415], 'sport-motorcycle': [0.703, 2.047],
+    'motor-scooter': [0.712, 1.849], 'delivery-scooter': [0.712, 1.981],
+    'electric-kick-scooter': [0.453, 1.111], 'pickup-truck': [2.21, 5.3],
+    'police-car': [2.13, 5.224],
 };
 
 let _loader = null;
