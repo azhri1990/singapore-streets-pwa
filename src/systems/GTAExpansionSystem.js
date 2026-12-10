@@ -555,6 +555,19 @@ export class GTAExpansionSystem {
     /* ---------------- Shops ---------------- */
 
     createShops() {
+        // S19 (v2.57): textured interior shells — shared concrete canvas
+        // texture (repeat 10) tinted per venue (lightened 35% to white so
+        // the multiply keeps the venue hue without going mud-black).
+        const shellTex = ProceduralTextures.concreteNoise(43);
+        shellTex.repeat.set(10, 10);
+        const shellMats = new Map();
+        const shellMat = (color) => {
+            if (!shellMats.has(color)) {
+                const tint = new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35);
+                shellMats.set(color, new THREE.MeshStandardMaterial({ map: shellTex, color: tint, roughness: 0.92 }));
+            }
+            return shellMats.get(color);
+        };
         for (const [kind, def] of Object.entries(this.shops)) {
             // Exterior building + pad + beam
             const g = new THREE.Group();
@@ -572,8 +585,17 @@ export class GTAExpansionSystem {
             // Interior room
             const c = def.interior;
             const room = new THREE.Group();
-            this._box(24, 0.2, 24, def.floor, c.x, -0.1, c.z, room);
-            const wall = (x, z, w, d) => this._box(w, 4, d, def.wall, x, 2, z, room);
+            const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(24, 0.2, 24), shellMat(def.floor));
+            floorMesh.position.set(c.x, -0.1, c.z);
+            floorMesh.receiveShadow = true;
+            room.add(floorMesh);
+            const wall = (x, z, w, d) => {
+                const m = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d), shellMat(def.wall));
+                m.position.set(x, 2, z);
+                m.castShadow = true; m.receiveShadow = true;
+                room.add(m);
+                return m;
+            };
             wall(c.x, c.z - 12, 24, 0.4); wall(c.x - 12, c.z, 0.4, 24); wall(c.x + 12, c.z, 0.4, 24);
             wall(c.x - 7, c.z + 12, 10, 0.4); wall(c.x + 7, c.z + 12, 10, 0.4);
             const light = new THREE.PointLight(0xffe3b3, 55, 42, 1.6);

@@ -598,6 +598,10 @@ const BUILDING_DIMS = {
     'fuel-station': [16.2, 12.95], 'village-shop': [15.075, 13.86],
     'village-house': [10.76, 11.61], 'red-cottage': [9.65, 8.815],
     'apartment-block': [30.24, 17.3], 'office-tower': [46.6, 29.3],
+    'supermarket-shell': [30.54, 21.93], 'fire-station': [30.835, 32],
+    'school-building': [42.6, 24.34], 'general-store': [8.818, 12.655],
+    'roadside-motel': [40.65, 20.14], 'substation': [31, 31.004],
+    'gas-tanks': [47.25, 28.25], 'town-hall': [36, 34],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -630,6 +634,19 @@ export function buildAuthoredBuildingPlacements() {
     add('office-tower', 222, 158, Math.PI / 2);
     add('office-tower', -222, -158, Math.PI / 2);
     add('office-tower', 158, -222, 0);
+    // S19 civic/commercial blocks (v2.57) — lots checked pairwise-clear
+    // against every existing authored footprint above.
+    add('supermarket-shell', 128, 18, 0);
+    add('supermarket-shell', -135, -70, Math.PI);
+    add('fire-station', -40, 64, Math.PI / 2);
+    add('school-building', -120, 80, 0);
+    add('school-building', 120, -95, 0);
+    add('general-store', 64, 20, 0);
+    add('general-store', 150, -20, Math.PI);
+    add('roadside-motel', -150, 60, Math.PI / 2);
+    add('substation', 150, 150, 0);
+    add('gas-tanks', -170, -150, 0);
+    add('town-hall', 40, -110, 0);
     return list;
 }
 
