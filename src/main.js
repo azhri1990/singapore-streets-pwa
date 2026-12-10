@@ -62,20 +62,39 @@ async function initGame() {
 }
 
 // Age gate: bound here (not inline onclick) so it works under CSP and in
-// WebView. Dismiss on pointerdown AND click (mobile taps); also auto-hide
-// once init succeeds so a missed tap never soft-locks behind the gate.
+// WebView. Module scripts are deferred, so the DOM normally exists — but
+// if evaluated before <body> parsed (or the bundle executes early), the
+// button lookup returns null and NO listener attaches: the v2.39 bug
+// reported on-device ("did not pass"). Bind defensively: retry on
+// DOMContentLoaded, and delegate at document level as a backstop.
 function dismissAgeGate() {
     const el = document.getElementById('loading');
     if (el) el.style.display = 'none';
     const errs = document.getElementById('boot-errors');
     if (errs && window.__gameReady) errs.style.display = 'none';
 }
+function bindAgeGate() {
+    try {
+        const btn = document.getElementById('confirm-18');
+        if (btn && !btn._sgBound) {
+            btn._sgBound = true;
+            btn.addEventListener('pointerdown', dismissAgeGate);
+            btn.addEventListener('click', dismissAgeGate);
+        }
+    } catch (e) { /* ignore */ }
+}
+bindAgeGate();
+if (typeof document !== 'undefined' && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindAgeGate, { once: true });
+}
+// Delegated backstop: any tap landing on the button (or inside #age-gate
+// while the gate is the topmost overlay) dismisses, even if direct
+// binding above missed for any reason.
 try {
-    const btn = document.getElementById('confirm-18');
-    if (btn) {
-        btn.addEventListener('pointerdown', dismissAgeGate);
-        btn.addEventListener('click', dismissAgeGate);
-    }
+    document.addEventListener('pointerdown', (e) => {
+        const t = e.target;
+        if (t && (t.id === 'confirm-18' || t.closest?.('#age-gate'))) dismissAgeGate();
+    }, true);
 } catch (e) { /* ignore */ }
 
 // Initialize the game
