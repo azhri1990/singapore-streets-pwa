@@ -733,6 +733,7 @@ const BUILDING_DIMS = {
     'landing-pad': [30, 31.11],
     'hay-barn': [18.75, 17.5], 'watermill': [14.1, 15.621],
     'jungle-temple-ruin-kit': [19.852, 10.75],
+    'primary-crusher': [22.55, 34.358],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -933,6 +934,10 @@ export function buildAuthoredBuildingPlacements() {
     add('hay-barn', 53, 125, 0.35);
     add('watermill', 98, 65, -0.2);
     add('jungle-temple-ruin-kit', -94, -61, 0.7);
+    // S112 batch 27 (v3.50): primary crusher on the west grass edge — the
+    // only remaining tevy structure with a physical fit (coaster kit,
+    // aircraft hangar and cooling tower have none; rejected).
+    add('primary-crusher', 214, -32, 0.25);
     return list;
 }
 
@@ -1265,6 +1270,8 @@ export async function placeGatewayPlazas(renderer, scene) {
                 try { if (await placePropAt(renderer, scene, 'pixel-plaza-tile', s.x + dx, 0.02, s.z + dz, 0)) n++; } catch (e) { /* ignore */ }
             }
         }
+        // S112 (v3.50): a bench at each gateway pad's NE corner.
+        try { if (await placePropAt(renderer, scene, 'oak-plank-bench', s.x + 5, 0, s.z + 5, -0.6)) n++; } catch (e) { /* ignore */ }
     }
     return n;
 }
