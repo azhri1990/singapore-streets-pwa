@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WeatherSystem } from '../systems/WeatherSystem.js';
 import { ProceduralTextures } from '../systems/ProceduralTextures.js';
-import { loadTevyGroundMaps, placeStreetProps, placeStreetLightsGLB, buildAuthoredBuildingPlacements, placeAuthoredBuildings } from '../improvements/GltfHeroVehicles.js';
+import { loadTevyGroundMaps, placeStreetProps, placeStreetLightsGLB, buildAuthoredBuildingPlacements, placeAuthoredBuildings, placeCampfires } from '../improvements/GltfHeroVehicles.js';
 
 // Procedural tower facade palettes by height band (v2.63: widened 4 -> 8
 // distinct palettes/seeds so the ~65 procedural towers stop looking like
@@ -53,6 +53,7 @@ export class World {
     async _placeAuthoredBuildings() {
         if (!this.renderer || !this.scene) return;
         try { await placeAuthoredBuildings(this.renderer, this.scene); } catch (e) { /* optional */ }
+        try { await placeCampfires(this.renderer, this.scene); } catch (e) { /* optional */ }
     }
 
     async _placeStreetProps() {

@@ -70,6 +70,14 @@ export function windBedGainFor(raining, insideShop = null) {
     return raining ? 0.09 : 0.025;
 }
 
+// Campfire crackle level (v3.27, S89): linear 0.14 at the fire pit to
+// silence at 25 m. Pure + unit-testable headless.
+export function campfireGainFor(dist) {
+    const d = dist;
+    if (!(d < 25)) return 0;
+    return 0.14 * (1 - Math.max(0, d) / 25);
+}
+
 export function cricketGainFor(dayF, raining, insideShop = null) {
     if (raining || insideShop) return 0;
     const night = Math.min(1, Math.max(0, (0.35 - (dayF || 0)) / 0.35));
@@ -832,6 +840,53 @@ export class AudioManager {
                 const ctx = this.audioContext;
                 const now = ctx.currentTime;
                 const g = this._oceanRec.gainNode;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 1.0);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    // Recorded CC0 campfire crackle (v3.27, S89): SpritePilot
+    // "Campfire" loop (CC0, public/audio/campfire.ogg), proximity gain
+    // from campfireGainFor against the CAMPFIRE_SPOTS rects.
+    _ensureCampfireRecording() {
+        if (this._campfireRec || this._campfireRecTried || !this.audioContext) return;
+        this._campfireRecTried = true;
+        const ctx = this.audioContext;
+        if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
+        const base = import.meta.env?.BASE_URL || './';
+        fetch(`${base}audio/campfire.ogg`)
+            .then(r => { if (!r.ok) throw new Error('campfire.ogg'); return r.arrayBuffer(); })
+            .then(ab => ctx.decodeAudioData(ab))
+            .then(buf => {
+                if (!buf || this.audioContext !== ctx) return;
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.loop = true;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(g); g.connect(ctx.destination);
+                src.start();
+                this._campfireRec = { src, gainNode: g, buffer: buf };
+                if (this._campfireTarget > 0) {
+                    g.gain.linearRampToValueAtTime(this._campfireTarget, ctx.currentTime + 1.5);
+                }
+            })
+            .catch(() => { /* silent fire bed */ });
+    }
+
+    setCampfireIntensity(gainValue) {
+        const target = Math.min(0.2, Math.max(0, gainValue || 0));
+        if (this._campfireTarget !== undefined && Math.abs(target - this._campfireTarget) < 0.005) return;
+        this._campfireTarget = target;
+        if (!this.audioContext) return;
+        this._ensureCampfireRecording();
+        if (this._campfireRec) {
+            try {
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+                const g = this._campfireRec.gainNode;
                 g.gain.cancelScheduledValues?.(now);
                 g.gain.setValueAtTime(g.gain.value, now);
                 g.gain.linearRampToValueAtTime(target, now + 1.0);

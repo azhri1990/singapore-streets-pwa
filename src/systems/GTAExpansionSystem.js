@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
-import { placeInteriorDressing, placePropAt, placeExteriorDressing } from '../improvements/GltfHeroVehicles.js';
+import { placeInteriorDressing, placePropAt, placeExteriorDressing, CAMPFIRE_SPOTS } from '../improvements/GltfHeroVehicles.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
-import { distToRects, waterGainFor } from '../improvements/AudioManager.js';
+import { distToRects, waterGainFor, campfireGainFor } from '../improvements/AudioManager.js';
 
 /**
  * GTAExpansionSystem — closes the remaining GTA gaps:
@@ -10727,6 +10727,10 @@ export class GTAExpansionSystem {
             this.game?.audioManager?.setWaterIntensity?.(waterGainFor(d));
             // S87 (v3.25): recorded ocean loop rides the same proximity.
             this.game?.audioManager?.setOceanIntensity?.(waterGainFor(d) * 1.5);
+            // S89 (v3.27): campfire crackle by proximity to park fire pits.
+            this._campfireRects = this._campfireRects || CAMPFIRE_SPOTS.map(s => ({ x: s.x, z: s.z, hw: 2, hd: 2 }));
+            const cd = distToRects(pos.x, pos.z, this._campfireRects);
+            this.game?.audioManager?.setCampfireIntensity?.(campfireGainFor(cd));
         } catch (e) { /* ignore */ }
     }
 

@@ -1062,6 +1062,24 @@ export async function placePropAt(renderer, scene, slug, x, y, z, ry = 0, s = 1)
     }
 }
 
+// Campfire park spots (v3.27, S89): tevy campfire-ring props on grass-ring
+// park spots (min 35 m from every authored building lot). Shared with the
+// proximity crackle drive in GTAExpansionSystem.
+export const CAMPFIRE_SPOTS = [
+    { x: 30, z: 225 },
+    { x: -225, z: 35 },
+    { x: 225, z: 35 },
+];
+
+export async function placeCampfires(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const s of CAMPFIRE_SPOTS) {
+        try { if (await placePropAt(renderer, scene, 'campfire-ring', s.x, 0, s.z, 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
 // ---------------------------------------------------------------------------
 // S57 exterior dressing (v2.95): authored bench + recycling bin instanced
 // at every shop doorway (doorPoint computed in createShops), one
