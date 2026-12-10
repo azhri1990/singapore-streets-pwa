@@ -164,6 +164,11 @@ export const HERO_MODELS = {
     miniPolarisLux: { base: 'hatchback' },
     sidecarJeep: { base: 'suv' },
     vanCoupe: { base: 'estate-car' },
+    // S16 final eligible tranche (v2.54): last footprint-eligible types.
+    microBus: { base: 'estate-car' },
+    microCoupeLux: { base: 'kei-van' },
+    stretchJeepLux: { base: 'suv' },
+    miniPolarisMaxLux: { base: 'estate-car' },
 };
 
 // Tevy GLB footprint per base: [width(x), length(z)] metres (index metadata).
@@ -542,6 +547,76 @@ export function buildAuthoredBuildingPlacements() {
     add('office-tower', -222, -158, Math.PI / 2);
     add('office-tower', 158, -222, 0);
     return list;
+}
+
+// ---------------------------------------------------------------------------
+// S16 interior dressing (v2.54): every shop interior (generic 24x24 room at
+// far offsets) gets the same authored furniture set, instanced globally:
+// runner rug from the door, sofa lounge on the west wall, bench + vending
+// machine on the east wall, bookshelf back-west, bin by the door.
+// ---------------------------------------------------------------------------
+export function buildInteriorDressingPlacements(centers) {
+    const placements = {
+        'crimson-runner-rug': [], 'sofa': [], 'coffee-table': [], 'armchair': [],
+        'floor-lamp': [], 'oak-plank-bench': [], 'drink-vending-machine-white': [],
+        'bookshelf': [], 'street-recycling-bin': [],
+    };
+    for (const c of centers || []) {
+        const x = c.x ?? c[0] ?? 0;
+        const z = c.z ?? c[1] ?? 0;
+        placements['crimson-runner-rug'].push({ x, y: 0.015, z: z + 5.2, ry: 0 });
+        placements['sofa'].push({ x: x - 10.8, y: 0, z: z + 1, ry: Math.PI / 2 });
+        placements['coffee-table'].push({ x: x - 9.2, y: 0, z: z + 1, ry: Math.PI / 2 });
+        placements['armchair'].push({ x: x - 9.2, y: 0, z: z - 1.8, ry: Math.PI / 2 });
+        placements['armchair'].push({ x: x - 9.2, y: 0, z: z + 3.8, ry: Math.PI / 2 });
+        placements['floor-lamp'].push({ x: x - 10.9, y: 0, z: z + 4.4, ry: 0 });
+        placements['oak-plank-bench'].push({ x: x + 10.6, y: 0, z: z + 4, ry: -Math.PI / 2 });
+        placements['drink-vending-machine-white'].push({ x: x + 11.3, y: 0, z: z + 7.6, ry: -Math.PI / 2 });
+        placements['bookshelf'].push({ x: x - 11.5, y: 0, z: z - 10.6, ry: Math.PI / 2 });
+        placements['street-recycling-bin'].push({ x: x + 11.2, y: 0, z: z + 10.6, ry: 0.4 });
+    }
+    return placements;
+}
+
+export async function placeInteriorDressing(renderer, scene, centers) {
+    if (!renderer || !scene || !centers?.length) return 0;
+    try {
+        const placements = buildInteriorDressingPlacements(centers);
+        let total = 0;
+        const m = new THREE.Matrix4();
+        const q = new THREE.Quaternion();
+        const Y = new THREE.Vector3(0, 1, 0);
+        const v = new THREE.Vector3();
+        const sc = new THREE.Vector3(1, 1, 1);
+        for (const [slug, list] of Object.entries(placements)) {
+            if (!list.length) continue;
+            const gltf = await loadModel(renderer, slug, 2);
+            const src = gltf.scene;
+            if (!src) continue;
+            src.updateMatrixWorld(true);
+            const parts = [];
+            src.traverse((o) => { if (o.isMesh) parts.push({ geo: o.geometry, mat: o.material, base: o.matrixWorld.clone() }); });
+            for (const part of parts) {
+                const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
+                im.castShadow = true;
+                im.receiveShadow = true;
+                im.frustumCulled = false;
+                list.forEach((t, i) => {
+                    q.setFromAxisAngle(Y, t.ry || 0);
+                    v.set(t.x, t.y || 0, t.z);
+                    m.compose(v, q, sc).multiply(part.base);
+                    im.setMatrixAt(i, m);
+                });
+                im.instanceMatrix.needsUpdate = true;
+                scene.add(im);
+            }
+            total += list.length;
+            try { renderer.compileAsync?.(gltf.scene); } catch (e) { /* ignore */ }
+        }
+        return total;
+    } catch (e) {
+        return 0;
+    }
 }
 
 export async function placeAuthoredBuildings(renderer, scene) {

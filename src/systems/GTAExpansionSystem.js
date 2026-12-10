@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
+import { placeInteriorDressing } from '../improvements/GltfHeroVehicles.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
 
 /**
@@ -584,6 +585,12 @@ export class GTAExpansionSystem {
             this._pad(def.exitPoint, def.beam, 2);
             this._shopFurniture(kind, def, room);
         }
+        // S16 (v2.54): authored furniture dressing in every interior (async,
+        // instanced globally — one draw call per prop part for all rooms).
+        try {
+            const centers = Object.values(this.shops).map(d => d.interior);
+            placeInteriorDressing(this.game?.renderer, this.scene, centers).catch(() => {});
+        } catch (e) { /* optional dressing */ }
     }
 
     _shopFurniture(kind, def, room) {
