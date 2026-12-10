@@ -1286,10 +1286,19 @@ export const PARK_LINK_TILES = [
     { x: 0, z: -214 }, { x: 0, z: -218 }, { x: 0, z: -222 },
 ];
 
+// Plaza->north-campfire link (v3.52, S114): east-west tile run at z=225
+// butting the plaza east edge (x=9) to 0.5 m from the campfire ring.
+export const PARK_LINK_EAST_TILES = [
+    { x: 11, z: 225 }, { x: 15, z: 225 }, { x: 19, z: 225 }, { x: 23, z: 225 }, { x: 27, z: 225 },
+];
+
 export async function placeParkLinks(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
     for (const t of PARK_LINK_TILES) {
+        try { if (await placePropAt(renderer, scene, 'pixel-plaza-tile', t.x, 0.02, t.z, 0)) n++; } catch (e) { /* ignore */ }
+    }
+    for (const t of PARK_LINK_EAST_TILES) {
         try { if (await placePropAt(renderer, scene, 'pixel-plaza-tile', t.x, 0.02, t.z, 0)) n++; } catch (e) { /* ignore */ }
     }
     return n;
