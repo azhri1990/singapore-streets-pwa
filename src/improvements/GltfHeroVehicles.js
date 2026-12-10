@@ -1248,6 +1248,12 @@ export async function placeParkCorner(renderer, scene) {
 export const GATEWAY_PLAZA_SPOTS = [
     { x: -106, z: 52 },
     { x: 156, z: 46 },
+    // S111 (v3.49): remaining district gateways (Little India, Tiong
+    // Bahru, Marina Bay, Orchard), each on a physically-audited pad lot.
+    { x: -154, z: -96 },
+    { x: -98, z: -146 },
+    { x: 190, z: -114 },
+    { x: 50, z: 86 },
 ];
 
 export async function placeGatewayPlazas(renderer, scene) {
