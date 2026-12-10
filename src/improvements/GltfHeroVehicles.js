@@ -750,6 +750,65 @@ export async function placeInteriorDressing(renderer, scene, centers) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// S24 street lights (v2.62): tevy dual-arm highway lamps instanced at the
+// exact spots World.createStreetLights already uses (44 lamps, poles at
+// |12| from centre lines). GLB is 12.27 m tall with arms along local X;
+// scale 0.489 puts heads at ~5.8 m / ±1.3 m reach, matching the existing
+// procedural glow heads (y=6, 1.4 m overhang) — heads/glow stay, procedural
+// poles hide once the GLB set lands. Arm axis across the carriageway:
+// EW-road lamps (z=±12) rotate 90°, NS-road lamps (x=±12) stay 0°.
+// ---------------------------------------------------------------------------
+export function buildStreetLightPlacements() {
+    const list = [];
+    for (let x = -140; x <= 140; x += 28) {
+        list.push({ x, z: 12, ry: Math.PI / 2, s: 0.489 });
+        list.push({ x, z: -12, ry: Math.PI / 2, s: 0.489 });
+    }
+    for (let z = -140; z <= 140; z += 28) {
+        list.push({ x: 12, z, ry: 0, s: 0.489 });
+        list.push({ x: -12, z, ry: 0, s: 0.489 });
+    }
+    return list;
+}
+
+export async function placeStreetLightsGLB(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    try {
+        const gltf = await loadModel(renderer, 'highway-street-light', 2);
+        const src = gltf.scene;
+        if (!src) return 0;
+        src.updateMatrixWorld(true);
+        const parts = [];
+        src.traverse((o) => { if (o.isMesh) parts.push({ geo: o.geometry, mat: o.material, base: o.matrixWorld.clone() }); });
+        const list = buildStreetLightPlacements();
+        const m = new THREE.Matrix4();
+        const q = new THREE.Quaternion();
+        const Y = new THREE.Vector3(0, 1, 0);
+        const v = new THREE.Vector3();
+        const sc = new THREE.Vector3();
+        for (const part of parts) {
+            const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
+            im.castShadow = true;
+            im.receiveShadow = true;
+            im.frustumCulled = false;
+            list.forEach((t, i) => {
+                q.setFromAxisAngle(Y, t.ry || 0);
+                v.set(t.x, 0, t.z);
+                sc.setScalar(t.s || 1);
+                m.compose(v, q, sc).multiply(part.base);
+                im.setMatrixAt(i, m);
+            });
+            im.instanceMatrix.needsUpdate = true;
+            scene.add(im);
+        }
+        try { renderer.compileAsync?.(gltf.scene); } catch (e) { /* ignore */ }
+        return list.length;
+    } catch (e) {
+        return 0;
+    }
+}
+
 export async function placeAuthoredBuildings(renderer, scene) {
     if (!renderer || !scene) return 0;
     let placed = 0;

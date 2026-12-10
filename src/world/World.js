@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WeatherSystem } from '../systems/WeatherSystem.js';
 import { ProceduralTextures } from '../systems/ProceduralTextures.js';
-import { loadTevyGroundMaps, placeStreetProps, buildAuthoredBuildingPlacements, placeAuthoredBuildings } from '../improvements/GltfHeroVehicles.js';
+import { loadTevyGroundMaps, placeStreetProps, placeStreetLightsGLB, buildAuthoredBuildingPlacements, placeAuthoredBuildings } from '../improvements/GltfHeroVehicles.js';
 
 export class World {
     constructor(scene, renderer = null) {
@@ -24,6 +24,16 @@ export class World {
         this._placeStreetProps();
         // S10 (v2.48): authored whole buildings on the reserved lots.
         this._placeAuthoredBuildings();
+        // S24 (v2.62): authored dual-arm street lights at the same spots.
+        this._placeStreetLightsGLB();
+    }
+
+    async _placeStreetLightsGLB() {
+        if (!this.renderer || !this.scene) return;
+        try {
+            const n = await placeStreetLightsGLB(this.renderer, this.scene);
+            if (n > 0 && this._lampPoles) this._lampPoles.visible = false;
+        } catch (e) { /* procedural poles stay */ }
     }
 
     async _placeAuthoredBuildings() {
@@ -378,6 +388,7 @@ export class World {
         });
         poles.instanceMatrix.needsUpdate = true;
         heads.instanceMatrix.needsUpdate = true;
+        this._lampPoles = poles;
         this.scene.add(poles);
         heads.name = 'StreetlightHeads';
         this.scene.add(heads);
