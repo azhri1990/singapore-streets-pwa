@@ -1276,6 +1276,25 @@ export async function placeGatewayPlazas(renderer, scene) {
     return n;
 }
 
+// Park link paths (v3.51, S113): plaza-tile paths connecting each park
+// corner pad to its campfire (W: 3 tiles south, E: 2 tiles west,
+// S: 3 tiles south) — the grass-ring park circuit is now walkable
+// end-to-end (reuses S105 tiles, no new downloads).
+export const PARK_LINK_TILES = [
+    { x: -225, z: 46 }, { x: -225, z: 42 }, { x: -225, z: 38 },
+    { x: 232, z: 35 }, { x: 228, z: 35 },
+    { x: 0, z: -214 }, { x: 0, z: -218 }, { x: 0, z: -222 },
+];
+
+export async function placeParkLinks(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let n = 0;
+    for (const t of PARK_LINK_TILES) {
+        try { if (await placePropAt(renderer, scene, 'pixel-plaza-tile', t.x, 0.02, t.z, 0)) n++; } catch (e) { /* ignore */ }
+    }
+    return n;
+}
+
 export async function placeCampfires(renderer, scene) {
     if (!renderer || !scene) return 0;
     let n = 0;
