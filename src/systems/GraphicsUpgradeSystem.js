@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
-import { cicadaGainForPos, trafficGainFor, cricketGainFor, windBedGainFor, forestGainFor, footstepSurfaceFor } from '../improvements/AudioManager.js';
+import { cicadaGainForPos, trafficGainFor, cricketGainFor, windBedGainFor, forestGainFor, footstepSurfaceFor, cityNightGainFor } from '../improvements/AudioManager.js';
 import { districtAt, districtTrafficBonus } from '../world/World.js';
 
 /**
@@ -849,6 +849,8 @@ export class GraphicsUpgradeSystem {
             const surf = fp ? footstepSurfaceFor(fp.x, fp.z, this.game.gtaExpansion?.insideShop) : null;
             this.game.audioManager?.setForestIntensity?.(forestGainFor(dayF, this._isRaining, this.game.gtaExpansion?.insideShop, surf));
         } catch (e) { /* ignore */ }
+        // City-at-night bed (v3.36): recorded CC0 loop, night-weighted.
+        try { this.game.audioManager?.setCityNightIntensity?.(cityNightGainFor(dayF, this._isRaining, this.game.gtaExpansion?.insideShop)); } catch (e) { /* ignore */ }
         // Rush-hour traffic bulletins via device TTS (v2.60).
         {
             const hrNow = new Date().getHours();

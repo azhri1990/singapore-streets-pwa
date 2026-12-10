@@ -87,6 +87,15 @@ export function forestGainFor(dayF, raining, insideShop = null, surface = null) 
     return 0.06 * Math.min(1, d * 1.5);
 }
 
+// City-at-night bed level (v3.36, S98): night-weighted urban hum —
+// full 0.07 after dark, fading out by dayF 0.5, silent indoors.
+// Pure + unit-testable headless.
+export function cityNightGainFor(dayF, raining, insideShop = null) {
+    if (insideShop) return 0;
+    const night = Math.min(1, Math.max(0, (0.5 - (dayF || 0)) / 0.5));
+    return 0.07 * night;
+}
+
 export function cricketGainFor(dayF, raining, insideShop = null) {
     if (raining || insideShop) return 0;
     const night = Math.min(1, Math.max(0, (0.35 - (dayF || 0)) / 0.35));
@@ -990,6 +999,53 @@ export class AudioManager {
                 const ctx = this.audioContext;
                 const now = ctx.currentTime;
                 const g = this._riverRec.gainNode;
+                g.gain.cancelScheduledValues?.(now);
+                g.gain.setValueAtTime(g.gain.value, now);
+                g.gain.linearRampToValueAtTime(target, now + 1.0);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    // Recorded CC0 city-at-night bed (v3.36, S98): SpritePilot
+    // "City at night" loop (CC0, public/audio/city-night.ogg, 13.2 s),
+    // gain from cityNightGainFor (night-weighted, outdoors only).
+    _ensureCityNightRecording() {
+        if (this._cityNightRec || this._cityNightRecTried || !this.audioContext) return;
+        this._cityNightRecTried = true;
+        const ctx = this.audioContext;
+        if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
+        const base = import.meta.env?.BASE_URL || './';
+        fetch(`${base}audio/city-night.ogg`)
+            .then(r => { if (!r.ok) throw new Error('city-night.ogg'); return r.arrayBuffer(); })
+            .then(ab => ctx.decodeAudioData(ab))
+            .then(buf => {
+                if (!buf || this.audioContext !== ctx) return;
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                src.loop = true;
+                const g = ctx.createGain();
+                g.gain.value = 0;
+                src.connect(g); g.connect(ctx.destination);
+                src.start();
+                this._cityNightRec = { src, gainNode: g, buffer: buf };
+                if (this._cityNightTarget > 0) {
+                    g.gain.linearRampToValueAtTime(this._cityNightTarget, ctx.currentTime + 1.5);
+                }
+            })
+            .catch(() => { /* silent night bed */ });
+    }
+
+    setCityNightIntensity(gainValue) {
+        const target = Math.min(0.2, Math.max(0, gainValue || 0));
+        if (this._cityNightTarget !== undefined && Math.abs(target - this._cityNightTarget) < 0.005) return;
+        this._cityNightTarget = target;
+        if (!this.audioContext) return;
+        this._ensureCityNightRecording();
+        if (this._cityNightRec) {
+            try {
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+                const g = this._cityNightRec.gainNode;
                 g.gain.cancelScheduledValues?.(now);
                 g.gain.setValueAtTime(g.gain.value, now);
                 g.gain.linearRampToValueAtTime(target, now + 1.0);
