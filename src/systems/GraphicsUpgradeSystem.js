@@ -507,15 +507,17 @@ export class GraphicsUpgradeSystem {
             sun.shadow.mapSize.set(capped, capped);
             if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
         }
-        // Tighter 120m span (was 190m, then 150m): sharper texels + fewer
-        // casters in the shadow frustum (DE-mobile pulls shadow draw in
-        // hard; 120m span / 350m far is our mobile equivalent).
-        sun.shadow.camera.left = -60;
-        sun.shadow.camera.right = 60;
-        sun.shadow.camera.top = 60;
-        sun.shadow.camera.bottom = -60;
+        // Tighter 90m span (was 190m -> 150m -> 120m): sharper texels +
+        // fewer casters in the shadow frustum (DE-mobile pulls shadow
+        // draw in hard — DF measured dynamic casters only metres from
+        // the player; coral-cruise ships 22-34m extents). 90m span /
+        // 260m far is our SA-mobile equivalent with realistic density.
+        sun.shadow.camera.left = -45;
+        sun.shadow.camera.right = 45;
+        sun.shadow.camera.top = 45;
+        sun.shadow.camera.bottom = -45;
         sun.shadow.camera.near = 20;
-        sun.shadow.camera.far = 350;
+        sun.shadow.camera.far = 260;
         sun.shadow.camera.updateProjectionMatrix();
         sun.shadow.bias = -0.0004;
         sun.shadow.normalBias = 0.03;

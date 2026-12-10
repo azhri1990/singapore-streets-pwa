@@ -7,6 +7,7 @@ import { QualityManager } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
+import { sanitizeGraphics } from '../src/tuning.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
   const s = { _simAcc: 0 };
@@ -107,4 +108,19 @@ test('wanted legacy compat: commitCrime/addHeat/getHeat/accessors', () => {
   assert.equal(w3.wantedLevel, 2);
   w3.wantedLevel = 0;
   assert.equal(w3.heat, 0);
+});
+
+test('sanitizeGraphics: clamps persisted blobs to SA-mobile ranges (gta7 pattern)', () => {
+  assert.equal(sanitizeGraphics({ fpsCap: 999 }).fpsCap, 60);
+  assert.equal(sanitizeGraphics({ fpsCap: 5 }).fpsCap, 30);
+  assert.equal(sanitizeGraphics({ fpsCap: 45.6 }).fpsCap, 46);
+  assert.equal(sanitizeGraphics({ fpsCap: 'fast' }).fpsCap, 30);
+  assert.equal(sanitizeGraphics(null).fpsCap, 30);
+  assert.equal(sanitizeGraphics(undefined).quality, 'high');
+  assert.equal(sanitizeGraphics({ quality: 'ultra' }).quality, 'ultra');
+  assert.equal(sanitizeGraphics({ quality: 'bogus' }).quality, 'high');
+  assert.equal(sanitizeGraphics({ renderScale: 9 }).renderScale, 1.5);
+  assert.equal(sanitizeGraphics({ renderScale: 0.1 }).renderScale, 0.5);
+  assert.equal(sanitizeGraphics({ shadows: false }).shadows, false);
+  assert.equal(sanitizeGraphics({}).shadows, true);
 });

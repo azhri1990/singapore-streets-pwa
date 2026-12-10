@@ -114,3 +114,20 @@ export const TUNING = {
 };
 
 export default TUNING;
+
+// v4.22: pure settings sanitizer (gta7 options.sanitize pattern) — persisted
+// graphics blobs are untrusted (old builds wrote fpsCap up to 120); clamp
+// every field to the SA-mobile-supported ranges, fall back per-field.
+export function sanitizeGraphics(raw) {
+    const o = (raw && typeof raw === 'object') ? raw : {};
+    const num = (v, fb) => (typeof v === 'number' && Number.isFinite(v)) ? v : fb;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    return {
+        quality: ['low', 'mid', 'medium', 'high', 'ultra'].includes(o.quality) ? o.quality : 'high',
+        renderScale: clamp(num(o.renderScale, 1.0), 0.5, 1.5),
+        shadows: o.shadows !== false,
+        particles: o.particles !== false,
+        fpsCap: clamp(Math.round(num(o.fpsCap, 30)), 30, 60),
+        vsync: o.vsync !== false,
+    };
+}

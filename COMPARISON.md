@@ -4035,6 +4035,24 @@ replacement for the real thing.
   shadow casters native + 150% vs 10,794 @ FPS 10 baseline.
   APK 43,488,051 B, SHA-256
   `ecd6e669121c3f6f931348fcd24e2366c67f67be6b95c07efd39513ba9d3181f`
+- v4.22 (S183 git-site research rebuild: sanitized settings +
+  SA-mobile shadow pull-in; counts otherwise unchanged: 149
+  missions / 225 venues / 208 types / 316 roster, 208/208 GLB):
+  fresh GitHub/GitLab/Codeberg searches found coral-cruise
+  (mobile-first, coarse-pointer quality tiers, 22-34m shadow
+  extents), gta-clone-threejs (single-file, DPR cap 2), and
+  open-world-racing (README-only shell, nothing adoptable) —
+  cloned and inspected locally. Rebuild adopts gta7's pure
+  options-sanitize pattern: tuning.sanitizeGraphics clamps
+  persisted graphics (fpsCap 30-60, renderScale 0.5-1.5, quality
+  enum) and SettingsOverlay.load() now sanitizes both branches;
+  shadow span tightened 120m -> 90m, far 350 -> 260 (DE-mobile
+  shadow pull-in, sharper texels). Smoke: v422 ALL PASS + repo
+  unit suite 8/8 (incl. sanitize cases) + sweep v241-v422
+  excl. v290 pass=181 prob=0 (smoke_v404 shadow expectations
+  patched) + integration PASS.
+  APK 43,488,051 B, SHA-256
+  `7a5ffc4bfe421bf3b895ca0dce3f1e993fb1b1c9ffe1d349e9aeba55ccd4cb0f`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

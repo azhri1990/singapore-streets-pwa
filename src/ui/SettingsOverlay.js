@@ -3,6 +3,7 @@
  * Tabs: Graphics, Sound, Controls, Touch, Updates
  * Uses localStorage for persistence, integrates with mobile systems
  */
+import { sanitizeGraphics } from '../tuning.js';
 export class SettingsOverlay {
     constructor(game) {
         this.game = game;
@@ -18,7 +19,7 @@ export class SettingsOverlay {
     load() {
         try {
             return {
-                graphics: { quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true, ...JSON.parse(localStorage.getItem('sg-graphics') || '{}') },
+                graphics: sanitizeGraphics({ quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true, ...JSON.parse(localStorage.getItem('sg-graphics') || '{}') }),
                 sound: { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false, ...JSON.parse(localStorage.getItem('sg-sound') || '{}') },
                 controls: { gamepad: true, gamepadDeadzone: 0.15, invertY: false, vibration: true, keyboardRemap: {}, ...JSON.parse(localStorage.getItem('sg-controls') || '{}') },
                 touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7, ...JSON.parse(localStorage.getItem('sg-touch') || '{}') },
@@ -26,7 +27,7 @@ export class SettingsOverlay {
             };
         } catch {
             return {
-                graphics: { quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true },
+                graphics: sanitizeGraphics({ quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true }),
                 sound: { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false },
                 controls: { gamepad: true, gamepadDeadzone: 0.15, invertY: false, vibration: true, keyboardRemap: {} },
                 touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7 },
