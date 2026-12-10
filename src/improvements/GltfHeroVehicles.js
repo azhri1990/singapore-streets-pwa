@@ -602,6 +602,9 @@ const BUILDING_DIMS = {
     'school-building': [42.6, 24.34], 'general-store': [8.818, 12.655],
     'roadside-motel': [40.65, 20.14], 'substation': [31, 31.004],
     'gas-tanks': [47.25, 28.25], 'town-hall': [36, 34],
+    'police-station': [31.175, 29.5], 'warehouse': [42.2, 29.65],
+    'parking-garage': [40.64, 31.211], 'public-housing-slab': [54.26, 12.45],
+    'hospital-building': [54, 38.5], 'corner-shop-block': [20.02, 20.4],
 };
 
 export function buildAuthoredBuildingPlacements() {
@@ -647,6 +650,15 @@ export function buildAuthoredBuildingPlacements() {
     add('substation', 150, 150, 0);
     add('gas-tanks', -170, -150, 0);
     add('town-hall', 40, -110, 0);
+    // S20 batch 3 (v2.58): civic/logistics/housing blocks, lots audited
+    // pairwise-clear against all 34 existing authored footprints.
+    add('police-station', 95, 130, 0);
+    add('warehouse', -160, -40, 0);
+    add('parking-garage', 165, 95, 0);
+    add('public-housing-slab', 232, -120, Math.PI / 2);
+    add('public-housing-slab', -232, 120, Math.PI / 2);
+    add('hospital-building', -60, -170, 0);
+    add('corner-shop-block', -95, -25, 0.6);
     return list;
 }
 
