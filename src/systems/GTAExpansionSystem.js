@@ -639,6 +639,14 @@ export class GTAExpansionSystem {
             }
             this._box(5, 4, 0.3, 0x9ca3af, c.x, 2, c.z - 11.6, room); // mirror
             this._box(2.2, 3.4, 1.6, 0xdc2626, c.x + 8.5, 1.7, c.z + 2, room); // punching bag machine
+            try {
+                const R = this.game?.renderer;
+                if (R) {
+                    placePropAt(R, room, 'treadmill', c.x - 8, 0, c.z - 8, Math.PI);
+                    placePropAt(R, room, 'weight-bench', c.x - 3, 0, c.z + 4, Math.PI / 2);
+                    placePropAt(R, room, 'dumbbell-rack', c.x + 8, 0, c.z - 9, 0);
+                }
+            } catch (e) { /* procedural gym kit stays */ }
         } else if (kind === 'casino') {
             for (let i = -1; i <= 1; i++) {
                 const table = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.9, 20), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.7 }));
@@ -847,6 +855,14 @@ export class GTAExpansionSystem {
             const vault = this._box(2.6, 3, 0.5, 0x94a3b8, c.x, 1.5, c.z - 11.4, room); // vault door
             vault.castShadow = true;
             this._box(3, 1.8, 0.8, 0x2563eb, c.x + 8, 0.9, c.z - 2, room); // ATM block
+            try {
+                const R = this.game?.renderer;
+                if (R) {
+                    placePropAt(R, room, 'through-wall-atm', c.x + 8, 0, c.z - 1.2, 0);
+                    placePropAt(R, room, 'atm-kiosk', c.x - 9.8, 0, c.z + 9, 0.25);
+                    placePropAt(R, room, 'atm-kiosk', c.x + 9.8, 0, c.z + 9, -0.25);
+                }
+            } catch (e) { /* procedural ATM block stays */ }
         } else if (kind === 'club') {
             for (let i = -2; i <= 2; i++) {
                 for (let j = 0; j < 2; j++) {
