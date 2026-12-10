@@ -426,3 +426,72 @@ export async function placeStreetProps(renderer, scene) {
         return 0; // street dressing is optional; never break world build
     }
 }
+
+// ---------------------------------------------------------------------------
+// S10 authored buildings (v2.48): whole tevy CC0 buildings at fixed lots.
+// World reserves these footprints SYNCHRONOUSLY (before procedural lot
+// placement) so procedural towers never interpenetrate them; the GLBs
+// themselves load async. Dims: [width(x), depth(z)] metres from index.
+// ---------------------------------------------------------------------------
+const BUILDING_DIMS = {
+    'fuel-station': [16.2, 12.95], 'village-shop': [15.075, 13.86],
+    'village-house': [10.76, 11.61], 'red-cottage': [9.65, 8.815],
+    'apartment-block': [30.24, 17.3], 'office-tower': [46.6, 29.3],
+};
+
+export function buildAuthoredBuildingPlacements() {
+    const list = [];
+    const add = (slug, x, z, ry) => {
+        const [w, d] = BUILDING_DIMS[slug];
+        list.push({ slug, x, z, ry, clear: 0.5 * Math.hypot(w, d) + 9 });
+    };
+    // Fuel stations fronting streets.
+    add('fuel-station', 38, 24, Math.PI);
+    add('fuel-station', -56, -24, 0);
+    add('fuel-station', 24, -46, -Math.PI / 2);
+    // Shophouse rows fronting the EW street (south faces north, north faces south).
+    for (const x of [-90, -70, -50]) add('village-shop', x, 25, Math.PI);
+    for (const x of [55, 75, 95]) add('village-shop', x, -25, 0);
+    // Houses + cottages in the quadrants.
+    add('village-house', 70, 58, 0.4);
+    add('village-house', -84, 66, -0.3);
+    add('village-house', 88, -58, 2.8);
+    add('village-house', -72, -78, 1.2);
+    add('red-cottage', 118, 46, 0.2);
+    add('red-cottage', -118, -48, 2.9);
+    // Apartment slabs on the far ring (beyond procedural lot range ±200).
+    add('apartment-block', 224, -70, Math.PI / 2);
+    add('apartment-block', 224, 70, Math.PI / 2);
+    add('apartment-block', -224, 0, Math.PI / 2);
+    add('apartment-block', 70, 224, 0);
+    add('apartment-block', -70, -224, 0);
+    // Office towers on the far corners (skyline backdrop).
+    add('office-tower', 222, 158, Math.PI / 2);
+    add('office-tower', -222, -158, Math.PI / 2);
+    add('office-tower', 158, -222, 0);
+    return list;
+}
+
+export async function placeAuthoredBuildings(renderer, scene) {
+    if (!renderer || !scene) return 0;
+    let placed = 0;
+    for (const p of buildAuthoredBuildingPlacements()) {
+        try {
+            const gltf = await loadModel(renderer, p.slug, 2);
+            const clone = gltf.scene.clone(true);
+            clone.traverse((o) => {
+                if (o.isMesh) {
+                    o.castShadow = true;
+                    o.receiveShadow = true;
+                    o.matrixAutoUpdate = false;
+                    o.updateMatrix();
+                }
+            });
+            clone.position.set(p.x, 0, p.z);
+            clone.rotation.y = p.ry;
+            scene.add(clone);
+            placed++;
+        } catch (e) { /* one building failing must not stop the rest */ }
+    }
+    return placed;
+}

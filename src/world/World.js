@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { WeatherSystem } from '../systems/WeatherSystem.js';
 import { ProceduralTextures } from '../systems/ProceduralTextures.js';
-import { loadTevyGroundMaps, placeStreetProps } from '../improvements/GltfHeroVehicles.js';
+import { loadTevyGroundMaps, placeStreetProps, buildAuthoredBuildingPlacements, placeAuthoredBuildings } from '../improvements/GltfHeroVehicles.js';
 
 export class World {
     constructor(scene, renderer = null) {
         this.scene = scene;
         this.renderer = renderer;
         this.weather = new WeatherSystem();
+        // Reserve authored-building lots BEFORE procedural placement (S10).
+        this._authoredBuildings = buildAuthoredBuildingPlacements();
         this.createGround();
         this.createRoads();
         this.createBuildings();
@@ -20,6 +22,13 @@ export class World {
         this._upgradeGroundMaterials();
         // S8 (v2.46): instanced tevy street props along the verges.
         this._placeStreetProps();
+        // S10 (v2.48): authored whole buildings on the reserved lots.
+        this._placeAuthoredBuildings();
+    }
+
+    async _placeAuthoredBuildings() {
+        if (!this.renderer || !this.scene) return;
+        try { await placeAuthoredBuildings(this.renderer, this.scene); } catch (e) { /* optional */ }
     }
 
     async _placeStreetProps() {
@@ -163,6 +172,8 @@ export class World {
                 const z = z0 + Math.random() * (z1 - z0);
                 if (Math.abs(x) < 16 || Math.abs(z) < 16) continue;
                 if (placed.some(p => Math.hypot(p.x - x, p.z - z) < 24)) continue;
+                // Keep procedural lots off reserved authored-building footprints.
+                if ((this._authoredBuildings || []).some(b => Math.hypot(x - b.x, z - b.z) < b.clear)) continue;
                 placed.push({ x, z });
                 return { x, z };
             }

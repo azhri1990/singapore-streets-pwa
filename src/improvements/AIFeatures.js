@@ -288,6 +288,15 @@ export class AIPedestrian {
 }
 
 // AI Traffic System
+// Rush-hour flow factor by hour of day (v2.48): peaks crawl, nights flow.
+export function trafficFlowFactor(hour) {
+    const h = ((Math.floor(hour ?? 12) % 24) + 24) % 24;
+    if ((h >= 7 && h < 9) || (h >= 17 && h < 20)) return 0.55;
+    if (h >= 9 && h < 17) return 1;
+    if (h >= 20 && h < 23) return 0.9;
+    return 1.15;
+}
+
 export class AITrafficSystem {
     constructor() {
         this.vehicles = [];
@@ -338,8 +347,8 @@ export class AITrafficSystem {
             : rawType.includes('grab') ? 'grab' : 'private';
         const behavior = behaviors[typeKey] || behaviors.private;
 
-        // Apply behavior
-        vehicle.targetSpeed = (vehicle.maxSpeed || 20) * behavior.speedLimit;
+        // Apply behavior (+ rush-hour flow by time of day, v2.48)
+        vehicle.targetSpeed = (vehicle.maxSpeed || 20) * behavior.speedLimit * trafficFlowFactor(gameState?.time);
 
         // Drive the route loop (skipped for the player's own vehicle)
         const mesh = vehicle.mesh;
