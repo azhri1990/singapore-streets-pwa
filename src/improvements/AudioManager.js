@@ -1231,17 +1231,17 @@ export class AudioManager {
 
     // ============ HORN ============
 
-    playHorn(position = [0, 0, 0]) {
-        if (!this.audioContext || !this.spatialAudio) return;
+    playHorn(position = [0, 0, 0], id = 'horn') {
+        if (!this.audioContext || !this.spatialAudio) return false;
 
-        const source = this.spatialAudio.registerSound('horn', {
+        const source = this.spatialAudio.registerSound(id, {
             position,
             volume: 0.3,
             type: 'horn',
             refDistance: 10,
             maxDistance: 100
         });
-        if (!source) return;
+        if (!source) return false;
 
         const now = this.audioContext.currentTime;
         source.panner.positionX.setValueAtTime(position[0], now);
@@ -1262,7 +1262,8 @@ export class AudioManager {
         osc.start(now);
         osc.stop(now + 0.5);
 
-        setTimeout(() => this.spatialAudio?.unregisterSound('horn'), 700);
+        setTimeout(() => this.spatialAudio?.unregisterSound(id), 700);
+        return true;
     }
 
     // ============ RADIO ============

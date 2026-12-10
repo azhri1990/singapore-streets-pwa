@@ -297,6 +297,11 @@ export function trafficFlowFactor(hour) {
     return 1.15;
 }
 
+// Blocked-driver honk gate (v2.94): player close ahead and (near-)stopped.
+export function honkDecision(distToPlayer, playerSpeed, ahead) {
+    return (distToPlayer || 99) < 9 && Math.abs(playerSpeed || 0) < 2 && (ahead || 0) > 0.2;
+}
+
 export class AITrafficSystem {
     constructor() {
         this.vehicles = [];
@@ -370,6 +375,21 @@ export class AITrafficSystem {
                 vehicle._blinkT = (vehicle._blinkT || 0) + delta;
                 // S5: roll tevy GLB wheel pivots on swapped traffic cars.
                 try { spinGltfWheels(mesh, speed, delta, 0); } catch (e) { /* ignore */ }
+                // Blocked-driver honk when the player stalls ahead (v2.94).
+                vehicle._honkCd = (vehicle._honkCd || 0) - delta;
+                try {
+                    const pl = gameState?.player;
+                    const pp = pl?.currentVehicle?.position || pl?.position;
+                    if (pp && vehicle._honkCd <= 0) {
+                        const pd = Math.hypot(pp.x - mesh.position.x, pp.z - mesh.position.z);
+                        const ahead = pd > 0.01 ? ((pp.x - mesh.position.x) * dx + (pp.z - mesh.position.z) * dz) / (pd * dist) : 0;
+                        const pSpeed = pl?.currentVehicle?.userData?.drive?.speed ?? pl?.currentVehicle?.userData?.speed ?? Math.abs(pl?.velocity?.length?.() ?? 0);
+                        if (honkDecision(pd, pSpeed, ahead) && Math.random() < 0.5) {
+                            vehicle._honkCd = 4 + Math.random() * 4;
+                            gameState.audioManager?.playHorn?.([mesh.position.x, mesh.position.y, mesh.position.z], `horn_${vehicle.physicsId ?? 't'}`);
+                        }
+                    }
+                } catch (e) { /* ignore */ }
                 mesh.children.forEach(c => {
                     if (c.geometry?.type === 'CylinderGeometry' && c.position.y < 0.6) c.rotation.z -= speed * delta * 1.8;
                     if (c.name === 'TailLight' && c.material) {

@@ -1700,7 +1700,8 @@ export class SingaporeGame {
             this.aiTrafficSystem.update(cappedDelta, {
                 player: this.player,
                 time: new Date().getHours(),
-                weather: this.player.currentWeather
+                weather: this.player.currentWeather,
+                audioManager: this.audioManager
             });
         }
         
