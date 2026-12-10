@@ -1091,3 +1091,15 @@ replacement for the real thing.
   Runtime smoke 18/18 PASS (incl. duplicate-spot invariants + sky).
   APK 534,304 B, SHA-256
   `61d1800b6d9ccc9e0d7291039c3f1686fa518946965f63bcff90d765574097fa`
+- v2.39 (age-gate fix, reported on-device: tap did not pass): the gate
+  button relied on an inline `onclick` attribute to hide `#loading` —
+  fragile under CSP/WebView and tap-only input. Dismissal is now bound
+  in `src/main.js` on BOTH `pointerdown` and `click`, and init success
+  (`window.__gameReady`) auto-hides the gate (and clears the boot-error
+  overlay) so a missed tap can never soft-lock. Inline handler removed
+  from index.html. Content counts unchanged (149 missions / 225 venues
+  / 208 types / 316 roster). Runtime smoke: gate DOM simulation 6/6 PASS
+  + duplicate-spot invariants carry over; dist/APK greps confirm the
+  bound handler ships, inline onclick gone.
+  APK 534,302 B, SHA-256
+  `452e7f0009498356c0678920e31f6a32fde690dfcc948b78afea131092ecde36`
