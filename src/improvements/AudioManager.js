@@ -18,6 +18,22 @@ export function thunderGainFor(intensity) {
     const x = Math.min(1, Math.max(0, intensity ?? 0.7));
     return 0.08 + 0.5 * x;
 }
+
+// Surface-aware footsteps (v2.96): World ground is a 500x500 grass plane
+// with a 440x440 urban-concrete slab (|x|,|z| <= 220) over it; shop
+// interiors are hard floors. Pure + unit-testable headless.
+export const FOOTSTEP_SURFACES = {
+    pavement: { freq: 420, gain: 0.07, rate: 1.0 },
+    grass: { freq: 260, gain: 0.05, rate: 0.72 },
+    floor: { freq: 620, gain: 0.09, rate: 1.08 },
+};
+export function footstepParamsFor(surface) {
+    return FOOTSTEP_SURFACES[surface] || FOOTSTEP_SURFACES.pavement;
+}
+export function footstepSurfaceFor(x, z, insideShop = null) {
+    if (insideShop) return 'floor';
+    return (Math.abs(x || 0) > 220 || Math.abs(z || 0) > 220) ? 'grass' : 'pavement';
+}
 export function windGainFor(speedRatio) {
     const x = Math.min(1, Math.max(0, speedRatio || 0));
     const t = Math.min(1, Math.max(0, (x - 0.25) / 0.75));
@@ -898,25 +914,27 @@ export class AudioManager {
         } catch (e) { /* ignore */ }
     }
 
-    // ============ FOOTSTEP (on-foot stride tick) ============
+    // ============ FOOTSTEP (on-foot stride tick, surface-aware v2.96) ============
 
-    playFootstep(position = [0, 0, 0]) {
-        if (!this.audioContext) return;
+    playFootstep(position = [0, 0, 0], surface = 'pavement') {
+        if (!this.audioContext) return false;
         try {
             const ctx = this.audioContext;
             const now = ctx.currentTime;
+            const params = footstepParamsFor(surface);
             const src = ctx.createBufferSource();
             src.buffer = this._noiseBuffer();
-            src.playbackRate.value = 0.85 + Math.random() * 0.3;
+            src.playbackRate.value = params.rate * (0.9 + Math.random() * 0.2);
             const f = ctx.createBiquadFilter();
             f.type = 'lowpass';
-            f.frequency.value = 420;
+            f.frequency.value = params.freq;
             const g = ctx.createGain();
-            g.gain.setValueAtTime(0.07, now);
+            g.gain.setValueAtTime(params.gain, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
             src.connect(f); f.connect(g); g.connect(ctx.destination);
             src.start(now, Math.random() * 0.2, 0.08);
-        } catch (e) { /* ignore */ }
+            return true;
+        } catch (e) { return false; }
     }
 
     // ============ CASH REGISTER (purchase cha-ching) ============

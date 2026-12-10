@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { placePropAt } from '../improvements/GltfHeroVehicles.js';
+import { placePropAt, placeExteriorDressing } from '../improvements/GltfHeroVehicles.js';
 
 /**
  * GTAStandardSystem — the classic GTA gameplay loop that was missing:
@@ -142,6 +142,16 @@ export class GTAStandardSystem {
         // Police station (blue)
         this._building(L.policeStation, 10, 6, 8, 0x1d4ed8, 0x3b82f6);
         this._pad(new THREE.Vector3(L.policeStation.x, 0, L.policeStation.z + 6), 0x3b82f6);
+        // S58 (v2.96): authored bench+bin at the core-location entrances
+        // (same instanced pass as the 224 shopfronts, S57), async + fallback.
+        try {
+            const coreDoors = [
+                { x: L.safehouse.x, z: L.safehouse.z + 5.5 },
+                { x: L.hospital.x, z: L.hospital.z + 6 },
+                { x: L.policeStation.x, z: L.policeStation.z + 6 },
+            ];
+            placeExteriorDressing(this.game?.renderer, this.scene, coreDoors).catch(() => {});
+        } catch (e) { /* optional dressing */ }
         // Pay'n Spray garages (orange)
         for (const pos of L.spray) {
             const g = new THREE.Group();

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
 import { tryUpgradePedestrian } from '../improvements/GltfHeroVehicles.js';
+import { footstepSurfaceFor } from '../improvements/AudioManager.js';
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -661,7 +662,10 @@ export class GTAVISystems {
         this._stepAcc += d;
         if (this._stepAcc >= 2.3) {
             this._stepAcc = 0;
-            try { this.game?.audioManager?.playFootstep?.([pos.x, pos.y, pos.z]); } catch (e) { /* ignore */ }
+            try {
+                const surface = footstepSurfaceFor(pos.x, pos.z, this.game?.gtaExpansion?.insideShop);
+                this.game?.audioManager?.playFootstep?.([pos.x, pos.y, pos.z], surface);
+            } catch (e) { /* ignore */ }
         }
     }
 
