@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.112 local build.
+Singapore Streets figures are from the v4.113 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.112 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.113 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,593,436 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,593,434 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,18 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.113 (S272 arcade-vehicle scratch vectors (no per-substep allocs):
+  _integrateMotion allocated two new THREE.Vector3(0,1,0) per call —
+  up to 4 substeps x 30Hz x 2 = 240 allocations/s while driving — and
+  skid-mark laying cloned heading/rear/per-wheel vectors per 0.45m
+  event; rain-spray cloned velocity/position per 0.12s tick. Now: one
+  module-level _UP axis constant (only remaining new Vector3(0,1,0) is
+  its definition) plus _tmpA-D scratch fields reused across skid/spray
+  paths. spinGltfWheels audited allocation-free. No new unit test
+  (existing _integrateMotion substep test covers the refactored path).
+  Unit 54/54, integration PASS, smoke PASS.
+  APK 44,593,434 B (310 entries, 262 GLBs), SHA-256
+  `281064f5de75d530d98956f33d4bb44e12123c9e7edefeb81a4b6027d3a69148`
 - v4.112 (S271 ERP rate explosion + per-step behaviors allocation:
   updateERPRates ran every sim step with zone.rate *= 1.5 during peak
   hours — exponential explosion to Infinity within seconds (toll rates

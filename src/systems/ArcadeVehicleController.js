@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { spinGltfWheels, upgradeVehicleToLOD0 } from '../improvements/GltfHeroVehicles.js';
 
+const _UP = new THREE.Vector3(0, 1, 0); // v4.113: shared axis (was allocated per 120Hz substep)
+
 // Wet-road handling factors (v2.47) — pure, unit-tested headless.
 export function wetGripFactor(raining) { return raining ? 0.72 : 1; }
 // GLB door swing envelope (v2.53): opens 0-0.3s, holds, closes by 1.2s.
@@ -33,6 +35,10 @@ export class ArcadeVehicleController {
         this.velocity = new THREE.Vector3();
         this.forward = new THREE.Vector3();
         this.right = new THREE.Vector3();
+        this._tmpA = new THREE.Vector3(); // v4.113: skid/spray scratch (was clone() per event)
+        this._tmpB = new THREE.Vector3();
+        this._tmpC = new THREE.Vector3();
+        this._tmpD = new THREE.Vector3();
     }
 
     initialise(vehicle) {
@@ -158,17 +164,17 @@ export class ArcadeVehicleController {
             if (Math.abs(state.distance - this._lastSkidDist) > 0.45) {
                 this._lastSkidDist = state.distance;
                 try {
-                    const heading = this.velocity.clone();
+                    const heading = this._tmpA.copy(this.velocity);
                     heading.y = 0;
                     if (heading.lengthSq() > 0.01) {
                         heading.normalize();
-                        const right = new THREE.Vector3().crossVectors(heading, new THREE.Vector3(0, 1, 0)).normalize();
+                        const right = this._tmpB.crossVectors(heading, _UP).normalize();
                         const vLen = spec.length || 4.5;
                         const vWid = spec.width || 1.9;
-                        const rear = vehicle.position.clone().addScaledVector(heading, -(vLen / 2 - 0.4));
+                        const rear = this._tmpC.copy(vehicle.position).addScaledVector(heading, -(vLen / 2 - 0.4));
                         const yaw = Math.atan2(heading.x, heading.z);
                         for (const s of [-1, 1]) {
-                            const p = rear.clone().addScaledVector(right, s * (vWid / 2 - 0.15));
+                            const p = this._tmpD.copy(rear).addScaledVector(right, s * (vWid / 2 - 0.15));
                             this.game.particleEffects?.skidMarks?.addMark(p.x, p.z, yaw);
                         }
                     }
@@ -198,8 +204,8 @@ export class ArcadeVehicleController {
         if (raining && Math.abs(state.speed) > 6 && this._sprayCooldown <= 0) {
             this._sprayCooldown = 0.12;
             try {
-                const back = this.velocity.clone().normalize().multiplyScalar(-2.4);
-                const sprayPos = vehicle.position.clone().add(back);
+                const back = this._tmpA.copy(this.velocity).normalize().multiplyScalar(-2.4);
+                const sprayPos = this._tmpB.copy(vehicle.position).add(back);
                 sprayPos.y = 0.35;
                 this.game.particleEffects?.triggerExhaust?.(sprayPos, 3);
             } catch (e) { /* ignore */ }
@@ -228,8 +234,8 @@ export class ArcadeVehicleController {
         const lowSpeedTurn = 1 - speedRatio * 0.58;
         const turnRate = (spec.turn || 2) * lowSpeedTurn;
         if (Math.abs(state.speed) > 0.06) vehicle.rotation.y -= state.steering * turnRate * delta * (state.speed < 0 ? -0.65 : 1);
-        this.forward.set(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), vehicle.rotation.y);
-        this.right.set(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), vehicle.rotation.y);
+        this.forward.set(0, 0, -1).applyAxisAngle(_UP, vehicle.rotation.y);
+        this.right.set(1, 0, 0).applyAxisAngle(_UP, vehicle.rotation.y);
         const desired = this.forward.multiplyScalar(state.speed);
         const traction = (input.handbrake ? 2.4 : (settings.assist === false ? 5.5 : 10.5) + (spec.grip || 5) * 0.35) * wetGripFactor(raining);
         this.velocity.lerp(desired, Math.min(1, traction * delta));
