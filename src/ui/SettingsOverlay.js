@@ -246,6 +246,10 @@ export class SettingsOverlay {
                         <label style="display: block; margin-bottom: 8px;">Day Length <span id="gfx-daylen-value">${Math.round((this.game.graphicsUpgrade?._dayLengthMs || 720000) / 1000)}s</span></label>
                         <input type="range" id="gfx-daylen" min="60" max="1800" step="60" value="${Math.round((this.game.graphicsUpgrade?._dayLengthMs || 720000) / 1000)}" style="width: 100%;">
                     </div>
+                    <div>
+                        <label style="display: block; margin-bottom: 8px;">Draw Distance <span id="gfx-draw-value">${this.game.qualityManager?.preset?.lodDistance || 200}m</span></label>
+                        <input type="range" id="gfx-draw" min="50" max="300" step="10" value="${this.game.qualityManager?.preset?.lodDistance || 200}" style="width: 100%;">
+                    </div>
                     <div style="grid-column: 1/-1; padding: 12px; background: rgba(0,255,255,0.1); border-radius: 8px; border: 1px solid #00ffff;">
                         <strong>GPU Info:</strong>
                         <span id="gfx-gpu-info">Detecting...</span>
@@ -485,6 +489,13 @@ export class SettingsOverlay {
             this.container.querySelector('#gfx-daylen-value').textContent = v + 's';
             clearTimeout(_dayDebounce);
             _dayDebounce = setTimeout(() => this.game.graphicsUpgrade?.setDayLength?.(v), 150);
+        };
+        let _drawDebounce = null;
+        this.container.querySelector('#gfx-draw').oninput = e => {
+            const v = parseInt(e.target.value);
+            this.container.querySelector('#gfx-draw-value').textContent = v + 'm';
+            clearTimeout(_drawDebounce);
+            _drawDebounce = setTimeout(() => this.game.qualityManager?.setDrawDistance?.(v), 150); // v4.92
         };
 
         // GPU info

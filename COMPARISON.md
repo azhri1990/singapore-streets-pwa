@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.91 local build.
+Singapore Streets figures are from the v4.92 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.91 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.92 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,593,431 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,19 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.92 (S251 QM-menu slider unification + Settings draw distance:
+  QM pill-menu FPS slider wrote preset.fpsCap directly — clobbered by
+  v4.81 applyPreset re-derive on next preset apply and lost on restart
+  (saveQuality persisted only the tier name). Now routes through
+  setOverrides({fpsCap}) debounced 150ms. Day-length and Resolution
+  QM-menu sliders also debounced (were per-tick persist/composer
+  resize). Auto-reset now clears _shadowsOverride/_fpsCapOverride.
+  New QM.setDrawDistance() (clamp 50..300 + guarded persist) shared by
+  QM menu and a new SettingsOverlay Graphics-tab Draw Distance slider
+  (initial from preset.lodDistance). Regression test: clamp+persist.
+  Unit 41/41, integration PASS, smoke PASS.
+  APK 44,593,431 B (310 entries, 262 GLBs), SHA-256
+  `a83db39dcf02a7e75e2e5b3db2a6afb5f06c5522928e437d87e401ca8837c68f`
 - v4.91 (S250 Classic Lighting + Day Length settings UI:
   GraphicsUpgradeSystem.setClassicLighting/setDayLength existed and
   persisted (sg-classic-lighting / sg-day-length) but had no UI —

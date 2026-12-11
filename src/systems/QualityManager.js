@@ -252,6 +252,15 @@ export class QualityManager {
   // v4.81: SettingsOverlay overrides. shadows: only force-off is honoured
   // (persisted default true is indistinguishable from explicit-on, so
   // true clears the override and the preset wins). fpsCap: clamped 30..60.
+  // v4.92: shared draw-distance setter (QM pill menu + SettingsOverlay).
+  setDrawDistance(val) {
+    const n = Math.round(Number(val));
+    if (!Number.isFinite(n)) return;
+    const clamped = Math.max(50, Math.min(300, n));
+    this.preset.lodDistance = clamped;
+    try { localStorage.setItem('sg-draw-distance', String(clamped)); } catch (err) { /* ignore */ }
+  }
+
   setOverrides(overrides = {}) {
     if ('shadows' in overrides) this._shadowsOverride = overrides.shadows === false ? false : null;
     if ('fpsCap' in overrides) {
@@ -335,11 +344,14 @@ export class QualityManager {
 
     const fpsInput = menu.querySelector('#quality-fps');
     const fpsValue = menu.querySelector('#fps-value');
+    let _fpsDebounce = null;
     fpsInput.oninput = (e) => {
       const val = parseInt(e.target.value);
       fpsValue.textContent = val;
-      this.preset.fpsCap = val;
-      this.saveQuality(this.quality);
+      // v4.92: route through setOverrides (direct preset.fpsCap writes were
+      // clobbered by applyPreset re-derive and lost on restart)
+      clearTimeout(_fpsDebounce);
+      _fpsDebounce = setTimeout(() => this.setOverrides({ fpsCap: val }), 150);
     };
 
     // v4.19: Draw Distance slider (SA mobile setting) — live-scales the
@@ -348,32 +360,35 @@ export class QualityManager {
     if (drawInput) {
       drawInput.oninput = (e) => {
         const val = parseInt(e.target.value);
-        this.preset.lodDistance = val;
+        this.setDrawDistance(val); // v4.92: shared with SettingsOverlay slider
         const dv = menu.querySelector('#draw-value');
         if (dv) dv.textContent = val + 'm';
-        try { localStorage.setItem('sg-draw-distance', String(val)); } catch (err) { /* ignore */ }
       };
     }
 
     // v4.27: Day Length slider (gta7 options pattern) -> GraphicsUpgrade.setDayLength
     const dayInput = menu.querySelector('#quality-day');
     if (dayInput) {
+      let _dayDebounce = null;
       dayInput.oninput = (e) => {
         const val = parseInt(e.target.value);
-        this.game.graphicsUpgrade?.setDayLength?.(val);
         const dv = menu.querySelector('#day-value');
         if (dv) dv.textContent = val + 's';
+        clearTimeout(_dayDebounce);
+        _dayDebounce = setTimeout(() => this.game.graphicsUpgrade?.setDayLength?.(val), 150); // v4.92 debounce (was per-tick persist)
       };
     }
 
     // v4.45: Resolution slider (SA-mobile settings parity) -> persisted render scale
     const resInput = menu.querySelector('#quality-res');
     if (resInput) {
+      let _resDebounce = null;
       resInput.oninput = (e) => {
         const val = parseInt(e.target.value);
-        this.game.setRenderScale?.(val / 100);
         const rv = menu.querySelector('#res-value');
         if (rv) rv.textContent = val + '%';
+        clearTimeout(_resDebounce);
+        _resDebounce = setTimeout(() => this.game.setRenderScale?.(val / 100), 150); // v4.92 debounce (was per-tick composer resize)
       };
     }
 
@@ -381,6 +396,7 @@ export class QualityManager {
       try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem('sg-draw-distance'); } catch(e){}
       this.quality = this.detectQuality();
       this.preset = { ...QualityManager.PRESETS[this.quality] };
+      this._shadowsOverride = null; this._fpsCapOverride = null; // v4.92: auto-reset clears overrides too
       this.applyPreset();
       this.updateIndicator();
       menu.remove(); this.game.resume?.();

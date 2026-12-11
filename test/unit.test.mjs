@@ -526,6 +526,28 @@ test('setOverrides: shadows force-off + fpsCap override (v4.81)', () => {
   }
 });
 
+test('setDrawDistance clamps and persists (v4.92)', () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  try {
+    const qm = Object.create(QualityManager.prototype);
+    qm.preset = { lodDistance: 200 };
+    qm.setDrawDistance(999);
+    assert.equal(qm.preset.lodDistance, 300, 'clamped to 300');
+    assert.equal(store.get('sg-draw-distance'), '300', 'persisted');
+    qm.setDrawDistance(10);
+    assert.equal(qm.preset.lodDistance, 50, 'clamped to 50');
+    qm.setDrawDistance('junk');
+    assert.equal(qm.preset.lodDistance, 50, 'non-numeric ignored');
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
 test('invertY flips camera pitch direction (v4.82)', () => {
   const cam = new ThirdPersonCamera({}, { position: new THREE.Vector3() });
   assert.equal(cam.invertY, false, 'default not inverted');
