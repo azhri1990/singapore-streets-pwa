@@ -397,9 +397,10 @@ export class GraphicsUpgradeSystem {
         if (!r) return;
         r.toneMapping = THREE.ACESFilmicToneMapping;
         r.toneMappingExposure = 1.12;
-        // Final word on shadow filtering (RealisticGraphics used to downgrade
-        // this to hard PCF after SingaporeGame requested PCFSoft).
-        if (r.shadowMap) r.shadowMap.type = THREE.PCFSoftShadowMap;
+        // Final word on shadow filtering. v4.136: PCFSoftShadowMap was
+        // removed in three r187 (WebGLShadowMap falls back to PCFShadowMap
+        // with a warning; PCF is soft now) — set PCF explicitly.
+        if (r.shadowMap) r.shadowMap.type = THREE.PCFShadowMap;
         try { this._maxAniso = Math.min(this.game.qualityManager?.get?.()?.aniso || 8, r.capabilities.getMaxAnisotropy?.() || 8); } catch (e) { this._maxAniso = 8; } // v4.36: preset-scaled anisotropy (16x sampling on every ground texel was a lag source)
         // Context-loss recovery: without this, a GPU process restart (phone
         // driver reset, thermal kill) leaves a permanent white screen.

@@ -315,7 +315,7 @@ export class RealisticGraphics {
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.12;
         renderer.shadowMap.enabled = quality.shadows;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.shadowMap.type = THREE.PCFShadowMap // v4.136: PCFSoft removed in r187;
         renderer.shadowMap.autoUpdate = true;
         renderer.setPixelRatio(Math.min(quality.dpr, window.devicePixelRatio));
         renderer.setSize(window.innerWidth, window.innerHeight);
@@ -701,7 +701,7 @@ export class RealisticGraphics {
     // Create high-quality shadow (capped at 4096 for Ultra — 8192 was a mobile GPU killer)
     setupShadows() {
         const renderer = this.game.renderer;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.shadowMap.type = THREE.PCFShadowMap // v4.136: PCFSoft removed in r187;
         const size = Math.min(Math.max(this.game.qualityManager?.get()?.shadowMapSize || 2048, 1024), 4096);
 
         // Increase shadow quality

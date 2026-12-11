@@ -750,6 +750,14 @@ test('score card is single-instance (v4.121)', () => {
   }
 });
 
+test('no PCFSoftShadowMap (removed in three r187) anywhere in src (v4.136)', () => {
+  for (const rel of ['../src/game/SingaporeGame.js', '../src/systems/RealisticGraphics.js', '../src/systems/GraphicsUpgradeSystem.js']) {
+    const src = readFileSync(new URL(rel, import.meta.url), 'utf8');
+    assert.ok(!src.includes('THREE.PCFSoftShadowMap'), rel + ' free of removed constant usage');
+    assert.ok(src.includes('PCFShadowMap'), rel + ' uses PCFShadowMap');
+  }
+});
+
 test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.135)', () => {
   const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
   assert.ok(sg.includes("alpha: false, stencil: false"), 'renderer alpha/stencil off');

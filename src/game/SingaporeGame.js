@@ -106,7 +106,7 @@ export class SingaporeGame {
         this._boundAnimate = this.animate.bind(this); // v4.135: pre-bound rAF callback (was arrow closure per frame)
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.shadowMap.type = THREE.PCFShadowMap; // v4.136: PCFSoftShadowMap removed in r187 (falls back w/ warn)
         document.body.appendChild(this.renderer.domElement);
         console.log('[SingaporeGame] Renderer attached to DOM');
         
