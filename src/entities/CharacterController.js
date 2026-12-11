@@ -68,15 +68,33 @@ export class CharacterController {
         const group = new THREE.Group();
         group.rotation.order = 'YXZ'; // yaw first, then pitch lean stays facing travel direction
         
-        // Body
+        // Body — v4.38 realism pass: woven-fabric canvas map (was flat
+        // color, the main Roblox tell), broader-than-deep torso taper,
+        // neck, default hair cap, hands and shoes below.
+        let fabricMap = null;
+        try {
+            const fc = document.createElement('canvas'); fc.width = fc.height = 128;
+            const fx = fc.getContext('2d');
+            const id = fx.createImageData(128, 128);
+            for (let i = 0; i < 128 * 128; i++) {
+                const v = 112 + ((i % 128) % 2 ? 12 : -12) + (Math.floor(i / 128) % 2 ? 7 : -7) + ((i * 37) % 11);
+                id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255;
+            }
+            fx.putImageData(id, 0, 0);
+            fabricMap = new THREE.CanvasTexture(fc);
+            fabricMap.wrapS = fabricMap.wrapT = THREE.RepeatWrapping; fabricMap.repeat.set(3, 2);
+            if ('colorSpace' in fabricMap) fabricMap.colorSpace = THREE.SRGBColorSpace;
+        } catch (e) { fabricMap = null; }
         const bodyGeo = new THREE.CapsuleGeometry(0.3, 1.2, 8, 16);
         const bodyMat = new THREE.MeshStandardMaterial({
             color: 0x2a4a8a,
-            roughness: 0.82,
+            map: fabricMap,
+            roughness: 0.88,
             metalness: 0.0
         });
         const body = new THREE.Mesh(bodyGeo, bodyMat);
         body.position.y = 0.9;
+        body.scale.set(1.12, 1, 0.8); // shoulders broader than deep
         body.castShadow = true;
         body.receiveShadow = true;
         group.add(body);
@@ -94,6 +112,18 @@ export class CharacterController {
         head.castShadow = true;
         head.receiveShadow = true;
         group.add(head);
+        // Neck + default hair cap (hidden when a barber style is applied)
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.16, 10), headMat);
+        neck.position.y = 1.5;
+        group.add(neck);
+        const baseHair = new THREE.Mesh(
+            new THREE.SphereGeometry(0.265, 16, 12, 0, Math.PI * 2, 0, 1.9),
+            new THREE.MeshStandardMaterial({ color: 0x2b211c, roughness: 0.92, metalness: 0.0 }));
+        baseHair.name = 'baseHair';
+        baseHair.position.y = 1.72;
+        baseHair.rotation.x = 0.45; // covers top/back, face (-Z) open
+        baseHair.castShadow = true;
+        group.add(baseHair);
         
         // Arms
         const armGeo = new THREE.CapsuleGeometry(0.1, 0.6, 4, 8);
@@ -102,37 +132,56 @@ export class CharacterController {
             roughness: 0.7, 
             metalness: 0.0 
         });
+        const handGeo = new THREE.SphereGeometry(0.09, 10, 8);
+        const handMat = new THREE.MeshStandardMaterial({ color: 0xeac8a8, roughness: 0.6, metalness: 0.0 });
         const leftArm = new THREE.Mesh(armGeo, armMat);
         leftArm.position.set(-0.45, 1.1, 0);
         leftArm.rotation.z = 0.3;
         leftArm.castShadow = true;
         leftArm.receiveShadow = true;
+        const leftHand = new THREE.Mesh(handGeo, handMat);
+        leftHand.position.set(0, -0.42, 0);
+        leftArm.add(leftHand); // inherits swing
         group.add(leftArm);
-        
+
         const rightArm = new THREE.Mesh(armGeo, armMat);
         rightArm.position.set(0.45, 1.1, 0);
         rightArm.rotation.z = -0.3;
         rightArm.castShadow = true;
         rightArm.receiveShadow = true;
+        const rightHand = new THREE.Mesh(handGeo, handMat);
+        rightHand.position.set(0, -0.42, 0);
+        rightArm.add(rightHand);
         group.add(rightArm);
         
         // Legs
         const legGeo = new THREE.CapsuleGeometry(0.12, 0.7, 4, 8);
         const legMat = new THREE.MeshStandardMaterial({
             color: 0x1a2a4a,
-            roughness: 0.85,
+            map: fabricMap,
+            roughness: 0.9,
             metalness: 0.0
         });
+        const shoeGeo = new THREE.BoxGeometry(0.16, 0.09, 0.32);
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0x2a2320, roughness: 0.55, metalness: 0.05 });
         const leftLeg = new THREE.Mesh(legGeo, legMat);
         leftLeg.position.set(-0.15, 0.35, 0);
         leftLeg.castShadow = true;
         leftLeg.receiveShadow = true;
+        const leftShoe = new THREE.Mesh(shoeGeo, shoeMat);
+        leftShoe.position.set(0, -0.47, -0.06); // facing is -Z
+        leftShoe.castShadow = true;
+        leftLeg.add(leftShoe); // inherits stride swing
         group.add(leftLeg);
-        
+
         const rightLeg = new THREE.Mesh(legGeo, legMat);
         rightLeg.position.set(0.15, 0.35, 0);
         rightLeg.castShadow = true;
         rightLeg.receiveShadow = true;
+        const rightShoe = new THREE.Mesh(shoeGeo, shoeMat);
+        rightShoe.position.set(0, -0.47, -0.06);
+        rightShoe.castShadow = true;
+        rightLeg.add(rightShoe);
         group.add(rightLeg);
         
         this.mesh = group;

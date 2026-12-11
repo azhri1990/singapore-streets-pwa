@@ -10120,6 +10120,8 @@ export class GTAExpansionSystem {
         const p = this.player;
         if (!p?.mesh) return;
         if (p._hairMesh) { p.mesh.remove(p._hairMesh); p._hairMesh.geometry?.dispose?.(); p._hairMesh = null; }
+        const _baseHair = p.mesh.getObjectByName?.('baseHair');
+        if (_baseHair) _baseHair.visible = (style === 'bald'); // v4.38 realism pass
         if (style === 'bald') return;
         let mesh = null;
         if (style === 'cap') {

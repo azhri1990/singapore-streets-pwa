@@ -4291,6 +4291,20 @@ replacement for the real thing.
   ALL PASS) + integration PASS.
   APK 44,167,483 B, SHA-256
   `348752676c672ea452760a051157ee714f39f5ca8adc8ab607ed8c562b6a570b`
+- v4.38 (S198 player character realism pass; counts otherwise
+  unchanged: 149 missions / 225 venues / 208 types / 316 roster,
+  208/208 GLB): device playtest still read as Roblox/cartoon —
+  the closest-camera offender is the player avatar (flat-color
+  capsule torso, bare sphere head, stump limbs). Rebuilt:
+  woven-fabric canvas map on torso+legs (deterministic weave
+  noise, sRGB), shoulder-tapered torso scale, neck, default
+  hair cap (barber styles toggle it), sphere hands on arms and
+  shoe boxes on legs inheriting stride swing. Smoke: v438 ALL
+  PASS (executed createMesh: parts/taper/hands/shoes/baseHair)
+  + unit suite 15/15 + sweep v241-v438 excl. v290 pass=197
+  prob=0 + integration PASS.
+  APK 44,167,483 B, SHA-256
+  `9330d415a743a6147c0c33b6856df174990daf492dfa449716045ad8ba054624`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
