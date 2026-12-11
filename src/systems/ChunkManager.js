@@ -242,6 +242,18 @@ function key(ix, iz) {
 }
 
 /**
+ * Authored-building collider heuristic (v4.72): a world-space AABB only
+ * becomes a static collider if it is grounded (base at y<=1), tall
+ * (>=7m — excludes vehicles/props), with a sane building footprint
+ * (4.5m..90m per side — excludes thin masts/windows and whole-district
+ * groups). Pure predicate; SingaporeGame applies it during its
+ * setup-time scene sweep. Floating canopies (minY>1) are excluded.
+ */
+export function isBuildingColliderBox(minY, sizeX, sizeY, sizeZ) {
+    return minY <= 1.0 && sizeY >= 7 && sizeX >= 4.5 && sizeZ >= 4.5 && sizeX <= 90 && sizeZ <= 90;
+}
+
+/**
  * @typedef {Object} StreamedChunkData
  * @property {Array<{mesh:any,aabb:{minX:number,maxX:number,minZ:number,maxZ:number}}>} buildings
  * @property {Array<{mesh:any,aabb:{minX:number,maxX:number,minZ:number,maxZ:number}}>} props

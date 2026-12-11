@@ -10,7 +10,7 @@ import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor } from '../s
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
-import { ChunkManager } from '../src/systems/ChunkManager.js';
+import { ChunkManager, isBuildingColliderBox } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
 import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/RealisticGraphics.js';
 
@@ -364,4 +364,15 @@ test('streamed update path: budget drain, colliders, teleport unload (v4.70 regr
   assert.equal(integ.loadedChunkCount(), 2, 'far chunks unloaded, budget restarts at new center');
   assert.ok(sw.has(50, 50), 'new center chunk loaded first');
   assert.ok(!sw.has(0, 0), 'origin chunk unloaded');
+});
+
+test('authored collider heuristic: grounded tall buildings only (v4.72)', () => {
+  assert.equal(isBuildingColliderBox(0, 12, 20, 12), true, 'HDB-like block collides');
+  assert.equal(isBuildingColliderBox(0.5, 30, 100, 30), true, 'CBD tower collides');
+  assert.equal(isBuildingColliderBox(0, 2, 3, 6), false, 'vehicle-sized box excluded (height/footprint)');
+  assert.equal(isBuildingColliderBox(0, 10, 4.4, 10), false, 'double-decker bus height excluded');
+  assert.equal(isBuildingColliderBox(15, 25, 6, 25), false, 'floating canopy excluded (minY>1)');
+  assert.equal(isBuildingColliderBox(0, 120, 30, 120), false, 'district-size group excluded (footprint>90)');
+  assert.equal(isBuildingColliderBox(0, 4.4, 20, 10), false, 'thin mast excluded');
+  assert.equal(isBuildingColliderBox(1.0, 4.5, 7, 4.5), true, 'boundary values inclusive');
 });

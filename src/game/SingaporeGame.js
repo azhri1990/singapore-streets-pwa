@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { consumeFixedSteps, simAlpha, interpAngle, consumeCullGate } from '../core/GameLoop.js';
+import { isBuildingColliderBox } from '../systems/ChunkManager.js';
 import { RealisticGraphics } from '../systems/RealisticGraphics.js';
 import { QualityManager } from '../systems/QualityManager.js';
 import { SingaporeCurrentState, getCurrentNews, getCurrentEvents } from '../systems/SingaporeCurrentState.js';
@@ -337,6 +338,9 @@ export class SingaporeGame {
         this.singaporeRealism.createERP2Zone(new THREE.Vector3(0, 0, 50), 'cbd');
         this.singaporeRealism.createERP2Zone(new THREE.Vector3(100, 0, 0), 'orchard');
         
+        // v4.72: authored-building colliders FIRST (originals still present)
+        this._registerAuthoredColliders();
+
         // v4.51: BatchedMesh optimization for static buildings (draw call reduction)
         // Run after all world geometry is created, before animation starts.
         try { this.realisticGraphics?.optimizeStaticBuildings?.(); } catch (e) { console.warn('[SingaporeGame] Building batching failed:', e); }
@@ -400,6 +404,32 @@ export class SingaporeGame {
      *  call intentionally does nothing (no chunks loaded yet). */
     updateStreamedWorldCollisions() {
         // Intentionally empty — see above. Kept for the setupGame call site.
+    }
+
+    /** v4.72: register authored-building AABBs into the streamed SpatialGrid
+     *  (persistent inserts, never removed) so animateStep push-out covers
+     *  World/HDB/CBD buildings too. Must run BEFORE optimizeStaticBuildings
+     *  replaces the originals with BatchedMeshes. Heuristic: grounded,
+     *  tall, sane-footprint meshes only (isBuildingColliderBox); vehicles
+     *  (<7m), floating canopies (minY>1) and district-size groups excluded. */
+    _registerAuthoredColliders() {
+        try {
+            const grid = this.streamedWorld?.streamedWorld?.grid;
+            if (!grid || !this.scene) return;
+            this.scene.updateMatrixWorld(true);
+            const box = new THREE.Box3();
+            const size = new THREE.Vector3();
+            let added = 0;
+            this.scene.traverse((o) => {
+                if (added >= 2000 || !o.isMesh || !o.geometry) return;
+                box.setFromObject(o);
+                size.subVectors(box.max, box.min);
+                if (!isBuildingColliderBox(box.min.y, size.x, size.y, size.z)) return;
+                grid.insert({ minX: box.min.x, maxX: box.max.x, minZ: box.min.z, maxZ: box.max.z });
+                added++;
+            });
+            this._authoredColliderCount = added;
+        } catch (e) { /* ignore */ }
     }
 
     createHDBNeighborhoods() {
@@ -1985,6 +2015,7 @@ export class SingaporeGame {
             drawDistance: this.qualityManager?.get?.()?.lodDistance ?? '?',
             streamedLoaded: this.streamedWorld?.loadedChunkCount?.() ?? '?',
             streamedPending: this.streamedWorld?.streamedWorld?.chunkManager?.pendingCount?.() ?? '?', // v4.62: load-budget queue depth
+            authoredColliders: this._authoredColliderCount ?? '?', // v4.72: static authored-building AABBs in grid
             autoResScale: this.graphicsUpgrade?._autoResScale ?? 1,
             simAlpha: Math.round(Math.max(0, Math.min(1, (this._simAcc || 0) / (1000 / 30))) * 100) / 100, // = GameLoop.simAlpha(this)
             samples: samples.length,
