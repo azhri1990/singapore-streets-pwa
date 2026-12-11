@@ -435,3 +435,37 @@ test('applyPreset syncs composer after pixel-ratio change (v4.75)', () => {
     delete globalThis.window;
   }
 });
+
+test('applyPreset: shadow/PBR downgrade is reversible + mapSize follows preset (v4.78)', () => {
+  globalThis.window = { devicePixelRatio: 2, innerWidth: 800, innerHeight: 600 };
+  try {
+    const mat = { isMeshStandardMaterial: true, metalness: 0.8, roughness: 0.3 };
+    const mesh = { isMesh: true, castShadow: true, receiveShadow: true, material: mat };
+    const scene = { traverse: (cb) => cb(mesh) };
+    let disposed = false;
+    const sun = { shadow: { mapSize: { x: 1024, y: 1024, set(x, y) { this.x = x; this.y = y; } }, map: { dispose() { disposed = true; } } } };
+    const qm = Object.create(QualityManager.prototype);
+    qm.quality = 'low'; qm._onPresetChange = null;
+    qm.game = {
+      renderer: { setPixelRatio: () => {}, shadowMap: {} },
+      scene,
+      graphicsUpgrade: { sun },
+      realisticGraphics: { syncComposer: () => {} },
+    };
+    qm.preset = { dpr: 1, shadows: false, pbr: false, shadowMapSize: 1024 };
+    qm.applyPreset();
+    assert.equal(mesh.castShadow, false, 'shadows off: castShadow disabled');
+    assert.equal(mat.metalness, 0, 'PBR off: metalness flattened');
+    qm.preset = { dpr: 2, shadows: true, pbr: true, shadowMapSize: 4096 };
+    qm.applyPreset();
+    assert.equal(mesh.castShadow, true, 'shadows back on: castShadow restored');
+    assert.equal(mesh.receiveShadow, true, 'receiveShadow restored');
+    assert.equal(mat.metalness, 0.8, 'metalness restored');
+    assert.equal(mat.roughness, 0.3, 'roughness restored');
+    assert.equal(sun.shadow.mapSize.x, 4096, 'shadow mapSize follows preset');
+    assert.equal(sun.shadow.map, null, 'old shadow map disposed for resize');
+    assert.ok(disposed, 'dispose called on old shadow map');
+  } finally {
+    delete globalThis.window;
+  }
+});

@@ -177,23 +177,50 @@ export class QualityManager {
     // realisticGraphics does not exist yet.
     try { this.game?.realisticGraphics?.syncComposer?.(); } catch (e) { /* ignore */ }
 
-    // Shadows
+    // Shadows. v4.78: snapshot cast/receive flags before disabling so a
+    // later shadows-on preset can restore them (previously the traverse
+    // disable was permanent — shadows never came back without restart).
     renderer.shadowMap.enabled = preset.shadows;
     if (!preset.shadows) {
+      if (!this._shadowFlags) this._shadowFlags = new Map();
       this.game.scene.traverse(obj => {
+        if (obj.isMesh && (obj.castShadow || obj.receiveShadow) && !this._shadowFlags.has(obj)) {
+          this._shadowFlags.set(obj, { cast: !!obj.castShadow, recv: !!obj.receiveShadow });
+        }
         if (obj.castShadow) obj.castShadow = false;
         if (obj.receiveShadow) obj.receiveShadow = false;
       });
+    } else if (this._shadowFlags) {
+      for (const [obj, f] of this._shadowFlags) { obj.castShadow = f.cast; obj.receiveShadow = f.recv; }
     }
 
-    // PBR materials
+    // Shadow map size follows the preset (was construction-time only in
+    // GraphicsUpgradeSystem._normalizeLights).
+    try {
+      const sun = this.game?.graphicsUpgrade?.sun;
+      const size = preset.shadowMapSize;
+      if (sun?.shadow && size && (sun.shadow.mapSize.x !== size || sun.shadow.mapSize.y !== size)) {
+        sun.shadow.mapSize.set(size, size);
+        if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+      }
+    } catch (e) { /* ignore */ }
+
+    // PBR materials. v4.78: snapshot metalness/roughness before the
+    // downgrade so returning to a PBR preset restores them (previously
+    // permanent one-way flattening of every standard material).
     if (!preset.pbr) {
+      if (!this._pbrSnapshot) this._pbrSnapshot = new Map();
       this.game.scene.traverse(obj => {
         if (obj.material && obj.material.isMeshStandardMaterial) {
+          if (!this._pbrSnapshot.has(obj.material)) {
+            this._pbrSnapshot.set(obj.material, { metalness: obj.material.metalness, roughness: obj.material.roughness });
+          }
           obj.material.metalness = 0;
           obj.material.roughness = 0.9;
         }
       });
+    } else if (this._pbrSnapshot) {
+      for (const [mat, v] of this._pbrSnapshot) { mat.metalness = v.metalness; mat.roughness = v.roughness; }
     }
 
     // Callback for post-preset-apply hooks (e.g., volumetric fog setup)
