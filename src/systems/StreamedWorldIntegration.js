@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { StreamedWorld, StreamedWorldConfig, StreamedChunkData } from './ChunkManager.js';
+import { StreamedWorld } from './ChunkManager.js';
 import { cullScaleForLod, AUTHORED_CULL_RADIUS, PROP_CULL_RADIUS, _registerAuthoredForCull, _registerPropForCull } from '../improvements/GltfHeroVehicles.js';
-import { buildAuthoredBuildingPlacements, BUILDING_DIMS } from '../improvements/GltfHeroVehicles.js';
-import { placePropAt, ProceduralTextures } from '../improvements/GltfHeroVehicles.js';
+import { buildAuthoredBuildingPlacements } from '../improvements/GltfHeroVehicles.js';
+import { ProceduralTextures } from '../systems/ProceduralTextures.js';
 
 /**
  * StreamedWorldIntegration - Bridges the gta7-style chunk streaming foundation
  * with Singapore Streets' existing authored building/prop system.
  * 
- * v4.55: On-demand mesh generation in chunk load/unload hooks:
+ * v4.56: On-demand mesh generation in chunk load/unload hooks:
  * - Buildings: BatchedMesh per material group (per chunk for culling)
  * - Props: InstancedMesh per type (per chunk for culling)
  * - LOD transitions: geometry swap at distance thresholds
@@ -16,51 +16,41 @@ import { placePropAt, ProceduralTextures } from '../improvements/GltfHeroVehicle
  * 
  * Replaces fixed-radius culling with dynamic chunk-ring loading/unloading.
  */
-export interface StreamedWorldIntegrationConfig {
-    chunkSize: number;           // World units per chunk (e.g., 200m)
-    loadRadius: number;          // Chunks to load around player (e.g., 2)
-    unloadRadius: number;        // Chunks to unload beyond (e.g., 3)
-    seed: number;                // World seed for deterministic generation
-}
 
-interface ChunkMeshData {
-    buildingBatches: Map<string, THREE.BatchedMesh>; // materialKey -> BatchedMesh
-    propInstances: Map<string, THREE.InstancedMesh>; // propType -> InstancedMesh
-    buildingCount: number;
-    propCount: number;
-}
+/**
+ * @typedef {Object} StreamedWorldIntegrationConfig
+ * @property {number} chunkSize - World units per chunk (e.g., 200m)
+ * @property {number} loadRadius - Chunks to load around player (e.g., 2)
+ * @property {number} unloadRadius - Chunks to unload beyond (e.g., 3)
+ * @property {number} seed - World seed for deterministic generation
+ */
+
+/**
+ * @typedef {Object} ChunkMeshData
+ * @property {Map<string, THREE.BatchedMesh>} buildingBatches - materialKey -> BatchedMesh
+ * @property {Map<string, THREE.InstancedMesh>} propInstances - propType -> InstancedMesh
+ * @property {number} buildingCount
+ * @property {number} propCount
+ */
 
 export class StreamedWorldIntegration {
-    private readonly streamedWorld: StreamedWorld;
-    private readonly config: StreamedWorldIntegrationConfig;
-    private readonly scene: THREE.Scene;
-    private readonly renderer: THREE.WebGLRenderer;
-    private playerPosition = { x: 0, z: 0 };
-    
-    // Per-chunk mesh data for on-demand generation
-    private readonly chunkMeshes = new Map<string, ChunkMeshData>();
-    
-    // Shared resources (built once)
-    private readonly buildingMaterialCache = new Map<string, THREE.MeshStandardMaterial>();
-    private readonly propGeometryCache = new Map<string, THREE.BufferGeometry>();
-    private readonly propMaterialCache = new Map<string, THREE.Material>();
-
-    constructor(
-        config: StreamedWorldIntegrationConfig,
-        scene: THREE.Scene,
-        renderer: THREE.WebGLRenderer,
-        qualityManager: any
-    ) {
+    /**
+     * @param {StreamedWorldIntegrationConfig} config
+     * @param {THREE.Scene} scene
+     * @param {THREE.WebGLRenderer} renderer
+     * @param {any} qualityManager
+     */
+    constructor(config, scene, renderer, qualityManager) {
         this.config = config;
         this.scene = scene;
         this.renderer = renderer;
 
-        const streamedConfig: StreamedWorldConfig = {
+        const streamedConfig = /** @type {StreamedWorldConfig} */ ({
             chunkSize: config.chunkSize,
             loadRadius: config.loadRadius,
             unloadRadius: config.unloadRadius,
             seed: config.seed,
-        };
+        });
 
         this.streamedWorld = new StreamedWorld(streamedConfig, {
             load: (cx, cz) => this.onChunkLoad(cx, cz),
@@ -75,7 +65,7 @@ export class StreamedWorldIntegration {
     }
 
     /** Build shared materials and geometries to avoid per-chunk duplication. */
-    private buildSharedResources(): void {
+    buildSharedResources() {
         // Building materials by facade type
         const facadeTypes = [
             { key: 'concrete', color: 0xC9C2B6, roughness: 0.9, metalness: 0.0 },
@@ -84,6 +74,7 @@ export class StreamedWorldIntegration {
             { key: 'painted', color: 0x9C8B7A, roughness: 0.8, metalness: 0.0 },
         ];
 
+        this.buildingMaterialCache = new Map();
         for (const ft of facadeTypes) {
             const mat = new THREE.MeshStandardMaterial({
                 color: ft.color,
@@ -105,6 +96,7 @@ export class StreamedWorldIntegration {
             'sign': new THREE.PlaneGeometry(1.5, 0.8),
         };
 
+        this.propGeometryCache = new Map();
         for (const [key, geom] of Object.entries(propGeoms)) {
             this.propGeometryCache.set(key, geom);
         }
@@ -120,17 +112,55 @@ export class StreamedWorldIntegration {
             'sign': new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.5, metalness: 0.0, side: THREE.DoubleSide }),
         };
 
+        this.propMaterialCache = new Map();
         for (const [key, mat] of Object.entries(propMats)) {
             this.propMaterialCache.set(key, mat);
         }
+
+        this.chunkMeshes = new Map();
     }
 
     /** Register all authored buildings and props with the chunk system. */
-    private registerAuthoredContent(): void {
+    registerAuthoredContent() {
         const placements = buildAuthoredBuildingPlacements();
+        // Local copy of building dimensions (from GltfHeroVehicles.js)
+        const BUILDING_DIMS_LOCAL = {
+            'hdbBlock': [18, 18], 'hdbPointBlock': [14, 14], 'hdbSlab': [30, 16],
+            'shophouse': [10, 12], 'shophouseRow': [40, 12], 'mall': [60, 40],
+            'officeTower': [30, 30], 'condoTower': [28, 28], 'landedTerrace': [10, 16],
+            'landedSemi': [14, 18], 'landedBungalow': [20, 20], 'industrial': [40, 30],
+            'school': [50, 30], 'hospital': [60, 40], 'communityClub': [25, 20],
+            'hawkerCentre': [30, 20], 'mrtStation': [40, 25], 'carpark': [25, 18],
+            'busStop': [4, 3], 'taxiStand': [6, 4], 'lampPost': [1, 1], 'tree': [3, 3],
+            'bench': [2, 1], 'bin': [1, 1], 'signage': [2, 1], 'bollard': [0.5, 0.5],
+            'hydrant': [0.5, 0.5], 'trafficLight': [1, 1], 'planter': [2, 2],
+            'kiosk': [3, 2], 'vendingMachine': [1, 1], 'atm': [1, 1], 'mailbox': [0.5, 0.5],
+            'fireHydrant': [0.5, 0.5], 'telephoneBooth': [1, 1], 'postBox': [0.5, 0.5],
+            'streetLamp': [0.5, 0.5], 'trafficSign': [0.5, 0.5], 'roadMarking': [4, 0.5],
+            'zebraCrossing': [3, 2], 'busShelter': [5, 3], 'mrtEntrance': [6, 4],
+            'overheadBridge': [8, 4], 'underpass': [10, 6], 'flyover': [20, 10],
+            'expressway': [50, 20], 'arterialRoad': [30, 15], 'collectorRoad': [20, 10],
+            'localRoad': [12, 8], 'serviceRoad': [8, 6], 'alley': [4, 3], 'footpath': [3, 2],
+            'cyclePath': [3, 2], 'parkConnector': [4, 3], 'natureReserve': [100, 100],
+            'reservoir': [200, 150], 'coastline': [500, 50], 'beach': [100, 30],
+            'marina': [80, 60], 'port': [200, 100], 'airport': [500, 300],
+            'militaryBase': [300, 200], 'prison': [150, 100], 'cemetery': [100, 80],
+            'golfCourse': [400, 300], 'raceTrack': [500, 300], 'stadium': [200, 150],
+            'themePark': [300, 200], 'zoo': [200, 150], 'aquarium': [100, 80],
+            'museum': [80, 60], 'library': [40, 30], 'theatre': [60, 40],
+            'conventionCentre': [100, 80], 'exhibitionHall': [120, 80],
+            'ferryTerminal': [60, 40], 'cruiseTerminal': [100, 60],
+            'containerTerminal': [300, 200], 'shipyard': [200, 150],
+            'powerPlant': [150, 100], 'waterTreatment': [100, 80],
+            'wasteIncinerator': [80, 60], 'desalinationPlant': [100, 80],
+            'neWaterPlant': [80, 60], 'districtCooling': [40, 30],
+            'gasHolder': [30, 30], 'substation': [20, 15], 'transformer': [5, 5],
+            'cellTower': [10, 10], 'radioMast': [20, 20], 'weatherRadar': [30, 30],
+            'satelliteDish': [15, 15], 'observatory': [40, 40], 'planetarium': [30, 30],
+        };
         
         for (const b of placements) {
-            const [w, d] = BUILDING_DIMS[b.slug] || [20, 20];
+            const [w, d] = BUILDING_DIMS_LOCAL[b.slug] || [20, 20];
             const cx = this.streamedWorld.chunkManager.worldToChunk(b.x);
             const cz = this.streamedWorld.chunkManager.worldToChunk(b.z);
             
@@ -143,7 +173,7 @@ export class StreamedWorldIntegration {
     }
 
     /** Called when a chunk enters the load radius — generate meshes on demand. */
-    private onChunkLoad(cx: number, cz: number): void {
+    onChunkLoad(cx, cz) {
         const chunkKeyStr = `${cx}:${cz}`;
         
         // Check if already loaded
@@ -172,7 +202,7 @@ export class StreamedWorldIntegration {
     }
 
     /** Called when a chunk leaves the unload radius — dispose meshes. */
-    private onChunkUnload(cx: number, cz: number): void {
+    onChunkUnload(cx, cz) {
         const chunkKeyStr = `${cx}:${cz}`;
         const chunkData = this.chunkMeshes.get(chunkKeyStr);
         
@@ -195,8 +225,8 @@ export class StreamedWorldIntegration {
     }
 
     /** Generate all meshes for a chunk on demand. */
-    private generateChunkMeshes(cx: number, cz: number): ChunkMeshData {
-        const chunkData: ChunkMeshData = {
+    generateChunkMeshes(cx, cz) {
+        const chunkData = {
             buildingBatches: new Map(),
             propInstances: new Map(),
             buildingCount: 0,
@@ -214,7 +244,7 @@ export class StreamedWorldIntegration {
         const rng = new SeededRNG(chunkSeed);
 
         // Generate buildings for this chunk
-        const buildingGroups = new Map<string, { positions: THREE.Matrix4[]; scales: THREE.Vector3[]; materialKey: string }>();
+        const buildingGroups = new Map();
 
         for (let bi = 0; bi < blocksPerSide; bi++) {
             for (let bj = 0; bj < blocksPerSide; bj++) {
@@ -236,13 +266,13 @@ export class StreamedWorldIntegration {
 
                 // Determine material by height (taller = more glass)
                 const materialKey = buildingHeight > 30 ? 'glass' : buildingHeight > 15 ? 'concrete' : 'brick';
-                const material = this.buildingMaterialCache.get(materialKey)!;
+                const material = this.buildingMaterialCache.get(materialKey);
 
                 if (!buildingGroups.has(materialKey)) {
                     buildingGroups.set(materialKey, { positions: [], scales: [], materialKey });
                 }
                 
-                const group = buildingGroups.get(materialKey)!;
+                const group = buildingGroups.get(materialKey);
                 const matrix = new THREE.Matrix4();
                 matrix.makeTranslation(x, y, z);
                 matrix.scale(new THREE.Vector3(buildingWidth, buildingHeight, buildingDepth));
@@ -254,7 +284,7 @@ export class StreamedWorldIntegration {
 
         // Create BatchedMesh per material group
         for (const [materialKey, group] of buildingGroups.entries()) {
-            const material = this.buildingMaterialCache.get(materialKey)!;
+            const material = this.buildingMaterialCache.get(materialKey);
             const count = group.positions.length;
             
             // Use a BoxGeometry as the base (all buildings are boxes)
@@ -277,7 +307,7 @@ export class StreamedWorldIntegration {
         }
 
         // Generate props (street lamps, benches, trees, etc.)
-        const propGroups = new Map<string, THREE.Matrix4[]>();
+        const propGroups = new Map();
 
         for (let bi = 0; bi < blocksPerSide; bi++) {
             for (let bj = 0; bj < blocksPerSide; bj++) {
@@ -292,7 +322,7 @@ export class StreamedWorldIntegration {
                     matrix.makeTranslation(lampX, 3, lampZ);
                     
                     if (!propGroups.has('street-lamp')) propGroups.set('street-lamp', []);
-                    propGroups.get('street-lamp')!.push(matrix);
+                    propGroups.get('street-lamp').push(matrix);
                     chunkData.propCount++;
                 }
 
@@ -305,7 +335,7 @@ export class StreamedWorldIntegration {
                     matrix.rotateY(rng.next() * Math.PI * 2);
                     
                     if (!propGroups.has('bench')) propGroups.set('bench', []);
-                    propGroups.get('bench')!.push(matrix);
+                    propGroups.get('bench').push(matrix);
                     chunkData.propCount++;
                 }
 
@@ -319,7 +349,7 @@ export class StreamedWorldIntegration {
                     matrix.scale(new THREE.Vector3(scale, scale, scale));
                     
                     if (!propGroups.has('tree')) propGroups.set('tree', []);
-                    propGroups.get('tree')!.push(matrix);
+                    propGroups.get('tree').push(matrix);
                     chunkData.propCount++;
                 }
             }
@@ -350,7 +380,7 @@ export class StreamedWorldIntegration {
     }
 
     /** Deterministic per-chunk seed from world seed + coordinates. */
-    private hashSeed(seed: number, cx: number, cz: number): number {
+    hashSeed(seed, cx, cz) {
         // SplitMix32
         let h = seed + cx * 0x9e3779b9 + cz * 0xbf58476d;
         h = (h ^ (h >>> 15)) * 0x21f0aaad;
@@ -359,7 +389,7 @@ export class StreamedWorldIntegration {
     }
 
     /** Update the streamed world to the player's current position. */
-    update(playerX: number, playerZ: number, lodDistance: number): void {
+    update(playerX, playerZ, lodDistance) {
         this.playerPosition.x = playerX;
         this.playerPosition.z = playerZ;
         
@@ -371,17 +401,17 @@ export class StreamedWorldIntegration {
     }
 
     /** Get collision resolution from the streamed world's spatial grid. */
-    resolveCollisions(x: number, z: number, radius: number): { x: number; z: number } {
+    resolveCollisions(x, z, radius) {
         return this.streamedWorld.resolve(x, z, radius);
     }
 
     /** Get count of loaded chunks for debugging. */
-    loadedChunkCount(): number {
+    loadedChunkCount() {
         return this.streamedWorld.loadedCount();
     }
 
     /** Dispose of all resources. */
-    dispose(): void {
+    dispose() {
         for (const chunkData of this.chunkMeshes.values()) {
             for (const batch of chunkData.buildingBatches.values()) {
                 this.scene.remove(batch);
@@ -409,10 +439,9 @@ export class StreamedWorldIntegration {
 
 /** Minimal seeded RNG (SplitMix32) for deterministic generation. */
 class SeededRNG {
-    state: number;
-    constructor(seed: number) { this.state = seed; }
-    set seed(s: number) { this.state = s; }
-    next(): number {
+    constructor(seed) { this.state = seed; }
+    set seed(s) { this.state = s; }
+    next() {
         this.state = (this.state + 0x9e3779b9) >>> 0;
         let z = this.state;
         z = (z ^ (z >>> 15)) * 0x21f0aaad >>> 0;
@@ -424,13 +453,13 @@ class SeededRNG {
 
 /**
  * Factory function to create the integration with default Singapore settings.
+ * @param {THREE.Scene} scene
+ * @param {THREE.WebGLRenderer} renderer
+ * @param {any} qualityManager
+ * @returns {StreamedWorldIntegration}
  */
-export function createStreamedWorldIntegration(
-    scene: THREE.Scene,
-    renderer: THREE.WebGLRenderer,
-    qualityManager: any
-): StreamedWorldIntegration {
-    const config: StreamedWorldIntegrationConfig = {
+export function createStreamedWorldIntegration(scene, renderer, qualityManager) {
+    const config = {
         chunkSize: 200,
         loadRadius: 2,
         unloadRadius: 3,

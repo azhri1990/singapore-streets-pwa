@@ -1,4 +1,4 @@
-import { type Vec2, type Aabb, resolveCircleAabb } from './Collision.js';
+import { resolveCircleAabb } from './Collision.js';
 
 /**
  * ChunkManager - Area-of-interest chunk streaming (gta7 pattern)
@@ -11,24 +11,26 @@ import { type Vec2, type Aabb, resolveCircleAabb } from './Collision.js';
  * Pure and Three-free — unit testable. The actual work (generating content,
  * building/disposing meshes, registering colliders) is injected as hooks.
  */
-export interface ChunkHooks {
-    load(cx: number, cz: number): void;
-    unload(cx: number, cz: number): void;
-}
+
+/**
+ * @typedef {Object} ChunkHooks
+ * @property {function(number, number): void} load
+ * @property {function(number, number): void} unload
+ */
 
 /** Pack two small signed cell indices into one integer map key. */
-function chunkKey(cx: number, cz: number): string {
+function chunkKey(cx, cz) {
     return `${cx}:${cz}`;
 }
 
 /** Chebyshev distance from center. */
-function chebyshevDist(cx: number, cz: number, centerCx: number, centerCz: number): number {
+function chebyshevDist(cx, cz, centerCx, centerCz) {
     return Math.max(Math.abs(cx - centerCx), Math.abs(cz - centerCz));
 }
 
 /** Chunk coords within Chebyshev `radius` of (cx,cz), nearest-first. */
-function chunksInRing(cx: number, cz: number, radius: number): Array<{ cx: number; cz: number }> {
-    const out: Array<{ cx: number; cz: number }> = [];
+function chunksInRing(cx, cz, radius) {
+    const out = [];
     for (let dz = -radius; dz <= radius; dz++) {
         for (let dx = -radius; dx <= radius; dx++) {
             out.push({ cx: cx + dx, cz: cz + dz });
@@ -41,25 +43,30 @@ function chunksInRing(cx: number, cz: number, radius: number): Array<{ cx: numbe
 }
 
 export class ChunkManager {
-    private readonly loaded = new Set<string>();
-    private centerCx = NaN;
-    private centerCz = NaN;
-
-    constructor(
-        private readonly chunkSize: number,
-        private readonly hooks: ChunkHooks,
-        private readonly loadRadius = 2,
-        private readonly unloadRadius = 3,
-    ) {}
+    /**
+     * @param {number} chunkSize
+     * @param {ChunkHooks} hooks
+     * @param {number} loadRadius
+     * @param {number} unloadRadius
+     */
+    constructor(chunkSize, hooks, loadRadius = 2, unloadRadius = 3) {
+        this.chunkSize = chunkSize;
+        this.hooks = hooks;
+        this.loadRadius = loadRadius;
+        this.unloadRadius = unloadRadius;
+        this.loaded = new Set();
+        this.centerCx = NaN;
+        this.centerCz = NaN;
+    }
 
     /** World coordinate -> chunk coordinate. */
-    worldToChunk(world: number): number {
+    worldToChunk(world) {
         return Math.floor(world / this.chunkSize);
     }
 
     /** Reconcile the loaded set to the ring around (x,z). Cheap when the player
      *  hasn't crossed a chunk boundary (recomputes only on change). */
-    update(x: number, z: number): void {
+    update(x, z) {
         const cx = this.worldToChunk(x);
         const cz = this.worldToChunk(z);
         
@@ -85,15 +92,15 @@ export class ChunkManager {
         }
     }
 
-    loadedCount(): number {
+    loadedCount() {
         return this.loaded.size;
     }
 
-    has(cx: number, cz: number): boolean {
+    has(cx, cz) {
         return this.loaded.has(chunkKey(cx, cz));
     }
 
-    getCenter(): { cx: number; cz: number } {
+    getCenter() {
         return { cx: this.centerCx, cz: this.centerCz };
     }
 }
@@ -113,21 +120,23 @@ export class ChunkManager {
  * Boxes can be added/removed at runtime (`insert`/`remove`) — the streamed world
  * loads a chunk's colliders on demand and drops them when the chunk unloads.
  */
-export class SpatialGrid {
-    private readonly cells = new Map<number, number[]>();
-    private readonly boxes: Array<Aabb | null> = [];
-    private stamp: Int32Array;
-    private gen = 0;
-    private readonly inv: number;
 
-    constructor(boxes: readonly Aabb[], cellSize: number) {
-        this.inv = 1 / cellSize;
+export class SpatialGrid {
+    /**
+     * @param {Array<{minX:number,maxX:number,minZ:number,maxZ:number}>} boxes
+     * @param {number} cellSize
+     */
+    constructor(boxes, cellSize) {
+        this.cells = new Map();
+        this.boxes = [];
         this.stamp = new Int32Array(Math.max(16, boxes.length)).fill(-1);
+        this.gen = 0;
+        this.inv = 1 / cellSize;
         for (const b of boxes) this.insert(b);
     }
 
     /** Add a static box; returns an id used to `remove` it later (streaming). */
-    insert(box: Aabb): number {
+    insert(box) {
         const id = this.boxes.length;
         this.boxes.push(box);
         if (id >= this.stamp.length) {
@@ -144,7 +153,7 @@ export class SpatialGrid {
     }
 
     /** Remove a previously inserted box by id (no-op if already removed). */
-    remove(id: number): void {
+    remove(id) {
         const box = this.boxes[id];
         if (!box) return;
         this.forEachCell(box, (k) => {
@@ -158,7 +167,7 @@ export class SpatialGrid {
     }
 
     /** Push a circle out of any nearby box. Drop-in for `resolveCircle`. */
-    resolve(cx: number, cz: number, radius: number): Vec2 {
+    resolve(cx, cz, radius) {
         let x = cx;
         let z = cz;
         const gen = ++this.gen;
@@ -184,7 +193,7 @@ export class SpatialGrid {
         return { x, z };
     }
 
-    private forEachCell(box: Aabb, fn: (k: number) => void): void {
+    forEachCell(box, fn) {
         const ix0 = Math.floor(box.minX * this.inv);
         const ix1 = Math.floor(box.maxX * this.inv);
         const iz0 = Math.floor(box.minZ * this.inv);
@@ -199,23 +208,25 @@ export class SpatialGrid {
 
 // Pack two small signed cell indices into one integer map key.
 // City coords are a few hundred metres, so indices comfortably fit the +4096 bias / 13-bit shift.
-function key(ix: number, iz: number): number {
+function key(ix, iz) {
     return ((ix + 4096) << 13) | (iz + 4096);
 }
 
-export interface StreamedChunkData {
-    buildings: Array<{ mesh: any; aabb: Aabb }>;
-    props: Array<{ mesh: any; aabb: Aabb }>;
-    streetlights: Array<{ x: number; z: number }>;
-    colliders: Aabb[];
-}
+/**
+ * @typedef {Object} StreamedChunkData
+ * @property {Array<{mesh:any,aabb:{minX:number,maxX:number,minZ:number,maxZ:number}}>} buildings
+ * @property {Array<{mesh:any,aabb:{minX:number,maxX:number,minZ:number,maxZ:number}}>} props
+ * @property {Array<{x:number,z:number}>} streetlights
+ * @property {Array<{minX:number,maxX:number,minZ:number,maxZ:number}>} colliders
+ */
 
-export interface StreamedWorldConfig {
-    chunkSize: number;
-    loadRadius: number;
-    unloadRadius: number;
-    seed: number;
-}
+/**
+ * @typedef {Object} StreamedWorldConfig
+ * @property {number} chunkSize
+ * @property {number} loadRadius
+ * @property {number} unloadRadius
+ * @property {number} seed
+ */
 
 /**
  * StreamedWorld - Runtime owner of the streamed world (gta7 R007 pattern)
@@ -227,17 +238,13 @@ export interface StreamedWorldConfig {
  * Three-free and unit-testable: all rendering is injected via hooks.
  */
 export class StreamedWorld {
-    readonly config: StreamedWorldConfig;
-    readonly grid: SpatialGrid;
-    readonly center = { x: 0, z: 0 };
-
-    private readonly chunkManager: ChunkManager;
-    private readonly loadedChunks = new Map<string, { colliderIds: number[]; data: StreamedChunkData }>();
-    private readonly rng = new SeededRNG(0);
-    private dirty = false;
-
-    constructor(config: StreamedWorldConfig, hooks: ChunkHooks) {
+    /**
+     * @param {StreamedWorldConfig} config
+     * @param {ChunkHooks} hooks
+     */
+    constructor(config, hooks) {
         this.config = config;
+        this.rng = new SeededRNG(0);
         this.rng.seed = config.seed;
         
         this.grid = new SpatialGrid([], config.chunkSize);
@@ -251,10 +258,14 @@ export class StreamedWorld {
             config.loadRadius,
             config.unloadRadius,
         );
+
+        this.loadedChunks = new Map();
+        this.center = { x: 0, z: 0 };
+        this.dirty = false;
     }
 
     /** Reconcile loaded chunks to the ring around (x,z); cheap within a chunk. */
-    update(x: number, z: number): void {
+    update(x, z) {
         this.chunkManager.update(x, z);
         if (this.dirty) {
             // Aggregates are rebuilt in load/unload
@@ -263,28 +274,28 @@ export class StreamedWorld {
     }
 
     /** Push a circle out of any loaded building — drop-in for city.grid.resolve. */
-    resolve(x: number, z: number, r: number): Vec2 {
+    resolve(x, z, r) {
         return this.grid.resolve(x, z, r);
     }
 
     /** Live building colliders across loaded chunks. */
-    get colliders(): readonly Aabb[] {
-        const cols: Aabb[] = [];
+    get colliders() {
+        const cols = [];
         for (const { data } of this.loadedChunks.values()) {
             cols.push(...data.colliders);
         }
         return cols;
     }
 
-    loadedCount(): number {
+    loadedCount() {
         return this.loadedChunks.size;
     }
 
-    has(cx: number, cz: number): boolean {
+    has(cx, cz) {
         return this.loadedChunks.has(`${cx}:${cz}`);
     }
 
-    private loadChunk(cx: number, cz: number, hooks: ChunkHooks): void {
+    loadChunk(cx, cz, hooks) {
         const chunkKeyStr = `${cx}:${cz}`;
         const data = this.generateChunk(cx, cz);
         
@@ -294,7 +305,7 @@ export class StreamedWorld {
         hooks.load(cx, cz);
     }
 
-    private unloadChunk(cx: number, cz: number, hooks: ChunkHooks): void {
+    unloadChunk(cx, cz, hooks) {
         const chunkKeyStr = `${cx}:${cz}`;
         const rec = this.loadedChunks.get(chunkKeyStr);
         if (rec) {
@@ -309,14 +320,14 @@ export class StreamedWorld {
      * Generate one chunk's worth of content in absolute world coordinates.
      * Pure and deterministic: same (cx,cz,seed) => identical chunk.
      */
-    private generateChunk(cx: number, cz: number): StreamedChunkData {
+    generateChunk(cx, cz) {
         const { chunkSize, seed } = this.config;
         this.rng.seed = this.hashSeed(seed, cx, cz); // per-chunk seed
 
-        const buildings: Array<{ mesh: any; aabb: Aabb }> = [];
-        const props: Array<{ mesh: any; aabb: Aabb }> = [];
-        const streetlights: Array<{ x: number; z: number }> = [];
-        const colliders: Aabb[] = [];
+        const buildings = [];
+        const props = [];
+        const streetlights = [];
+        const colliders = [];
 
         // Generate a grid of blocks within this chunk
         const blocksPerSide = 4; // 4x4 blocks per chunk
@@ -349,7 +360,7 @@ export class StreamedWorld {
                 };
 
                 // AABB for collision
-                const aabb: Aabb = {
+                const aabb = {
                     minX: building.x - buildingWidth / 2,
                     maxX: building.x + buildingWidth / 2,
                     minZ: building.z - buildingDepth / 2,
@@ -370,7 +381,7 @@ export class StreamedWorld {
     }
 
     /** Deterministic per-chunk seed from world seed + coordinates. */
-    private hashSeed(seed: number, cx: number, cz: number): number {
+    hashSeed(seed, cx, cz) {
         // SplitMix32
         let h = seed + cx * 0x9e3779b9 + cz * 0xbf58476d;
         h = (h ^ (h >>> 15)) * 0x21f0aaad;
@@ -381,10 +392,9 @@ export class StreamedWorld {
 
 /** Minimal seeded RNG (SplitMix32) for deterministic generation. */
 class SeededRNG {
-    state: number;
-    constructor(seed: number) { this.state = seed; }
-    set seed(s: number) { this.state = s; }
-    next(): number {
+    constructor(seed) { this.state = seed; }
+    set seed(s) { this.state = s; }
+    next() {
         this.state = (this.state + 0x9e3779b9) >>> 0;
         let z = this.state;
         z = (z ^ (z >>> 15)) * 0x21f0aaad >>> 0;

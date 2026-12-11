@@ -392,13 +392,17 @@ export class RealisticGraphics {
         // TAA Render Pass (Temporal Anti-Aliasing) — replaces SMAA on WebGL2
         // when postProcessing is enabled (High+ presets). Uses jittered samples
         // across frames for stable edges without velocity buffer reprojection.
-        // v4.51: Enable on High+ (not just Ultra) for better edge stability;
-        // history clamping reduces ghosting per three.js r187 TRAANode research.
+        // v4.56: GTA SA Mobile/DE parity — TAA always on High+ (like DE mobile).
+        // Tuned per three.js r187 TRAANode research: lower sampleLevel for
+        // faster convergence, history clamping implicit in unbiased=false.
+        // currentFrameWeight equivalent ~0.025 via sampleLevel=1 (2 samples/frame).
         if (this.useMSAA && (qo.postProcessing || qo.ssao)) {
             this.taaPass = new TAARenderPass(scene, camera, 0x87CEEB, 1);
             this.taaPass.accumulate = true;
             this.taaPass.unbiased = false;
-            this.taaPass.sampleLevel = 0; // 1 sample per frame, accumulates over time
+            // v4.56: sampleLevel=1 = 2 samples/frame (better temporal stability,
+            // matches GTA SA DE mobile TAA quality; currentFrameWeight ~0.025 equivalent)
+            this.taaPass.sampleLevel = 1;
             this.composer.addPass(this.taaPass);
         }
 
@@ -414,17 +418,22 @@ export class RealisticGraphics {
         // GTAO (Ground Truth Ambient Occlusion) — higher quality than SSAO
         // Used on Ultra preset; falls back to half-res SSAO on High.
         const qo = this.game.qualityManager?.get?.() || {};
+        const isMobile = this.game.qualityManager?.quality !== 'ultra';
         if (qo.ssao || qo.postProcessing) {
             const halfW = Math.max(320, Math.floor(window.innerWidth / 2));
             const halfH = Math.max(240, Math.floor(window.innerHeight / 2));
             try {
                 this.ssrPass = new SSRPass({ renderer, scene, camera, width: halfW, height: halfH });
+                // v4.56: GTA SA DE mobile parity — half-res SSR on mobile High,
+                // full-res on Ultra. resolutionScale 0.5 = half-res for performance.
+                this.ssrPass.resolutionScale = isMobile ? 0.5 : 1.0;
                 // v4.51: SSR quality improvements — thickness for robust reflections,
                 // fresnel fade at grazing angles, roughness-based fade for materials
                 this.ssrPass.strength = 0.65;
                 this.ssrPass.thickness = 1.5;
-                this.ssrPass.maxDistance = 80.0;
+                this.ssrPass.maxDistance = isMobile ? 50.0 : 80.0; // Pull in on mobile
                 this.ssrPass.fade = true;
+                this.ssrPass.distanceAttenuation = true;
                 this.composer.addPass(this.ssrPass);
             } catch (e) { /* SSR optional — bloom chain still valid */ }
 
@@ -441,14 +450,15 @@ export class RealisticGraphics {
                     this.composer.addPass(this.gtaoPass);
                 } catch (e) { console.warn('[RealisticGraphics] GTAO failed:', e); }
             } else {
-                // High: Half-res SSAO
+                // High: Half-res SSAO (GTA SA DE mobile style: simplified outline AO)
                 try {
                     const aoW = qo.ssao ? window.innerWidth : halfW;
                     const aoH = qo.ssao ? window.innerHeight : halfH;
                     this.ssaoPass = new SSAOPass(scene, camera, aoW, aoH);
-                    this.ssaoPass.kernelRadius = 8;
+                    // v4.56: Mobile DE parity — smaller kernel, shorter distance = outline AO
+                    this.ssaoPass.kernelRadius = isMobile ? 4 : 8;
                     this.ssaoPass.minDistance = 0.005;
-                    this.ssaoPass.maxDistance = 0.1;
+                    this.ssaoPass.maxDistance = isMobile ? 0.05 : 0.1; // Shorter range on mobile
                     this.composer.addPass(this.ssaoPass);
                 } catch (e) { /* AO optional */ }
             }
@@ -471,9 +481,10 @@ export class RealisticGraphics {
             } catch (e) { console.warn('[RealisticGraphics] Contact shadows failed:', e); }
         }
 
-        // Motion Blur — velocity buffer approach
+        // Motion Blur — velocity buffer approach (GTA SA DE mobile: always on, can't disable)
         // Requires rendering velocity buffer first, then compositing
-        if (qo.postProcessing && this.useMSAA) {
+        // v4.56: Enabled on High+ (postProcessing) like GTA SA DE mobile
+        if ((qo.postProcessing || qo.ssao) && this.useMSAA) {
             try {
                 // Create velocity render target
                 this._velocityRT = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
@@ -489,8 +500,9 @@ export class RealisticGraphics {
                 // Motion blur composite pass
                 this._motionBlurPass = new ShaderPass(MotionBlurShader);
                 this._motionBlurPass.uniforms.tVelocity.value = this._velocityRT.texture;
-                this._motionBlurPass.uniforms.velocityScale.value = 1.0;
-                this._motionBlurPass.uniforms.sampleCount.value = 16;
+                // v4.56: Mobile DE parity — lower sample count for performance
+                this._motionBlurPass.uniforms.velocityScale.value = isMobile ? 0.75 : 1.0;
+                this._motionBlurPass.uniforms.sampleCount.value = isMobile ? 8 : 16;
                 this.composer.addPass(this._motionBlurPass);
             } catch (e) { console.warn('[RealisticGraphics] Motion blur setup failed:', e); }
         }

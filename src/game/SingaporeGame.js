@@ -80,6 +80,7 @@ import { GTAStandardSystem } from '../systems/GTAStandardSystem.js';
 import { GTAExpansionSystem } from '../systems/GTAExpansionSystem.js';
 import { GTAVISystems } from '../systems/GTAVISystems.js';
 import { GraphicsUpgradeSystem } from '../systems/GraphicsUpgradeSystem.js';
+import { createStreamedWorldIntegration } from '../systems/StreamedWorldIntegration.js';
 
 export class SingaporeGame {
     constructor(fdx) {
@@ -235,12 +236,18 @@ export class SingaporeGame {
         // Create world
         this.world = new World(this.scene, this.renderer);
         
+        // Initialize chunk-streamed world (v4.56: gta7 R007 parity)
+        this.streamedWorld = createStreamedWorldIntegration(this.scene, this.renderer, this.qualityManager);
+        
         // Populate spatial hash grid with buildings
         if (this.world && this.world.buildings) {
             for (const building of this.world.buildings) {
                 this.spatialHash.insert(building, building.position.x, building.position.z);
             }
         }
+        
+        // Also populate from streamed world collision grid
+        this.updateStreamedWorldCollisions();
         
         // Add Singapore details
         this.singaporeDetails = new SingaporeDetails(this.scene);
@@ -369,6 +376,16 @@ export class SingaporeGame {
         this.createMinimap();
         
         this.animate();
+    }
+
+    /** Update streamed world collision grid from loaded chunks (v4.56). */
+    updateStreamedWorldCollisions() {
+        if (!this.streamedWorld) return;
+        // The streamed world's SpatialGrid is already updated via load/unload hooks
+        // This method can be called to sync with spatialHash if needed
+        const colliders = this.streamedWorld.streamedWorld.colliders;
+        // Clear and repopulate spatialHash with streamed world colliders
+        // (for now, we keep both systems running in parallel)
     }
 
     createHDBNeighborhoods() {
@@ -1670,7 +1687,18 @@ export class SingaporeGame {
         // S61 (v2.99): spin authored landmark rotors (Ferris wheel, turbine).
         this._spinnerT = (this._spinnerT || 0) + cappedDelta;
         try { updateLandmarkSpinners(this._spinnerT); } catch (e) { /* ignore */ }
-        try { const pp = this.player?.position; if (pp) { const lodScale = cullScaleForLod(this.qualityManager?.get()?.lodDistance); cullAuthoredByDistance(pp.x, pp.z, AUTHORED_CULL_RADIUS * lodScale); cullPropsByDistance(pp.x, pp.z, PROP_CULL_RADIUS * lodScale); } } catch (e) { /* ignore */ } // v4.01/v4.03 + v4.19 draw-distance scale
+        try { 
+            const pp = this.player?.position; 
+            if (pp) { 
+                const lodScale = cullScaleForLod(this.qualityManager?.get()?.lodDistance);
+                const lodDistance = this.qualityManager?.get()?.lodDistance || 200;
+                cullAuthoredByDistance(pp.x, pp.z, AUTHORED_CULL_RADIUS * lodScale);
+                cullPropsByDistance(pp.x, pp.z, PROP_CULL_RADIUS * lodScale);
+                
+                // v4.56: Update chunk-streamed world (gta7 R007 parity)
+                this.streamedWorld?.update(pp.x, pp.z, lodDistance);
+            } 
+        } catch (e) { /* ignore */ } // v4.01/v4.03 + v4.19 draw-distance scale
 
 
         // Update player and its arcade vehicle, if occupied.

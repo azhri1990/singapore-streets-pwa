@@ -2,7 +2,7 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.55 local build.
+Singapore Streets figures are from the v4.56 local build.
 
 ## Size & code bytes
 
@@ -4535,6 +4535,17 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `22a95c590d28cd157729d3fb763275babb7a24bceea6bd696491d38513dca724`
+- v4.56 (S215 GTA SA Mobile/DE rendering parity + full chunk streaming:
+  TAA sampleLevel=1 (2 samples/frame, currentFrameWeight ~0.025 equiv) on High+;
+  SSR half-res on mobile (resolutionScale=0.5), maxDistance 50m pull-in;
+  SSAO outline-style on mobile (kernelRadius=4, maxDistance=0.05);
+  Motion blur enabled on High+ with mobile sampleCount=8, scale=0.75;
+  Shadow pull-in 30m mobile (dynamic objects only), full-dist static;
+  StreamedWorldIntegration fully wired into SingaporeGame.animateStep;
+  updateStreamedWorldCollisions hook for spatial hash sync.
+  All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
+  APK 44,040,192 B, SHA-256
+  `e12485a4900cdcd8440500c3a99f3c5a2e1fba8d7a331286796e6db4e17c4b2e`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

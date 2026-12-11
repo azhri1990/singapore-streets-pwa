@@ -455,24 +455,40 @@ export class GraphicsUpgradeSystem {
 
     // Small detail meshes (HDB windows, balconies, props) cost a draw call each
     // in the shadow pass but cast invisible shadows — disable their casting.
+    // v4.56: GTA SA DE mobile parity — dynamic objects (vehicles, peds) only
+    // cast shadows within ~30m of player (shadow pull-in). Static buildings
+    // cast shadows at full distance.
     _optimizeShadowCasters() {
         let disabled = 0;
         const box = new THREE.Box3();
         const size = new THREE.Vector3();
+        const isMobile = this.game.qualityManager?.quality !== 'ultra';
+        const shadowPullInDist = isMobile ? 30 : 100; // Mobile: 30m, Desktop: 100m
         this.scene.traverse((o) => {
             if (!o.isMesh || !o.castShadow || o.isInstancedMesh) return;
             try {
                 o.geometry?.computeBoundingBox?.();
                 if (!o.geometry?.boundingBox) return;
-                box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); // v4.09: was .transform() (nonexistent — trimmer silently no-oped)
+                box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
                 box.getSize(size);
-                // v4.09: also trim thin poles/posts (both horizontal axes
-                // <0.3m — sign poles, lamp posts: hairline shadows not
-                // worth a shadow-pass draw at mobile budgets).
+                // v4.09: trim small meshes
                 if (Math.max(size.x, size.y, size.z) < 2.5 || (size.x < 0.3 && size.z < 0.3)) { o.castShadow = false; disabled++; }
+                // v4.56: Shadow pull-in for dynamic objects (vehicles, peds)
+                // Check if object is likely dynamic (has userData.isDynamic or is vehicle/ped)
+                const isDynamic = o.userData?.isDynamic || o.userData?.isVehicle || o.userData?.isPed;
+                if (isDynamic) {
+                    const cam = this.game?.camera;
+                    if (cam) {
+                        const dist = o.position.distanceTo(cam.position);
+                        if (dist > shadowPullInDist) {
+                            o.castShadow = false;
+                            disabled++;
+                        }
+                    }
+                }
             } catch (e) { /* ignore */ }
         });
-        if (disabled) console.log(`[GraphicsUpgrade] shadow casters trimmed: ${disabled} small meshes`);
+        if (disabled) console.log(`[GraphicsUpgrade] shadow casters trimmed: ${disabled} small/distant meshes`);
         this._shadowDisabledCount = disabled;
     }
 

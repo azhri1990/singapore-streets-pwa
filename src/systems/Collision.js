@@ -3,24 +3,31 @@
  * Used by SpatialGrid and ChunkManager for building collision.
  */
 
-export interface Vec2 {
-    x: number;
-    z: number;
-}
+/**
+ * @typedef {Object} Vec2
+ * @property {number} x
+ * @property {number} z
+ */
 
-export interface Aabb {
-    minX: number;
-    maxX: number;
-    minZ: number;
-    maxZ: number;
-}
+/**
+ * @typedef {Object} Aabb
+ * @property {number} minX
+ * @property {number} maxX
+ * @property {number} minZ
+ * @property {number} maxZ
+ */
 
 /**
  * Push a circle (cx, cz, radius) out of an AABB.
  * Returns the closest valid position outside the box.
  * If the circle is already outside, returns the original position.
+ * @param {number} cx
+ * @param {number} cz
+ * @param {number} radius
+ * @param {Aabb} box
+ * @returns {Vec2}
  */
-export function resolveCircleAabb(cx: number, cz: number, radius: number, box: Aabb): Vec2 {
+export function resolveCircleAabb(cx, cz, radius, box) {
     // Closest point on box to circle center
     const closestX = Math.max(box.minX, Math.min(cx, box.maxX));
     const closestZ = Math.max(box.minZ, Math.min(cz, box.maxZ));
@@ -55,8 +62,13 @@ export function resolveCircleAabb(cx: number, cz: number, radius: number, box: A
 
 /**
  * Check if a circle intersects an AABB.
+ * @param {number} cx
+ * @param {number} cz
+ * @param {number} radius
+ * @param {Aabb} box
+ * @returns {boolean}
  */
-export function circleIntersectsAabb(cx: number, cz: number, radius: number, box: Aabb): boolean {
+export function circleIntersectsAabb(cx, cz, radius, box) {
     const closestX = Math.max(box.minX, Math.min(cx, box.maxX));
     const closestZ = Math.max(box.minZ, Math.min(cz, box.maxZ));
     const dx = cx - closestX;
@@ -66,16 +78,22 @@ export function circleIntersectsAabb(cx: number, cz: number, radius: number, box
 
 /**
  * Check if two AABBs intersect.
+ * @param {Aabb} a
+ * @param {Aabb} b
+ * @returns {boolean}
  */
-export function aabbIntersectsAabb(a: Aabb, b: Aabb): boolean {
+export function aabbIntersectsAabb(a, b) {
     return a.minX < b.maxX && a.maxX > b.minX &&
            a.minZ < b.maxZ && a.maxZ > b.minZ;
 }
 
 /**
  * Expand an AABB by a margin.
+ * @param {Aabb} box
+ * @param {number} margin
+ * @returns {Aabb}
  */
-export function expandAabb(box: Aabb, margin: number): Aabb {
+export function expandAabb(box, margin) {
     return {
         minX: box.minX - margin,
         maxX: box.maxX + margin,
@@ -86,8 +104,10 @@ export function expandAabb(box: Aabb, margin: number): Aabb {
 
 /**
  * Get the center of an AABB.
+ * @param {Aabb} box
+ * @returns {Vec2}
  */
-export function aabbCenter(box: Aabb): Vec2 {
+export function aabbCenter(box) {
     return {
         x: (box.minX + box.maxX) / 2,
         z: (box.minZ + box.maxZ) / 2,
@@ -96,8 +116,10 @@ export function aabbCenter(box: Aabb): Vec2 {
 
 /**
  * Get the size of an AABB.
+ * @param {Aabb} box
+ * @returns {Vec2}
  */
-export function aabbSize(box: Aabb): Vec2 {
+export function aabbSize(box) {
     return {
         x: box.maxX - box.minX,
         z: box.maxZ - box.minZ,
