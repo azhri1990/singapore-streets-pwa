@@ -2,16 +2,16 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.68 local build.
+Singapore Streets figures are from the v4.69 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.68 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.69 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,847,482 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,589,264 B APK (309 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
-| Textures shipped | Procedural canvas textures at runtime + textures embedded in 273 shipped GLB models (48,445,131 B in `public/models`) | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
+| Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
 | Audio shipped | 3,635,299 B shipped (`public/audio`) + procedural WebAudio (synth radio + ambience/engine/horn/sirens/skid/doors/footsteps) | ~1.05 GB `.osw` banks (SFX + 15 radio/cutscene streams) | pak-contained (in 612 MB chunk) | n/a |
 | World data | Procedural (0 B shipped maps; tileable 4-octave fractal-noise terrain + concrete + road + sand textures) | 108 `.ide/.ipl` files, script.img SCM bytecode | UE pak assets (`pakchunk0/1`, pak v11) | n/a |
 
@@ -4567,6 +4567,19 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.69 (S228 KTX2 transcoder deduplication:
+  Removed redundant public/models/basis_transcoder.{js,wasm} copies
+  (byte-identical to the Vite-bundled hashed assets, SHA-256 verified)
+  and dropped setTranscoderPath('./models/') so r187 KTX2Loader uses
+  its default import.meta.url bundled transcoder. Audit note: the old
+  path actually worked (files shipped since v2.41) — this is dedup, not
+  a 404 fix; an initial 404 hypothesis was checked against the APK and
+  corrected before shipping. 28/40 sampled GLBs use KHR_texture_basisu
+  (hot path), 35/40 EXT_meshopt_compression (decoder already wired).
+  APK 44,847,482 -> 44,589,264 B, entries 311 -> 309, GLBs 262.
+  Unit 24/24, integration PASS, smoke PASS.
+  APK 44,589,264 B (309 entries, 262 GLBs), SHA-256
+  `9a895df50aa90712ba9ae83bd3cd6376d2bbf39ff920175eeaa888cc9e550b8f`
 - v4.68 (S227 post-pass property audit — SSR/GTAO no-ops + inert motion blur:
   SSRPass: removed .strength/.fade assignments (neither exists in r187
   SSRPass; thickness/maxDistance/resolutionScale/distanceAttenuation are

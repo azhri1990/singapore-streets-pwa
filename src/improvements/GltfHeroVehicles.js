@@ -314,9 +314,14 @@ const _cache = new Map(); // `${base}-lod${n}` -> Promise<gltf>
 
 function getLoader(renderer) {
     if (_loader) return _loader;
-    const base = import.meta.env?.BASE_URL || './';
+    // v4.69: no setTranscoderPath. With the default empty path, r187
+    // KTX2Loader loads basis_transcoder.js/.wasm via import.meta.url
+    // (Vite emits them as hashed dist assets, byte-identical to the
+    // copies that used to sit in public/models/). The old './models/'
+    // path worked but duplicated ~572KB in the APK; public copies
+    // removed in v4.69, bundled path is the single source. (28/40
+    // sampled GLBs use KHR_texture_basisu, so this path is hot.)
     _ktx2 = new KTX2Loader()
-        .setTranscoderPath(`${base}models/`)
         .detectSupport(renderer);
     _loader = new GLTFLoader()
         .setKTX2Loader(_ktx2)
