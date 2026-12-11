@@ -851,6 +851,10 @@ test('_collectVehicles caches scene traverse for 1s (v4.119)', () => {
   assert.equal(a.length, 1, 'vehicle collected');
   assert.equal(b, a, 'second call returns cached list');
   assert.equal(traversals, 1, 'scene traversed once within TTL');
+  veh.parent = null; // simulate despawn (Object3D.remove sets parent=null)
+  const c = g._collectVehicles();
+  assert.equal(c.length, 0, 'detached vehicle dropped from cached list (v4.127)');
+  assert.equal(traversals, 1, 'still no re-traverse within TTL');
 });
 
 test('GTAVI chip writes DOM only on value change (v4.101)', () => {

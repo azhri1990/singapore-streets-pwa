@@ -9784,6 +9784,7 @@ export class GTAExpansionSystem {
                 this._vehicleListCache = { at: now, list };
             }
             for (const o of this._vehicleListCache.list) {
+                if (o.parent === null) continue; // v4.127: detached since snapshot
                 const d = Math.hypot(o.position.x - point.x, o.position.z - point.z);
                 if (d < bestD) { bestD = d; best = o; }
             }

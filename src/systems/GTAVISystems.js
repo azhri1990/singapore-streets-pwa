@@ -369,7 +369,14 @@ export class GTAVISystems {
         // v4.119: 1s TTL cache — full-scene traverse per scan was the cost;
         // the vehicle object set changes rarely (refs stay valid, positions read live).
         const now = performance.now();
-        if (this._vehicleCache && now - this._vehicleCache.at < 1000) return this._vehicleCache.list;
+        if (this._vehicleCache && now - this._vehicleCache.at < 1000) {
+            // v4.127: drop refs detached (scene.remove sets parent=null)
+            // since the snapshot — explicit-null only, undefined passes.
+            if (this._vehicleCache.list.some(o => o.parent === null)) {
+                this._vehicleCache = { at: this._vehicleCache.at, list: this._vehicleCache.list.filter(o => o.parent !== null) };
+            }
+            return this._vehicleCache.list;
+        }
         const list = [];
         try {
             this.scene.traverse((o) => {
