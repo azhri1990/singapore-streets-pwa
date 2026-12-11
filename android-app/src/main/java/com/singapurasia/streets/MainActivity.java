@@ -195,9 +195,14 @@ public class MainActivity extends Activity {
                 if (requestLine == null) return;
                 String[] parts = requestLine.split(" ");
                 String rawPath = parts.length > 1 ? parts[1] : "/";
-                // Drain headers
+                // Drain headers, capturing Range for media streaming (v4.73)
                 String line;
-                while ((line = readLine(in)) != null && !line.isEmpty()) { /* discard */ }
+                String rangeHeader = null;
+                while ((line = readLine(in)) != null && !line.isEmpty()) {
+                    if (rangeHeader == null && line.toLowerCase(Locale.US).startsWith("range:")) {
+                        rangeHeader = line.substring(line.indexOf(':') + 1).trim();
+                    }
+                }
 
                 String path = URLDecoder.decode(rawPath.split("\\?")[0], StandardCharsets.UTF_8.name());
                 if (path.equals("/") || path.isEmpty()) path = "/index.html";
@@ -213,13 +218,48 @@ public class MainActivity extends Activity {
                 }
                 String mime = mimeFor(assetPath);
                 OutputStream out = c.getOutputStream();
-                String head = "HTTP/1.1 200 OK\r\n"
-                        + "Content-Type: " + mime + "\r\n"
-                        + "Content-Length: " + body.length + "\r\n"
-                        + "Cache-Control: private, max-age=0, must-revalidate\r\n"
-                        + "Connection: close\r\n\r\n";
-                out.write(head.getBytes(StandardCharsets.US_ASCII));
-                out.write(body);
+                // v4.73: single-range Range support for media streaming/seek.
+                // Invalid or multi-range requests fall back to the full 200 body.
+                long rangeStart = -1, rangeEnd = -1;
+                if (rangeHeader != null) {
+                    try {
+                        String spec = rangeHeader.trim();
+                        if (spec.startsWith("bytes=") && !spec.contains(",")) {
+                            String[] rangeParts = spec.substring(6).split("-", -1);
+                            if (rangeParts.length == 2) {
+                                if (rangeParts[0].isEmpty()) {
+                                    long suffix = Long.parseLong(rangeParts[1].trim());
+                                    if (suffix > 0) { rangeStart = Math.max(0, body.length - suffix); rangeEnd = body.length - 1; }
+                                } else {
+                                    rangeStart = Long.parseLong(rangeParts[0].trim());
+                                    rangeEnd = rangeParts[1].trim().isEmpty() ? body.length - 1 : Math.min(Long.parseLong(rangeParts[1].trim()), body.length - 1);
+                                }
+                            }
+                        }
+                    } catch (NumberFormatException ignored) { rangeStart = -1; rangeEnd = -1; }
+                    if (rangeStart < 0 || rangeEnd < rangeStart || rangeStart >= body.length) { rangeStart = -1; rangeEnd = -1; }
+                }
+                if (rangeStart >= 0) {
+                    int len = (int) (rangeEnd - rangeStart + 1);
+                    String head = "HTTP/1.1 206 Partial Content\r\n"
+                            + "Content-Type: " + mime + "\r\n"
+                            + "Content-Length: " + len + "\r\n"
+                            + "Content-Range: bytes " + rangeStart + "-" + rangeEnd + "/" + body.length + "\r\n"
+                            + "Accept-Ranges: bytes\r\n"
+                            + "Cache-Control: private, max-age=0, must-revalidate\r\n"
+                            + "Connection: close\r\n\r\n";
+                    out.write(head.getBytes(StandardCharsets.US_ASCII));
+                    out.write(body, (int) rangeStart, len);
+                } else {
+                    String head = "HTTP/1.1 200 OK\r\n"
+                            + "Content-Type: " + mime + "\r\n"
+                            + "Content-Length: " + body.length + "\r\n"
+                            + "Accept-Ranges: bytes\r\n"
+                            + "Cache-Control: private, max-age=0, must-revalidate\r\n"
+                            + "Connection: close\r\n\r\n";
+                    out.write(head.getBytes(StandardCharsets.US_ASCII));
+                    out.write(body);
+                }
                 out.flush();
             } catch (IOException ignored) {
             }
@@ -268,6 +308,14 @@ public class MainActivity extends Activity {
             if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
             if (p.endsWith(".webp")) return "image/webp";
             if (p.endsWith(".svg")) return "image/svg+xml";
+            if (p.endsWith(".glb")) return "model/gltf-binary";
+            if (p.endsWith(".ktx2")) return "image/ktx2";
+            if (p.endsWith(".mp4")) return "video/mp4";
+            if (p.endsWith(".webm")) return "video/webm";
+            if (p.endsWith(".mp3")) return "audio/mpeg";
+            if (p.endsWith(".ogg")) return "audio/ogg";
+            if (p.endsWith(".wav")) return "audio/wav";
+            if (p.endsWith(".m4a")) return "audio/mp4";
             if (p.endsWith(".wasm")) return "application/wasm";
             if (p.endsWith(".woff2")) return "font/woff2";
             if (p.endsWith(".woff")) return "font/woff";

@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.72 local build.
+Singapore Streets figures are from the v4.73 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.72 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.73 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,589,268 B APK (309 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,589,267 B APK (309 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,18 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.73 (S232 local asset server: media mimes + Range support:
+  MainActivity LocalAssetServer: added mime types for .glb/.ktx2/.mp4/
+  .webm/.mp3/.ogg/.wav/.m4a (mp4 previously served as octet-stream) and
+  single-range Range handling (206 + Content-Range, suffix/open-ended
+  supported, invalid/multi-range falls back to full 200; Accept-Ranges
+  advertised). Range header now captured during header drain instead of
+  discarded. Compile-verified via build-apk javac; runtime range
+  behaviour unverifiable headless (no device). Audit clean: cache headers
+  already must-revalidate, SW navigation network-first + hashed assets.
+  Unit 26/26, integration PASS, smoke PASS.
+  APK 44,589,267 B (309 entries, 262 GLBs), SHA-256
+  `93028448c85ac7eb7588c0905a4d31f461bf19565ac4a98250522a968ca5940e`
 - v4.72 (S231 authored-building colliders via scene-sweep AABBs:
   _registerAuthoredColliders() runs at setup before batching: traverses
   the scene, computes world AABBs (Box3.setFromObject), and inserts
