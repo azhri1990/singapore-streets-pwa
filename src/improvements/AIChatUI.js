@@ -191,6 +191,7 @@ export class AIChatUI {
         `;
         div.innerHTML = text.replace(/\n/g, '<br>');
         container.appendChild(div);
+        while (container.children.length > 50) container.firstChild?.remove(); // v4.105: bounded chat DOM (was unbounded)
         container.scrollTop = container.scrollHeight;
     }
 

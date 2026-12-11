@@ -95,6 +95,7 @@ export class PhoneNotificationMirror {
         };
         
         this.notifications.push(notif);
+        while (this.notifications.length > 50) this.notifications.shift(); // v4.105: bounded retention (was unbounded)
         this.showNotification(notif);
         
         // Play notification sound

@@ -23,6 +23,7 @@ import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
 import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.js';
+import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
@@ -711,6 +712,44 @@ test('notification poll memoizes unchanged payload (v4.103)', () => {
     assert.equal(handled, 1);
   } finally {
     delete globalThis.localStorage;
+  }
+});
+
+test('bounded retained stores: notifications array + chat DOM (v4.105)', () => {
+  globalThis.window = {};
+  try {
+    const pm = Object.create(PhoneNotificationMirror.prototype);
+    pm.notifications = [];
+    pm.enabled = true;
+    pm.showNotification = () => {};
+    pm.playNotificationSound = () => {};
+    for (let i = 0; i < 60; i++) pm.handleNotification({ id: String(i), title: 't' });
+    assert.equal(pm.notifications.length, 50, 'notifications capped at 50');
+    assert.equal(pm.notifications[0].id, '10', 'oldest evicted first');
+  } finally {
+    delete globalThis.window;
+  }
+  const mkDiv = (arr) => {
+    const el = { style: {}, innerHTML: '', remove() { const i = arr.indexOf(el); if (i >= 0) arr.splice(i, 1); } };
+    return el;
+  };
+  const kids = [];
+  const container = {
+    children: kids,
+    appendChild(c) { c._parent = kids; kids.push(c); },
+    get firstChild() { return kids[0] || null; },
+    scrollTop: 0, scrollHeight: 999,
+  };
+  globalThis.document = {
+    createElement: () => mkDiv(kids),
+    getElementById: () => container,
+  };
+  try {
+    const ui = Object.create(AIChatUI.prototype);
+    for (let i = 0; i < 60; i++) ui.addMessage('user', 'msg ' + i);
+    assert.equal(container.children.length, 50, 'chat DOM capped at 50 nodes');
+  } finally {
+    delete globalThis.document;
   }
 });
 
