@@ -36,7 +36,6 @@ import { AudioManager } from '../improvements/AudioManager.js';
 import { ParticleEffectsSystem } from '../improvements/ParticleEffects.js';
 import { CharacterController } from '../entities/CharacterController.js';
 import { DesktopControls } from '../controls/DesktopControls.js';
-import { WantedSystem } from '../systems/WantedSystem.js';
 import { EnhancedWantedSystem } from '../systems/EnhancedWantedSystem.js';
 import { CombatSystem } from '../combat/CombatSystem.js';
 import { VehicleTheft } from '../systems/VehicleTheft.js';

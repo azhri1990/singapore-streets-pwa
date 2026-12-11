@@ -339,7 +339,7 @@ export class EnhancedWantedSystem {
             this.policeUnits.forEach(unit => {
                 if (!unit.mesh || !unit.target) return;
                 
-                const dir = new THREE.Vector3()
+                const dir = (this._dirScratch ||= new THREE.Vector3()) // v4.134 scratch (was alloc/unit/step)
                     .subVectors(unit.target.position, unit.mesh.position)
                     .normalize();
                 

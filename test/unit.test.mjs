@@ -750,6 +750,37 @@ test('score card is single-instance (v4.121)', () => {
   }
 });
 
+test('wanted police update moves units via scratch vector (v4.134)', () => {
+  const ws = Object.create(EnhancedWantedSystem.prototype);
+  ws.heat = 100;
+  ws.lastCrime = Date.now();
+  ws.lastSeen = Date.now();
+  ws.policeUnits = [{
+    mesh: { position: new THREE.Vector3(0, 0, 0), rotation: { y: 0 } },
+    target: { position: new THREE.Vector3(10, 0, 0) },
+    speed: 5,
+  }];
+  ws.update(0.1);
+  assert.ok(Math.abs(ws.policeUnits[0].mesh.position.x - 0.5) < 1e-9, 'unit moved toward target');
+  assert.ok(ws._dirScratch instanceof THREE.Vector3, 'scratch vector created');
+  const scratch = ws._dirScratch;
+  ws.update(0.1);
+  assert.equal(ws._dirScratch, scratch, 'scratch reused across steps');
+  assert.ok(Math.abs(ws.policeUnits[0].mesh.position.x - 1.0) < 1e-9, 'second step advances again');
+});
+
+test('per-step scratch vectors + dead WantedSystem removed (v4.134)', () => {
+  const rg = readFileSync(new URL('../src/systems/RealisticGraphics.js', import.meta.url), 'utf8');
+  assert.ok(rg.includes('_lightDir ||='), 'RealisticGraphics uses scratch lightDir');
+  const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
+  assert.ok(gu.includes('_lightDir ||='), 'GraphicsUpgrade uses scratch lightDir');
+  const cs = readFileSync(new URL('../src/improvements/ControllerSupport.js', import.meta.url), 'utf8');
+  assert.ok(cs.includes('_fwd ||='), 'ControllerSupport uses scratch vectors');
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(!sg.includes('new WantedSystem('), 'dead WantedSystem not constructed');
+  assert.ok(!sg.includes("systems/WantedSystem.js"), 'dead WantedSystem import removed');
+});
+
 test('dead boot systems not constructed: ModelLOD/Law/NPCPathfinding (v4.133)', () => {
   const src = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
   for (const name of ['ModelLODManager', 'SingaporeLawSystem', 'NPCPathfinding']) {

@@ -732,7 +732,9 @@ export class RealisticGraphics {
     update(delta) {
         // Update contact shadows light direction
         if (this._contactShadowsPass && this.sun) {
-            const lightDir = new THREE.Vector3().subVectors(this.sun.target?.position || new THREE.Vector3(), this.sun.position).normalize();
+            const lightDir = (this._lightDir ||= new THREE.Vector3()) // v4.134 scratch (was alloc/step)
+                .subVectors(this.sun.target?.position || (this._zeroVec ||= new THREE.Vector3()), this.sun.position)
+                .normalize();
             this._contactShadowsPass.uniforms.lightDirection.value.copy(lightDir);
         }
 

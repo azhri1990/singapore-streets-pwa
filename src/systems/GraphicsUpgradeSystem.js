@@ -1058,7 +1058,9 @@ export class GraphicsUpgradeSystem {
                 u.cameraFar.value = cam.far;
 
                 if (this.sun) {
-                    const lightDir = new THREE.Vector3().subVectors(this.sun.target?.position || new THREE.Vector3(), this.sun.position).normalize();
+                    const lightDir = (this._lightDir ||= new THREE.Vector3()) // v4.134 scratch (was alloc/step)
+                        .subVectors(this.sun.target?.position || (this._zeroVec ||= new THREE.Vector3()), this.sun.position)
+                        .normalize();
                     u.lightDirection.value.copy(lightDir);
                     u.lightColor.value.copy(this.sun.color);
                     u.lightIntensity.value = this.sun.intensity;

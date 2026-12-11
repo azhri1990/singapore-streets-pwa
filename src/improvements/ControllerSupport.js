@@ -441,10 +441,12 @@ export class ControllerSupport {
 
         if (this.game.player && !this.game.player.isInVehicle) {
             const player = this.game.player;
-            const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(0, player.rotation.y, 0));
-            const right = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, player.rotation.y, 0));
-            
-            const moveDir = new THREE.Vector3();
+            // v4.134: scratch vectors/euler (was 3 Vector3 + 2 Euler per step while connected)
+            const euler = (this._euler ||= new THREE.Euler()).set(0, player.rotation.y, 0);
+            const forward = (this._fwd ||= new THREE.Vector3()).set(0, 0, -1).applyEuler(euler);
+            const right = (this._right ||= new THREE.Vector3()).set(1, 0, 0).applyEuler(euler);
+
+            const moveDir = (this._moveDir ||= new THREE.Vector3()).set(0, 0, 0);
             moveDir.addScaledVector(forward, -leftY);
             moveDir.addScaledVector(right, leftX);
             
