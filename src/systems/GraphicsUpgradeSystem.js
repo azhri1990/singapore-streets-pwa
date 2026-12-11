@@ -275,7 +275,7 @@ export class GraphicsUpgradeSystem {
     setClassicLighting(on) {
         this.classicLighting = !!on;
         try { localStorage.setItem('sg-classic-lighting', on ? '1' : '0'); } catch (e) { /* ignore */ }
-        if (this.scene.fog) this.scene.fog.density = on ? 0.0048 : 0.0022;
+        if (this.scene.fog) this.scene.fog.density = on ? 0.0065 : 0.0022;
         this._applyCanvasGrade();
     }
 
@@ -453,7 +453,7 @@ export class GraphicsUpgradeSystem {
             this._volumetricFogPass.uniforms.cameraFar.value = this.game.camera.far;
             this._volumetricFogPass.uniforms.cameraProjectionMatrix.value.copy(this.game.camera.projectionMatrix);
             this._volumetricFogPass.uniforms.cameraInverseProjectionMatrix.value.getInverse(this.game.camera.projectionMatrix);
-            this._volumetricFogPass.uniforms.fogDensity.value = this.classicLighting ? 0.0048 : 0.0022;
+            this._volumetricFogPass.uniforms.fogDensity.value = this.classicLighting ? 0.0065 : 0.0022;
             this._volumetricFogPass.uniforms.fogColor.value.setHex(this.classicLighting ? 0xf0b27a : 0xcfe6f2);
             this._volumetricFogPass.uniforms.fogHeightFalloff.value = 0.15;
             this._volumetricFogPass.uniforms.fogHeightOffset.value = 0.0;
@@ -1183,7 +1183,7 @@ export class GraphicsUpgradeSystem {
             }
         }
         if (this.scene.fog) {
-            this.scene.fog.density = (this.classicLighting ? 0.0048 : 0.0022) * (this._isRaining ? 1.7 : 1) * fogDensityFactorFor(this.game.qualityManager?.quality);
+            this.scene.fog.density = (this.classicLighting ? 0.0065 : 0.0022) * (this._isRaining ? 1.7 : 1) * fogDensityFactorFor(this.game.qualityManager?.quality);
             if (this.classicLighting) {
                 // Classic PS2-style fog: bluish noon -> amber haze at low sun
                 this._fogClassicNoon = this._fogClassicNoon || new THREE.Color(0xa8c8e0);

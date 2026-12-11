@@ -2,17 +2,17 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.59 local build.
+Singapore Streets figures are from the v4.60 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v1.22 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.60 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | **750 KB APK** (23 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
-| Native/analytics code | JS bundle 2,592,676 B dist total (~600 KB gz JS) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
+| Install size | 44,847,481 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
-| Textures shipped | **0 B** (procedural canvas at runtime) | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
-| Audio shipped | **0 B** (procedural WebAudio: synth radio stations + city ambience + engine/horn/sirens/skid/door thunks/footsteps/cash register) | ~1.05 GB `.osw` banks (SFX + 15 radio/cutscene streams) | pak-contained (in 612 MB chunk) | n/a |
+| Textures shipped | Procedural canvas textures at runtime + textures embedded in 273 shipped GLB models (48,445,131 B in `public/models`) | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
+| Audio shipped | 3,635,299 B shipped (`public/audio`) + procedural WebAudio (synth radio + ambience/engine/horn/sirens/skid/doors/footsteps) | ~1.05 GB `.osw` banks (SFX + 15 radio/cutscene streams) | pak-contained (in 612 MB chunk) | n/a |
 | World data | Procedural (0 B shipped maps; tileable 4-octave fractal-noise terrain + concrete + road + sand textures) | 108 `.ide/.ipl` files, script.img SCM bytecode | UE pak assets (`pakchunk0/1`, pak v11) | n/a |
 
 ## Capability matrix
@@ -4567,6 +4567,17 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.60 (S219 audit fixes — fog alignment + stale docs + dead trailer:
+  Classic fog density aligned to the documented 0.0065 across scene.fog
+  (setClassicLighting + per-frame writer) and the volumetric fog pass;
+  sky uniform already 0.0065. Removed dead trailer-btn/overlay JS and
+  orphaned public/trailer.mp4 (APK entries 312→311). package.json
+  version 1.0.0→4.60.0; APK versionCode/Name 359/4.59→360/4.60;
+  SW cache v4.60-offline; COMPARISON size table refreshed to measured
+  v4.60 figures. Age-gate auto-dismiss left as-is (boot fail-safe).
+  All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
+  APK 44,847,481 B (311 entries, 273 models), SHA-256
+  `d3bbe26e1be8f863a531bb7337298286f1264b5b0099ef7882a7dc158c4d0644`
 - v4.59 (S218 GTA SA Mobile loading screen parity + progress bar:
   Loading screen redesigned for GTA SA Mobile style — deep near-black
   background (#040a12), "LOADING" label, actual progress bar that fills

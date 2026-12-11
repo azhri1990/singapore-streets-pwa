@@ -225,9 +225,7 @@
             function _cycleTip() { var el=document.getElementById('loading-tip'); if(el){ _tipIdx=(_tipIdx+1)%_tips.length; el.textContent=_tips[_tipIdx]; } }
             setInterval(_cycleTip, 4000);
         </script>
-        <script>document.getElementById('menu-bg-video')?.addEventListener('canplay', function(e){ e.target.style.opacity = '.55'; var f = document.getElementById('menu-bg-fallback'); if (f) f.style.display = 'none'; });
-        document.getElementById('trailer-btn')?.addEventListener('click', function(){ var o=document.getElementById('trailer-overlay'), v=document.getElementById('trailer-video'); if(o&&v){ o.style.display='flex'; v.currentTime=0; v.play().catch(function(){}); } });
-        document.getElementById('trailer-overlay')?.addEventListener('click', function(e){ var v=document.getElementById('trailer-video'); if(v) v.pause(); e.currentTarget.style.display='none'; });</script>
+        <script>document.getElementById('menu-bg-video')?.addEventListener('canplay', function(e){ e.target.style.opacity = '.55'; var f = document.getElementById('menu-bg-fallback'); if (f) f.style.display = 'none'; });</script>
         <div id="age-gate" style="margin: 28px auto; max-width: 320px; text-align: center; font-size: 16px;">
             <p style="color:#ffaa00; margin-bottom:15px; font-weight:bold;">ADULT CONTENT</p>
             <p style="color:#ff9999; margin-bottom:15px;">This simulation contains realistic gore, violence and sexual content.</p>
