@@ -579,3 +579,14 @@ test('audio volume setters exist, clamp, and drive master gain (v4.85 crash regr
   am.setVoiceVolume(0.25);
   assert.equal(am.volumes.voice, 0.25);
 });
+
+test('applyTouch calls real MobileGTAControls.updateSettings (v4.87 regression)', () => {
+  // Regression: applyTouch called updateTouchSettings(), which does not
+  // exist (real method: updateSettings) — threw on every settings save.
+  const so = Object.create(SettingsOverlay.prototype);
+  let seen = null;
+  so.settings = { touch: { joystickSize: 140 } };
+  so.game = { mobileGTAControls: { updateSettings: (t) => { seen = t; } } };
+  so.applyTouch();
+  assert.equal(seen?.joystickSize, 140, 'touch settings forwarded to MobileGTAControls.updateSettings');
+});

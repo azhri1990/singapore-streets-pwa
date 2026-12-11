@@ -102,7 +102,7 @@ export class SettingsOverlay {
     applyTouch() {
         const t = this.settings.touch;
         if (this.game.mobileGTAControls) {
-            this.game.mobileGTAControls.updateTouchSettings(t);
+            this.game.mobileGTAControls.updateSettings?.(t); // v4.87: was updateTouchSettings (nonexistent -> threw on save)
         }
         if (this.game.mobileTouchSystem) {
             this.game.mobileTouchSystem.updateSettings(t);
