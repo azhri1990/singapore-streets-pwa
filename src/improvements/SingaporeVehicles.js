@@ -1,5 +1,30 @@
 import * as THREE from 'three';
 
+// v4.76: shared geometry cache. The factory previously allocated fresh
+// Box/Cylinder/Plane geometries per spawn (identical dims per type),
+// leaking GPU buffers on churn spawns (police/mission vehicles) and
+// paying first-upload cost repeatedly. Keyed by rounded dims; cached
+// geometries are immutable and never disposed (bounded by type count).
+const _geoCache = new Map();
+function _boxGeo(w, h, d) {
+    const k = `b${w.toFixed(2)}|${h.toFixed(2)}|${d.toFixed(2)}`;
+    let g = _geoCache.get(k);
+    if (!g) { g = new THREE.BoxGeometry(w, h, d); _geoCache.set(k, g); }
+    return g;
+}
+function _cylGeo(rt, rb, h, seg) {
+    const k = `c${rt}|${rb}|${h}|${seg}`;
+    let g = _geoCache.get(k);
+    if (!g) { g = new THREE.CylinderGeometry(rt, rb, h, seg); _geoCache.set(k, g); }
+    return g;
+}
+function _planeGeo(w, h) {
+    const k = `p${w.toFixed(2)}|${h.toFixed(2)}`;
+    let g = _geoCache.get(k);
+    if (!g) { g = new THREE.PlaneGeometry(w, h); _geoCache.set(k, g); }
+    return g;
+}
+
 // Singapore-specific vehicle configurations
 export const SingaporeVehicleTypes = {
     // Lowrider (slammed cruiser)
@@ -2712,7 +2737,7 @@ export class SingaporeVehicleFactory {
         
         // Car body based on vehicle type (bodyH varies: sports low, truck tall)
         const bodyH = spec.bodyH || 1.4;
-        const bodyGeo = new THREE.BoxGeometry(spec.length, bodyH, spec.width);
+        const bodyGeo = _boxGeo(spec.length, bodyH, spec.width);
         const color = spec.colors[Math.floor(Math.random() * spec.colors.length)];
         const bodyMat = new THREE.MeshPhysicalMaterial({
             color,
@@ -2731,7 +2756,7 @@ export class SingaporeVehicleFactory {
 
         // Cabin (upper body) — makes vehicles read as cars, not slabs
         if (!spec.isBus && !spec.bike && !spec.convertible) {
-            const cabinGeo = new THREE.BoxGeometry(spec.length * (spec.cabinScale || 0.48), 0.68, spec.width * 0.86);
+            const cabinGeo = _boxGeo(spec.length * (spec.cabinScale || 0.48), 0.68, spec.width * 0.86);
             const cabinMat = new THREE.MeshStandardMaterial({
                 color: 0x1f3448,
                 roughness: 0.12,
@@ -2745,10 +2770,10 @@ export class SingaporeVehicleFactory {
 
             // Bumpers
             const bumperMat = new THREE.MeshStandardMaterial({ color: 0x222831, roughness: 0.6, metalness: 0.3 });
-            const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.38, spec.width * 0.98), bumperMat);
+            const frontBumper = new THREE.Mesh(_boxGeo(0.22, 0.38, spec.width * 0.98), bumperMat);
             frontBumper.position.set(spec.length / 2 + 0.08, 0.5, 0);
             group.add(frontBumper);
-            const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.38, spec.width * 0.98), bumperMat);
+            const rearBumper = new THREE.Mesh(_boxGeo(0.22, 0.38, spec.width * 0.98), bumperMat);
             rearBumper.position.set(-spec.length / 2 - 0.08, 0.5, 0);
             group.add(rearBumper);
 
@@ -2758,18 +2783,18 @@ export class SingaporeVehicleFactory {
             const indMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.15 });
             const revMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xf8fafc, emissiveIntensity: 0.12 });
             for (const side of [-1, 1]) {
-                const hl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.38), headMat);
+                const hl = new THREE.Mesh(_boxGeo(0.08, 0.26, 0.38), headMat);
                 hl.position.set(spec.length / 2 + 0.02, 0.88, side * spec.width * 0.3);
                 group.add(hl);
-                const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.38), tailMat);
+                const tl = new THREE.Mesh(_boxGeo(0.08, 0.22, 0.38), tailMat);
                 tl.name = 'TailLight';
                 tl.position.set(-spec.length / 2 - 0.02, 0.88, side * spec.width * 0.3);
                 group.add(tl);
-                const rev = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.26), revMat);
+                const rev = new THREE.Mesh(_boxGeo(0.08, 0.18, 0.26), revMat);
                 rev.name = 'ReverseLight';
                 rev.position.set(-spec.length / 2 - 0.02, 0.88, side * spec.width * 0.46);
                 group.add(rev);
-                const ind = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.3), indMat.clone());
+                const ind = new THREE.Mesh(_boxGeo(0.08, 0.2, 0.3), indMat.clone());
                 ind.name = side > 0 ? 'IndicatorR' : 'IndicatorL';
                 ind.position.set(spec.length / 2 + 0.02, 0.88, side * spec.width * 0.46);
                 group.add(ind);
@@ -2779,7 +2804,7 @@ export class SingaporeVehicleFactory {
         // Emergency roof lights (police / fire truck): alternating red/blue
         if (spec.police || spec.roofLights) {
             for (const side of [-1, 1]) {
-                const rl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.34),
+                const rl = new THREE.Mesh(_boxGeo(0.5, 0.18, 0.34),
                     new THREE.MeshStandardMaterial({ color: side > 0 ? 0xef4444 : 0x3b82f6, emissive: side > 0 ? 0xef4444 : 0x3b82f6, emissiveIntensity: 0.2 }));
                 rl.name = side > 0 ? 'RoofLightR' : 'RoofLightL';
                 rl.position.set((spec.cabinX ?? -spec.length * 0.06) + spec.length * 0.15, 0.25 + bodyH + 0.72, side * 0.35);
@@ -2795,13 +2820,13 @@ export class SingaporeVehicleFactory {
             transparent: true,
             opacity: 0.6 
         });
-        const windshieldGeo = new THREE.PlaneGeometry(spec.length * 0.8, 0.8);
+        const windshieldGeo = _planeGeo(spec.length * 0.8, 0.8);
         const windshield = new THREE.Mesh(windshieldGeo, windowMat);
         windshield.position.set(0, 1.0, spec.width/2 + 0.01);
         group.add(windshield);
         
         // Wheels
-        const wheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.25, 16);
+        const wheelGeo = _cylGeo(0.35, 0.35, 0.25, 16);
         const wheelMat = new THREE.MeshStandardMaterial({ 
             color: 0x111111, 
             roughness: 0.8, 
@@ -2827,7 +2852,7 @@ export class SingaporeVehicleFactory {
         // Singapore-specific features
         if (type === 'singaporeTaxi') {
             // Taxi sign on top
-            const signGeo = new THREE.BoxGeometry(1.2, 0.2, 0.1);
+            const signGeo = _boxGeo(1.2, 0.2, 0.1);
             const signMat = new THREE.MeshStandardMaterial({ 
                 color: 0x000000, 
                 roughness: 0.9, 
@@ -2840,7 +2865,7 @@ export class SingaporeVehicleFactory {
             group.add(sign);
             
             // Roof light
-            const lightGeo = new THREE.BoxGeometry(1.0, 0.15, 1.0);
+            const lightGeo = _boxGeo(1.0, 0.15, 1.0);
             const lightMat = new THREE.MeshStandardMaterial({ 
                 color: 0xFFFF00, 
                 roughness: 0.5, 
@@ -2857,7 +2882,7 @@ export class SingaporeVehicleFactory {
         
         if (type === 'singaporePolice') {
             // Blue side stripe (SPF livery)
-            const stripeGeo = new THREE.BoxGeometry(spec.length * 0.92, 0.32, 0.04);
+            const stripeGeo = _boxGeo(spec.length * 0.92, 0.32, 0.04);
             const stripeMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35, metalness: 0.2 });
             for (const side of [-1, 1]) {
                 const stripe = new THREE.Mesh(stripeGeo, stripeMat);
@@ -2865,7 +2890,7 @@ export class SingaporeVehicleFactory {
                 group.add(stripe);
             }
             // Police lights
-            const lightGeo = new THREE.BoxGeometry(0.5, 0.1, 0.3);
+            const lightGeo = _boxGeo(0.5, 0.1, 0.3);
             const redLight = new THREE.Mesh(lightGeo, new THREE.MeshStandardMaterial({
                 color: 0xFF0000, 
                 roughness: 0.5, 
@@ -2895,14 +2920,14 @@ export class SingaporeVehicleFactory {
             // Bus windows
             for (let i = -4; i <= 4; i++) {
                 if (i === 0) continue;
-                const windowGeo = new THREE.PlaneGeometry(1.8, 1.2);
+                const windowGeo = _planeGeo(1.8, 1.2);
                 const windowMesh = new THREE.Mesh(windowGeo, windowMat);
                 windowMesh.position.set(i * 1.2, 0.8, spec.width/2 + 0.01);
                 group.add(windowMesh);
             }
             
             // Bus destination display
-            const displayGeo = new THREE.BoxGeometry(1.5, 0.3, 0.1);
+            const displayGeo = _boxGeo(1.5, 0.3, 0.1);
             const displayMat = new THREE.MeshStandardMaterial({
                 color: 0xFF0000, 
                 roughness: 0.9, 

@@ -14,6 +14,7 @@ import { ChunkManager, isBuildingColliderBox } from '../src/systems/ChunkManager
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
 import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/RealisticGraphics.js';
 import { getSharedAudioContext } from '../src/core/SharedAudio.js';
+import { SingaporeVehicleFactory } from '../src/improvements/SingaporeVehicles.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
   const s = { _simAcc: 0 };
@@ -396,6 +397,14 @@ test('shared audio context: singleton, resumes when suspended (v4.74 leak regres
   } finally {
     delete globalThis.window;
   }
+});
+
+test('vehicle factory shares geometries across spawns (v4.76 cache)', () => {
+  const a = SingaporeVehicleFactory.createVehicle('singaporeTaxi');
+  const b = SingaporeVehicleFactory.createVehicle('singaporeTaxi');
+  assert.equal(a.children[0].geometry, b.children[0].geometry, 'same-type body geometry shared');
+  const c = SingaporeVehicleFactory.createVehicle('sportsCar');
+  assert.notEqual(c.children[0].geometry, a.children[0].geometry, 'different dims -> different cached geometry');
 });
 
 test('applyPreset syncs composer after pixel-ratio change (v4.75)', () => {
