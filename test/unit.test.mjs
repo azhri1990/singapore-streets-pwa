@@ -38,7 +38,9 @@ test('quality presets: SA-mobile 30 lock, ultra desktop 60', () => {
   assert.equal(QualityManager.PRESETS.mid.fpsCap, 30);
   assert.equal(QualityManager.PRESETS.high.fpsCap, 30);
   assert.equal(QualityManager.PRESETS.ultra.fpsCap, 60);
-  assert.equal(QualityManager.PRESETS.high.postProcessing, false, 'v4.32: SA-DE-mobile post cutbacks on mobile presets');
+  // v4.50: high preset enables postProcessing (TAA, GTAO, contact shadows,
+  // volumetric fog) for realistic look; dynamic-res governor sheds DPR to keep 30 FPS.
+  assert.equal(QualityManager.PRESETS.high.postProcessing, true, 'v4.50: high enables post chain for realism');
   assert.equal(QualityManager.PRESETS.low.aniso, 2);
   assert.equal(QualityManager.PRESETS.mid.aniso, 4);
   assert.equal(QualityManager.PRESETS.high.aniso, 8);

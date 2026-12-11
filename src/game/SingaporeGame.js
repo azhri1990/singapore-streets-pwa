@@ -289,6 +289,10 @@ export class SingaporeGame {
         this.gtaExpansion = new GTAExpansionSystem(this);
         this.gtaVI = new GTAVISystems(this);
         this.graphicsUpgrade = new GraphicsUpgradeSystem(this);
+        // Wire quality manager preset changes to graphics upgrade (volumetric fog, etc.)
+        this.qualityManager.setPresetChangeCallback((preset) => {
+            this.graphicsUpgrade?.setupVolumetricFog?.(preset.postProcessing === true);
+        });
         this.interactionSystem = new InteractionSystem(this);
         this.drivingSettings = new DrivingSettings(this);
         this.actionInput = new ActionInput(this);

@@ -1,9 +1,164 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
 import { cicadaGainForPos, trafficGainFor, cricketGainFor, windBedGainFor, forestGainFor, footstepSurfaceFor, cityNightGainFor, desertWindGainFor } from '../improvements/AudioManager.js';
 import { districtAt, districtTrafficBonus } from '../world/World.js';
+
+// Volumetric Fog Shader — screen-space raymarch for height fog + light shafts
+// Runs on High+ presets (postProcessing enabled). Mobile-friendly: 16 steps max.
+const VolumetricFogShader = {
+    uniforms: {
+        tDiffuse: { value: null },
+        tDepth: { value: null },
+        cameraNear: { value: 0.1 },
+        cameraFar: { value: 1000 },
+        cameraProjectionMatrix: { value: new THREE.Matrix4() },
+        cameraInverseProjectionMatrix: { value: new THREE.Matrix4() },
+        lightDirection: { value: new THREE.Vector3(-0.5, -1, -0.5) },
+        lightColor: { value: new THREE.Color(0xfff5e6) },
+        lightIntensity: { value: 1.0 },
+        fogDensity: { value: 0.002 },
+        fogColor: { value: new THREE.Color(0xcfe6f2) },
+        fogHeightFalloff: { value: 0.1 },
+        fogHeightOffset: { value: 0.0 },
+        phaseG: { value: 0.6 }, // Henyey-Greenstein phase function
+        maxSteps: { value: 16 },
+        stepSize: { value: 4.0 },
+        noiseScale: { value: 0.001 },
+        time: { value: 0 },
+        sunIntensity: { value: 1.0 },
+        cameraPosition: { value: new THREE.Vector3() },
+    },
+    vertexShader: `
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+    `,
+    fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform sampler2D tDepth;
+        uniform float cameraNear;
+        uniform float cameraFar;
+        uniform mat4 cameraProjectionMatrix;
+        uniform mat4 cameraInverseProjectionMatrix;
+        uniform vec3 lightDirection;
+        uniform vec3 lightColor;
+        uniform float lightIntensity;
+        uniform float fogDensity;
+        uniform vec3 fogColor;
+        uniform float fogHeightFalloff;
+        uniform float fogHeightOffset;
+        uniform float phaseG;
+        uniform int maxSteps;
+        uniform float stepSize;
+        uniform float noiseScale;
+        uniform float time;
+        uniform float sunIntensity;
+        uniform vec3 cameraPosition;
+
+        varying vec2 vUv;
+
+        #include <common>
+        #include <packing>
+
+        float getDepth(vec2 uv) {
+            float depth = texture2D(tDepth, uv).r;
+            return cameraNear * cameraFar / (cameraFar - depth * (cameraFar - cameraNear));
+        }
+
+        vec3 getWorldPos(vec2 uv, float depth) {
+            vec4 clipPos = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+            vec4 worldPos = cameraInverseProjectionMatrix * clipPos;
+            return worldPos.xyz / worldPos.w;
+        }
+
+        // Henyey-Greenstein phase function
+        float phaseHG(float cosTheta, float g) {
+            float g2 = g * g;
+            float denom = 1.0 + g2 - 2.0 * g * cosTheta;
+            return (1.0 - g2) / (denom * sqrt(denom)) * (1.0 / (4.0 * 3.14159));
+        }
+
+        // Simple 3D noise for fog variation
+        float hash(vec3 p) {
+            p = fract(p * 0.3183099 + time * 0.01);
+            p += dot(p, p.yzx + 19.19);
+            return fract((p.x + p.y) * p.z);
+        }
+
+        float noise(vec3 p) {
+            vec3 i = floor(p);
+            vec3 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+                mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                    mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                    mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+        }
+
+        void main() {
+            vec4 baseColor = texture2D(tDiffuse, vUv);
+            float depth = getDepth(vUv);
+            vec3 worldPos = getWorldPos(vUv, depth);
+
+            // View ray from camera to fragment
+            vec3 viewRay = normalize(worldPos - cameraPosition);
+            float viewDist = length(worldPos - cameraPosition);
+
+            // Ray march from camera towards fragment
+            vec3 currentPos = cameraPosition;
+            float currentDist = 0.0;
+            vec3 scatteredLight = vec3(0.0);
+            float transmittance = 1.0;
+
+            float stepDist = stepSize;
+            float maxDist = viewDist;
+
+            for (int i = 0; i < 32; i++) {
+                if (i >= maxSteps) break;
+                if (currentDist >= maxDist) break;
+
+                // Height-based density
+                float height = currentPos.y + fogHeightOffset;
+                float density = fogDensity * exp(-height * fogHeightFalloff);
+
+                // Noise variation
+                float n = noise(currentPos * noiseScale);
+                density *= 0.5 + n * 0.5;
+
+                // Phase function (light scattering)
+                float cosTheta = dot(normalize(viewRay), normalize(lightDirection));
+                float phase = phaseHG(cosTheta, phaseG);
+
+                // Scattered light contribution
+                float scatter = density * phase * lightIntensity * sunIntensity * 0.1;
+                scatteredLight += lightColor * scatter * transmittance * stepDist;
+
+                // Transmittance (Beer-Lambert law)
+                transmittance *= exp(-density * stepDist);
+
+                currentPos += viewRay * stepDist;
+                currentDist += stepDist;
+            }
+
+            // Fog color blending
+            vec3 fogFinalColor = mix(fogColor, scatteredLight, 0.3);
+            vec3 result = mix(baseColor.rgb, fogFinalColor, 1.0 - transmittance);
+
+            // Add sun glare near sun direction
+            float sunDot = max(dot(viewRay, normalize(lightDirection)), 0.0);
+            float sunGlare = pow(sunDot, 32.0) * sunIntensity * 0.15 * transmittance;
+            result += vec3(1.0, 0.9, 0.7) * sunGlare;
+
+            gl_FragColor = vec4(result, baseColor.a);
+        }
+    `
+};
 
 /**
  * GraphicsUpgradeSystem — visual overhaul on top of RealisticGraphics:
@@ -99,6 +254,9 @@ export class GraphicsUpgradeSystem {
         this._lastHyperAt = 0;
         this._lastDiscoverAt = 0;
         this._maxAniso = 16;
+        // Volumetric fog pass (created lazily when postProcessing is enabled)
+        this._volumetricFogPass = null;
+        this._volumetricFogEnabled = false;
 
         try { this._setupEnvironment(); } catch (e) { console.warn('[GraphicsUpgrade] env failed:', e); }
         try { this._setupSkyAndClouds(); } catch (e) { console.warn('[GraphicsUpgrade] sky failed:', e); }
@@ -243,6 +401,56 @@ export class GraphicsUpgradeSystem {
                 try { this.game.realisticGraphics?.syncComposer?.(); } catch (e) { /* ignore */ }
             }
         } catch (e) { /* ignore */ }
+    }
+
+    // Volumetric fog pass setup — adds screen-space raymarched height fog
+    // with light shafts (god rays). Enabled on High+ presets (postProcessing).
+    setupVolumetricFog(enable) {
+        if (this._volumetricFogEnabled === enable) return;
+        this._volumetricFogEnabled = enable;
+
+        if (!enable) {
+            if (this._volumetricFogPass) {
+                try {
+                    this.game.realisticGraphics?.composer?.removePass(this._volumetricFogPass);
+                } catch (e) { /* ignore */ }
+                this._volumetricFogPass = null;
+            }
+            return;
+        }
+
+        try {
+            const composer = this.game.realisticGraphics?.composer;
+            if (!composer) return;
+
+            this._volumetricFogPass = new ShaderPass(VolumetricFogShader);
+            this._volumetricFogPass.uniforms.tDepth.value = composer.renderTarget2.depthTexture;
+            this._volumetricFogPass.uniforms.cameraNear.value = this.game.camera.near;
+            this._volumetricFogPass.uniforms.cameraFar.value = this.game.camera.far;
+            this._volumetricFogPass.uniforms.cameraProjectionMatrix.value.copy(this.game.camera.projectionMatrix);
+            this._volumetricFogPass.uniforms.cameraInverseProjectionMatrix.value.getInverse(this.game.camera.projectionMatrix);
+            this._volumetricFogPass.uniforms.fogDensity.value = this.classicLighting ? 0.0048 : 0.0022;
+            this._volumetricFogPass.uniforms.fogColor.value.setHex(this.classicLighting ? 0xf0b27a : 0xcfe6f2);
+            this._volumetricFogPass.uniforms.fogHeightFalloff.value = 0.15;
+            this._volumetricFogPass.uniforms.fogHeightOffset.value = 0.0;
+            this._volumetricFogPass.uniforms.phaseG.value = 0.6;
+            this._volumetricFogPass.uniforms.maxSteps.value = 16;
+            this._volumetricFogPass.uniforms.stepSize.value = 4.0;
+            this._volumetricFogPass.uniforms.noiseScale.value = 0.001;
+            this._volumetricFogPass.uniforms.time.value = 0;
+
+            // Insert before OutputPass (second to last)
+            const passes = composer.passes;
+            const outputPassIndex = passes.findIndex(p => p instanceof composer.passes[passes.length - 1].constructor);
+            if (outputPassIndex > 0) {
+                composer.passes.splice(outputPassIndex, 0, this._volumetricFogPass);
+            } else {
+                composer.addPass(this._volumetricFogPass);
+            }
+        } catch (e) {
+            console.warn('[GraphicsUpgrade] Volumetric fog setup failed:', e);
+            this._volumetricFogEnabled = false;
+        }
     }
 
     // Small detail meshes (HDB windows, balconies, props) cost a draw call each
@@ -745,6 +953,51 @@ export class GraphicsUpgradeSystem {
         try {
             if (this.scene.environmentIntensity !== undefined) this.scene.environmentIntensity = this._envIntensityFor(dayF, this._isRaining);
         } catch (e) { /* ignore */ }
+
+        // Volumetric fog pass uniform updates
+        if (this._volumetricFogPass && this._volumetricFogEnabled) {
+            try {
+                const u = this._volumetricFogPass.uniforms;
+                const cam = this.game.camera;
+                u.time.value = this._time;
+                u.cameraPosition.value.copy(cam.position);
+                u.cameraProjectionMatrix.value.copy(cam.projectionMatrix);
+                u.cameraInverseProjectionMatrix.value.getInverse(cam.projectionMatrix);
+                u.cameraNear.value = cam.near;
+                u.cameraFar.value = cam.far;
+
+                if (this.sun) {
+                    const lightDir = new THREE.Vector3().subVectors(this.sun.target?.position || new THREE.Vector3(), this.sun.position).normalize();
+                    u.lightDirection.value.copy(lightDir);
+                    u.lightColor.value.copy(this.sun.color);
+                    u.lightIntensity.value = this.sun.intensity;
+                    u.sunIntensity.value = Math.max(0, elevSin) * this.sun.intensity;
+                }
+
+                // Fog density follows classic lighting setting and weather
+                const baseDensity = this.classicLighting ? 0.0048 : 0.0022;
+                const weatherMult = this._isRaining ? 1.7 : 1;
+                const qualityMult = fogDensityFactorFor(this.game.qualityManager?.quality);
+                u.fogDensity.value = baseDensity * weatherMult * qualityMult;
+
+                // Fog color by time of day
+                if (this.classicLighting) {
+                    this._fogClassicNoon = this._fogClassicNoon || new THREE.Color(0xa8c8e0);
+                    this._fogClassicWarm = this._fogClassicWarm || new THREE.Color(0xf0b27a);
+                    u.fogColor.value.copy(this._col.lerpColors(this._fogClassicWarm, this._fogClassicNoon, dayF));
+                } else {
+                    u.fogColor.value.copy(this._col.lerpColors(this._fogWarm, this._fogNoon, dayF));
+                }
+                if (nightF > 0) {
+                    this._fogNight = this._fogNight || new THREE.Color(0x2a3550);
+                    u.fogColor.value.lerp(this._fogNight, Math.min(1, nightF * 1.3));
+                }
+
+                // Height fog parameters
+                u.fogHeightFalloff.value = 0.15;
+                u.fogHeightOffset.value = 0.0;
+            } catch (e) { /* ignore */ }
+        }
 
         // Dynamic resolution (v4.04, DE-mobile-style auto-res): 1s windows,
         // 1.5s cooldown, proportional steps, floor 0.35 — a struggling phone

@@ -49,11 +49,11 @@ export class QualityManager {
       antialias: true,
       pbr: true,
       particles: true,
-      // v4.32: post chain OFF on mobile presets (SA DE mobile cutbacks:
-      // bloom/volumetric gone, simpler AO per DF) — the SSR/SSAO/bloom
-      // composer was the lag source on handset. Ultra keeps the chain.
-      postProcessing: false,
-      ssao: false,
+      // v4.50: post chain ON for high preset (TAA, GTAO, contact shadows,
+      // volumetric fog) — user directive: no pixelated/Roblox look.
+      // Dynamic-res governor sheds DPR first to maintain 30 FPS.
+      postProcessing: true,
+      ssao: true,
       fog: true,
       fpsCap: 30,
       aniso: 8,
@@ -82,6 +82,7 @@ export class QualityManager {
 
   constructor(game) {
     this.game = game;
+    this._onPresetChange = null; // Callback for post-preset-apply hooks (e.g., volumetric fog)
     const saved = this.loadQuality();
     // v4.24: ?q=low|mid|high|ultra URL override (svrljig-style quick quality
     // switch for weak devices/testing) wins over the persisted choice.
@@ -188,7 +189,16 @@ export class QualityManager {
       });
     }
 
+    // Callback for post-preset-apply hooks (e.g., volumetric fog setup)
+    if (this._onPresetChange) {
+      try { this._onPresetChange(preset); } catch (e) { console.warn('[QualityManager] onPresetChange callback failed:', e); }
+    }
+
     console.log('[QualityManager] Applied preset:', this.quality, preset);
+  }
+
+  setPresetChangeCallback(cb) {
+    this._onPresetChange = cb;
   }
 
   applyBrightness() {
