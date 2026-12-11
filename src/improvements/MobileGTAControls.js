@@ -180,12 +180,12 @@ export class MobileGTAControls {
         this.joystick.id = 'mobile-joystick';
         this.joystick.style.cssText = `
             position: fixed;
-            bottom: 30px;
-            left: 30px;
+            bottom: calc(30px + env(safe-area-inset-bottom));
+            left: calc(30px + env(safe-area-inset-left));
             width: 120px;
             height: 120px;
             background: rgba(0, 0, 0, 0.5);
-            border: 2px solid rgba(0, 255, 255, 0.5);
+            border: 1px solid rgba(148, 197, 255, 0.45);
             border-radius: 50%;
             z-index: 1000;
             touch-action: none;
@@ -215,11 +215,11 @@ export class MobileGTAControls {
         const pad = document.createElement('div');
         pad.id = 'mobile-driving-controls';
         // GTA SA mobile driving layout: steering bottom-left, pedals bottom-right.
-        pad.style.cssText = 'position:fixed;left:0;right:0;bottom:18px;z-index:1002;display:none;pointer-events:none;touch-action:none;height:110px;';
+        pad.style.cssText = 'position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));z-index:1002;display:none;pointer-events:none;touch-action:none;height:110px;';
         const addButton = (label, action, css) => {
             const button = document.createElement('button');
             button.textContent = label;
-            button.style.cssText = 'position:absolute;pointer-events:auto;border:2px solid rgba(0,229,255,.55);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:20px;touch-action:none;' + css;
+            button.style.cssText = 'position:absolute;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:20px;touch-action:none;' + css;
             const set = (active) => { this.drivingButtons[action] = active; button.style.background = active ? 'rgba(0,188,212,.75)' : 'rgba(0,0,0,.72)'; };
             button.addEventListener('touchstart', (event) => { event.preventDefault(); set(true); }, { passive: false });
             button.addEventListener('touchend', (event) => { event.preventDefault(); set(false); }, { passive: false });
@@ -237,13 +237,13 @@ export class MobileGTAControls {
         const tiltBtn = document.createElement('button');
         tiltBtn.textContent = '📐';
         tiltBtn.title = 'Tilt steering';
-        tiltBtn.style.cssText = 'position:absolute;left:186px;bottom:8px;width:52px;height:52px;pointer-events:auto;border:2px solid rgba(0,229,255,.55);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:18px;touch-action:none;';
+        tiltBtn.style.cssText = 'position:absolute;left:186px;bottom:8px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:18px;touch-action:none;';
         tiltBtn.addEventListener('touchstart', (event) => { event.preventDefault(); this._toggleTilt(); }, { passive: false });
         pad.appendChild(tiltBtn);
         const hornBtn = document.createElement('button');
         hornBtn.textContent = '📯';
         hornBtn.title = 'Horn';
-        hornBtn.style.cssText = 'position:absolute;left:186px;bottom:72px;width:52px;height:52px;pointer-events:auto;border:2px solid rgba(0,229,255,.55);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:18px;touch-action:none;';
+        hornBtn.style.cssText = 'position:absolute;left:186px;bottom:72px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:18px;touch-action:none;';
         hornBtn.addEventListener('touchstart', (event) => {
             event.preventDefault();
             try {
@@ -341,8 +341,8 @@ export class MobileGTAControls {
         this.actionButtons.id = 'mobile-action-buttons';
         this.actionButtons.style.cssText = `
             position: fixed;
-            bottom: 30px;
-            right: 30px;
+            bottom: calc(30px + env(safe-area-inset-bottom));
+            right: calc(30px + env(safe-area-inset-right));
             display: flex;
             flex-direction: column;
             gap: 10px;
@@ -393,7 +393,7 @@ export class MobileGTAControls {
             width: 60px;
             height: 60px;
             background: rgba(0, 0, 0, 0.7);
-            border: 2px solid rgba(0, 255, 255, 0.5);
+            border: 1px solid rgba(148, 197, 255, 0.45);
             border-radius: 50%;
             font-size: 24px;
             color: white;
@@ -490,7 +490,7 @@ export class MobileGTAControls {
             width: 50px;
             height: 50px;
             background: rgba(0, 0, 0, 0.7);
-            border: 2px solid rgba(0, 255, 255, 0.5);
+            border: 1px solid rgba(148, 197, 255, 0.45);
             border-radius: 50%;
             z-index: 1000;
             display: flex;

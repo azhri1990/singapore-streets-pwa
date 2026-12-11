@@ -1782,19 +1782,19 @@ export class GTAVISystems {
     createDOM() {
         const btn = document.createElement('button');
         btn.textContent = '📱';
-        btn.style.cssText = 'position:fixed;right:14px;bottom:230px;z-index:1004;width:52px;height:52px;border-radius:50%;border:2px solid #38bdf8;background:rgba(8,20,36,.92);color:#fff;font-size:24px;cursor:pointer;';
+        btn.style.cssText = 'position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(230px + env(safe-area-inset-bottom));z-index:1004;width:52px;height:52px;border-radius:50%;border:1px solid rgba(148,197,255,.4);background:rgba(8,20,36,.92);color:#fff;font-size:24px;cursor:pointer;';
         btn.onclick = () => this._togglePhone();
         document.body.appendChild(btn);
         this.phoneBtn = btn;
 
         const panel = document.createElement('div');
-        panel.style.cssText = 'position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:1005;width:min(340px,calc(100vw - 28px));max-height:84vh;overflow:auto;padding:14px;border:2px solid #38bdf8;border-radius:16px;background:rgba(6,14,26,.97);color:#fff;font:13px/1.5 Arial,sans-serif;display:none;';
+        panel.style.cssText = 'position:fixed;right:calc(14px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:1005;width:min(340px,calc(100vw - 28px));max-height:84vh;overflow:auto;padding:14px;border:1px solid rgba(148,197,255,.4);border-radius:16px;background:rgba(6,14,26,.97);color:#fff;font:13px/1.5 Arial,sans-serif;display:none;';
         document.body.appendChild(panel);
         this.phonePanel = panel;
 
         const chip = document.createElement('div');
         chip.id = 'gta-vi-profile';
-        chip.style.cssText = 'position:fixed;left:16px;top:58px;z-index:1002;width:200px;padding:8px 10px;border-radius:10px;background:rgba(5,12,22,.82);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
+        chip.style.cssText = 'position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));z-index:1002;width:200px;padding:8px 10px;border-radius:10px;background:rgba(5,12,22,.82);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
         chip.innerHTML = `<div style="font-size:11px;color:#cbd5f5">CRIMINAL PROFILE · <span id="gta-vi-tier" style="font-weight:bold">Hardened</span></div>
             <div style="font-size:10px;color:#fde68a;margin-top:4px">FOCUS <span id="gta-vi-focus-pct">30%</span></div>
             <div style="height:7px;background:#332e11;border:1px solid #000"><div id="gta-vi-focus" style="height:100%;width:30%;background:#facc15"></div></div>

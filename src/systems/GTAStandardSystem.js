@@ -65,7 +65,7 @@ export class GTAStandardSystem {
     createHUD() {
         const hud = document.createElement('div');
         hud.id = 'gta-standard-hud';
-        hud.style.cssText = 'position:fixed;top:14px;right:14px;z-index:1002;width:210px;padding:10px 12px;border-radius:10px;background:rgba(5,12,22,.82);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
+        hud.style.cssText = 'position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));z-index:1002;width:min(210px,calc(100vw - 28px));padding:10px 12px;border-radius:10px;background:rgba(5,12,22,.82);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
         hud.innerHTML = `
             <div style="text-align:right;font-family:monospace;font-size:22px;color:#7dff8a;text-shadow:0 0 6px #0f0" id="gta-cash">$0000500</div>
             <div style="text-align:right;font-size:11px;color:#bcd;margin-bottom:6px" id="gta-clock">--:-- SGT</div>
@@ -86,7 +86,7 @@ export class GTAStandardSystem {
 
         const prompt = document.createElement('button');
         prompt.id = 'gta-prompt';
-        prompt.style.cssText = 'position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:1003;padding:10px 18px;border:2px solid #ffd54a;border-radius:24px;background:rgba(20,16,2,.92);color:#ffe082;font:bold 14px Arial,sans-serif;display:none;cursor:pointer;';
+        prompt.style.cssText = 'position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:1003;padding:10px 18px;border:1px solid rgba(255,213,74,.55);border-radius:24px;background:rgba(20,16,2,.92);color:#ffe082;font:bold 14px Arial,sans-serif;display:none;cursor:pointer;';
         prompt.onclick = () => this.interact();
         document.body.appendChild(prompt);
         this.promptEl = prompt;

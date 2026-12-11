@@ -4230,6 +4230,21 @@ replacement for the real thing.
   pass=192 prob=0 + integration PASS.
   APK 44,571,377 B, SHA-256
   `fcffceb3a4c3f7f49c1f1dbec1a03e4a4aab99b4bd3f72d09353d5037a9c3da5`
+- v4.34 (S195 safe-area HUD chrome pass; counts otherwise
+  unchanged: 149 missions / 225 venues / 208 types / 316 roster,
+  208/208 GLB): display/design/layout/border audit vs SA
+  Mobile minimal HUD and the gamedev game-ui-ux guidance
+  (anchors + safe-area insets for critical UI) — every fixed
+  panel now insets by env(safe-area-inset-*): stats HUD
+  (top-right), profile chip (top-left), phone button + panel
+  (right/bottom), joystick, driving pad and action buttons
+  (touch cluster); neon cyan/gold 2px borders muted to 1px
+  steel/gold-alpha across GTAVI/GTAStandard/MobileGTAControls.
+  Smoke: v434 ALL PASS + unit suite 14/14 + sweep v241-v434
+  excl. v290 pass=193 prob=0 + integration PASS. Install
+  state: handset on v4.27 — v4.34 installer launched at ship.
+  APK 44,571,378 B, SHA-256
+  `d3b58fdbd60b69149693c5916e511f4efec33505eb51296010f76f400cdc3e75`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
