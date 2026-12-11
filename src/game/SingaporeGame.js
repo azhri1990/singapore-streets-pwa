@@ -1881,6 +1881,22 @@ export class SingaporeGame {
         };
     }
 
+    // v4.41: really wire the settings/agent quality calls (they were
+    // guarded no-ops — setGraphicsQuality/setRenderScale existed nowhere).
+    setGraphicsQuality(level) {
+        const map = { low: 'low', medium: 'mid', mid: 'mid', high: 'high', ultra: 'ultra' };
+        const mapped = map[level];
+        if (mapped && this.qualityManager?.setQuality) { this.qualityManager.setQuality(mapped); return true; }
+        return false;
+    }
+
+    setRenderScale(scale) {
+        const s = Math.max(0.5, Math.min(1.5, Number(scale) || 1));
+        try { localStorage.setItem('sg-res-scale', String(s)); } catch (e) { /* ignore */ }
+        try { this.graphicsUpgrade?._applyResScale?.(); } catch (e) { /* ignore */ }
+        return s;
+    }
+
     destroy() {
         this.destroyed = true;
         if (this.animationFrameId) cancelAnimationFrame(this.animationFrameId);

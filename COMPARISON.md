@@ -4333,6 +4333,22 @@ replacement for the real thing.
   pass=199 prob=0 + integration PASS.
   APK 44,167,480 B, SHA-256
   `d817aa708350d9450de104bfe4132cc990ae8d897e2e3be50777545b28935671`
+- v4.41 (S201 settings wiring audit fix; counts otherwise
+  unchanged: 149 missions / 225 venues / 208 types / 316 roster,
+  208/208 GLB): precise audit found SettingsOverlay quality and
+  AgentCoordinator dynamic scaling called
+  game.setGraphicsQuality/game.setRenderScale behind guards —
+  neither method existed anywhere, so settings quality changes
+  silently did nothing. Implemented both on SingaporeGame
+  (medium->mid mapping, clamped persisted render scale applied
+  via GraphicsUpgrade._applyResScale); mission panel gains
+  max-height + scroll so the expanded list cannot overflow
+  short landscape screens. Smoke: v441 ALL PASS (executed both
+  methods) + unit 16/16 + sweep v241-v441 excl. v290 pass=199
+  prob=0 after smoke_v411 extraction-anchor patch (ALL PASS
+  plain+bundle) + integration PASS.
+  APK 44,167,482 B, SHA-256
+  `9f94b8170cdaa9a0155872e9eae7f7cb2b657f00ec0f138887556123069a16f9`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
