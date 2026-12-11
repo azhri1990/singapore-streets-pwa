@@ -4319,6 +4319,20 @@ replacement for the real thing.
   prob=0 + integration PASS. Install state: handset on v4.37.
   APK 44,167,479 B, SHA-256
   `df5743a5b6c2a6f73a8526b58fb50a845d388ffae0e970e7ecc8049503bb28c1`
+- v4.40 (S200 reverse-driving GLB wrapper fix; counts otherwise
+  unchanged: 149 missions / 225 venues / 208 types / 316 roster,
+  208/208 GLB): precise audit of the reported "vehicles moving
+  on reverse" — factory nose is +X (frontBumper at +length/2),
+  traffic heading atan2(-dz,dx) correctly aligns +X with travel
+  (executed for 5 headings), but the GLB swap wrapper rotated
+  tevy +Z fronts by -PI/2, mapping them to -X: every GLB car
+  (208/208 types) visually drove backwards, wheels/steering
+  pivots likewise. Fix: wrapper rotation +PI/2 (+Z -> +X,
+  executed three.js rotation math in smoke). Smoke: v440 ALL
+  PASS + unit suite 16/16 + sweep v241-v440 excl. v290
+  pass=199 prob=0 + integration PASS.
+  APK 44,167,480 B, SHA-256
+  `d817aa708350d9450de104bfe4132cc990ae8d897e2e3be50777545b28935671`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

@@ -407,8 +407,11 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
         });
 
         // tevy fronts +Z -> our convention +X (procedural nose at +X).
+        // v4.40 FIX: rotation must be +PI/2 (+Z -> +X). The old -PI/2 mapped
+        // fronts to -X, so every GLB car visually drove in reverse
+        // (traffic heading atan2(-dz,dx) aligns +X with travel).
         const wrap = new THREE.Group();
-        wrap.rotation.y = -Math.PI / 2;
+        wrap.rotation.y = Math.PI / 2;
         wrap.add(clone);
 
         // Identify wheels + steering pivots by tevy names for the anim loop.
