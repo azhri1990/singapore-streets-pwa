@@ -49,12 +49,17 @@ export class ChunkManager {
      * @param {number} loadRadius
      * @param {number} unloadRadius
      */
-    constructor(chunkSize, hooks, loadRadius = 2, unloadRadius = 3) {
+    constructor(chunkSize, hooks, loadRadius = 2, unloadRadius = 3, maxLoadsPerUpdate = 2) {
         this.chunkSize = chunkSize;
         this.hooks = hooks;
         this.loadRadius = loadRadius;
         this.unloadRadius = unloadRadius;
+        // v4.61: per-update load budget (gta7 R007) — crossing a chunk
+        // border queues the ring instead of generating a whole edge of
+        // chunks (mesh gen) in a single frame.
+        this.maxLoadsPerUpdate = Math.max(1, maxLoadsPerUpdate || 2);
         this.loaded = new Set();
+        this.pending = []; // nearest-first queue of {cx, cz}
         this.centerCx = NaN;
         this.centerCz = NaN;
     }
@@ -69,31 +74,55 @@ export class ChunkManager {
     update(x, z) {
         const cx = this.worldToChunk(x);
         const cz = this.worldToChunk(z);
-        
-        if (cx === this.centerCx && cz === this.centerCz && this.loaded.size > 0) return;
-        this.centerCx = cx;
-        this.centerCz = cz;
 
-        // Load the ring, nearest-first (so the player's own chunk comes in first).
-        for (const c of chunksInRing(cx, cz, this.loadRadius)) {
-            const k = chunkKey(c.cx, c.cz);
-            if (!this.loaded.has(k)) {
-                this.hooks.load(c.cx, c.cz);
-                this.loaded.add(k);
+        if (cx !== this.centerCx || cz !== this.centerCz) {
+            this.centerCx = cx;
+            this.centerCz = cz;
+
+            // Drop queued loads the player has left behind (hysteresis band).
+            this.pending = this.pending.filter(c =>
+                chebyshevDist(c.cx, c.cz, cx, cz) <= this.unloadRadius &&
+                !this.loaded.has(chunkKey(c.cx, c.cz)));
+
+            // Queue the ring, nearest-first (player's own chunk first).
+            const queued = new Set(this.pending.map(c => chunkKey(c.cx, c.cz)));
+            for (const c of chunksInRing(cx, cz, this.loadRadius)) {
+                const k = chunkKey(c.cx, c.cz);
+                if (!this.loaded.has(k) && !queued.has(k)) this.pending.push(c);
+            }
+            this.pending.sort((a, b) =>
+                chebyshevDist(a.cx, a.cz, cx, cz) - chebyshevDist(b.cx, b.cz, cx, cz));
+
+            // Unload anything past the (larger) unload radius — the hysteresis band.
+            for (const k of [...this.loaded]) {
+                const [lx, lz] = k.split(':').map(Number);
+                if (chebyshevDist(lx, lz, cx, cz) > this.unloadRadius) {
+                    this.hooks.unload(lx, lz);
+                    this.loaded.delete(k);
+                }
             }
         }
-        // Unload anything past the (larger) unload radius — the hysteresis band.
-        for (const k of [...this.loaded]) {
-            const [lx, lz] = k.split(':').map(Number);
-            if (chebyshevDist(lx, lz, cx, cz) > this.unloadRadius) {
-                this.hooks.unload(lx, lz);
-                this.loaded.delete(k);
-            }
+
+        // Drain the queue nearest-first, at most maxLoadsPerUpdate per call.
+        // Runs even when the center chunk is unchanged, so the ring finishes
+        // loading while the player stands still instead of all at once.
+        let budget = this.maxLoadsPerUpdate;
+        while (budget-- > 0 && this.pending.length > 0) {
+            const c = this.pending.shift();
+            const k = chunkKey(c.cx, c.cz);
+            if (this.loaded.has(k)) continue;
+            this.hooks.load(c.cx, c.cz);
+            this.loaded.add(k);
         }
     }
 
     loadedCount() {
         return this.loaded.size;
+    }
+
+    /** Chunks queued but not yet generated (v4.61 load budget). */
+    pendingCount() {
+        return this.pending.length;
     }
 
     has(cx, cz) {
@@ -257,6 +286,7 @@ export class StreamedWorld {
             },
             config.loadRadius,
             config.unloadRadius,
+            config.maxLoadsPerUpdate,
         );
 
         this.loadedChunks = new Map();

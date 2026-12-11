@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.60 local build.
+Singapore Streets figures are from the v4.61 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.60 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.61 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,847,481 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,847,478 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 273 shipped GLB models (48,445,131 B in `public/models`) | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,20 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.61 (S220 chunk-stream budget + shared-resource dispose fix:
+  ChunkManager gains a nearest-first pending queue with a per-update
+  load budget (default 2, gta7 R007 pattern): crossing a chunk border
+  no longer generates a whole ring edge synchronously in one frame;
+  queue drains while stationary, stale entries dropped outside the
+  unload band on teleport, unloads stay immediate. StreamedWorld +
+  integration pass maxLoadsPerUpdate through (factory default 2).
+  onChunkUnload now calls BatchedMesh.dispose()/InstancedMesh.dispose()
+  (per-chunk buffers only) instead of disposing shared cached
+  geometries/materials, which forced re-upload/recompile for all
+  remaining chunks. 3 new pure unit tests for the budget queue.
+  All tests pass: unit 19/19, integration PASS, smoke v449 PASS.
+  APK 44,847,478 B (311 entries, 273 models), SHA-256
+  `9fbc4071caba734364b155e138b328bc4c674774a50ed11998673c0e542dd3d7`
 - v4.60 (S219 audit fixes — fog alignment + stale docs + dead trailer:
   Classic fog density aligned to the documented 0.0065 across scene.fog
   (setClassicLighting + per-frame writer) and the volumetric fog pass;

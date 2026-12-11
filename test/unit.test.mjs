@@ -10,6 +10,7 @@ import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor } from '../s
 import { cullScaleForLod } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
+import { ChunkManager } from '../src/systems/ChunkManager.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
   const s = { _simAcc: 0 };
@@ -214,4 +215,41 @@ test('vehicle motion substep: _integrateMotion at 1/120 (drive-game pattern)', (
   const v2 = { position: new THREE.Vector3(0, 0.5, 0), rotation: { x: 0, y: 0, z: 0 }, userData: { drive: { speed: 12, steering: 0, distance: 0 } } };
   for (let i = 0; i < 4; i++) c._integrateMotion(v2, v2.userData.drive, {}, {}, spec, false, 1 / 120);
   assert.ok(Math.abs(v2.userData.drive.distance - 12 / 30) < 1e-9);
+});
+
+test('chunk load budget: nearest-first, drains while stationary (gta7 R007 budget)', () => {
+  const loaded = [];
+  const cm = new ChunkManager(200, { load: (cx, cz) => loaded.push(`${cx}:${cz}`), unload: () => {} }, 1, 2, 1);
+  cm.update(0, 0);
+  assert.equal(loaded[0], '0:0', 'player chunk loads first');
+  assert.equal(cm.loadedCount(), 1, 'budget 1 per update');
+  assert.equal(cm.pendingCount(), 8, 'rest of 3x3 ring queued');
+  cm.update(0, 0); // stationary: queue must still drain
+  assert.equal(cm.loadedCount(), 2);
+  for (let i = 0; i < 8; i++) cm.update(0, 0);
+  assert.equal(cm.loadedCount(), 9, 'full ring loaded after draining');
+  assert.equal(cm.pendingCount(), 0);
+});
+
+test('chunk budget: default 2/update fills 5x5 ring in 13 updates', () => {
+  const cm = new ChunkManager(200, { load: () => {}, unload: () => {} }, 2, 3);
+  assert.equal(cm.maxLoadsPerUpdate, 2, 'default budget 2');
+  cm.update(50, 50);
+  assert.equal(cm.loadedCount(), 2);
+  for (let i = 0; i < 12; i++) cm.update(50, 50);
+  assert.equal(cm.loadedCount(), 25);
+  assert.equal(cm.pendingCount(), 0);
+});
+
+test('chunk budget: teleport drops stale queue and unloads far chunks', () => {
+  const unloaded = [];
+  const cm = new ChunkManager(200, { load: () => {}, unload: (cx, cz) => unloaded.push(`${cx}:${cz}`) }, 1, 2, 1);
+  cm.update(0, 0);
+  assert.ok(cm.has(0, 0));
+  cm.update(10000, 10000); // chunk (50,50)
+  assert.ok(cm.has(50, 50), 'new center chunk loads first after teleport');
+  assert.ok(unloaded.includes('0:0'), 'far chunk unloaded immediately');
+  assert.ok(!cm.has(0, 0));
+  assert.ok(cm.pendingCount() <= 8, 'stale pending near origin dropped, only new ring queued');
+  assert.ok(cm.pending.every(c => Math.max(Math.abs(c.cx - 50), Math.abs(c.cz - 50)) <= 2), 'no stale pending outside unload band');
 });

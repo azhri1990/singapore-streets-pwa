@@ -51,6 +51,7 @@ export class StreamedWorldIntegration {
             chunkSize: config.chunkSize,
             loadRadius: config.loadRadius,
             unloadRadius: config.unloadRadius,
+            maxLoadsPerUpdate: config.maxLoadsPerUpdate,
             seed: config.seed,
         });
 
@@ -210,16 +211,18 @@ export class StreamedWorldIntegration {
         
         if (!chunkData) return;
 
-        // Remove from scene and dispose
+        // Remove from scene and release per-chunk GPU buffers only.
+        // BatchedMesh.dispose() frees its own internal buffers/textures;
+        // InstancedMesh.dispose() frees instance buffers. Geometries and
+        // materials come from the shared caches — disposing them per-chunk
+        // (v4.60 bug) forced re-upload/recompile for every remaining chunk.
         for (const batch of chunkData.buildingBatches.values()) {
             this.scene.remove(batch);
-            batch.geometry?.dispose();
-            batch.material?.dispose();
+            batch.dispose?.();
         }
         for (const instance of chunkData.propInstances.values()) {
             this.scene.remove(instance);
-            instance.geometry?.dispose();
-            instance.material?.dispose();
+            instance.dispose?.();
         }
 
         this.chunkMeshes.delete(chunkKeyStr);
@@ -519,6 +522,7 @@ export function createStreamedWorldIntegration(scene, renderer, qualityManager, 
         chunkSize: 200,
         loadRadius: 2,
         unloadRadius: 3,
+        maxLoadsPerUpdate: 2,
         seed: 42,
     };
 
