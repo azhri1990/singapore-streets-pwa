@@ -773,6 +773,13 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('resize handler: visualViewport listener + zero-size guard (v4.141)', () => {
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(sg.includes("window.visualViewport?.addEventListener('resize', this.boundResize)"), 'visualViewport resize wired');
+  assert.ok(sg.includes("window.visualViewport?.removeEventListener('resize', this.boundResize)"), 'visualViewport listener removed on destroy');
+  assert.ok(sg.includes('if (!(w > 0 && h > 0)) return;'), 'zero-size rotation guard present');
+});
+
 test('animate honours vsync override in fpsCap throttle (v4.140)', () => {
   const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
   assert.ok(sg.includes("?.vsync === false"), 'animate reads vsync override');

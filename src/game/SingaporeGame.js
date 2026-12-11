@@ -1048,14 +1048,19 @@ export class SingaporeGame {
 
     setupControls() {
         this.boundResize = () => {
-            this.camera.aspect = window.innerWidth / window.innerHeight;
+            const w = window.innerWidth, h = window.innerHeight;
+            if (!(w > 0 && h > 0)) return; // v4.141: transient 0-size during rotation → NaN aspect poison
+            this.camera.aspect = w / h;
             this.camera.updateProjectionMatrix();
-            this.renderer.setSize(window.innerWidth, window.innerHeight);
+            this.renderer.setSize(w, h);
             if (this.realisticGraphics && this.realisticGraphics.resize) {
                 this.realisticGraphics.resize();
             }
         };
         window.addEventListener('resize', this.boundResize);
+        // v4.141: visualViewport resize covers mobile URL-bar/pinch paths
+        // where window resize lags or doesn't fire (MDN visualViewport).
+        try { window.visualViewport?.addEventListener('resize', this.boundResize); } catch (e) { /* ignore */ }
         
         this.boundKeyDown = (e) => {
             if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.target.matches('input, textarea')) {
@@ -2104,6 +2109,7 @@ export class SingaporeGame {
         // Remove event listeners
         if (this.boundResize) {
             window.removeEventListener('resize', this.boundResize);
+            try { window.visualViewport?.removeEventListener('resize', this.boundResize); } catch (e) { /* ignore */ } // v4.141
         }
         if (this.boundKeyDown) {
             window.removeEventListener('keydown', this.boundKeyDown);
