@@ -1556,6 +1556,29 @@ export class SingaporeGame {
         if (elapsed < frameInterval) return;
         this.lastFrameTime = now - (elapsed % frameInterval);
 
+        // v4.95: REAL frame dt — benchmark samples, debug FPS overlay, the
+        // GU resolution governor and QM adaptive downgrade all measure this.
+        // (Previously fed fixed sim dt 1/30: every measurement pinned at
+        // ~30fps by construction, and ultra auto-degraded toward floor.)
+        this._realDt = Math.min(elapsed / 1000, 0.1);
+        this._frameSamples = this._frameSamples || [];
+        this._frameSamples.push(Math.min(elapsed, 100));
+        if (this._frameSamples.length > 300) this._frameSamples.shift();
+        this._realFpsFrames = (this._realFpsFrames || 0) + 1;
+        this._realFpsTime = (this._realFpsTime || 0) + this._realDt;
+        if (this._realFpsTime >= 0.5) {
+            const fps = Math.round(this._realFpsFrames / this._realFpsTime);
+            this._realFpsFrames = 0;
+            this._realFpsTime = 0;
+            const el = document.getElementById('debug-info');
+            if (el) {
+                let calls = '?';
+                try { calls = this.renderer.info.render.calls; } catch (e) { /* ignore */ }
+                el.textContent = `Scene: OK | Renderer: OK | FPS: ${fps} | Calls: ${calls}`;
+            }
+        }
+        try { this.graphicsUpgrade?.updateGovernor?.(this._realDt); } catch (e) { /* ignore */ }
+
         // v4.18: fixed 30 Hz simulation (SA mobile speed lock), render on
         // the last consumed step only; a zero-step frame (60-cap slider)
         // still renders once with dt=0 so presentation cadence is kept.
@@ -1680,23 +1703,8 @@ export class SingaporeGame {
             try { this.renderer.render(this.scene, this.camera); } catch (e2) { /* ignore */ }
         }
 
-        // FPS + draw-call counter on the debug overlay (throttled 2x/sec)
-        this._frameSamples = this._frameSamples || [];
-        this._frameSamples.push(delta * 1000);
-        if (this._frameSamples.length > 300) this._frameSamples.shift();
-        this._fpsFrames = (this._fpsFrames || 0) + 1;
-        this._fpsAccum = (this._fpsAccum || 0) + delta;
-        if (this._fpsAccum >= 0.5) {
-            const fps = Math.round(this._fpsFrames / this._fpsAccum);
-            this._fpsFrames = 0;
-            this._fpsAccum = 0;
-            const el = document.getElementById('debug-info');
-            if (el) {
-                let calls = '?';
-                try { calls = this.renderer.info.render.calls; } catch (e) { /* ignore */ }
-                el.textContent = `Scene: OK | Renderer: OK | FPS: ${fps} | Calls: ${calls}`;
-            }
-        }
+        // v4.95: frame samples + debug FPS now measured in animate() from
+        // real elapsed time (was sim dt here — pinned at ~30fps).
     }
 
     // Battery scaling / performance-throttle hooks.
@@ -1943,7 +1951,7 @@ export class SingaporeGame {
         
         // Update adaptive particle budgets based on quality
         if (this.qualityManager) {
-            this.qualityManager.update(cappedDelta);
+            this.qualityManager.update(this._realDt ?? cappedDelta); // v4.95: real frame dt (was sim dt, pinned ~30fps)
         }
         
         // Update AI traffic

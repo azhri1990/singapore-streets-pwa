@@ -957,6 +957,35 @@ export class GraphicsUpgradeSystem {
         return BIRD_COUNT;
     }
 
+    // v4.95: dynamic resolution governor on REAL frame dt (extracted from
+    // update(); 1s windows, 1.5s cooldown, proportional steps, floor 0.55).
+    updateGovernor(realDt) {
+        if (!realDt || realDt <= 0) return;
+        this._fpsFrames++;
+        this._fpsTime += realDt;
+        if (this._fpsTime >= 1) {
+            const fps = this._fpsFrames / this._fpsTime;
+            this._fpsFrames = 0;
+            this._fpsTime = 0;
+            const nowMs = performance.now();
+            if (nowMs - this._lastResChangeAt > 1500) {
+                // Thresholds follow the preset FPS cap (30-locked on mobile
+                // presets, GTA SA DE mobile parity; 60 on ultra).
+                const targetFps = this.game.qualityManager?.get?.()?.fpsCap || 60;
+                const step = this._resGovernorStep(fps, targetFps);
+                if (step < 0 && this._autoResScale > AUTO_RES_FLOOR) {
+                    this._autoResScale = Math.max(AUTO_RES_FLOOR, this._autoResScale + step);
+                    this._lastResChangeAt = nowMs;
+                    this._applyResScale();
+                } else if (step > 0 && this._autoResScale < 1) {
+                    this._autoResScale = Math.min(1, this._autoResScale + step);
+                    this._lastResChangeAt = nowMs;
+                    this._applyResScale();
+                }
+            }
+        }
+    }
+
     update(dt = 1 / 60) {
         this._time += dt;
         const now = performance.now();
@@ -1069,32 +1098,9 @@ export class GraphicsUpgradeSystem {
             } catch (e) { /* ignore */ }
         }
 
-        // Dynamic resolution (v4.04, DE-mobile-style auto-res): 1s windows,
-        // 1.5s cooldown, proportional steps, floor 0.35 — a struggling phone
-        // reaches its budget in ~3s instead of ~12s at the old 0.6/4s tuning.
-        this._fpsFrames++;
-        this._fpsTime += dt;
-        if (this._fpsTime >= 1) {
-            const fps = this._fpsFrames / this._fpsTime;
-            this._fpsFrames = 0;
-            this._fpsTime = 0;
-            const nowMs = performance.now();
-            if (nowMs - this._lastResChangeAt > 1500) {
-                // v4.17: thresholds follow the preset FPS cap (30-locked on
-                // mobile presets, GTA SA DE mobile parity; 60 on ultra).
-                const targetFps = this.game.qualityManager?.get?.()?.fpsCap || 60;
-                const step = this._resGovernorStep(fps, targetFps);
-                if (step < 0 && this._autoResScale > AUTO_RES_FLOOR) {
-                    this._autoResScale = Math.max(AUTO_RES_FLOOR, this._autoResScale + step);
-                    this._lastResChangeAt = nowMs;
-                    this._applyResScale();
-                } else if (step > 0 && this._autoResScale < 1) {
-                    this._autoResScale = Math.min(1, this._autoResScale + step);
-                    this._lastResChangeAt = nowMs;
-                    this._applyResScale();
-                }
-            }
-        }
+        // v4.95: dynamic-res governor moved to updateGovernor(realDt) below,
+        // called once per rendered frame with REAL frame dt. In here it
+        // measured fixed sim dt (1/30) — pinned at ~30fps by construction.
 
         // Dusk vehicle headlights (attach to whatever vehicle the player is in)
         try {

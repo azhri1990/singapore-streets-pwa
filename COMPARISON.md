@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.94 local build.
+Singapore Streets figures are from the v4.95 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.94 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.95 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,593,433 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,21 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.95 (S254 real frame-time measurement (benchmark/governor/adaptive):
+  All three perf systems consumed fixed SIM dt (1/30 steps), pinning
+  every measurement at ~30fps by construction: Benchmark FPS/avgMs
+  always ~30 (useless), GU governor measured sim steps (ultra target
+  60 could only step down toward floor), QM adaptive downgrade never
+  triggered on 30-cap presets and always on ultra. Fix: animate()
+  captures real elapsed dt (_realDt, clamped 0..100ms samples) once
+  per rendered frame -> _frameSamples + debug overlay FPS; governor
+  extracted to GraphicsUpgradeSystem.updateGovernor(realDt) called
+  per rendered frame (world-time update() keeps sim dt); QM.update
+  receives _realDt (fps math stays correct per-step: steps/(steps*dt)).
+  Regression test: governor steps -0.1 at 16fps vs 30 target,
+  1.5s cooldown blocks immediate second step. Unit 44/44.
+  APK 44,593,433 B (310 entries, 262 GLBs), SHA-256
+  `bc585e0c44e799b5b15b1cf80be13a29f75d4e7525ad833b188a3b5924a01f7b`
 - v4.94 (S253 internal-width cap at boot/preset-switch:
   Governor audit: _applyResScale recomputes base fresh each call (no
   compounding ratchet) and steps are sane (-0.1/+0.05, 1.5s cooldown).

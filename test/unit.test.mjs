@@ -580,6 +580,19 @@ test('applyPreset caps internal width at 1600px on mobile presets (v4.94)', () =
   }
 });
 
+test('resolution governor steps on real fps + cooldown (v4.95)', () => {
+  const gu = Object.create(GraphicsUpgradeSystem.prototype);
+  gu._fpsFrames = 0; gu._fpsTime = 0; gu._autoResScale = 1; gu._lastResChangeAt = -10000; // expired cooldown (performance.now is process-relative)
+  gu.game = { qualityManager: { get: () => ({ fpsCap: 30 }) } };
+  let applied = 0;
+  gu._applyResScale = () => { applied++; };
+  for (let i = 0; i < 16; i++) gu.updateGovernor(0.0625); // 16fps real vs 30 target -> -0.1 step (0.0625 exact in binary)
+  assert.equal(gu._autoResScale, 0.9, 'steps down 0.1 at 16fps vs 30 target');
+  assert.equal(applied, 1);
+  for (let i = 0; i < 16; i++) gu.updateGovernor(0.0625);
+  assert.equal(gu._autoResScale, 0.9, '1.5s cooldown blocks immediate second step');
+});
+
 test('invertY flips camera pitch direction (v4.82)', () => {
   const cam = new ThirdPersonCamera({}, { position: new THREE.Vector3() });
   assert.equal(cam.invertY, false, 'default not inverted');
