@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
+import { SingaporeVehicleFactory, disposeOwnedVehicle } from '../improvements/SingaporeVehicles.js'; // v4.108 rival disposal
 import { tryUpgradePedestrian } from '../improvements/GltfHeroVehicles.js';
 import { footstepSurfaceFor } from '../improvements/AudioManager.js';
 
@@ -612,6 +612,15 @@ export class GTAVISystems {
 
     _removePet() {
         if (this._petMesh) {
+            // v4.108: pet geometries/materials are built fresh per _ensurePet — dispose them
+            try {
+                this._petMesh.traverse((o) => {
+                    if (!o.isMesh) return;
+                    o.geometry?.dispose?.();
+                    const mats = Array.isArray(o.material) ? o.material : [o.material];
+                    for (const m of mats) m?.dispose?.();
+                });
+            } catch (e) { /* ignore */ }
             try { this.scene.remove(this._petMesh); } catch (e) { /* ignore */ }
             this._petMesh = null;
         }
@@ -1271,7 +1280,7 @@ export class GTAVISystems {
 
     _removeRivalMesh() {
         if (this._rival?.mesh) {
-            try { this.scene.remove(this._rival.mesh); } catch (e) { /* ignore */ }
+            try { disposeOwnedVehicle(this._rival.mesh); this.scene.remove(this._rival.mesh); } catch (e) { /* ignore */ } // v4.108
             this._rival.mesh = null;
         }
     }
@@ -2016,7 +2025,7 @@ export class GTAVISystems {
     _clearTaxiMarker() {
         if (this.taxiMarker) {
             this.scene.remove(this.taxiMarker);
-            this.taxiMarker.traverse((o) => { o.geometry?.dispose?.(); });
+            this.taxiMarker.traverse((o) => { o.geometry?.dispose?.(); const mats = Array.isArray(o.material) ? o.material : [o.material]; for (const m of mats) m?.dispose?.(); }); // v4.108: materials too (fresh per marker)
             this.taxiMarker = null;
         }
     }

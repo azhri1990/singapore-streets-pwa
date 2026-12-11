@@ -707,6 +707,24 @@ test('GTAVI chip writes DOM only on value change (v4.101)', () => {
   assert.equal(g.chip.focusPct.textContent, '56%', 'focus updates on rounded change');
 });
 
+test('_removePet disposes fresh pet geometries/materials (v4.108)', () => {
+  const g = Object.create(GTAVISystems.prototype);
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+  let geoDisposed = 0, matDisposed = 0;
+  const go = geo.dispose.bind(geo); geo.dispose = () => { geoDisposed++; go(); };
+  const mo = mat.dispose.bind(mat); mat.dispose = () => { matDisposed++; mo(); };
+  const pet = new THREE.Group();
+  pet.add(new THREE.Mesh(geo, mat));
+  g._petMesh = pet;
+  g._petKind = 'dog'; g._petLegs = []; g._petTail = null;
+  g.scene = { remove: () => {} };
+  g._removePet();
+  assert.ok(geoDisposed >= 1, 'pet geometry disposed');
+  assert.ok(matDisposed >= 1, 'pet material disposed');
+  assert.equal(g._petMesh, null, 'pet ref cleared');
+});
+
 test('notification poll memoizes unchanged payload (v4.103)', () => {
   const store = new Map();
   globalThis.localStorage = {
