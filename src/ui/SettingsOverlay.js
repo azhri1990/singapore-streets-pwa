@@ -253,6 +253,7 @@ export class SettingsOverlay {
                     <div style="grid-column: 1/-1; padding: 12px; background: rgba(0,255,255,0.1); border-radius: 8px; border: 1px solid #00ffff;">
                         <strong>GPU Info:</strong>
                         <span id="gfx-gpu-info">Detecting...</span>
+                        <span id="gfx-battery"></span>
                     </div>
                 </div>
             </div>
@@ -475,6 +476,23 @@ export class SettingsOverlay {
         this.container.querySelector('#gfx-shadows').onchange = e => update('shadows', e.target.checked);
         this.container.querySelector('#gfx-particles').onchange = e => update('particles', e.target.checked);
         this.container.querySelector('#gfx-vsync').onchange = e => update('vsync', e.target.checked);
+        // v4.143: Battery Status API readout (secure contexts only since
+        // Chrome 103 — localhost/HTTPS fine; absent elsewhere → blank).
+        try {
+            if (navigator.getBattery) {
+                navigator.getBattery().then(b => {
+                    if (this._batteryMgr === b) { this._batteryUpd?.(); return; }
+                    this._batteryMgr = b;
+                    this._batteryUpd = () => {
+                        const el = this.container.querySelector('#gfx-battery');
+                        if (el) el.textContent = ` · Battery ${Math.round((b.level || 0) * 100)}%${b.charging ? ' (charging)' : ''}`;
+                    };
+                    b.addEventListener?.('levelchange', this._batteryUpd);
+                    b.addEventListener?.('chargingchange', this._batteryUpd);
+                    this._batteryUpd();
+                }).catch(() => { /* unsupported */ });
+            }
+        } catch (e) { /* ignore */ }
         this.container.querySelector('#gfx-fps').oninput = e => {
             const v = parseInt(e.target.value);
             updateSoon('fpsCap', v);

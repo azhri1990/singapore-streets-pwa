@@ -773,6 +773,16 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('dvw/dvh canvas + Battery API readout wired (v4.143)', () => {
+  const ix = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(ix.includes('width: 100dvw'), 'dvw line present');
+  assert.ok(ix.includes('height: 100dvh'), 'dvh line present');
+  const so = readFileSync(new URL('../src/ui/SettingsOverlay.js', import.meta.url), 'utf8');
+  assert.ok(so.includes('id="gfx-battery"'), 'battery span in GPU info box');
+  assert.ok(so.includes('navigator.getBattery'), 'Battery API queried (guarded)');
+  assert.ok(so.includes("addEventListener?.('levelchange'"), 'levelchange live update');
+});
+
 test('dead TUNING table removed, sanitizers kept (v4.142)', () => {
   const tuning = readFileSync(new URL('../src/tuning.js', import.meta.url), 'utf8');
   assert.ok(!tuning.includes('export const TUNING'), 'TUNING const removed');
