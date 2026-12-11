@@ -16,6 +16,7 @@ import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/Re
 import { getSharedAudioContext } from '../src/core/SharedAudio.js';
 import { SingaporeVehicleFactory, SingaporeVehicleTypes } from '../src/improvements/SingaporeVehicles.js';
 import { ParticleEffectsSystem } from '../src/improvements/ParticleEffects.js';
+import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
@@ -530,4 +531,13 @@ test('invertY flips camera pitch direction (v4.82)', () => {
   cam.invertY = true;
   cam.rotate(0, 10);
   assert.ok(Math.abs(cam.pitch - 0.30) < 1e-9, 'inverted: pitch decreases with +deltaY');
+});
+
+test('update version compare (v4.83 checker)', () => {
+  const so = Object.create(SettingsOverlay.prototype);
+  assert.equal(so.compareVersions('4.83.0', '4.82.0'), 1);
+  assert.equal(so.compareVersions('4.82.0', '4.83.0'), -1);
+  assert.equal(so.compareVersions('4.83.0', '4.83.0'), 0);
+  assert.equal(so.compareVersions('5', '4.99.99'), 1);
+  assert.equal(so.compareVersions('4.83', '4.83.0'), 0);
 });

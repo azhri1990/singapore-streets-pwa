@@ -403,7 +403,7 @@ export class SettingsOverlay {
                     <div style="grid-column: 1/-1;">
                         <h3 style="color: #ffaa00; margin: 16px 0 8px;">Version Info</h3>
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; font-family: monospace; font-size: 13px;">
-                            <div><span style="color: #888;">Current:</span> <span id="upd-current">1.0.0</span></div>
+                            <div><span style="color: #888;">Current:</span> <span id="upd-current">…</span></div>
                             <div><span style="color: #888;">Build:</span> <span id="upd-build">Development</span></div>
                             <div><span style="color: #888;">Last Check:</span> <span id="upd-last">${u.lastCheck ? new Date(u.lastCheck).toLocaleString() : 'Never'}</span></div>
                             <div><span style="color: #888;">Channel:</span> <span id="upd-ch-display">${u.channel}</span></div>
@@ -651,26 +651,30 @@ export class SettingsOverlay {
         const result = this.container.querySelector('#upd-result');
         btn.disabled = true;
         btn.textContent = 'Checking...';
-        result.textContent = 'Fetching latest release...';
+        result.textContent = 'Fetching latest version...';
 
         try {
-            const response = await fetch('https://api.github.com/repos/azhri1990/singapore-streets-pwa/releases/latest');
-            if (response.ok) {
-                const data = await response.json();
-                const latestVersion = data.tag_name.replace('v', '');
-                const currentVersion = '1.0.0';
-                this.settings.updates.lastCheck = Date.now();
-                this.save();
-                this.container.querySelector('#upd-last').textContent = new Date().toLocaleString();
+            // v4.83: compare bundled version.json (local) vs main-branch
+            // version.json (remote). The old checker compared GitHub
+            // releases/latest (stuck at the v1.0.0 tag release) against a
+            // hardcoded '1.0.0', so it forever reported "latest".
+            // Channel preference is recorded only — all channels track
+            // main until release branches exist.
+            const local = await fetch('./version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+            const currentVersion = (local && local.version) || 'unknown';
+            this.container.querySelector('#upd-current').textContent = currentVersion;
+            const response = await fetch('https://raw.githubusercontent.com/azhri1990/singapore-streets-pwa/main/public/version.json', { cache: 'no-store' });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const remote = await response.json();
+            const latestVersion = remote.version || 'unknown';
+            this.settings.updates.lastCheck = Date.now();
+            this.save();
+            this.container.querySelector('#upd-last').textContent = new Date().toLocaleString();
 
-                if (this.compareVersions(latestVersion, currentVersion) > 0) {
-                    result.innerHTML = `<strong style="color: #ffaa00;">Update available: ${latestVersion}</strong><br><a href="${data.html_url}" target="_blank" style="color: #00ffff;">View Release</a>`;
-                } else {
-                    result.innerHTML = `<strong style="color: #0f0;">You're on the latest version (${currentVersion})</strong>`;
-                }
-                this.container.querySelector('#upd-current').textContent = currentVersion;
+            if (currentVersion !== 'unknown' && this.compareVersions(latestVersion, currentVersion) > 0) {
+                result.innerHTML = `<strong style="color: #ffaa00;">Update available: ${latestVersion}</strong> (you have ${currentVersion})<br><span style="color:#aaa;">Download the latest APK from the project page.</span>`;
             } else {
-                result.innerHTML = `<span style="color: #f44;">Failed to check: ${response.status}</span>`;
+                result.innerHTML = `<strong style="color: #0f0;">You're on the latest version (${currentVersion})</strong>`;
             }
         } catch (e) {
             result.innerHTML = `<span style="color: #f44;">Error: ${e.message}</span>`;
@@ -738,6 +742,11 @@ export class SettingsOverlay {
         document.body.style.overflow = 'hidden';
         // Pause game if running
         if (this.game.pause) this.game.pause();
+        // v4.83: honour autoCheck (stored preference previously never fired)
+        try {
+            const u = this.settings.updates;
+            if (u?.autoCheck && (!u.lastCheck || Date.now() - u.lastCheck > 24 * 3600 * 1000)) void this.checkForUpdates();
+        } catch (e) { /* ignore */ }
     }
 
     close() {
