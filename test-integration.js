@@ -29,8 +29,8 @@ export const systems = [
   'SpatialAudio.js',
   'OmniroutePassthrough.js',
   'EnhancedVehiclePhysics.js',
-  'NPCPathfinding.js',
-  'ModelLODManager.js', // v4.132: AudioDSP.js deleted (dead; see COMPARISON S291)
+  // v4.132: AudioDSP.js deleted (dead). v4.133: NPCPathfinding.js +
+  // ModelLODManager.js deleted (zero consumers; see COMPARISON S292).
 ];
 
 // 1. Claimed files exist

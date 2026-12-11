@@ -716,8 +716,9 @@ export class RealisticGraphics {
         });
     }
 
-    // LOD hook: distance-based LOD itself lives in ModelLODManager (created by
-    // SingaporeGame); here we only record the configured LOD distance so the
+    // LOD hook: distance-based LOD lives in optimizeStaticBuildings + preset
+    // culling (ModelLODManager removed v4.133, zero consumers); here we only
+    // record the configured LOD distance so the
     // constructor's setupLOD() call is valid. (This method was called but never
     // defined, which crashed init after earlier fixes let execution reach it.)
     setupLOD() {

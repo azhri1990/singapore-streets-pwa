@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.132 local build.
+Singapore Streets figures are from the v4.133 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.132 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.133 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,659,042 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,650,851 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,26 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.133 (S292 three dead boot systems removed (files deleted):
+  Constructor-consumer audit of every this.X = new term in
+  SingaporeGame found three constructions with ZERO consumers in
+  src/ and no scene/listener side effects: ModelLODManager (pure
+  Maps; real LOD is RealisticGraphics + preset culling),
+  SingaporeLawSystem (pure data tables; SINGAPORE_LAWS export also
+  unused), NPCPathfinding (built a 100x100 grid graph = 10,000
+  nodes + edges EVERY boot for nothing). Removed constructions +
+  imports, deleted all three files (271+343+417 lines), updated
+  integration reachability list (6->4 systems; reachable modules
+  107->103) and the stale RealisticGraphics LOD comment. Vetted
+  and KEPT: RoadSigns + SingaporeDetails (constructors build
+  visible scene content), ProgressionSystem (kept one instance
+  v4.129 for __game surface), BehaviorTrees from BehaviorTree.js
+  (independent of deleted NPCPathfinding.js). APK shrank 8,191 B;
+  dead chunks verified absent from APK. Regression test: no
+  construction or import of the three remains in SingaporeGame.
+  Unit 72/72, integration PASS (incl. version-sync), smoke PASS.
+  APK 44,650,851 B (311 entries, 262 GLBs), SHA-256
+  `5997ad5ff38e67fa059a243644bcca9ae06315c1f318fc075bc2b1f6daca5767`
 - v4.132 (S291 dead AudioDSP boot cost removed (file deleted):
   AudioDSP was constructed every boot, spinning up a SECOND
   AudioContext+compressor chain via its own SpatialAudioSystem,

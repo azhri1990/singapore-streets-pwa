@@ -750,6 +750,14 @@ test('score card is single-instance (v4.121)', () => {
   }
 });
 
+test('dead boot systems not constructed: ModelLOD/Law/NPCPathfinding (v4.133)', () => {
+  const src = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  for (const name of ['ModelLODManager', 'SingaporeLawSystem', 'NPCPathfinding']) {
+    assert.ok(!src.includes(`new ${name}(`), `${name} not constructed`);
+    assert.ok(!src.includes(`${name}.js'`), `${name} import removed`);
+  }
+});
+
 test('AudioDSP not constructed at boot (v4.132 dead-system removal)', () => {
   const src = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
   assert.ok(!src.includes('new AudioDSP('), 'AudioDSP not constructed in SingaporeGame');

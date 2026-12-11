@@ -31,10 +31,8 @@ import { ProgressionSystem } from '../systems/ProgressionSystem.js';
 import { AIGameMaster, AITrafficSystem, AIMissionDirector } from '../improvements/AIFeatures.js';
 import { AIChatUI } from '../improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../improvements/EnhancedVehiclePhysics.js';
-import { NPCPathfinding } from '../improvements/NPCPathfinding.js';
 import { BehaviorTrees } from '../improvements/BehaviorTree.js';
 import { AudioManager } from '../improvements/AudioManager.js';
-import { ModelLODManager } from '../improvements/ModelLODManager.js';
 import { ParticleEffectsSystem } from '../improvements/ParticleEffects.js';
 import { CharacterController } from '../entities/CharacterController.js';
 import { DesktopControls } from '../controls/DesktopControls.js';
@@ -67,7 +65,6 @@ import { SingaporeTrafficSystem } from '../systems/SingaporeTrafficSystem.js';
 import { SingaporeNightlifeSystem } from '../systems/SingaporeNightlifeSystem.js';
 import { SpatialHashGrid } from '../systems/SpatialHashGrid.js';
 import { SingaporeRealismSystem } from '../systems/SingaporeRealismSystem.js';
-import { SingaporeLawSystem } from '../systems/SingaporeLawSystem.js';
 import { HawkerFoodSystem } from '../systems/HawkerFoodSystem.js';
 import { SingaporeRidesSystem } from '../systems/SingaporeRidesSystem.js';
 import { MissionSystem } from '../systems/MissionSystem.js';
@@ -148,8 +145,9 @@ export class SingaporeGame {
         // synchronously generated 12 convolver impulse buffers
         // (~2.8M-sample loop) every boot. improvements/AudioDSP.js deleted.
         
-        // Model LOD management
-        this.modelLODManager = new ModelLODManager(this.scene, this.qualityManager);
+        // v4.133: ModelLODManager not constructed (zero consumers; actual
+        // LOD path is RealisticGraphics.optimizeStaticBuildings + preset
+        // culling). improvements/ModelLODManager.js deleted.
         
         // Initialize particle effects system (atmosphere, gameplay)
         this.particleEffects = new ParticleEffectsSystem(this.scene);
@@ -283,7 +281,8 @@ export class SingaporeGame {
         
         // Add GTA systems
         this.wantedSystem = new EnhancedWantedSystem(this);
-        this.singaporeLaw = new SingaporeLawSystem(this);
+        // v4.133: SingaporeLawSystem not constructed (zero consumers in
+        // src/; pure data tables). systems/SingaporeLawSystem.js deleted.
         this.combatSystem = new CombatSystem(this);
         this.vehicleTheft = new VehicleTheft(this);
         this.saveSystem = new SaveSystem(this);
@@ -326,7 +325,9 @@ export class SingaporeGame {
         this.arcadeVehicleController = new ArcadeVehicleController(this);
         this.drivingHUD = new DrivingHUD(this);
         this.enhancedVehiclePhysics = new EnhancedVehiclePhysics(this.world);
-        this.npcPathfinding = new NPCPathfinding(100, 100, 4);
+        // v4.133: NPCPathfinding not constructed (zero consumers; its
+        // 100x100 grid graph of 10k nodes was built every boot for
+        // nothing). improvements/NPCPathfinding.js deleted.
         this.behaviorTrees = BehaviorTrees;
         this.behaviorTree = BehaviorTrees.traffic_driving();
         this.behaviorTreeNPC = BehaviorTrees.hawker_cooking();
