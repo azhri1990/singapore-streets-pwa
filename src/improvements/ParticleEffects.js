@@ -86,7 +86,9 @@ export class SkidMarks {
 export class ParticleEffectsSystem {
     constructor(scene) {
         this.scene = scene;
-        this.enabled = true; // v4.79: preset.particles gate (QualityManager.applyPreset)
+        this.enabled = true; // v4.79+: effective gate = preset && user (see setEnabled/setUserEnabled)
+        this._presetEnabled = true;
+        this._userEnabled = true;
         this.particlePool = new Map();
         this.activeParticles = new Set();
         this.maxParticles = 500;
@@ -301,7 +303,19 @@ export class ParticleEffectsSystem {
     // v4.79: preset.particles gate (declared per quality preset but
     // previously never consumed — Low still spawned rain/smoke/etc).
     setEnabled(on) {
-        this.enabled = !!on;
+        this._presetEnabled = !!on; // quality preset gate (QualityManager.applyPreset)
+        this._refreshEnabled();
+    }
+
+    // v4.80: user-settings gate (SettingsOverlay particles toggle was a
+    // dead checkbox — saved but never applied). Effective = preset && user.
+    setUserEnabled(on) {
+        this._userEnabled = !!on;
+        this._refreshEnabled();
+    }
+
+    _refreshEnabled() {
+        this.enabled = this._presetEnabled !== false && this._userEnabled !== false;
         if (!this.enabled) {
             for (const s of [this.rainSystem, this.smokeSystem, this.fireSystem, this.explosionSystem, this.exhaustSystem, this.dustSystem, this.sparksSystem]) {
                 if (s) s.visible = false;

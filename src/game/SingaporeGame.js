@@ -361,6 +361,7 @@ export class SingaporeGame {
         this.foodSystem = new SingaporeFoodSystem(this);
         this.mrtSystem = new MRTTravelSystem(this);
         this.settingsOverlay = new SettingsOverlay(this); // v4.48: was instantiated twice (duplicate DOM/listeners)
+        this.particleEffects?.setUserEnabled?.(this.settingsOverlay.settings?.graphics?.particles !== false); // v4.80: initial persisted toggle
         this._setLoadingProgress(80);
         
         // Lazy loaded systems (initialized on first use)

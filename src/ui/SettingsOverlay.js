@@ -68,6 +68,7 @@ export class SettingsOverlay {
         }
         if (this.game.setGraphicsQuality) this.game.setGraphicsQuality(g.quality);
         if (this.game.setRenderScale) this.game.setRenderScale(g.renderScale);
+        this.game.particleEffects?.setUserEnabled?.(g.particles !== false); // v4.80: was dead toggle
     }
 
     applySound() {

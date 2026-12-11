@@ -482,4 +482,14 @@ test('particle preset gate: setEnabled hides systems and suppresses triggers (v4
   fx.setEnabled(true);
   fx.triggerRain(1, 5);
   assert.equal(fx.rainSystem.visible, true, 'rain trigger works when enabled');
+  // v4.80: user toggle composes with preset gate (effective = preset && user)
+  fx.setUserEnabled(false);
+  assert.equal(fx.enabled, false, 'user toggle off disables');
+  fx.triggerRain(1, 5);
+  assert.equal(fx.rainSystem.visible, false, 'trigger suppressed by user toggle');
+  fx.setUserEnabled(true);
+  fx.setEnabled(false);
+  assert.equal(fx.enabled, false, 'preset gate still wins when user re-enables');
+  fx.setEnabled(true);
+  assert.equal(fx.enabled, true, 'both gates on -> enabled');
 });
