@@ -237,7 +237,7 @@ export class SingaporeGame {
         this.world = new World(this.scene, this.renderer);
         
         // Initialize chunk-streamed world (v4.56: gta7 R007 parity)
-        this.streamedWorld = createStreamedWorldIntegration(this.scene, this.renderer, this.qualityManager);
+        this.streamedWorld = createStreamedWorldIntegration(this.scene, this.renderer, this.qualityManager, this);
         
         // Populate spatial hash grid with buildings
         if (this.world && this.world.buildings) {
