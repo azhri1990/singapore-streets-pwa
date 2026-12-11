@@ -9768,13 +9768,20 @@ export class GTAExpansionSystem {
     _nearestVehicleTo(point, maxDist = 30) {
         let best = null, bestD = Infinity;
         try {
-            this.scene.traverse((o) => {
-                const t = o.userData?.type;
-                if (typeof t === 'string' && t.includes('Vehicle') && o.position) {
-                    const d = Math.hypot(o.position.x - point.x, o.position.z - point.z);
-                    if (d < bestD) { bestD = d; best = o; }
-                }
-            });
+            // v4.119: 1s TTL-cached vehicle list (was full-scene traverse per panel render)
+            const now = performance.now();
+            if (!this._vehicleListCache || now - this._vehicleListCache.at >= 1000) {
+                const list = [];
+                this.scene.traverse((o) => {
+                    const t = o.userData?.type;
+                    if (typeof t === 'string' && t.includes('Vehicle') && o.position) list.push(o);
+                });
+                this._vehicleListCache = { at: now, list };
+            }
+            for (const o of this._vehicleListCache.list) {
+                const d = Math.hypot(o.position.x - point.x, o.position.z - point.z);
+                if (d < bestD) { bestD = d; best = o; }
+            }
         } catch (e) { /* ignore */ }
         return best && bestD <= maxDist ? { vehicle: best, distance: bestD } : null;
     }

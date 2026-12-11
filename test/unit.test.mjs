@@ -699,6 +699,18 @@ test('DrivingHUD writes DOM text only on value change (v4.100)', () => {
   }
 });
 
+test('_collectVehicles caches scene traverse for 1s (v4.119)', () => {
+  const g = Object.create(GTAVISystems.prototype);
+  let traversals = 0;
+  const veh = { userData: { type: 'singaporeTaxi Vehicle' }, position: new THREE.Vector3(1, 0, 2) };
+  g.scene = { traverse: (cb) => { traversals++; cb(veh); cb({ userData: {} }); } };
+  const a = g._collectVehicles();
+  const b = g._collectVehicles();
+  assert.equal(a.length, 1, 'vehicle collected');
+  assert.equal(b, a, 'second call returns cached list');
+  assert.equal(traversals, 1, 'scene traversed once within TTL');
+});
+
 test('GTAVI chip writes DOM only on value change (v4.101)', () => {
   const mkEl = () => {
     const el = { style: {}, _text: '', writes: 0 };

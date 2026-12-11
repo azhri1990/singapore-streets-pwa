@@ -199,6 +199,10 @@ export class GTAVISystems {
     }
 
     _collectVehicles() {
+        // v4.119: 1s TTL cache — full-scene traverse per scan was the cost;
+        // the vehicle object set changes rarely (refs stay valid, positions read live).
+        const now = performance.now();
+        if (this._vehicleCache && now - this._vehicleCache.at < 1000) return this._vehicleCache.list;
         const list = [];
         try {
             this.scene.traverse((o) => {
@@ -206,6 +210,7 @@ export class GTAVISystems {
                 if (typeof t === 'string' && t.includes('Vehicle') && o.position) list.push(o);
             });
         } catch (e) { /* ignore */ }
+        this._vehicleCache = { at: now, list };
         return list;
     }
 
