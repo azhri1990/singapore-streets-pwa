@@ -750,6 +750,15 @@ test('score card is single-instance (v4.121)', () => {
   }
 });
 
+test('debug overlay sg-debug gated, cached, no dead fps-indicator (v4.130)', () => {
+  const src = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(src.includes("localStorage.getItem('sg-debug') === '1'"), 'overlay gated on sg-debug');
+  assert.ok(src.includes('this._debugOverlayEl = debugOverlay'), 'overlay element cached at construction');
+  assert.ok(src.includes('text !== this._debugOverlayText'), 'overlay text writes change-guarded');
+  assert.ok(!src.includes("getElementById('fps-indicator')"), 'dead fps-indicator lookup removed');
+  assert.ok(!src.includes("getElementById('debug-info')"), 'no per-update getElementById for overlay');
+});
+
 test('SingaporeGame constructs ProgressionSystem exactly once (v4.129)', () => {
   const src = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
   assert.equal(src.split('new ProgressionSystem(this)').length - 1, 1, 'duplicate construction removed');

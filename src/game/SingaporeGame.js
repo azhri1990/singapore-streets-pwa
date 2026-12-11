@@ -117,6 +117,12 @@ export class SingaporeGame {
         debugOverlay.id = 'debug-info';
         debugOverlay.style.cssText = 'position: fixed; top: 10px; left: 10px; color: white; font-family: monospace; z-index: 10000; background: rgba(0,0,0,0.5); padding: 5px 10px;';
         debugOverlay.innerHTML = 'Scene: OK | Renderer: OK | FPS: N/A';
+        // v4.130: hidden unless sg-debug=1 (same convention as the console.log
+        // gate in index.html) — was permanently visible over gameplay.
+        this._debugOverlayEl = debugOverlay;
+        this._debugOverlayText = debugOverlay.innerHTML;
+        try { this._debugOverlayOn = localStorage.getItem('sg-debug') === '1'; } catch (e) { this._debugOverlayOn = false; }
+        if (!this._debugOverlayOn) debugOverlay.style.display = 'none';
         document.body.appendChild(debugOverlay);
         
         // Initialize lazy systems container
@@ -1590,11 +1596,13 @@ export class SingaporeGame {
             this.fps = fps; // v4.97: was never assigned (indicator N/A, particle budget NaN)
             this._realFpsFrames = 0;
             this._realFpsTime = 0;
-            const el = document.getElementById('debug-info');
-            if (el) {
+            // v4.130: cached element + change-guarded write; skipped entirely unless sg-debug
+            const el = this._debugOverlayEl;
+            if (el && this._debugOverlayOn) {
                 let calls = '?';
                 try { calls = this.renderer.info.render.calls; } catch (e) { /* ignore */ }
-                el.textContent = `Scene: OK | Renderer: OK | FPS: ${fps} | Calls: ${calls}`;
+                const text = `Scene: OK | Renderer: OK | FPS: ${fps} | Calls: ${calls}`;
+                if (text !== this._debugOverlayText) { this._debugOverlayText = text; el.textContent = text; }
             }
         }
         try { this.graphicsUpgrade?.updateGovernor?.(this._realDt); } catch (e) { /* ignore */ }
@@ -2018,14 +2026,9 @@ export class SingaporeGame {
         
         this.updateMinimap();
         
-        // Add debug overlay to show FPS
-        if (this.fps !== this.lastFps) {
-            this.lastFps = this.fps; // v4.101: was never assigned (DOM write every step)
-            const fpsEl = document.getElementById('fps-indicator');
-            if (fpsEl) {
-                fpsEl.textContent = `FPS: ${this.fps || 'N/A'}`;
-            }
-        }
+        // v4.130: dead #fps-indicator path removed (element never existed in
+        // markup; lookup ran on every fps change). FPS readout lives in the
+        // sg-debug-gated #debug-info overlay updated in animate().
         
         // Render the scene (with post-processing if quality preset enables it).
         // v4.18: intermediate fixed steps skip rendering (renderFrame=false).
