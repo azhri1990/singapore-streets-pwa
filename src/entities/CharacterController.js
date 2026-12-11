@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ThirdPersonCamera } from '../world/SingaporeMap.js';
+import { followDistance, lookLead } from '../core/GameLoop.js';
 
 // Reused hot-path temporaries (zero allocation per frame)
 const _ccInput = new THREE.Vector3();
@@ -404,14 +405,23 @@ export class CharacterController {
     
     updateInVehicle(delta) {
         // Camera follows vehicle; users may choose a closer driving view.
+        // v4.37: gta7 follow-cam framing — distance pulls in with speed
+        // (followDistance) and the look point leads the velocity
+        // (lookLead, stiffness ~3.2/s matches the 0.1/step lerp at 30 Hz).
         if (this.currentVehicle) {
             const vehiclePos = this.currentVehicle.position;
             const close = this.drivingSettings?.camera === 'close';
+            const spd = this.currentVehicle.userData.drive?.speed || 0;
+            const baseDist = close ? 7 : 12;
+            const dist = followDistance(baseDist, close ? 0.08 : 0.15, spd);
             const targetPos = vehiclePos.clone();
-            const followOffset = new THREE.Vector3(0, close ? 4.5 : 8, close ? 7 : 12).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.currentVehicle.rotation.y);
+            const followOffset = new THREE.Vector3(0, close ? 4.5 : 8, dist).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.currentVehicle.rotation.y);
             targetPos.add(followOffset);
             this.camera.position.lerp(targetPos, 0.1);
-            this.camera.lookAt(vehiclePos);
+            const fwd = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.currentVehicle.rotation.y);
+            const lead = lookLead(3.2, spd, 0);
+            const lookPos = vehiclePos.clone().addScaledVector(fwd, Math.max(-8, Math.min(10, lead.forward)));
+            this.camera.lookAt(lookPos);
         }
     }
     

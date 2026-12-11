@@ -4276,6 +4276,21 @@ replacement for the real thing.
   prob=0 + integration PASS.
   APK 44,167,479 B, SHA-256
   `56772eeb354fd87ffa176647334a2d624661455e58218ad9549412edbab26dcb`
+- v4.37 (S197 gta7 follow-cam + cull hysteresis; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB): deep-dived gta7's pure followCam
+  (speed pull-in + split look-lead) and ChunkManager hysteresis
+  (load radius < unload radius). SG chase cam now pulls in
+  with speed (followDistance, floor half) and leads the look
+  point forward (lookLead, capped +10m); authored/prop cull
+  radii gained 1.15x unload hysteresis so boundary strafing
+  no longer strobes lots in/out (defaults unchanged at slider
+  200m). Smoke: v437 ALL PASS + unit suite 15/15 (incl. follow-
+  cam math) + sweep v241-v437 excl. v290 pass=196 prob=0
+  (smoke_v401/v403 patched to hysteresis semantics, rebundled
+  ALL PASS) + integration PASS.
+  APK 44,167,483 B, SHA-256
+  `348752676c672ea452760a051157ee714f39f5ca8adc8ab607ed8c562b6a570b`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

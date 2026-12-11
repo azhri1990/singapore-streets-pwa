@@ -28,6 +28,21 @@ export function simAlpha(state, stepHz = 30) {
 // v4.25: shortest-arc angle interpolation for render-alpha visuals
 // (gta7 GameLoop passes alpha to render; SG applies it to the player
 // vehicle transform between sim steps). Pure, unit-tested.
+// v4.37: chase-camera framing (gta7 followCam pattern, pure/unit-tested).
+// followDistance: camera trails closer as speed rises (eye-lag comp),
+// never closer than half the resting distance.
+export function followDistance(distance, speedPull, speed) {
+    return Math.max(distance * 0.5, distance - Math.abs(speed || 0) * (speedPull || 0));
+}
+// lookLead: full forward lead (cancels speed lag), partial lateral lead
+// (slideSwing fraction left as bounded swing, capped by maxSwing).
+export function lookLead(stiffness, vForward, vLateral, slideSwing = 0, maxSwing = Infinity) {
+    const k = stiffness || 1;
+    const fullLateral = vLateral / k;
+    const swing = Math.max(-maxSwing, Math.min(maxSwing, fullLateral * (slideSwing || 0)));
+    return { forward: vForward / k, lateral: fullLateral - swing };
+}
+
 export function interpAngle(a, b, t) {
     let d = (b - a) % (Math.PI * 2);
     if (d > Math.PI) d -= Math.PI * 2;

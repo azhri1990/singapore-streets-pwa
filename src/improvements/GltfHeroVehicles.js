@@ -1597,7 +1597,11 @@ export function cullScaleForLod(lodDistance) {
 export function cullAuthoredByDistance(px, pz, radius = AUTHORED_CULL_RADIUS) {
     let vis = 0;
     for (const e of _authoredCullList) {
-        const v = Math.hypot(e.x - px, e.z - pz) <= radius;
+        const d = Math.hypot(e.x - px, e.z - pz);
+        // v4.37: hysteresis (gta7 ChunkManager pattern) — visible entries
+        // stay until 1.15x radius, hidden ones appear at radius: no thrash
+        // flicker when oscillating across the boundary.
+        const v = e.obj.visible ? d <= radius * 1.15 : d <= radius;
         if (e.obj.visible !== v) e.obj.visible = v;
         if (v) vis++;
     }
@@ -1617,7 +1621,8 @@ export function _registerPropForCull(obj, x, z) {
 export function cullPropsByDistance(px, pz, radius = PROP_CULL_RADIUS) {
     let vis = 0;
     for (const e of _propCullList) {
-        const v = Math.hypot(e.x - px, e.z - pz) <= radius;
+        const d = Math.hypot(e.x - px, e.z - pz);
+        const v = e.obj.visible ? d <= radius * 1.15 : d <= radius; // v4.37 hysteresis
         if (e.obj.visible !== v) e.obj.visible = v;
         if (v) vis++;
     }

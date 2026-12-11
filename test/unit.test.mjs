@@ -2,7 +2,7 @@
 // Run: npm run test:unit   (node:test; integration suite stays `npm test`)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { consumeFixedSteps, simAlpha, interpAngle } from '../src/core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
 import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager } from '../src/systems/QualityManager.js';
@@ -175,6 +175,18 @@ test('day length: setDayLength clamps 60-1800s and re-anchors phase math', () =>
   const phase = g.setTimeOfDay(12);
   assert.ok(Math.abs(phase - 0.5) < 1e-9, 'noon phase = 0.5');
   assert.ok(Math.abs(g._timeOffset) <= 480000, 'offset within one cycle');
+});
+
+test('follow-cam math: speed pull-in + look lead (gta7 followCam pattern)', () => {
+  assert.equal(followDistance(12, 0.15, 0), 12);
+  assert.equal(followDistance(12, 0.15, 20), 9);
+  assert.equal(followDistance(12, 0.15, 100), 6, 'never closer than half');
+  assert.equal(followDistance(12, 0.15, -20), 9, 'speed magnitude');
+  const l1 = lookLead(4, 12, 8, 0.5, 2);
+  assert.equal(l1.forward, 3);
+  assert.equal(l1.lateral, 1, 'half the lateral lag left as capped swing');
+  const l2 = lookLead(4, 0, 8, 0, 2);
+  assert.equal(l2.lateral, 2, 'slideSwing 0 fully compensates lateral');
 });
 
 test('vehicle motion substep: _integrateMotion at 1/120 (drive-game pattern)', () => {
