@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SingaporeVehicleTypes } from './SingaporeVehicles.js';
+import { SingaporeVehicleTypes, disposeOwnedVehicle } from './SingaporeVehicles.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -404,6 +404,7 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
                         if (m?.name && /paint/i.test(m.name)) {
                             if (!paintClones.has(m)) {
                                 const c = m.clone();
+                                c.userData._owned = true; // v4.107: per-spawn paint clone, disposed on despawn/upgrade
                                 c.color?.setHex(paintHex);
                                 paintClones.set(m, c);
                             }
@@ -439,6 +440,7 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
         });
 
         // Swap visual children, keep group + userData identical.
+        disposeOwnedVehicle(group); // v4.107: release old procedural owned mats before detach
         while (group.children.length) group.remove(group.children[0]);
         group.add(wrap);
         group.userData.gltfWheels = wheels;

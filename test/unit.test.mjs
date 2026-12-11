@@ -14,7 +14,7 @@ import { ChunkManager, isBuildingColliderBox } from '../src/systems/ChunkManager
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
 import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/RealisticGraphics.js';
 import { getSharedAudioContext } from '../src/core/SharedAudio.js';
-import { SingaporeVehicleFactory, SingaporeVehicleTypes } from '../src/improvements/SingaporeVehicles.js';
+import { SingaporeVehicleFactory, SingaporeVehicleTypes, disposeOwnedVehicle } from '../src/improvements/SingaporeVehicles.js';
 import { ParticleEffectsSystem, SkidMarks } from '../src/improvements/ParticleEffects.js';
 import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { AudioManager } from '../src/improvements/AudioManager.js';
@@ -424,6 +424,22 @@ test('vehicle factory shares geometries across spawns (v4.76 cache)', () => {
   const paints = new Set();
   for (let i = 0; i < 12; i++) paints.add(SingaporeVehicleFactory.createVehicle('singaporeTaxi').children[0].material);
   assert.ok(paints.size <= SingaporeVehicleTypes.singaporeTaxi.colors.length, 'body paint cache bounded by type colors');
+});
+
+test('disposeOwnedVehicle disposes only owned materials (v4.107)', () => {
+  const v = SingaporeVehicleFactory.createVehicle('singaporeTaxi');
+  const tail = v.children.find(o => o.name === 'TailLight');
+  const ind = v.children.find(o => o.name === 'IndicatorL');
+  const cabin = v.children[1];
+  assert.equal(ind?.material?.userData?._owned, true, 'indicator clone inherits owned flag');
+  let tailDisposed = 0, cabinDisposed = 0;
+  const tOrig = tail.material.dispose.bind(tail.material);
+  tail.material.dispose = () => { tailDisposed++; tOrig(); };
+  const cOrig = cabin.material.dispose.bind(cabin.material);
+  cabin.material.dispose = () => { cabinDisposed++; cOrig(); };
+  disposeOwnedVehicle(v);
+  assert.ok(tailDisposed >= 1, 'owned tail material disposed');
+  assert.equal(cabinDisposed, 0, 'shared cabin material NOT disposed');
 });
 
 test('applyPreset syncs composer after pixel-ratio change (v4.75)', () => {

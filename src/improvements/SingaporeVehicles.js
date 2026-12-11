@@ -37,6 +37,19 @@ function _stdMat(key, params) {
 }
 const _bodyMatCache = new Map();
 
+/** v4.107: dispose only per-spawn owned materials (tail/reverse/roof/
+ * indicator clones, GLB paint clones — marked userData._owned).
+ * Shared cached geometries/materials (v4.76/v4.77, GLB cache) are
+ * never disposed. Called on vehicle despawn / GLB upgrade swap. */
+export function disposeOwnedVehicle(group) {
+    if (!group?.traverse) return;
+    group.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) { if (m?.userData?._owned) m.dispose?.(); }
+    });
+}
+
 // Singapore-specific vehicle configurations
 export const SingaporeVehicleTypes = {
     // Lowrider (slammed cruiser)
@@ -2799,8 +2812,11 @@ export class SingaporeVehicleFactory {
             // Headlights (warm emissive) + taillights (red)
             const headMat = _stdMat('headlight', { color: 0xfff6c9, emissive: 0xffedb0, emissiveIntensity: 1.6 });
             const tailMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0xef4444, emissiveIntensity: 1.8 });
+            tailMat.userData._owned = true; // v4.107: per-vehicle (brake emissive mutated)
             const indMat = _stdMat('indicator-base', { color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.15 }); // cloned per indicator below
+            indMat.userData._owned = true; // v4.107: clones inherit via Material.copy userData JSON-clone
             const revMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xf8fafc, emissiveIntensity: 0.12 });
+            revMat.userData._owned = true; // v4.107: per-vehicle (reverse emissive mutated)
             for (const side of [-1, 1]) {
                 const hl = new THREE.Mesh(_boxGeo(0.08, 0.26, 0.38), headMat);
                 hl.position.set(spec.length / 2 + 0.02, 0.88, side * spec.width * 0.3);
@@ -2823,8 +2839,9 @@ export class SingaporeVehicleFactory {
         // Emergency roof lights (police / fire truck): alternating red/blue
         if (spec.police || spec.roofLights) {
             for (const side of [-1, 1]) {
-                const rl = new THREE.Mesh(_boxGeo(0.5, 0.18, 0.34),
-                    new THREE.MeshStandardMaterial({ color: side > 0 ? 0xef4444 : 0x3b82f6, emissive: side > 0 ? 0xef4444 : 0x3b82f6, emissiveIntensity: 0.2 }));
+                const roofMat = new THREE.MeshStandardMaterial({ color: side > 0 ? 0xef4444 : 0x3b82f6, emissive: side > 0 ? 0xef4444 : 0x3b82f6, emissiveIntensity: 0.2 });
+                roofMat.userData._owned = true; // v4.107: per-vehicle (roof strobe mutated)
+                const rl = new THREE.Mesh(_boxGeo(0.5, 0.18, 0.34), roofMat);
                 rl.name = side > 0 ? 'RoofLightR' : 'RoofLightL';
                 rl.position.set((spec.cabinX ?? -spec.length * 0.06) + spec.length * 0.15, 0.25 + bodyH + 0.72, side * 0.35);
                 group.add(rl);

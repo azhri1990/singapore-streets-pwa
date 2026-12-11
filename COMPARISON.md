@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.106 local build.
+Singapore Streets figures are from the v4.107 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.106 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.107 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,593,437 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,593,444 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,20 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.107 (S266 owned-material disposal on vehicle despawn/upgrade:
+  Per-spawn materials (tail/reverse/roof lights, indicator clones,
+  GLB paint clones) leaked on every police despawn and GLB upgrade
+  swap — despawn only did scene.remove. Factory now marks those
+  materials userData._owned (indicator base marked pre-clone;
+  Material.copy JSON-clones userData so clones inherit). New
+  disposeOwnedVehicle() traverses and disposes ONLY owned mats
+  (shared v4.76/v4.77 caches + GLB cache geometries never touched).
+  Called in WantedSystem.clearWanted, EnhancedWantedSystem.clearCops,
+  and tryUpgradeVehicle before swapping out procedural children.
+  Regression test: tail disposed, shared cabin NOT disposed,
+  indicator clone inherits owned flag. Unit 51/51, integration PASS.
+  APK 44,593,444 B (310 entries, 262 GLBs), SHA-256
+  `8f28c586b093ecf5e78fa2b63e310293a066f5a0e4fe075af6b09259c83a87d9`
 - v4.106 (S265 GLB cache rejection eviction:
   GltfHeroVehicles.loadModel cached the loadAsync promise forever —
   one transient failure (server hiccup/abort) poisoned that model

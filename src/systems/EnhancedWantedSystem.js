@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeOwnedVehicle } from '../improvements/SingaporeVehicles.js'; // v4.107
 /**
  * Enhanced Wanted System - Based on neon-mayhem
  * Heat-based with witnessing, escalation, cooling
@@ -268,7 +269,7 @@ export class EnhancedWantedSystem {
         // Remove police units
         if (this.policeUnits) {
             this.policeUnits.forEach(unit => {
-                if (unit.mesh) this.game.scene.remove(unit.mesh);
+                if (unit.mesh) { disposeOwnedVehicle(unit.mesh); this.game.scene.remove(unit.mesh); } // v4.107
             });
         }
         this.policeUnits = [];

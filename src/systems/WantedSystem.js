@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeOwnedVehicle } from '../improvements/SingaporeVehicles.js'; // v4.107
 /**
  * GTA-Style Wanted System
  * Police chase with 1-5 star wanted levels
@@ -161,7 +162,7 @@ export class WantedSystem {
         this.updateUI();
         
         this.policeUnits.forEach(unit => {
-            if (unit.mesh) this.game.scene.remove(unit.mesh);
+            if (unit.mesh) { disposeOwnedVehicle(unit.mesh); this.game.scene.remove(unit.mesh); } // v4.107
         });
         this.policeUnits = [];
         this.helicopter = null;
