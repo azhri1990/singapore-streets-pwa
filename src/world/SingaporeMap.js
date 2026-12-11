@@ -244,22 +244,26 @@ export class ThirdPersonCamera {
         this.smoothing = 0.1;
         this.minDistance = 3;
         this.maxDistance = 20;
+        // v4.116: update() scratch vectors (was 3 allocs per frame)
+        this._tmpT = new THREE.Vector3();
+        this._tmpO = new THREE.Vector3();
+        this._tmpD = new THREE.Vector3();
     }
     
     update(delta) {
         if (!this.target) return;
         
         // Calculate camera position behind target
-        const targetPos = this.target.position.clone();
+        const targetPos = this._tmpT.copy(this.target.position);
         targetPos.y += this.height;
-        
-        const offset = new THREE.Vector3(
+
+        const offset = this._tmpO.set(
             Math.sin(this.angle) * this.distance,
             this.height + Math.sin(this.pitch) * this.distance,
             Math.cos(this.angle) * this.distance
         );
-        
-        const desiredPos = targetPos.clone().add(offset);
+
+        const desiredPos = this._tmpD.copy(targetPos).add(offset);
         
         // Smooth camera movement
         this.camera.position.lerp(desiredPos, this.smoothing);

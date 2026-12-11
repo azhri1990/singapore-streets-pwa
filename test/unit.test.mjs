@@ -825,6 +825,14 @@ test('vehicle follow camera lerps toward offset target (v4.115 scratch path)', (
   assert.equal(looked, 1, 'lookAt called once');
 });
 
+test('ThirdPersonCamera.update scratch path still frames target (v4.116)', () => {
+  const cam = { position: new THREE.Vector3(0, 0, 0), lookAt() {} };
+  const tpc = new ThirdPersonCamera(cam, { position: new THREE.Vector3(10, 0, 20) });
+  tpc.update(1 / 60);
+  assert.ok(cam.position.length() > 0.5, 'camera lerped toward desired position');
+  assert.ok(Number.isFinite(cam.position.x + cam.position.y + cam.position.z), 'position finite');
+});
+
 test('update version compare (v4.83 checker)', () => {
   const so = Object.create(SettingsOverlay.prototype);
   assert.equal(so.compareVersions('4.83.0', '4.82.0'), 1);
