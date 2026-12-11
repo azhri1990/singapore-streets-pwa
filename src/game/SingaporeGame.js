@@ -1489,22 +1489,53 @@ export class SingaporeGame {
                 // (gta7 pattern): run the last step unrendered, pose the
                 // vehicle at lerp(prev, curr, simAlpha), render, restore.
                 // v4.26: interpolate the on-foot player mesh too (vehicle wins when driving)
+                // v4.28: same treatment for visible AI traffic vehicles
+                // (scratch _prevPos/_currPos reused — zero steady-state allocs).
                 const pv = this.player?.currentVehicle || (this.player && !this.player.isInVehicle ? this.player.mesh : null);
                 let renderedInterp = false;
                 for (let s = 0; s < steps; s++) {
                     const last = s === steps - 1;
-                    if (last && pv && pv.position) {
-                        const beforePos = pv.position.clone();
-                        const beforeRotY = pv.rotation.y;
+                    if (last) {
+                        const trafficSaved = [];
+                        const traffic = this.aiTrafficSystem?.vehicles;
+                        if (Array.isArray(traffic)) {
+                            for (const e of traffic) {
+                                const m = e?.mesh;
+                                if (m?.visible && m.position) {
+                                    if (!e._prevPos) { e._prevPos = m.position.clone(); e._currPos = m.position.clone(); }
+                                    e._prevPos.copy(m.position);
+                                    e._prevRotY = m.rotation.y;
+                                    trafficSaved.push(e);
+                                }
+                            }
+                        }
+                        const beforePos = pv?.position ? pv.position.clone() : null;
+                        const beforeRotY = pv ? pv.rotation.y : 0;
                         this.animateStep(1 / 30, false);
-                        const afterPos = pv.position.clone();
-                        const afterRotY = pv.rotation.y;
                         const a = simAlpha(this);
-                        pv.position.lerpVectors(beforePos, afterPos, a);
-                        pv.rotation.y = interpAngle(beforeRotY, afterRotY, a);
+                        let afterPos = null, afterRotY = 0;
+                        if (pv && beforePos) {
+                            afterPos = pv.position.clone();
+                            afterRotY = pv.rotation.y;
+                            pv.position.lerpVectors(beforePos, afterPos, a);
+                            pv.rotation.y = interpAngle(beforeRotY, afterRotY, a);
+                        }
+                        for (const e of trafficSaved) {
+                            const m = e.mesh;
+                            e._currPos.copy(m.position);
+                            e._currRotY = m.rotation.y;
+                            m.position.lerpVectors(e._prevPos, e._currPos, a);
+                            m.rotation.y = interpAngle(e._prevRotY, e._currRotY, a);
+                        }
                         this._renderFrame();
-                        pv.position.copy(afterPos);
-                        pv.rotation.y = afterRotY;
+                        if (pv && beforePos) {
+                            pv.position.copy(afterPos);
+                            pv.rotation.y = afterRotY;
+                        }
+                        for (const e of trafficSaved) {
+                            e.mesh.position.copy(e._currPos);
+                            e.mesh.rotation.y = e._currRotY;
+                        }
                         renderedInterp = true;
                     } else {
                         this.animateStep(1 / 30, false);

@@ -4135,6 +4135,19 @@ replacement for the real thing.
   handset still v4.20 (67836490) — v4.27 installer launched.
   APK 43,492,144 B, SHA-256
   `f3d2ab0890135305d06cb82614b2b1299045f111dd6b25127f1ab2327ad46741`
+- v4.28 (S189 traffic render-alpha interpolation; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB): the v4.25/v4.26 sim-alpha
+  interpolation now covers visible AI traffic vehicles too —
+  prev/curr transforms snapshot into reused scratch vectors
+  (_prevPos/_currPos, zero steady-state allocation) around the
+  last 30 Hz step, posed at lerp(prev, curr, alpha) for the
+  single render, then restored to sim state. Handset install
+  verified this cycle: v4.27 (f3d2ab08) landed via pm-path hash.
+  Smoke: v428 ALL PASS + unit suite 14/14 + sweep v241-v428
+  excl. v290 pass=187 prob=0 + integration PASS.
+  APK 43,492,146 B, SHA-256
+  `c09c21c422ce56116ebadc51c028fe5b0513eaa3b1c8a1b1009dcdaad11ffafd`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
