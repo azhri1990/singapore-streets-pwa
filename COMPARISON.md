@@ -2,7 +2,7 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.57 local build.
+Singapore Streets figures are from the v4.58 local build.
 
 ## Size & code bytes
 
@@ -4554,6 +4554,19 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `1e4fdb5cc94ddc0e4c7aa5f60225183d477b3fffd89a9be5faf3032eea23cdf5`
+- v4.58 (S217 GTA SA DE visual parity — classic lighting + smog + neon night:
+  Enhanced sky shader with sepia dusk haze, stronger orange sunset band,
+  deep blue-purple night with moon glow (three.js r187 ShaderMaterial);
+  Low-lying smog plane (2000m, follows camera, dusk/night fade-in) —
+  GTA SA DE smog signature; classic fog density raised 0.0048→0.0065,
+  fog color warm sepia (0xe6a56e→0xa8c8e0→0x1e2a3a night);
+  Night emissive boost 1.15→1.6 for HDB/shophouse facades (bloom pickup);
+  Wet surfaces: roughness floor 0.06 (vs 0.08), emissive ×1.3 for night glow
+  mats; rain makes surfaces reflect neon; sky/night/tone mapping unified
+  under ACESFilmic + SRGBColorSpace.
+  All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
+  APK 44,040,192 B, SHA-256
+  `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

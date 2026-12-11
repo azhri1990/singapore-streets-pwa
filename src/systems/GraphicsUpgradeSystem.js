@@ -264,6 +264,7 @@ export class GraphicsUpgradeSystem {
         try { this._tagWaterTextures(); } catch (e) { console.warn('[GraphicsUpgrade] water failed:', e); }
         try { this._polishRenderer(); } catch (e) { console.warn('[GraphicsUpgrade] renderer failed:', e); }
         try { this._optimizeShadowCasters(); } catch (e) { console.warn('[GraphicsUpgrade] shadow opt failed:', e); }
+        try { this._setupSmogLayer(); } catch (e) { console.warn('[GraphicsUpgrade] smog failed:', e); }
         try {
             this.scene.traverse((o) => { if (o.name === 'SingaporeFlyerWheel') this.flyerWheel = o; });
         } catch (e) { /* ignore */ }
@@ -286,6 +287,29 @@ export class GraphicsUpgradeSystem {
         try {
             const c = this.game.renderer?.domElement;
             if (c && c.style.filter !== 'none') c.style.filter = 'none';
+        } catch (e) { /* ignore */ }
+    }
+
+    // v4.58: Low-lying smog/haze plane near the ground — GTA SA DE classic
+    // lighting signature (smog close to camera, obscuring distant detail).
+    // Follows the camera so it always sits just above the horizon.
+    _setupSmogLayer() {
+        if (typeof document === 'undefined') return;
+        try {
+            const geo = new THREE.PlaneGeometry(2000, 2000, 16, 16);
+            geo.rotateX(-Math.PI / 2);
+            const mat = new THREE.MeshBasicMaterial({
+                color: 0xd48c4a,
+                transparent: true,
+                opacity: 0,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+            });
+            this.smogLayer = new THREE.Mesh(geo, mat);
+            this.smogLayer.position.y = 0.5;
+            this.smogLayer.frustumCulled = false;
+            this.smogLayer.renderOrder = 999;
+            this.scene.add(this.smogLayer);
         } catch (e) { /* ignore */ }
     }
 
@@ -554,8 +578,8 @@ export class GraphicsUpgradeSystem {
 
     // Physical-gradient sky: zenith/horizon mix by sun elevation, sunset
     // warmth around the sun azimuth, sun disc + halo, moonlit night.
-    // Tonemapping/colorspace chunks make it correct in both the direct
-    // renderer path and the composer+OutputPass path.
+    // v4.58: Enhanced GTA SA DE classic lighting — sepia haze, orange sunset
+    // band, smog gradient near horizon, moon glow.
     _buildSkyMaterial() {
         return new THREE.ShaderMaterial({
             side: THREE.BackSide,
@@ -583,18 +607,24 @@ export class GraphicsUpgradeSystem {
                 void main() {
                     vec3 d = normalize(vDir);
                     float h = pow(clamp(d.y, 0.0, 1.0), 0.55);
-                    vec3 zen = mix(vec3(0.020, 0.035, 0.085), vec3(0.145, 0.340, 0.650), uDayF);
-                    vec3 hor = mix(vec3(0.055, 0.080, 0.150), vec3(0.720, 0.830, 0.900), uDayF);
-                    vec3 col = mix(hor, zen, h);
+                    // v4.58: warmer zenith/horizon for classic GTA SA DE look
+                    vec3 zen = mix(vec3(0.015, 0.025, 0.060), vec3(0.180, 0.380, 0.720), uDayF);
+                    vec3 hor = mix(vec3(0.045, 0.065, 0.120), vec3(0.780, 0.860, 0.920), uDayF);
+                    // Sepia haze at dusk (GTA SA DE classic lighting)
+                    vec3 haze = mix(hor, vec3(0.850, 0.650, 0.450), uDayF * 0.35);
+                    vec3 col = mix(haze, zen, h);
                     float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
-                    float sunsetBand = pow(sunAmt, 3.0) * (1.0 - abs(d.y));
-                    col += vec3(1.0, 0.52, 0.22) * sunsetBand * (1.0 - uDayF * 0.55) * step(-0.08, uSunDir.y);
+                    // Stronger orange sunset band for classic look
+                    float sunsetBand = pow(sunAmt, 2.5) * (1.0 - abs(d.y));
+                    col += vec3(1.0, 0.45, 0.18) * sunsetBand * (1.0 - uDayF * 0.45) * step(-0.08, uSunDir.y);
+                    // Night: deep blue-purple with moon glow
+                    col += vec3(0.08, 0.10, 0.18) * uNightF * 0.6;
                     float disc = smoothstep(0.99930, 0.99965, sunAmt);
-                    float halo = pow(sunAmt, 24.0) * 0.30 + pow(sunAmt, 320.0) * 0.55;
+                    float halo = pow(sunAmt, 20.0) * 0.35 + pow(sunAmt, 400.0) * 0.60;
                     float sunVis = uDayF * (1.0 - uRain * 0.85);
-                    col += (vec3(1.0, 0.96, 0.88) * disc * 3.0 + vec3(1.0, 0.88, 0.66) * halo) * sunVis;
-                    col += vec3(0.35, 0.45, 0.70) * pow(sunAmt, 48.0) * uNightF * 0.22;
-                    col = mix(col, col * vec3(0.80, 0.87, 0.94), uRain * 0.55);
+                    col += (vec3(1.0, 0.96, 0.88) * disc * 3.5 + vec3(1.0, 0.82, 0.55) * halo) * sunVis;
+                    col += vec3(0.30, 0.40, 0.65) * pow(sunAmt, 48.0) * uNightF * 0.25;
+                    col = mix(col, col * vec3(0.75, 0.82, 0.88), uRain * 0.5);
                     gl_FragColor = vec4(col, 1.0);
                 }`,
         });
@@ -655,7 +685,12 @@ export class GraphicsUpgradeSystem {
             for (const mat of this._wetMats) {
                 const dry = mat.userData._dryRough;
                 if (dry === undefined || !mat.map || mat.metalness >= 0.4) continue;
-                mat.roughness = on ? Math.max(0.08, dry * 0.35) : dry;
+                // v4.58: wet surfaces reflect neon — lower roughness + slight
+                // emissive boost for ground/street materials at night
+                mat.roughness = on ? Math.max(0.06, dry * 0.30) : dry;
+                if (on && mat.userData.nightGlow) {
+                    mat.emissiveIntensity = Math.min(2.0, (mat.emissiveIntensity || 0) * 1.3);
+                }
             }
         } catch (e) { /* ignore */ }
     }
@@ -991,21 +1026,38 @@ export class GraphicsUpgradeSystem {
                 }
 
                 // Fog density follows classic lighting setting and weather
-                const baseDensity = this.classicLighting ? 0.0048 : 0.0022;
-                const weatherMult = this._isRaining ? 1.7 : 1;
+                // v4.58: GTA SA DE classic lighting parity — dense orange/sepia
+                // haze at dusk, smog layer near ground, thicker fog overall.
+                const baseDensity = this.classicLighting ? 0.0065 : 0.0022;
+                const weatherMult = this._isRaining ? 2.0 : 1;
                 const qualityMult = fogDensityFactorFor(this.game.qualityManager?.quality);
                 u.fogDensity.value = baseDensity * weatherMult * qualityMult;
 
-                // Fog color by time of day
+                // Fog color by time of day — v4.58: enhanced GTA SA DE palette
                 if (this.classicLighting) {
                     this._fogClassicNoon = this._fogClassicNoon || new THREE.Color(0xa8c8e0);
-                    this._fogClassicWarm = this._fogClassicWarm || new THREE.Color(0xf0b27a);
-                    u.fogColor.value.copy(this._col.lerpColors(this._fogClassicWarm, this._fogClassicNoon, dayF));
+                    this._fogClassicWarm = this._fogClassicWarm || new THREE.Color(0xe6a56e);
+                    this._fogClassicDusk = this._fogClassicDusk || new THREE.Color(0xd48c4a);
+                    this._fogClassicNight = this._fogClassicNight || new THREE.Color(0x1e2a3a);
+                    // Noon→dusk→night progression with warm sepia haze
+                    const duskFactor = dayF < 0.5 ? dayF * 2 : 1;
+                    const fogDayCol = this._col.lerpColors(this._fogClassicWarm, this._fogClassicNoon, dayF);
+                    const fogDuskCol = this._col.lerpColors(this._fogClassicDusk, this._fogClassicNight, dayF < 0.5 ? 0 : (dayF - 0.5) * 2);
+                    const fogCol = dayF > 0.5 ? this._col.lerpColors(fogDayCol, fogDuskCol, (dayF - 0.5) * 2) : fogDayCol;
+                    u.fogColor.value.copy(fogCol);
+                    // v4.58: smog/haze layer near ground — denser fog at low altitudes
+                    if (this._volumetricFogPass && this._volumetricFogEnabled) {
+                        u.fogHeightFalloff.value = this.classicLighting ? 0.08 : 0.15;
+                        u.fogHeightOffset.value = this.classicLighting ? -2.0 : 0.0;
+                    }
                 } else {
+                    this._fogWarm = this._fogWarm || new THREE.Color(0xefb95a);
+                    this._fogNoon = this._fogNoon || new THREE.Color(0xa8c8e0);
                     u.fogColor.value.copy(this._col.lerpColors(this._fogWarm, this._fogNoon, dayF));
                 }
                 if (nightF > 0) {
-                    this._fogNight = this._fogNight || new THREE.Color(0x2a3550);
+                    const fogNight = this.classicLighting ? 0x1e2a3a : 0x2a3550;
+                    this._fogNight = this._fogNight || new THREE.Color(fogNight);
                     u.fogColor.value.lerp(this._fogNight, Math.min(1, nightF * 1.3));
                 }
 
@@ -1084,9 +1136,21 @@ export class GraphicsUpgradeSystem {
                 this.clouds.material.emissiveIntensity = 0.04 + dayF * 0.28;
             } catch (e) { /* ignore */ }
         }
+        // v4.58: Smog layer follows camera, brightens at dusk/night
+        if (this.smogLayer && this.smogLayer.position) {
+            try {
+                const cam = this.game.camera;
+                if (cam) this.smogLayer.position.set(cam.position.x, 0.5, cam.position.z);
+                // Smog visible at dusk/night, fades in day
+                const smogOpacity = this.classicLighting ? Math.max(0, (1 - dayF) * 0.35) : 0;
+                this.smogLayer.material.opacity = smogOpacity;
+            } catch (e) { /* ignore */ }
+        }
         // Night windows: emissive facades fade in with nightF (bloom picks
         // them up on the High composer chain; direct path still glows softly).
-        try { for (const m of this._nightGlowMats) m.emissiveIntensity = nightF * 1.15; } catch (e) { /* ignore */ }
+        // v4.58: Enhanced Singapore night city — brighter neon glow for
+        // HDB blocks and shophouses at night (classic GTA SA DE night look).
+        try { for (const m of this._nightGlowMats) m.emissiveIntensity = nightF * 1.6; } catch (e) { /* ignore */ }
         // Streetlights: dim heads by day, brighten + glow halo at night.
         try {
             if (!this._lampMatsFound) {
@@ -1252,5 +1316,7 @@ export class GraphicsUpgradeSystem {
         this.sky?.material.dispose();
         this.clouds?.geometry.dispose();
         this.clouds?.material.dispose();
+        this.smogLayer?.geometry.dispose();
+        this.smogLayer?.material.dispose();
     }
 }
