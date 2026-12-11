@@ -236,6 +236,16 @@ export class SettingsOverlay {
                             <option value="30"><option value="60">
                         </datalist>
                     </div>
+                    <div>
+                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                            <input type="checkbox" id="gfx-classic" ${this.game.graphicsUpgrade?.classicLighting ? 'checked' : ''} style="width: 20px; height: 20px;">
+                            <span>Classic Lighting (GTA SA)</span>
+                        </label>
+                    </div>
+                    <div>
+                        <label style="display: block; margin-bottom: 8px;">Day Length <span id="gfx-daylen-value">${Math.round((this.game.graphicsUpgrade?._dayLengthMs || 720000) / 1000)}s</span></label>
+                        <input type="range" id="gfx-daylen" min="60" max="1800" step="60" value="${Math.round((this.game.graphicsUpgrade?._dayLengthMs || 720000) / 1000)}" style="width: 100%;">
+                    </div>
                     <div style="grid-column: 1/-1; padding: 12px; background: rgba(0,255,255,0.1); border-radius: 8px; border: 1px solid #00ffff;">
                         <strong>GPU Info:</strong>
                         <span id="gfx-gpu-info">Detecting...</span>
@@ -465,6 +475,16 @@ export class SettingsOverlay {
             const v = parseInt(e.target.value);
             updateSoon('fpsCap', v);
             this.container.querySelector('#gfx-fps-value').textContent = v;
+        };
+
+        // v4.91: Classic Lighting + Day Length (GU setters existed but had no UI)
+        this.container.querySelector('#gfx-classic').onchange = e => { this.game.graphicsUpgrade?.setClassicLighting?.(e.target.checked); };
+        let _dayDebounce = null;
+        this.container.querySelector('#gfx-daylen').oninput = e => {
+            const v = parseInt(e.target.value);
+            this.container.querySelector('#gfx-daylen-value').textContent = v + 's';
+            clearTimeout(_dayDebounce);
+            _dayDebounce = setTimeout(() => this.game.graphicsUpgrade?.setDayLength?.(v), 150);
         };
 
         // GPU info

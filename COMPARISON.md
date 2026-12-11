@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.90 local build.
+Singapore Streets figures are from the v4.91 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.90 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.91 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,593,431 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,17 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.91 (S250 Classic Lighting + Day Length settings UI:
+  GraphicsUpgradeSystem.setClassicLighting/setDayLength existed and
+  persisted (sg-classic-lighting / sg-day-length) but had no UI —
+  debug-console only. Graphics tab gains a Classic Lighting (GTA SA)
+  checkbox (initial from GU.classicLighting) and a Day Length slider
+  60..1800s (initial from GU._dayLengthMs/1000, default 720s), wired
+  to the existing setters with 150ms debounce on the slider.
+  No new unit test (DOM-bound binding; GU setters already covered
+  by the day-length clamp test). Unit 40/40, integration PASS, smoke PASS.
+  APK 44,593,431 B (310 entries, 262 GLBs), SHA-256
+  `044a9e39008f9bb5059d3607720e2abfd88f4d162b1f348a7dd3845962705df6`
 - v4.90 (S249 settings save dedupe + slider debounce + one-shot speaker test:
   Every SettingsOverlay binder update() did save() (which runs
   applyAll) and then applyX() AGAIN — double preset application per
