@@ -8,15 +8,10 @@ export class DesktopControls {
     this.game = game;
     this.keys = {};
     this.keyRemap = {}; // v4.84: action -> KeyboardEvent.code (SettingsOverlay grid)
-    this.mouseDown = false;
-    this.isMouseDown = false;
     this.movement = { x: 0, z: 0 };
     this.enabled = this.isDesktop();
     this.boundKeyDown = this.onKeyDown.bind(this);
     this.boundKeyUp = this.onKeyUp.bind(this);
-    this.boundMousedown = this.onMouseDown.bind(this);
-    this.boundMouseup = this.onMouseUp.bind(this);
-    this.boundMousemove = this.onMouseMove.bind(this);
     this.init();
   }
 
@@ -29,11 +24,9 @@ export class DesktopControls {
 
     window.addEventListener('keydown', this.boundKeyDown);
     window.addEventListener('keyup', this.boundKeyUp);
-
-    // Mouse look
-    window.addEventListener('mousedown', this.boundMousedown);
-    window.addEventListener('mouseup', this.boundMouseup);
-    window.addEventListener('mousemove', this.boundMousemove);
+    // v4.117: mouse-look handlers removed — drag rotation of game.camera
+    // was overwritten every frame by CharacterController's lookAt (dead
+    // path). Desktop look is pointer-lock in CharacterController.
   }
 
   onKeyDown(e) {
@@ -51,21 +44,6 @@ export class DesktopControls {
 
   onKeyUp(e) {
     this.keys[e.code] = false;
-  }
-
-  onMouseDown() {
-    this.isMouseDown = true;
-  }
-
-  onMouseUp() {
-    this.isMouseDown = false;
-  }
-
-  onMouseMove(e) {
-    if (!this.isMouseDown || !this.game.camera) return;
-    this.game.camera.rotation.y -= e.movementX * 0.002;
-    this.game.camera.rotation.x -= e.movementY * 0.002;
-    this.game.camera.rotation.x = Math.max(-Math.PI/2, Math.min(Math.PI/2, this.game.camera.rotation.x));
   }
 
   update(delta) {
@@ -102,8 +80,5 @@ export class DesktopControls {
   destroy() {
     window.removeEventListener('keydown', this.boundKeyDown);
     window.removeEventListener('keyup', this.boundKeyUp);
-    window.removeEventListener('mousedown', this.boundMousedown);
-    window.removeEventListener('mouseup', this.boundMouseup);
-    window.removeEventListener('mousemove', this.boundMousemove);
   }
 }

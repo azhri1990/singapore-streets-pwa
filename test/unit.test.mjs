@@ -26,6 +26,7 @@ import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.
 import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
+import { DesktopControls } from '../src/controls/DesktopControls.js';
 import { CharacterController } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
@@ -831,6 +832,20 @@ test('ThirdPersonCamera.update scratch path still frames target (v4.116)', () =>
   tpc.update(1 / 60);
   assert.ok(cam.position.length() > 0.5, 'camera lerped toward desired position');
   assert.ok(Number.isFinite(cam.position.x + cam.position.y + cam.position.z), 'position finite');
+});
+
+test('DesktopControls has no dead mouse-look path; movement still wired (v4.117)', () => {
+  assert.equal(typeof DesktopControls.prototype.onMouseMove, 'undefined', 'drag-look removed (CC pointer-lock owns look)');
+  const dc = Object.create(DesktopControls.prototype);
+  dc.enabled = true;
+  dc.keys = { KeyW: true };
+  dc.keyRemap = {};
+  dc.movement = { x: 0, z: 0 };
+  let seen = null;
+  dc.game = { player: { setMoveInput: (x, z, sprint) => { seen = { x, z, sprint }; } } };
+  dc.update(1 / 30);
+  assert.equal(seen.z, -1, 'forward key drives movement.z=-1');
+  assert.ok(!seen.sprint, 'not sprinting without shift (falsy)');
 });
 
 test('update version compare (v4.83 checker)', () => {
