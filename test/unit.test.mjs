@@ -748,6 +748,13 @@ test('score card is single-instance (v4.121)', () => {
   }
 });
 
+test('mission/collectible defs are shared constants (v4.126)', () => {
+  const g = Object.create(GTAVISystems.prototype);
+  assert.equal(g._missionDefs(), g._missionDefs(), 'mission defs array identity stable');
+  assert.equal(g._collectibleDefs(), g._collectibleDefs(), 'collectible defs array identity stable');
+  assert.ok(g._missionDefs().length >= 10, 'mission defs populated');
+});
+
 test('interaction prompt writes DOM only on label/visibility change (v4.122)', () => {
   const gx = Object.create(GTAExpansionSystem.prototype);
   let textWrites = 0;
