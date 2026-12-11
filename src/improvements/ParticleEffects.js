@@ -86,6 +86,7 @@ export class SkidMarks {
 export class ParticleEffectsSystem {
     constructor(scene) {
         this.scene = scene;
+        this.enabled = true; // v4.79: preset.particles gate (QualityManager.applyPreset)
         this.particlePool = new Map();
         this.activeParticles = new Set();
         this.maxParticles = 500;
@@ -297,14 +298,27 @@ export class ParticleEffectsSystem {
         return geometry;
     }
     
+    // v4.79: preset.particles gate (declared per quality preset but
+    // previously never consumed — Low still spawned rain/smoke/etc).
+    setEnabled(on) {
+        this.enabled = !!on;
+        if (!this.enabled) {
+            for (const s of [this.rainSystem, this.smokeSystem, this.fireSystem, this.explosionSystem, this.exhaustSystem, this.dustSystem, this.sparksSystem]) {
+                if (s) s.visible = false;
+            }
+        }
+    }
+
     // Trigger effects
     triggerRain(intensity = 1.0, duration = 5) {
+        if (this.enabled === false) return this.rainSystem;
         this.rainSystem.visible = true;
         this.updateRainPositions(intensity, duration);
         return this.rainSystem;
     }
     
     triggerSmoke(position = new THREE.Vector3(), count = 20) {
+        if (this.enabled === false) return this.smokeSystem;
         this.smokeSystem.visible = true;
         this.smokeSystem.position.copy(position);
         this.updateSmokeParticles(position, count);
@@ -312,6 +326,7 @@ export class ParticleEffectsSystem {
     }
     
     triggerFire(position = new THREE.Vector3(), count = 10) {
+        if (this.enabled === false) return this.fireSystem;
         this.fireSystem.visible = true;
         this.fireSystem.position.copy(position);
         this.updateFireParticles(position, count);
@@ -319,6 +334,7 @@ export class ParticleEffectsSystem {
     }
     
     triggerExplosion(position = new THREE.Vector3(), count = 30, radius = 3) {
+        if (this.enabled === false) return this.explosionSystem;
         this.explosionSystem.visible = true;
         this.explosionSystem.position.copy(position);
         this.updateExplosionParticles(position, count, radius);
@@ -326,6 +342,7 @@ export class ParticleEffectsSystem {
     }
     
     triggerExhaust(position = new THREE.Vector3(), count = 5) {
+        if (this.enabled === false) return this.exhaustSystem;
         this.exhaustSystem.visible = true;
         this.exhaustSystem.position.copy(position);
         this.updateExhaustParticles(position, count);
@@ -333,6 +350,7 @@ export class ParticleEffectsSystem {
     }
     
     triggerDust(position = new THREE.Vector3(), count = 5) {
+        if (this.enabled === false) return this.dustSystem;
         this.dustSystem.visible = true;
         this.dustSystem.position.copy(position);
         this.updateDustParticles(position, count);
@@ -340,6 +358,7 @@ export class ParticleEffectsSystem {
     }
     
     triggerSparks(position = new THREE.Vector3(), count = 5) {
+        if (this.enabled === false) return this.sparksSystem;
         this.sparksSystem.visible = true;
         this.sparksSystem.position.copy(position);
         this.updateSparksParticles(position, count);

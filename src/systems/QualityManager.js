@@ -223,6 +223,12 @@ export class QualityManager {
       for (const [mat, v] of this._pbrSnapshot) { mat.metalness = v.metalness; mat.roughness = v.roughness; }
     }
 
+    // v4.79: preset.particles gates the particle systems (declared per
+    // preset but previously never consumed). Guarded: particleEffects
+    // does not exist during QM construction (SingaporeGame applies the
+    // initial preset right after creating the system).
+    try { this.game?.particleEffects?.setEnabled?.(!!preset.particles); } catch (e) { /* ignore */ }
+
     // Callback for post-preset-apply hooks (e.g., volumetric fog setup)
     if (this._onPresetChange) {
       try { this._onPresetChange(preset); } catch (e) { console.warn('[QualityManager] onPresetChange callback failed:', e); }

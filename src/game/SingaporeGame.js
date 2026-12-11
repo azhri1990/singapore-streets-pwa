@@ -145,6 +145,7 @@ export class SingaporeGame {
         
         // Initialize particle effects system (atmosphere, gameplay)
         this.particleEffects = new ParticleEffectsSystem(this.scene);
+        this.particleEffects.setEnabled(this.qualityManager.get().particles !== false); // v4.79: initial preset gate
         
         // Make quality accessible globally for UI and debugging
         window.qualityManager = this.qualityManager;
@@ -309,6 +310,7 @@ export class SingaporeGame {
         // Wire quality manager preset changes to graphics upgrade (volumetric fog, etc.)
         this.qualityManager.setPresetChangeCallback((preset) => {
             this.graphicsUpgrade?.setupVolumetricFog?.(preset.postProcessing === true);
+            this.graphicsUpgrade?.refreshAnisotropyCap?.(); // v4.79
         });
         this.interactionSystem = new InteractionSystem(this);
         this.drivingSettings = new DrivingSettings(this);

@@ -740,6 +740,13 @@ export class GraphicsUpgradeSystem {
         this.scene.add(clouds);
     }
 
+    // v4.79: re-read preset anisotropy cap on preset switches (was
+    // construction-time only). Applies to textures discovered later by
+    // the hyper-material batch; already-created textures keep theirs.
+    refreshAnisotropyCap() {
+        try { this._maxAniso = Math.min(this.game.qualityManager?.get?.()?.aniso || 8, this.game.renderer?.capabilities.getMaxAnisotropy?.() || 8); } catch (e) { this._maxAniso = 8; }
+    }
+
     _normalizeLights() {
         const lights = [];
         this.scene.traverse((o) => { if (o.isLight) lights.push(o); });

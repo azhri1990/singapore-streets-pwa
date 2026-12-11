@@ -15,6 +15,7 @@ import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegratio
 import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/RealisticGraphics.js';
 import { getSharedAudioContext } from '../src/core/SharedAudio.js';
 import { SingaporeVehicleFactory, SingaporeVehicleTypes } from '../src/improvements/SingaporeVehicles.js';
+import { ParticleEffectsSystem } from '../src/improvements/ParticleEffects.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
   const s = { _simAcc: 0 };
@@ -468,4 +469,17 @@ test('applyPreset: shadow/PBR downgrade is reversible + mapSize follows preset (
   } finally {
     delete globalThis.window;
   }
+});
+
+test('particle preset gate: setEnabled hides systems and suppresses triggers (v4.79)', () => {
+  const fx = new ParticleEffectsSystem({ add: () => {} });
+  assert.equal(fx.enabled, true, 'enabled by default');
+  fx.setEnabled(false);
+  assert.equal(fx.enabled, false);
+  assert.equal(fx.rainSystem.visible, false, 'rain hidden while disabled');
+  fx.triggerRain(1, 5);
+  assert.equal(fx.rainSystem.visible, false, 'rain trigger suppressed while disabled');
+  fx.setEnabled(true);
+  fx.triggerRain(1, 5);
+  assert.equal(fx.rainSystem.visible, true, 'rain trigger works when enabled');
 });
