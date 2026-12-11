@@ -31,6 +31,7 @@ export class SkidMarks {
         }
         this.mesh.instanceMatrix.needsUpdate = true;
         if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+        this._buckets = new Int16Array(capacity).fill(-1); // v4.99: fade colour quantised to 1/16 steps
         if (scene) scene.add(this.mesh);
         this._m = new THREE.Matrix4();
         this._q = new THREE.Quaternion();
@@ -54,6 +55,7 @@ export class SkidMarks {
         this._c.setHex(0x141414);
         this.mesh.setColorAt(i, this._c);
         if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+        this._buckets[i] = 0; // v4.99: age-0 fade bucket already written by addMark
         return i;
     }
 
@@ -65,13 +67,20 @@ export class SkidMarks {
             const a = this.ages[i];
             if (a > 45) {
                 this.ages[i] = Infinity;
+                this._buckets[i] = -1;
                 this._m.makeScale(0, 0, 0);
                 this.mesh.setMatrixAt(i, this._m);
                 dirty = true;
                 continue;
             }
+            // v4.99: quantise fade to 1/16 steps — colour buffer rewritten
+            // only on bucket change (was every frame while any mark lived,
+            // re-uploading instanceColor + instanceMatrix each frame).
             const t = Math.min(1, a / 45);
-            const g = 0.08 + 0.32 * t; // near-black -> asphalt grey
+            const q = Math.round(t * 16);
+            if (q === this._buckets[i]) continue;
+            this._buckets[i] = q;
+            const g = 0.08 + 0.32 * (q / 16); // near-black -> asphalt grey
             this._c.setRGB(g, g, g);
             this.mesh.setColorAt(i, this._c);
             dirty = true;

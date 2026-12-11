@@ -15,7 +15,7 @@ import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegratio
 import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/RealisticGraphics.js';
 import { getSharedAudioContext } from '../src/core/SharedAudio.js';
 import { SingaporeVehicleFactory, SingaporeVehicleTypes } from '../src/improvements/SingaporeVehicles.js';
-import { ParticleEffectsSystem } from '../src/improvements/ParticleEffects.js';
+import { ParticleEffectsSystem, SkidMarks } from '../src/improvements/ParticleEffects.js';
 import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem } from '../src/systems/SaveSystem.js';
@@ -514,6 +514,18 @@ test('particle budget: sane direction, sanitized, consumed by rain (v4.97)', () 
   const drawn = fx.rainSystem.geometry.drawRange.count;
   assert.ok(drawn <= Math.floor(total / 2), `rain draw range scaled by budget (got ${drawn}/${total})`);
   assert.ok(drawn > 0, 'rain still draws some particles at half budget');
+});
+
+test('SkidMarks fade writes only on bucket change, expires at 45s (v4.99)', () => {
+  const sm = new SkidMarks({ add: () => {} }, 8);
+  sm.addMark(0, 0, 0);
+  const v0 = sm.mesh.instanceColor.version;
+  sm.update(0.016);
+  assert.equal(sm.mesh.instanceColor.version, v0, 'no colour rewrite within same fade bucket');
+  sm.update(3);
+  assert.ok(sm.mesh.instanceColor.version > v0, 'colour rewritten after bucket change');
+  sm.update(50);
+  assert.equal(Number.isFinite(sm.ages[0]), false, 'mark expired after 45s');
 });
 
 test('setOverrides: shadows force-off + fpsCap override (v4.81)', () => {
