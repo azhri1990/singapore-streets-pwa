@@ -21,6 +21,7 @@ import { ParticleEffectsSystem, SkidMarks } from '../src/improvements/ParticleEf
 import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem } from '../src/systems/SaveSystem.js';
+import { CharacterCustomization } from '../src/systems/CharacterCustomization.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
@@ -771,6 +772,24 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(!sg.includes('requestAnimationFrame(() => this.animate())'), 'no per-frame arrow closure');
   const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
+});
+
+test('loadCharacter guards corrupt storage blob (v4.145)', () => {
+  const cc = Object.create(CharacterCustomization.prototype);
+  cc.character = { name: 'keep-me' };
+  const prev = globalThis.localStorage;
+  try {
+    globalThis.localStorage = { getItem: () => '{corrupt json', setItem: () => {}, removeItem: () => {} };
+    assert.equal(cc.loadCharacter(), false, 'corrupt blob -> false, no throw');
+    assert.deepEqual(cc.character, { name: 'keep-me' }, 'character untouched on failure');
+    globalThis.localStorage = { getItem: () => JSON.stringify({ name: 'ah-beng' }), setItem: () => {}, removeItem: () => {} };
+    assert.equal(cc.loadCharacter(), true, 'valid blob loads');
+    assert.equal(cc.character.name, 'ah-beng');
+    globalThis.localStorage = undefined;
+    assert.equal(cc.loadCharacter(), false, 'throwing storage accessor -> false');
+  } finally {
+    if (prev === undefined) delete globalThis.localStorage; else globalThis.localStorage = prev;
+  }
 });
 
 test('context-restored handler avoids blanket material needsUpdate (v4.144)', () => {

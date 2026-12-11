@@ -319,10 +319,16 @@ export class CharacterCustomization {
     }
     
     loadCharacter() {
-        const saved = localStorage.getItem('singapore-streets-character');
-        if (saved) {
-            this.character = JSON.parse(saved);
-            return true;
+        // v4.145: guarded — corrupt/hand-edited blob or throwing storage
+        // (private mode) previously threw uncaught out of JSON.parse.
+        try {
+            const saved = localStorage.getItem('singapore-streets-character');
+            if (saved) {
+                this.character = JSON.parse(saved);
+                return true;
+            }
+        } catch (e) {
+            console.warn('[CharacterCustomization] load failed:', e);
         }
         return false;
     }
