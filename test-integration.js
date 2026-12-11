@@ -121,6 +121,33 @@ const twaCheck = spawnSync('node', [join(root, 'tools/verify-twa-links.mjs')], {
 if (twaCheck.status !== 0) failures.push(`TWA link verification failed (exit ${twaCheck.status}):\n${(twaCheck.stdout || '')}${(twaCheck.stderr || '')}`.trim());
 else notes.push(`twa links: ${(twaCheck.stdout.match(/OK: [^\n]*/) || twaCheck.stdout.match(/SKIP:[^\n]*/) || ['ok'])[0]}`);
 
+// 8. Version sync across the release files (package.json, public/version.json,
+// build-apk.sh --version-code/--version-name, sw.js cache name, COMPARISON
+// header). Catches missed bumps (e.g. package.json left at previous minor).
+try {
+  const versionJson = JSON.parse(readFileSync(join(root, 'public/version.json'), 'utf8'));
+  const buildSh = readFileSync(join(root, 'android-app/build-apk.sh'), 'utf8');
+  const m = buildSh.match(/--version-code\s+(\d+)\s+--version-name\s+"([^"]+)"/);
+  const sw = readFileSync(join(root, 'public/sw.js'), 'utf8');
+  const cmp = readFileSync(join(root, 'COMPARISON.md'), 'utf8');
+  const problems = [];
+  if (!m) {
+    problems.push('build-apk.sh --version-code/--version-name not found');
+  } else {
+    const verName = m[2];
+    const minor = Number(verName.split('.')[1]);
+    if (pkg.version !== versionJson.version) problems.push(`package.json ${pkg.version} != version.json ${versionJson.version}`);
+    if (versionJson.version !== `${verName}.0`) problems.push(`version.json ${versionJson.version} != build-apk.sh ${verName}.0`);
+    if (Number(m[1]) !== 300 + minor) problems.push(`version-code ${m[1]} != 300+minor(${minor})`);
+    if (!sw.includes(`v${verName}-offline`)) problems.push(`sw.js cache name missing v${verName}-offline`);
+    if (!cmp.includes(`v${verName} local build`)) problems.push(`COMPARISON header missing "v${verName} local build"`);
+    if (!problems.length) notes.push(`version sync: ${verName} (code ${m[1]}) across package/version.json/build-apk/sw/COMPARISON`);
+  }
+  if (problems.length) failures.push(`version sync failed:\n  - ${problems.join('\n  - ')}`);
+} catch (e) {
+  failures.push(`version sync check crashed: ${e.message}`);
+}
+
 export const testResults = {
   systems: systems.length,
   reachableFiles: reachable.size,

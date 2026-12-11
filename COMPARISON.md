@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.109 local build.
+Singapore Streets figures are from the v4.110 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.109 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.110 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,593,440 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,593,434 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,17 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.110 (S269 version-sync guard in integration test:
+  test-integration.js gains check #8: package.json == version.json ==
+  build-apk.sh version-name + ".0", version-code == 300+minor,
+  sw.js cache name contains v<ver>-offline, COMPARISON header
+  contains "v<ver> local build". Motivated by the v4.96 package.json
+  no-op bump caught manually. Verified both ways: fails with a clear
+  message when COMPARISON header is stale (before this entry), passes
+  after. No runtime code change this increment.
+  Unit 53/53, integration PASS (with new sync check), smoke PASS.
+  APK 44,593,434 B (310 entries, 262 GLBs), SHA-256
+  `d08d050026b9e57efbeae176993f197eb678c772eeef97464af84fe7078820fc`
 - v4.109 (S268 cloud drift triangle wave (no 900m teleport):
   Cloud field offset used a sawtooth ((now*0.0022)%900)-450: every
   ~409s the whole instanced cloud field snapped 900m west in one
