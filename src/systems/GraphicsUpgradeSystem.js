@@ -120,8 +120,8 @@ export class GraphicsUpgradeSystem {
             const c = this.game.renderer?.domElement;
             if (c) {
                 const base = this.classicLighting
-                    ? 'saturate(1.22) contrast(1.07) sepia(0.14) brightness(1.02)'
-                    : 'saturate(1.06) contrast(1.03) brightness(1.01)';
+                    ? 'saturate(1.12) contrast(1.05) sepia(0.06) brightness(1.01)'
+                    : 'saturate(1.02) contrast(1.03) brightness(1.01)'; // v4.29: less cartoonish, more life-like
                 c.style.filter = this._isRaining
                     ? (base ? base + ' brightness(0.92)' : 'brightness(0.92)')
                     : base;

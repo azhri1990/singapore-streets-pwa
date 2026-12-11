@@ -4148,6 +4148,24 @@ replacement for the real thing.
   excl. v290 pass=187 prob=0 + integration PASS.
   APK 43,492,146 B, SHA-256
   `c09c21c422ce56116ebadc51c028fe5b0513eaa3b1c8a1b1009dcdaad11ffafd`
+- v4.29 (S190 photographic icon/logo + life-like grade; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB): web research before rebuild
+  (Technosphere three.js mobile realism guide; three.js manual
+  PBR/color pipeline; Qualcomm PBR realism) confirms SG's stack
+  — ACES + fog + low sun + equirect IBL, sRGB diffuse / linear
+  data maps, anisotropy on floors, fog-linked culling — and
+  flags over-saturation as the cartoon tell. Canvas grade
+  desaturated (classic saturate 1.22->1.12, sepia 0.14->0.06;
+  modern 1.06->1.02). Icon/logo regenerated photographic:
+  haze-layered far skyline, sun glow, Marina water reflection
+  with glitter path replacing the flat road, film grain and
+  vignette (web + Android mipmaps; logo grain-clipped text).
+  Smoke: v429 ALL PASS (grade strings, icon changed vs HEAD,
+  logo PNG) + sweep v241-v429 excl. v290 pass=188 prob=0 +
+  integration PASS (dist assets checked 18).
+  APK 44,571,377 B, SHA-256
+  `bb580d621062242ecc4946de533b97853f30795a1a7914fb4a53033c3fb27395`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
