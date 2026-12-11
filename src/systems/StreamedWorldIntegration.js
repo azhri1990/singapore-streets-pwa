@@ -47,6 +47,10 @@ export class StreamedWorldIntegration {
         this.scene = scene;
         this.renderer = renderer;
         this.game = game; // Store game reference for camera access
+        // v4.70 BUGFIX: playerPosition was never initialized, so update()
+        // threw TypeError on its first assignment every step — swallowed
+        // upstream, the streamed world never updated at all in production.
+        this.playerPosition = new THREE.Vector3();
 
         const streamedConfig = /** @type {StreamedWorldConfig} */ ({
             chunkSize: config.chunkSize,

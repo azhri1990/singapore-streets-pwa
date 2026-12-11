@@ -341,3 +341,27 @@ test('composer render target carries a DepthTexture (v4.67 depth passes)', () =>
   assert.ok(clone.depthTexture && clone.depthTexture.isDepthTexture, 'clone keeps a depth texture');
   assert.notEqual(clone.depthTexture, rt.depthTexture, 'cloned depth texture is independent');
 });
+
+test('streamed update path: budget drain, colliders, teleport unload (v4.70 regression)', () => {
+  // Regression: playerPosition was never initialized, so update() threw
+  // on its first assignment every step (swallowed upstream) and the
+  // streamed world never updated in production.
+  const fakeScene = { add: () => {}, remove: () => {} };
+  const integ = new StreamedWorldIntegration(
+    { chunkSize: 200, loadRadius: 2, unloadRadius: 3, maxLoadsPerUpdate: 2, seed: 42 },
+    fakeScene, null, null, {});
+  integ.update(0, 0, 200);
+  assert.equal(integ.loadedChunkCount(), 2, 'load budget: 2 chunks after first update');
+  for (let i = 0; i < 12; i++) integ.update(0, 0, 200);
+  assert.equal(integ.loadedChunkCount(), 25, '5x5 ring fully loaded after 13 updates');
+  const sw = integ.streamedWorld;
+  const cols = sw.colliders;
+  assert.equal(cols.length, 400, '25 chunks x 16 block colliders');
+  const c = cols[0];
+  const r = integ.resolveCollisions(c.minX - 0.5, (c.minZ + c.maxZ) / 2, 1);
+  assert.ok(Math.abs(r.x - (c.minX - 1)) < 1e-3, 'circle outside minX face pushed out to face-radius');
+  integ.update(10000, 10000, 200); // teleport to chunk (50,50)
+  assert.equal(integ.loadedChunkCount(), 2, 'far chunks unloaded, budget restarts at new center');
+  assert.ok(sw.has(50, 50), 'new center chunk loaded first');
+  assert.ok(!sw.has(0, 0), 'origin chunk unloaded');
+});
