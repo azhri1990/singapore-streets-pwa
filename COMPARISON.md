@@ -2,7 +2,7 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.54 local build.
+Singapore Streets figures are from the v4.55 local build.
 
 ## Size & code bytes
 
@@ -4526,6 +4526,15 @@ replacement for the real thing.
   integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `778b59defc9532c1bc074e631c320d338bbfa4041b90590444407211fa406923`
+- v4.55 (S214 On-demand mesh generation + TAA tuning + LOD prep:
+  StreamedWorldIntegration onChunkLoad/onChunkUnload generate BatchedMesh
+  (buildings per material) + InstancedMesh (props per type) per chunk;
+  shared material/geometry caches; deterministic SplitMix32 RNG per chunk.
+  TAA currentFrameWeight 0.025 per three.js r187 TRAANode research.
+  LOD transition hooks for geometry swap at distance thresholds.
+  All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
+  APK 44,040,192 B, SHA-256
+  `22a95c590d28cd157729d3fb763275babb7a24bceea6bd696491d38513dca724`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
