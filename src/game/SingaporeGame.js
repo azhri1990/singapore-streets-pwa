@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { consumeFixedSteps, simAlpha, interpAngle } from '../core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle, consumeCullGate } from '../core/GameLoop.js';
 import { RealisticGraphics } from '../systems/RealisticGraphics.js';
 import { QualityManager } from '../systems/QualityManager.js';
 import { SingaporeCurrentState, getCurrentNews, getCurrentEvents } from '../systems/SingaporeCurrentState.js';
@@ -1716,8 +1716,11 @@ export class SingaporeGame {
             if (pp) { 
                 const lodScale = cullScaleForLod(this.qualityManager?.get()?.lodDistance);
                 const lodDistance = this.qualityManager?.get()?.lodDistance || 200;
-                cullAuthoredByDistance(pp.x, pp.z, AUTHORED_CULL_RADIUS * lodScale);
-                cullPropsByDistance(pp.x, pp.z, PROP_CULL_RADIUS * lodScale);
+                // v4.63: movement-gated recull (>=3m move / lodScale change / 30 calls)
+                if (consumeCullGate(this, pp.x, pp.z, lodScale)) {
+                    cullAuthoredByDistance(pp.x, pp.z, AUTHORED_CULL_RADIUS * lodScale);
+                    cullPropsByDistance(pp.x, pp.z, PROP_CULL_RADIUS * lodScale);
+                }
                 
                 // v4.56: Update chunk-streamed world (gta7 R007 parity)
                 this.streamedWorld?.update(pp.x, pp.z, lodDistance);

@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.61 local build.
+Singapore Streets figures are from the v4.63 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.61 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.63 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,847,478 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,847,479 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 273 shipped GLB models (48,445,131 B in `public/models`) | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,29 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.63 (S222 movement-gated recull + squared cull + dead LOD loop:
+  Authored/prop distance culling no longer sweeps every registry each
+  sim step: GameLoop.consumeCullGate (pure, unit-tested) gates the
+  sweep to >=3m player movement / lodScale change / 30-call safety
+  interval. Radii are >=75m with 15% hysteresis, so a 3m gate is well
+  inside the band. Both cull sweeps now use squared distance (identical
+  semantics, no sqrt). StreamedWorldIntegration.update: removed no-op
+  per-chunk LOD loop (empty body; renderer evaluates BatchedMesh LOD).
+  streamedWorld.update still runs every step so the v4.61 load queue
+  keeps draining. All tests pass: unit 21/21, integration PASS, smoke PASS.
+  APK 44,847,479 B (311 entries, 273 models), SHA-256
+  `3bff2f060ff04f8fc45a356792b2293d48f132116853426a11efdfb8a069354d`
+- v4.62 (S221 shared BatchedMesh source geometries + bench streaming stats:
+  One shared unit Box/Plane source geometry for all chunk BatchedMesh
+  LOD slots (BatchedMesh.addGeometry copies data into batch buffers,
+  source never retained — verified in three r187 source). Was 3 new
+  geometries per chunk per material group. Full dispose() aligned with
+  v4.61 unload fix: per-mesh dispose() only, shared caches + unit
+  geometries disposed once at teardown. getPerfStats() now exposes
+  streamedLoaded/streamedPending (load-budget queue depth).
+  All tests pass: unit 19/19, integration PASS, smoke v449 PASS.
+  APK 44,847,477 B (311 entries, 273 models), SHA-256
+  `81664ae32810da14517a433aca1df002f76c6e0c8f35d500c58bac5b9d3a710b`
 - v4.61 (S220 chunk-stream budget + shared-resource dispose fix:
   ChunkManager gains a nearest-first pending queue with a per-update
   load budget (default 2, gta7 R007 pattern): crossing a chunk border

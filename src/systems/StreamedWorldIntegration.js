@@ -444,26 +444,10 @@ export class StreamedWorldIntegration {
         // Update the chunk manager (handles load/unload via hooks)
         this.streamedWorld.update(playerX, playerZ);
 
-        // LOD transition: BatchedMesh handles LOD automatically via addGeometryLOD
-        // But we need to update the camera position for distance calculations
-        // The BatchedMesh LOD system uses camera distance per instance
-        // For manual control, we can iterate and setGeometryIdAt based on distance
-        if (this.game && this.game.camera) {
-            const camera = this.game.camera;
-            const camPos = camera.position;
-            
-            for (const chunkData of this.chunkMeshes.values()) {
-                for (const batch of chunkData.buildingBatches.values()) {
-                    const userData = batch.userData;
-                    if (userData && userData.buildingData) {
-                        // BatchedMesh LOD is automatic in r187+ based on camera distance
-                        // The addGeometryLOD sets up distance thresholds
-                        // We just need to ensure the camera is properly set up
-                        // Three.js handles this internally during render
-                    }
-                }
-            }
-        }
+        // v4.63: per-chunk LOD loop removed — it was a no-op (empty body
+        // iterating every loaded batch each step). BatchedMesh LOD via
+        // addGeometryLOD is evaluated by the renderer from camera
+        // distance internally in r187.
     }
 
     /** Get collision resolution from the streamed world's spatial grid. */

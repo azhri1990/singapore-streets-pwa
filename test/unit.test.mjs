@@ -2,12 +2,12 @@
 // Run: npm run test:unit   (node:test; integration suite stays `npm test`)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead } from '../src/core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
 import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor } from '../src/systems/GraphicsUpgradeSystem.js';
-import { cullScaleForLod } from '../src/improvements/GltfHeroVehicles.js';
+import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager } from '../src/systems/ChunkManager.js';
@@ -252,4 +252,27 @@ test('chunk budget: teleport drops stale queue and unloads far chunks', () => {
   assert.ok(!cm.has(0, 0));
   assert.ok(cm.pendingCount() <= 8, 'stale pending near origin dropped, only new ring queued');
   assert.ok(cm.pending.every(c => Math.max(Math.abs(c.cx - 50), Math.abs(c.cz - 50)) <= 2), 'no stale pending outside unload band');
+});
+
+test('cull gate: first/move/lodScale/interval (v4.63 recull budget)', () => {
+  const s = {};
+  assert.equal(consumeCullGate(s, 0, 0, 1), true, 'first call always culls');
+  assert.equal(consumeCullGate(s, 1, 0, 1), false, 'sub-eps move skipped');
+  assert.equal(consumeCullGate(s, 3, 0, 1), true, '>=3m move culls');
+  assert.equal(consumeCullGate(s, 3, 0, 2), true, 'lodScale change culls');
+  let dueAt = -1;
+  for (let i = 1; i <= 30; i++) { if (consumeCullGate(s, 3, 0, 2)) { dueAt = i; break; } }
+  assert.equal(dueAt, 30, 'stationary recull forced after maxCalls');
+});
+
+test('authored cull: hysteresis band semantics (squared distance, v4.63)', () => {
+  const vis = { visible: true }, hid = { visible: false };
+  _registerAuthoredForCull(vis, 100000, 10.8);
+  _registerAuthoredForCull(hid, 100050, 10.8);
+  cullAuthoredByDistance(100000, 0, 10);
+  assert.equal(vis.visible, true, '10.8 <= 11.5 hysteresis: visible stays visible');
+  cullAuthoredByDistance(100050, 0, 10);
+  assert.equal(hid.visible, false, '10.8 > 10: hidden stays hidden');
+  cullAuthoredByDistance(100000, -5, 10); // vis now 15.8 away
+  assert.equal(vis.visible, false, 'beyond 1.15x band: visible hides');
 });

@@ -25,6 +25,27 @@ export function simAlpha(state, stepHz = 30) {
     return Math.max(0, Math.min(1, (state?._simAcc || 0) / STEP_MS));
 }
 
+// v4.63: movement-gated recull (gta7 R007 budget pattern) — authored/prop
+// distance culling sweeps every registry each sim step, but visibility
+// radii are >=75m with a 15% hysteresis band, so re-running the sweep
+// only after the player moves >=3m (or lodScale changes, or 30 calls
+// pass as a safety net) is visually equivalent and far cheaper. Pure
+// stateful helper like consumeFixedSteps; unit-tested.
+export function consumeCullGate(state, x, z, lodScale, moveEps = 3, maxCalls = 30) {
+    state._cullCalls = (state._cullCalls || 0) + 1;
+    const dx = x - (state._cullX ?? x);
+    const dz = z - (state._cullZ ?? z);
+    const moved = state._cullX !== undefined && (dx * dx + dz * dz >= moveEps * moveEps);
+    const due = state._cullX === undefined || state._cullLodScale !== lodScale || moved || state._cullCalls >= maxCalls;
+    if (due) {
+        state._cullX = x;
+        state._cullZ = z;
+        state._cullLodScale = lodScale;
+        state._cullCalls = 0;
+    }
+    return due;
+}
+
 // v4.25: shortest-arc angle interpolation for render-alpha visuals
 // (gta7 GameLoop passes alpha to render; SG applies it to the player
 // vehicle transform between sim steps). Pure, unit-tested.
