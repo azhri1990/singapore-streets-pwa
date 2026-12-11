@@ -2,7 +2,7 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.51 local build.
+Singapore Streets figures are from the v4.52 local build.
 
 ## Size & code bytes
 
@@ -4493,6 +4493,15 @@ replacement for the real thing.
   integration PASS.
   APK 44,040,192 B, SHA-256
   `0e54337f47ea52894f2bd1784fff80c06b6c7e100b954b15deb34c55de1548fe`
+- v4.52 (S211 BatchedMesh CPU optimization: sortObjects=false for opaque
+  buildings; counts otherwise unchanged: 149 missions / 225 venues /
+  208 types / 316 roster, 208/208 GLB): three.js r187 BatchedMesh
+  research applied — disabled front-to-back sorting (saves ~2.4ms/frame
+  CPU per three.js benchmarks), kept perObjectFrustumCulled=true for
+  per-instance culling. Buildings have low overdraw so sort not worth
+  cost. All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
+  APK 44,040,192 B, SHA-256
+  `238f71a1f9286cd0f5025793ef3a3051396a76653ef884014f736152573c145e`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

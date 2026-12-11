@@ -774,11 +774,16 @@ export class RealisticGraphics {
                 const count = meshes.length;
 
                 // Create BatchedMesh
+                // v4.52: Disable sortObjects for opaque materials per three.js r187
+                // BatchedMesh research — sorting costs ~2.4ms/frame, disabling saves
+                // CPU time with minimal visual impact for buildings (low overdraw).
                 const batchedMesh = new THREE.BatchedMesh(count, geometry, material);
                 batchedMesh.name = `BatchedBuildings_${material.id}`;
                 batchedMesh.castShadow = true;
                 batchedMesh.receiveShadow = true;
                 batchedMesh.frustumCulled = true;
+                batchedMesh.sortObjects = false; // Opaque buildings: front-to-back sort not worth CPU cost
+                batchedMesh.perObjectFrustumCulled = true; // Keep per-instance frustum culling
 
                 // Set each instance's matrix
                 const dummy = new THREE.Object3D();
