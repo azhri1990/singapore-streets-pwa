@@ -22,6 +22,7 @@ import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
+import { GTAExpansionSystem } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem } from '../src/systems/MissionSystem.js';
 import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.js';
 import { AIChatUI } from '../src/improvements/AIChatUI.js';
@@ -745,6 +746,31 @@ test('score card is single-instance (v4.121)', () => {
   } finally {
     delete globalThis.document;
   }
+});
+
+test('interaction prompt writes DOM only on label/visibility change (v4.122)', () => {
+  const gx = Object.create(GTAExpansionSystem.prototype);
+  let textWrites = 0;
+  gx.promptEl = { style: {} };
+  Object.defineProperty(gx.promptEl, 'textContent', {
+    get() { return this._t || ''; },
+    set(v) { this._t = v; textWrites++; },
+  });
+  gx._csActive = false;
+  let label = 'Shop';
+  gx._findAction = () => (label ? { label } : null);
+  gx._updatePrompt();
+  gx._updatePrompt();
+  assert.equal(textWrites, 1, 'same label not rewritten');
+  assert.equal(gx.promptEl.style.display, 'block');
+  label = 'Bank';
+  gx._updatePrompt();
+  assert.equal(textWrites, 2, 'label change rewrites once');
+  label = null;
+  gx._updatePrompt();
+  assert.equal(gx.promptEl.style.display, 'none', 'hidden when no action');
+  gx._updatePrompt();
+  assert.equal(gx.promptEl.style.display, 'none', 'stays hidden without rewrite churn');
 });
 
 test('_collectVehicles caches scene traverse for 1s (v4.119)', () => {

@@ -10756,14 +10756,24 @@ export class GTAExpansionSystem {
         this._updateSwimSpeed();
     }
 
+    _setPromptVisible(vis) {
+        if (this._promptVisible === vis) return;
+        this._promptVisible = vis;
+        this.promptEl.style.display = vis ? 'block' : 'none';
+    }
+
     _updatePrompt() {
-        if (this._csActive) { this.promptEl.style.display = 'none'; return; }
+        // v4.122: label/display writes only on change (was every sim step)
+        if (this._csActive) { this._setPromptVisible(false); return; }
         const found = this._findAction();
         if (found) {
-            this.promptEl.textContent = found.label;
-            this.promptEl.style.display = 'block';
+            if (this._promptLabel !== found.label) {
+                this._promptLabel = found.label;
+                this.promptEl.textContent = found.label;
+            }
+            this._setPromptVisible(true);
         } else {
-            this.promptEl.style.display = 'none';
+            this._setPromptVisible(false);
         }
     }
 
