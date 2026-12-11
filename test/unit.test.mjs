@@ -568,6 +568,14 @@ test('audio volume setters exist, clamp, and drive master gain (v4.85 crash regr
   assert.equal(am.volumes.music, 0, 'clamped low');
   am.setSFXVolume(0.75);
   assert.equal(am.volumes.sfx, 0.75);
+  // v4.86: category setters drive their buses
+  let musicSeen = null, sfxSeen = null;
+  am.musicGain = { gain: { setTargetAtTime: (v) => { musicSeen = v; } } };
+  am.sfxGain = { gain: { setTargetAtTime: (v) => { sfxSeen = v; } } };
+  am.setMusicVolume(0.4);
+  assert.equal(musicSeen, 0.4, 'music bus gain updated');
+  am.setSFXVolume(0.6);
+  assert.equal(sfxSeen, 0.6, 'sfx bus gain updated');
   am.setVoiceVolume(0.25);
   assert.equal(am.volumes.voice, 0.25);
 });
