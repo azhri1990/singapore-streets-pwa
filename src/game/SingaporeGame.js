@@ -1509,6 +1509,19 @@ export class SingaporeGame {
                                 }
                             }
                         }
+                        // v4.30: pedestrians too — snapshot logical pos/yaw
+                        // (instanced capsules + GLB walkers re-pose from these).
+                        const pedSaved = [];
+                        const pedList = this.gtaVI?.peds;
+                        if (Array.isArray(pedList)) {
+                            for (const ped of pedList) {
+                                const st = ped?.state;
+                                if (st?.pos && !st.dead) {
+                                    ped._pvx = st.pos.x; ped._pvz = st.pos.z; ped._pvyaw = ped.yaw || 0;
+                                    pedSaved.push(ped);
+                                }
+                            }
+                        }
                         const beforePos = pv?.position ? pv.position.clone() : null;
                         const beforeRotY = pv ? pv.rotation.y : 0;
                         this.animateStep(1 / 30, false);
@@ -1527,6 +1540,16 @@ export class SingaporeGame {
                             m.position.lerpVectors(e._prevPos, e._currPos, a);
                             m.rotation.y = interpAngle(e._prevRotY, e._currRotY, a);
                         }
+                        if (pedSaved.length) {
+                            for (const ped of pedSaved) {
+                                const st = ped.state;
+                                ped._cvx = st.pos.x; ped._cvz = st.pos.z; ped._cyaw = ped.yaw || 0;
+                                st.pos.x = ped._pvx + (ped._cvx - ped._pvx) * a;
+                                st.pos.z = ped._pvz + (ped._cvz - ped._pvz) * a;
+                                ped.yaw = interpAngle(ped._pvyaw, ped._cyaw, a);
+                            }
+                            this.gtaVI._updatePedestrians(0); // re-pose instances/GLB at lerped pos
+                        }
                         this._renderFrame();
                         if (pv && beforePos) {
                             pv.position.copy(afterPos);
@@ -1535,6 +1558,11 @@ export class SingaporeGame {
                         for (const e of trafficSaved) {
                             e.mesh.position.copy(e._currPos);
                             e.mesh.rotation.y = e._currRotY;
+                        }
+                        for (const ped of pedSaved) {
+                            ped.state.pos.x = ped._cvx;
+                            ped.state.pos.z = ped._cvz;
+                            ped.yaw = ped._cyaw;
                         }
                         renderedInterp = true;
                     } else {

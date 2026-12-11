@@ -4166,6 +4166,20 @@ replacement for the real thing.
   integration PASS (dist assets checked 18).
   APK 44,571,377 B, SHA-256
   `bb580d621062242ecc4946de533b97853f30795a1a7914fb4a53033c3fb27395`
+- v4.30 (S191 pedestrian render-alpha interpolation; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB): sim-alpha interpolation now covers
+  pedestrians too — logical pos/yaw snapshot before the last
+  step, lerped for the single render (instanced capsules/arms/
+  hats and GLB walkers re-posed via _updatePedestrians(0)),
+  restored to sim state after. Git round 5: pedestrian-crowd
+  instancing search returned 0 repos (SG's instanced-capsule +
+  GLB-walker hybrid remains unchallenged there). Smoke: v430
+  ALL PASS + unit suite 14/14 + sweep v241-v430 excl. v290
+  pass=189 prob=0 + integration PASS. Install state: handset
+  on v4.27 — v4.30 installer launched at ship.
+  APK 44,571,378 B, SHA-256
+  `206aea829f1764f1f5f1755f1677717b728fee2136d8ee569de9570a8d844fd0`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
