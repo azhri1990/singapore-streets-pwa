@@ -17,6 +17,7 @@ import { getSharedAudioContext } from '../src/core/SharedAudio.js';
 import { SingaporeVehicleFactory, SingaporeVehicleTypes } from '../src/improvements/SingaporeVehicles.js';
 import { ParticleEffectsSystem } from '../src/improvements/ParticleEffects.js';
 import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
+import { AudioManager } from '../src/improvements/AudioManager.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
@@ -548,4 +549,25 @@ test('remapKey: remapped code wins, fallback otherwise (v4.84)', () => {
   assert.equal(remapKey(null, 'jump', 'Space'), 'Space');
   assert.equal(remapKey({ jump: '' }, 'jump', 'Space'), 'Space', 'empty string falls back');
   assert.equal(remapKey({ sprint: 42 }, 'sprint', 'ShiftLeft'), 'ShiftLeft', 'non-string falls back');
+});
+
+test('audio volume setters exist, clamp, and drive master gain (v4.85 crash regression)', () => {
+  // SettingsOverlay.applySound calls these four setters on every save;
+  // they did not exist, so every save threw TypeError mid-applyAll.
+  const am = Object.create(AudioManager.prototype);
+  am.volumes = { master: 1, music: 1, sfx: 1, voice: 1 };
+  am.audioContext = { currentTime: 0 };
+  let seen = null;
+  am.masterGain = { gain: { setTargetAtTime: (v) => { seen = v; } } };
+  am.setMasterVolume(0.5);
+  assert.equal(am.volumes.master, 0.5);
+  assert.equal(seen, 0.5, 'master gain updated');
+  am.setMasterVolume(2);
+  assert.equal(am.volumes.master, 1, 'clamped high');
+  am.setMusicVolume(-1);
+  assert.equal(am.volumes.music, 0, 'clamped low');
+  am.setSFXVolume(0.75);
+  assert.equal(am.volumes.sfx, 0.75);
+  am.setVoiceVolume(0.25);
+  assert.equal(am.volumes.voice, 0.25);
 });

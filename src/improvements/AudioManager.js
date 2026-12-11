@@ -200,6 +200,8 @@ export class AudioManager {
         this.voiceSynthesizer = null;
         this.voiceProfiles = SingaporeVoiceProfiles;
         this.engineSounds = new Map(); // vehicleId -> { osc, stop, updateRPM }
+        this.volumes = { master: 1, music: 1, sfx: 1, voice: 1 }; // v4.85: SettingsOverlay volume setters (were missing -> save threw)
+        this.masterGain = null;
         this.init();
     }
 
@@ -218,6 +220,13 @@ export class AudioManager {
                 window.addEventListener('keydown', resumeAudio);
                 document.addEventListener('visibilitychange', () => { if (!document.hidden) resumeAudio(); });
             } catch (e) { /* ignore */ }
+            // v4.85: master gain bus — every destination connect in this
+            // class routes through masterGain so setMasterVolume works.
+            try {
+                this.masterGain = this.audioContext.createGain();
+                this.masterGain.gain.value = this.volumes.master;
+                this.masterGain.connect(this.audioContext.destination);
+            } catch (e) { this.masterGain = this.audioContext.destination; }
             // Initialize SpatialAudio for 3D positional audio
             this.spatialAudio = new SpatialAudioSystem(this.game);
             // Initialize VoiceSynthesizer for NPC speech
@@ -233,6 +242,30 @@ export class AudioManager {
         this.game = game;
         if (this.spatialAudio) this.spatialAudio.game = game;
     }
+
+    // v4.85: volume setters called by SettingsOverlay.applySound (these
+    // methods did not exist — every settings save threw TypeError after
+    // persisting, skipping controls/touch application). Master routes
+    // through masterGain; voice applies at speak() utterance volume;
+    // music/sfx are stored preferences (no category buses exist yet —
+    // ambience/one-shot gains connect straight to masterGain).
+    _clampVol(v) {
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
+    }
+
+    setMasterVolume(v) {
+        this.volumes.master = this._clampVol(v);
+        try {
+            if (this.masterGain && this.audioContext) {
+                this.masterGain.gain.setTargetAtTime(this.volumes.master, this.audioContext.currentTime, 0.03);
+            }
+        } catch (e) { /* ignore */ }
+    }
+
+    setMusicVolume(v) { this.volumes.music = this._clampVol(v); }
+    setSFXVolume(v) { this.volumes.sfx = this._clampVol(v); }
+    setVoiceVolume(v) { this.volumes.voice = this._clampVol(v); }
 
     setupSingaporeRadio() {
         this.radioStations = {
@@ -499,7 +532,7 @@ export class AudioManager {
         filter.connect(gainNode);
         gainNode.gain.setValueAtTime(config.gain, this.audioContext.currentTime);
         gainNode.connect(spatialSource.panner);
-        gainNode.connect(this.audioContext.destination);
+        gainNode.connect(this.masterGain);
         // Two-stroke putter (v2.63): LFO amplitude modulation for bikes.
         let lfo = null;
         if (config.putter) {
@@ -579,7 +612,7 @@ export class AudioManager {
 
         noise.connect(filter);
         filter.connect(source.panner);
-        filter.connect(this.audioContext.destination);
+        filter.connect(this.masterGain);
         noise.start();
     }
 
@@ -620,7 +653,7 @@ export class AudioManager {
             osc.type = 'square';
             osc.frequency.setValueAtTime(freq, now + t);
             osc.connect(source.panner);
-            osc.connect(this.audioContext.destination);
+            osc.connect(this.masterGain);
             osc.start(now + t);
             osc.stop(now + t + 0.1);
         });
@@ -658,7 +691,7 @@ export class AudioManager {
 
         osc.connect(gainNode);
         gainNode.connect(source.panner);
-        gainNode.connect(this.audioContext.destination);
+        gainNode.connect(this.masterGain);
         gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
 
         osc.start(now);
@@ -702,7 +735,7 @@ export class AudioManager {
                 src.loop = true;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(g); g.connect(ctx.destination);
+                src.connect(g); g.connect(this.masterGain);
                 src.start();
                 this._rainRec = { src, gainNode: g, buffer: buf };
                 if (this._rainTarget > 0) {
@@ -731,7 +764,7 @@ export class AudioManager {
                 src.loop = true;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(g); g.connect(ctx.destination);
+                src.connect(g); g.connect(this.masterGain);
                 src.start();
                 this._trafficRec = { src, gainNode: g, buffer: buf };
                 if (this._trafficTarget > 0) {
@@ -778,7 +811,7 @@ export class AudioManager {
                 src.loop = true;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(g); g.connect(ctx.destination);
+                src.connect(g); g.connect(this.masterGain);
                 src.start();
                 this._cricketRec = { src, gainNode: g, buffer: buf };
                 if (this._cricketTarget > 0) {
@@ -825,7 +858,7 @@ export class AudioManager {
                 src.loop = true;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(g); g.connect(ctx.destination);
+                src.connect(g); g.connect(this.masterGain);
                 src.start();
                 this._windRec = { src, gainNode: g, buffer: buf };
                 if (this._windBedTarget > 0) {
@@ -872,7 +905,7 @@ export class AudioManager {
                 src.loop = true;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(g); g.connect(ctx.destination);
+                src.connect(g); g.connect(this.masterGain);
                 src.start();
                 this._oceanRec = { src, gainNode: g, buffer: buf };
                 if (this._oceanTarget > 0) {
@@ -919,7 +952,7 @@ export class AudioManager {
                 src.loop = true;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(g); g.connect(ctx.destination);
+                src.connect(g); g.connect(this.masterGain);
                 src.start();
                 this._campfireRec = { src, gainNode: g, buffer: buf };
                 if (this._campfireTarget > 0) {
@@ -966,7 +999,7 @@ export class AudioManager {
                 src.loop = true;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(g); g.connect(ctx.destination);
+                src.connect(g); g.connect(this.masterGain);
                 src.start();
                 this._forestRec = { src, gainNode: g, buffer: buf };
                 if (this._forestTarget > 0) {
@@ -1013,7 +1046,7 @@ export class AudioManager {
                 src.loop = true;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(g); g.connect(ctx.destination);
+                src.connect(g); g.connect(this.masterGain);
                 src.start();
                 this._riverRec = { src, gainNode: g, buffer: buf };
                 if (this._riverTarget > 0) {
@@ -1060,7 +1093,7 @@ export class AudioManager {
                 src.loop = true;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(g); g.connect(ctx.destination);
+                src.connect(g); g.connect(this.masterGain);
                 src.start();
                 this._cityNightRec = { src, gainNode: g, buffer: buf };
                 if (this._cityNightTarget > 0) {
@@ -1107,7 +1140,7 @@ export class AudioManager {
                 src.loop = true;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(g); g.connect(ctx.destination);
+                src.connect(g); g.connect(this.masterGain);
                 src.start();
                 this._caveRec = { src, gainNode: g, buffer: buf };
                 if (this._caveTarget > 0) {
@@ -1154,7 +1187,7 @@ export class AudioManager {
                 src.loop = true;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(g); g.connect(ctx.destination);
+                src.connect(g); g.connect(this.masterGain);
                 src.start();
                 this._desertWindRec = { src, gainNode: g, buffer: buf };
                 if (this._desertWindTarget > 0) {
@@ -1201,7 +1234,7 @@ export class AudioManager {
                 src.loop = true;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(g); g.connect(ctx.destination);
+                src.connect(g); g.connect(this.masterGain);
                 src.start();
                 this._dungeonRec = { src, gainNode: g, buffer: buf };
                 if (this._dungeonTarget > 0) {
@@ -1252,7 +1285,7 @@ export class AudioManager {
                 f.frequency.value = 900;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(f); f.connect(g); g.connect(ctx.destination);
+                src.connect(f); f.connect(g); g.connect(this.masterGain);
                 src.start(now);
                 this._rainNodes = { src, f, g };
             }
@@ -1296,7 +1329,7 @@ export class AudioManager {
             g.gain.setValueAtTime(0.001, now);
             g.gain.exponentialRampToValueAtTime(peak, now + 0.04);
             g.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
-            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.connect(f); f.connect(g); g.connect(this.masterGain);
             src.start(now, Math.random() * 0.05, 1.9);
             const osc = ctx.createOscillator();
             osc.type = 'sine';
@@ -1305,7 +1338,7 @@ export class AudioManager {
             const og = ctx.createGain();
             og.gain.setValueAtTime(peak * 0.55, now);
             og.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
-            osc.connect(og); og.connect(ctx.destination);
+            osc.connect(og); og.connect(this.masterGain);
             osc.start(now); osc.stop(now + 1.6);
         } catch (e) { /* ignore */ }
     }
@@ -1329,7 +1362,7 @@ export class AudioManager {
                 f.frequency.value = 480;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(f); f.connect(g); g.connect(ctx.destination);
+                src.connect(f); f.connect(g); g.connect(this.masterGain);
                 src.start(now);
                 this._windNodes = { src, f, g };
             }
@@ -1371,7 +1404,7 @@ export class AudioManager {
                 const depth = ctx.createGain();
                 depth.gain.value = 0.035;
                 lfo.connect(depth); depth.connect(g.gain);
-                src.connect(f); f.connect(g); g.connect(ctx.destination);
+                src.connect(f); f.connect(g); g.connect(this.masterGain);
                 src.start(now); lfo.start(now);
                 this._waterNodes = { src, f, g, lfo, depth };
             }
@@ -1415,7 +1448,7 @@ export class AudioManager {
                 const depth = ctx.createGain();
                 depth.gain.value = 0.018;
                 lfo.connect(depth); depth.connect(g.gain);
-                src.connect(f); f.connect(g); g.connect(ctx.destination);
+                src.connect(f); f.connect(g); g.connect(this.masterGain);
                 src.start(now); lfo.start(now);
                 this._cicadaNodes = { src, f, g, lfo, depth };
             }
@@ -1453,7 +1486,7 @@ export class AudioManager {
                 f.Q.value = 0.7;
                 const g = ctx.createGain();
                 g.gain.value = 0;
-                src.connect(f); f.connect(g); g.connect(ctx.destination);
+                src.connect(f); f.connect(g); g.connect(this.masterGain);
                 src.start(now);
                 this._sprayNodes = { src, f, g };
             }
@@ -1489,7 +1522,7 @@ export class AudioManager {
             g.gain.setValueAtTime(0.001, now);
             g.gain.exponentialRampToValueAtTime(peak, now + 0.012);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.connect(f); f.connect(g); g.connect(this.masterGain);
             src.start(now, Math.random() * 0.05, 0.16);
             const osc = ctx.createOscillator();
             osc.type = 'sine';
@@ -1498,7 +1531,7 @@ export class AudioManager {
             const og = ctx.createGain();
             og.gain.setValueAtTime(peak * 0.6, now);
             og.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-            osc.connect(og); og.connect(ctx.destination);
+            osc.connect(og); og.connect(this.masterGain);
             osc.start(now); osc.stop(now + 0.14);
         } catch (e) { /* ignore */ }
     }
@@ -1538,7 +1571,7 @@ export class AudioManager {
                 g.gain.setValueAtTime(0.001, t);
                 g.gain.exponentialRampToValueAtTime(p, t + 0.015);
                 g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-                osc.connect(g); g.connect(ctx.destination);
+                osc.connect(g); g.connect(this.masterGain);
                 osc.start(t); osc.stop(t + 0.26);
             });
             return true;
@@ -1559,7 +1592,7 @@ export class AudioManager {
                 g.gain.setValueAtTime(0.001, t);
                 g.gain.exponentialRampToValueAtTime(0.09, t + 0.02);
                 g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-                osc.connect(g); g.connect(ctx.destination);
+                osc.connect(g); g.connect(this.masterGain);
                 osc.start(t); osc.stop(t + 0.22);
             });
             return true;
@@ -1584,7 +1617,7 @@ export class AudioManager {
             g.gain.setValueAtTime(0.001, now);
             g.gain.exponentialRampToValueAtTime(0.12, now + 0.03);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.connect(f); f.connect(g); g.connect(this.masterGain);
             src.start(now, Math.random() * 0.05, 0.16);
             return true;
         } catch (e) { return false; }
@@ -1611,7 +1644,7 @@ export class AudioManager {
                 g.gain.setValueAtTime(0.001, t);
                 g.gain.exponentialRampToValueAtTime(peak, t + 0.03);
                 g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-                osc.connect(g); g.connect(ctx.destination);
+                osc.connect(g); g.connect(this.masterGain);
                 osc.start(t); osc.stop(t + 0.17);
                 t += 0.18 + Math.random() * 0.14;
             }
@@ -1635,7 +1668,7 @@ export class AudioManager {
             g.gain.setValueAtTime(0.0, now);
             g.gain.linearRampToValueAtTime(0.16, now + 0.05);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.connect(f); f.connect(g); g.connect(this.masterGain);
             src.start(now, Math.random() * 0.1, 0.45);
         } catch (e) { /* ignore */ }
     }
@@ -1655,7 +1688,7 @@ export class AudioManager {
             osc.frequency.exponentialRampToValueAtTime(48, now + 0.12);
             og.gain.setValueAtTime(0.32, now);
             og.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-            osc.connect(og); og.connect(ctx.destination);
+            osc.connect(og); og.connect(this.masterGain);
             osc.start(now); osc.stop(now + 0.18);
             // Click transient
             const src = ctx.createBufferSource();
@@ -1666,7 +1699,7 @@ export class AudioManager {
             const ng = ctx.createGain();
             ng.gain.setValueAtTime(0.18, now);
             ng.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-            src.connect(f); f.connect(ng); ng.connect(ctx.destination);
+            src.connect(f); f.connect(ng); ng.connect(this.masterGain);
             src.start(now, Math.random() * 0.1, 0.09);
         } catch (e) { /* ignore */ }
     }
@@ -1688,7 +1721,7 @@ export class AudioManager {
             const g = ctx.createGain();
             g.gain.setValueAtTime(params.gain, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.connect(f); f.connect(g); g.connect(this.masterGain);
             src.start(now, Math.random() * 0.2, 0.08);
             return true;
         } catch (e) { return false; }
@@ -1709,7 +1742,7 @@ export class AudioManager {
                 const at = now + i * 0.07;
                 g.gain.setValueAtTime(0.14, at);
                 g.gain.exponentialRampToValueAtTime(0.001, at + 0.22);
-                osc.connect(g); g.connect(ctx.destination);
+                osc.connect(g); g.connect(this.masterGain);
                 osc.start(at); osc.stop(at + 0.25);
             });
             const src = ctx.createBufferSource();
@@ -1720,7 +1753,7 @@ export class AudioManager {
             const ng = ctx.createGain();
             ng.gain.setValueAtTime(0.06, now);
             ng.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-            src.connect(f); f.connect(ng); ng.connect(ctx.destination);
+            src.connect(f); f.connect(ng); ng.connect(this.masterGain);
             src.start(now, Math.random() * 0.1, 0.06);
         } catch (e) { /* ignore */ }
     }
@@ -1738,7 +1771,7 @@ export class AudioManager {
             osc.frequency.value = 880;
             g.gain.setValueAtTime(0.1, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-            osc.connect(g); g.connect(ctx.destination);
+            osc.connect(g); g.connect(this.masterGain);
             osc.start(now); osc.stop(now + 0.13);
         } catch (e) { /* ignore */ }
     }
@@ -1756,7 +1789,7 @@ export class AudioManager {
             osc.frequency.value = 1250;
             g.gain.setValueAtTime(0.045, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
-            osc.connect(g); g.connect(ctx.destination);
+            osc.connect(g); g.connect(this.masterGain);
             osc.start(now); osc.stop(now + 0.045);
         } catch (e) { /* ignore */ }
     }
@@ -1776,7 +1809,7 @@ export class AudioManager {
                 osc.frequency.exponentialRampToValueAtTime(Math.max(60, freq * 0.7), now + off + dur);
                 g.gain.setValueAtTime(0.1, now + off);
                 g.gain.exponentialRampToValueAtTime(0.001, now + off + dur);
-                osc.connect(g); g.connect(ctx.destination);
+                osc.connect(g); g.connect(this.masterGain);
                 osc.start(now + off); osc.stop(now + off + dur + 0.02);
             });
         } catch (e) { /* ignore */ }
@@ -1797,7 +1830,7 @@ export class AudioManager {
                 const at = now + i * 0.16;
                 g.gain.setValueAtTime(0.11, at);
                 g.gain.exponentialRampToValueAtTime(0.001, at + 0.13);
-                osc.connect(g); g.connect(ctx.destination);
+                osc.connect(g); g.connect(this.masterGain);
                 osc.start(at); osc.stop(at + 0.15);
             }
         } catch (e) { /* ignore */ }
@@ -1817,7 +1850,7 @@ export class AudioManager {
             osc.frequency.exponentialRampToValueAtTime(280, now + 0.09);
             g.gain.setValueAtTime(0.12, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-            osc.connect(g); g.connect(ctx.destination);
+            osc.connect(g); g.connect(this.masterGain);
             osc.start(now); osc.stop(now + 0.12);
         } catch (e) { /* ignore */ }
     }
@@ -1837,7 +1870,7 @@ export class AudioManager {
             const g = ctx.createGain();
             g.gain.setValueAtTime(0.14, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.connect(f); f.connect(g); g.connect(this.masterGain);
             src.start(now, Math.random() * 0.05, 0.45);
         } catch (e) { /* ignore */ }
     }
@@ -1858,7 +1891,7 @@ export class AudioManager {
             const g = ctx.createGain();
             g.gain.setValueAtTime(0.16, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.connect(f); f.connect(g); g.connect(this.masterGain);
             src.start(now, Math.random() * 0.06, 0.25);
             const osc = ctx.createOscillator();
             const og = ctx.createGain();
@@ -1867,7 +1900,7 @@ export class AudioManager {
             osc.frequency.exponentialRampToValueAtTime(130, now + 0.14);
             og.gain.setValueAtTime(0.08, now);
             og.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-            osc.connect(og); og.connect(ctx.destination);
+            osc.connect(og); og.connect(this.masterGain);
             osc.start(now); osc.stop(now + 0.18);
         } catch (e) { /* ignore */ }
     }
@@ -1885,7 +1918,7 @@ export class AudioManager {
             osc.frequency.value = 290;
             g.gain.setValueAtTime(0.13, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-            osc.connect(g); g.connect(ctx.destination);
+            osc.connect(g); g.connect(this.masterGain);
             osc.start(now); osc.stop(now + 0.055);
             const src = ctx.createBufferSource();
             src.buffer = this._noiseBuffer();
@@ -1895,7 +1928,7 @@ export class AudioManager {
             const ng = ctx.createGain();
             ng.gain.setValueAtTime(0.07, now);
             ng.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
-            src.connect(f); f.connect(ng); ng.connect(ctx.destination);
+            src.connect(f); f.connect(ng); ng.connect(this.masterGain);
             src.start(now, Math.random() * 0.05, 0.04);
         } catch (e) { /* ignore */ }
     }
@@ -1915,7 +1948,7 @@ export class AudioManager {
                 const at = now + i * 0.12;
                 g.gain.setValueAtTime(0.16, at);
                 g.gain.exponentialRampToValueAtTime(0.001, at + 0.3);
-                osc.connect(g); g.connect(ctx.destination);
+                osc.connect(g); g.connect(this.masterGain);
                 osc.start(at); osc.stop(at + 0.34);
             });
         } catch (e) { /* ignore */ }
@@ -1936,7 +1969,7 @@ export class AudioManager {
                 const at = now + i * 0.07;
                 g.gain.setValueAtTime(0.13, at);
                 g.gain.exponentialRampToValueAtTime(0.001, at + 0.16);
-                osc.connect(g); g.connect(ctx.destination);
+                osc.connect(g); g.connect(this.masterGain);
                 osc.start(at); osc.stop(at + 0.19);
             });
         } catch (e) { /* ignore */ }
@@ -1956,7 +1989,7 @@ export class AudioManager {
             osc.frequency.exponentialRampToValueAtTime(85, now + 0.28);
             g.gain.setValueAtTime(0.13, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-            osc.connect(g); g.connect(ctx.destination);
+            osc.connect(g); g.connect(this.masterGain);
             osc.start(now); osc.stop(now + 0.32);
         } catch (e) { /* ignore */ }
     }
@@ -1976,7 +2009,7 @@ export class AudioManager {
                 const at = now + i * 0.05;
                 g.gain.setValueAtTime(0.1, at);
                 g.gain.exponentialRampToValueAtTime(0.001, at + 0.18);
-                osc.connect(g); g.connect(ctx.destination);
+                osc.connect(g); g.connect(this.masterGain);
                 osc.start(at); osc.stop(at + 0.2);
             });
         } catch (e) { /* ignore */ }
@@ -1998,7 +2031,7 @@ export class AudioManager {
                 const g = ctx.createGain();
                 g.gain.setValueAtTime(0.16, now + off);
                 g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.04);
-                src.connect(f); f.connect(g); g.connect(ctx.destination);
+                src.connect(f); f.connect(g); g.connect(this.masterGain);
                 src.start(now + off, Math.random() * 0.1, 0.06);
             });
         } catch (e) { /* ignore */ }
@@ -2032,7 +2065,7 @@ export class AudioManager {
 
         osc.connect(gainNode);
         gainNode.connect(source.panner);
-        gainNode.connect(this.audioContext.destination);
+        gainNode.connect(this.masterGain);
 
         osc.start(now);
         osc.stop(now + 0.5);
@@ -2055,7 +2088,7 @@ export class AudioManager {
         osc.frequency.value = 880;
         gain.gain.value = 0.03;
         osc.connect(gain);
-        gain.connect(this.audioContext.destination);
+        gain.connect(this.masterGain);
         osc.start();
         osc.stop(this.audioContext.currentTime + 0.15);
 
@@ -2129,7 +2162,7 @@ export class AudioManager {
         const phrases = phrasesByProfile[profile] || phrasesByProfile.chinese_singaporean;
         const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)];
 
-        this.voiceSynthesizer.speak(randomPhrase, profile);
+        this.voiceSynthesizer.speak(randomPhrase, profile, { volume: this.volumes.voice });
     }
 
     sayArrival() {
