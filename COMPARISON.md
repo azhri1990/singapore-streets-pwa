@@ -4377,6 +4377,21 @@ replacement for the real thing.
   + integration PASS. Install state: handset on v4.42.
   APK 44,167,478 B, SHA-256
   `392bc065380571073d46cb8540f9710c16549bf77be03a0e492d61eaec3dbd7c`
+- v4.44 (S203 animated menu backdrop (Seedance-ready); counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB): user asked for Seedance graphics —
+  opencode/seedance-2.5 exists but the provider has no API key
+  in this environment (direct + OmniRoute catalog both empty),
+  so the slot is built video-ready: loading screen now layers
+  a muted autoplay loop (public/menu-bg.mp4, 720p Ken Burns
+  render of the v3 icon art, 631KB) over a CSS Ken Burns photo
+  fallback under a shade gradient; dropping a Seedance MP4 at
+  the same path replaces it with no code change (canplay fade-
+  in wired). Smoke: v444 ALL PASS + unit 16/16 + sweep
+  v241-v444 excl. v290 pass=203 prob=0 (smoke_v429 icon check
+  pinned to v3 hash) + integration PASS (assets checked 19).
+  APK 44,814,710 B, SHA-256
+  `b3a3de26cac9ceaf5e4a6b95a9d52f73e7140c312c8e82b6fdc82b96039d29a2`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
