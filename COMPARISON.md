@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.105 local build.
+Singapore Streets figures are from the v4.106 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.105 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.106 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,593,431 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,593,437 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,18 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.106 (S265 GLB cache rejection eviction:
+  GltfHeroVehicles.loadModel cached the loadAsync promise forever —
+  one transient failure (server hiccup/abort) poisoned that model
+  for the whole session: every later spawn re-awaited the dead
+  promise and fell back to procedural. Rejected entries are now
+  evicted (identity-checked), so the next spawn retries the load.
+  Audit note: ModelLODManager is constructed but registerModel/
+  updateLOD have zero callers (dead system, left in place).
+  No new unit test (loader-bound path; verified by grep + build).
+  Unit 50/50, integration PASS, smoke PASS.
+  APK 44,593,437 B (310 entries, 262 GLBs), SHA-256
+  `ce6659bc279fd7cbce6edc7ff9e3ecde3d9881078609c115d04b9d1335e459dc`
 - v4.105 (S264 bounded retained stores (notifications + chat DOM):
   PhoneNotificationMirror.notifications grew unbounded (push per
   notification; the 1s poll dedupe find() got slower forever) and

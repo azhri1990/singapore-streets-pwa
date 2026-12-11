@@ -333,7 +333,12 @@ function loadModel(renderer, base, lod) {
     const key = `${base}-lod${lod}`;
     if (!_cache.has(key)) {
         const url = `${import.meta.env?.BASE_URL || './'}models/${base}-lod${lod}.glb`;
-        _cache.set(key, getLoader(renderer).loadAsync(url));
+        const p = getLoader(renderer).loadAsync(url);
+        _cache.set(key, p);
+        // v4.106: evict on rejection — a transient load failure (server
+        // hiccup, aborted fetch) must not poison this model forever;
+        // the next spawn retries instead of re-awaiting a dead promise.
+        p.catch(() => { if (_cache.get(key) === p) _cache.delete(key); });
     }
     return _cache.get(key);
 }
