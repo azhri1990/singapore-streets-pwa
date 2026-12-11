@@ -584,7 +584,8 @@ export class GTAExpansionSystem {
         if (this.shops) {
             let pp = null;
             try { pp = this._pos(); } catch (e) { pp = null; }
-            for (const [kind, d] of Object.entries(this.shops)) {
+            if (!this._shopEntries) this._shopEntries = Object.entries(this.shops); // v4.123 cached
+            for (const [kind, d] of this._shopEntries) {
                 if (d._room) d._room.visible = (this.insideShop === kind);
                 if (d._exitPad) d._exitPad.visible = (this.insideShop === kind);
                 if (d._extGroup && pp && d.exterior) {
@@ -10597,7 +10598,8 @@ export class GTAExpansionSystem {
             if (this._dist2D(pos, this.tuningPos) < 8) return { action: 'tuning', label: 'E — SG Tuning Garage (upgrades)' };
             return null;
         }
-        for (const [kind, def] of Object.entries(this.shops)) {
+        if (!this._shopEntries) this._shopEntries = Object.entries(this.shops); // v4.123 cached
+        for (const [kind, def] of this._shopEntries) {
             if (this._dist2D(pos, def.doorPoint) < 4.5) return { action: 'enterShop', kind, label: `E — Enter ${def.name}` };
         }
         for (const zone of this.climbZones) {

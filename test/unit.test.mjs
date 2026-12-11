@@ -773,6 +773,24 @@ test('interaction prompt writes DOM only on label/visibility change (v4.122)', (
   assert.equal(gx.promptEl.style.display, 'none', 'stays hidden without rewrite churn');
 });
 
+test('_findAction caches shop entries (v4.123)', () => {
+  const gx = Object.create(GTAExpansionSystem.prototype);
+  gx._csActive = false;
+  gx.climbAnim = null;
+  gx.insideShop = null;
+  gx.player = { isInVehicle: false, position: new THREE.Vector3(0, 0, 0) };
+  gx.tuningPos = { x: 999, z: 999 };
+  gx.climbZones = [];
+  gx.shops = { cafe: { doorPoint: { x: 0, z: 0 }, name: 'Cafe' } };
+  gx._pos = () => ({ x: 0, y: 0, z: 0 });
+  const f1 = gx._findAction();
+  assert.equal(f1?.action, 'enterShop', 'shop found at door point');
+  const entriesRef = gx._shopEntries;
+  const f2 = gx._findAction();
+  assert.equal(gx._shopEntries, entriesRef, 'entries cached across calls');
+  assert.equal(f2?.kind, 'cafe');
+});
+
 test('_collectVehicles caches scene traverse for 1s (v4.119)', () => {
   const g = Object.create(GTAVISystems.prototype);
   let traversals = 0;

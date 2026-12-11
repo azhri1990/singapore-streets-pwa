@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.122 local build.
+Singapore Streets figures are from the v4.123 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.122 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.123 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,593,430 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,593,434 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,18 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.123 (S282 cached shop entries in per-step scans:
+  _findAction (per-step prompt scan) and _syncInteriorLight (per-step
+  visibility sync) both allocated Object.entries(this.shops) fresh
+  every call. Shops are static after construction, so entries are now
+  cached once in _shopEntries and shared by both loops (one-time
+  createShops loop unchanged). Audit note: SingaporeTrafficSystem.
+  createTrafficLight has zero callers — its trafficLights array is
+  always empty, update() only recomputes density; dead-but-harmless,
+  documented not deleted. Regression test: _findAction caches entries.
+  Unit 63/63, integration PASS, smoke PASS.
+  APK 44,593,434 B (310 entries, 262 GLBs), SHA-256
+  `572203aece252b8f66bcc80c1272300630617822cca6662932fbcd79a2c47d44`
 - v4.122 (S281 interaction-prompt DOM change guards:
   GTAExpansionSystem._updatePrompt ran every sim step and wrote
   promptEl.textContent + style.display unconditionally (label string
