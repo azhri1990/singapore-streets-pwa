@@ -229,6 +229,8 @@ export class QualityManager {
 
     const auto = this.detectQuality();
     const daySec = Math.round((this.game.graphicsUpgrade?._dayLengthMs || 720000) / 1000);
+    let resPct = 100;
+    try { const rs = parseFloat(localStorage.getItem('sg-res-scale')); if (rs >= 0.5 && rs <= 1.5) resPct = Math.round(rs * 100); } catch (e) { /* ignore */ }
     menu.innerHTML = `
       <div style="font-weight: bold; margin-bottom: 8px;">Graphics Quality</div>
       <button data-quality="low" style="width:100%; margin:2px 0; padding:10px 8px; background:${this.quality==='low'?'#00ffff':'#333'}; color:black; border:none; border-radius:4px; cursor:pointer">Low</button>
@@ -242,6 +244,8 @@ export class QualityManager {
       <input id="quality-draw" type="range" min="50" max="300" step="10" value="${this.preset.lodDistance||200}" style="width:100%">
       <div style="margin:10px 0 4px; font-size:12px;">Day Length <span id="day-value">${daySec}s</span></div>
       <input id="quality-day" type="range" min="60" max="1800" step="60" value="${daySec}" style="width:100%">
+      <div style="margin:10px 0 4px; font-size:12px;">Resolution <span id="res-value">${resPct}%</span></div>
+      <input id="quality-res" type="range" min="50" max="150" step="5" value="${resPct}" style="width:100%">
       <button id="quality-auto-reset" style="width:100%; margin:8px 0 2px; padding:10px 8px; background:#555; color:white; border:none; border-radius:4px; cursor:pointer">Reset to Auto</button>
       <div style="font-size:11px; margin-top:8px; opacity:0.7;">Auto-detected: ${auto}</div>
     `;
@@ -289,6 +293,17 @@ export class QualityManager {
         this.game.graphicsUpgrade?.setDayLength?.(val);
         const dv = menu.querySelector('#day-value');
         if (dv) dv.textContent = val + 's';
+      };
+    }
+
+    // v4.45: Resolution slider (SA-mobile settings parity) -> persisted render scale
+    const resInput = menu.querySelector('#quality-res');
+    if (resInput) {
+      resInput.oninput = (e) => {
+        const val = parseInt(e.target.value);
+        this.game.setRenderScale?.(val / 100);
+        const rv = menu.querySelector('#res-value');
+        if (rv) rv.textContent = val + '%';
       };
     }
 

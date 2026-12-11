@@ -4392,6 +4392,25 @@ replacement for the real thing.
   pinned to v3 hash) + integration PASS (assets checked 20).
   APK 44,814,710 B, SHA-256
   `b3a3de26cac9ceaf5e4a6b95a9d52f73e7140c312c8e82b6fdc82b96039d29a2`
+- v4.45 (S204 professional template/trailer/resolution; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB): studio-grade presentation pass —
+  loading template restructured (logo top, age gate, bottom-
+  anchored bar+tip group, 18+ rating box bottom-right with
+  safe-area insets, SA-mobile template parity); logo v4 with
+  true 3D bronze extrusion + smoothstep gradient face (gloss
+  band removed after it read as a hard stripe); quality menu
+  gains a Resolution slider wired to the now-real
+  setRenderScale (SA-mobile resolution-slider parity);
+  trailer theatre: ▶ TRAILER button opens public/trailer.mp4
+  (16s, 1.2MB — Ken Burns v3 art + logo card, ffmpeg-rendered
+  locally because Seedance has no API key in this environment;
+  drop a Seedance MP4 at menu-bg.mp4/trailer.mp4 to replace).
+  docs/ARCHITECTURE.md added (boot/frame/render/settings/build
+  wiring map). Smoke: v445 ALL PASS + unit 16/16 + sweep
+  v241-v445 pass=204 prob=0 + integration PASS (assets 21).
+  APK 46,051,775 B, SHA-256
+  `032b30585e9cfe92b0b9a84eafcddf80023e62dc0fdcf8edac92b0294af69d3e`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
