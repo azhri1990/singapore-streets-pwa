@@ -1956,6 +1956,8 @@ export class SingaporeGame {
             quality: this.qualityManager?.quality || 'unknown',
             fpsCap: this.qualityManager?.get?.()?.fpsCap ?? '?',
             drawDistance: this.qualityManager?.get?.()?.lodDistance ?? '?',
+            streamedLoaded: this.streamedWorld?.loadedChunkCount?.() ?? '?',
+            streamedPending: this.streamedWorld?.streamedWorld?.chunkManager?.pendingCount?.() ?? '?', // v4.62: load-budget queue depth
             autoResScale: this.graphicsUpgrade?._autoResScale ?? 1,
             simAlpha: Math.round(Math.max(0, Math.min(1, (this._simAcc || 0) / (1000 / 30))) * 100) / 100, // = GameLoop.simAlpha(this)
             samples: samples.length,

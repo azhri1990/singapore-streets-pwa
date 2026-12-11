@@ -120,6 +120,14 @@ export class StreamedWorldIntegration {
             this.propMaterialCache.set(key, mat);
         }
 
+        // v4.62: one shared unit box/plane for every chunk BatchedMesh.
+        // BatchedMesh.addGeometry() copies vertex/index data into the
+        // batch's own buffers, so the source geometry is never retained
+        // for rendering and is safe to share (was 3 new geometries per
+        // chunk per material group, allocated then dropped).
+        this._unitBoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+        this._unitPlaneGeometry = new THREE.PlaneGeometry(1, 1);
+
         this.chunkMeshes = new Map();
     }
 
@@ -293,7 +301,7 @@ export class StreamedWorldIntegration {
             const count = group.positions.length;
             
             // LOD 0: Full detail box (1,1,1) - scaled by matrix
-            const lod0Geometry = new THREE.BoxGeometry(1, 1, 1);
+            const lod0Geometry = this._unitBoxGeometry; // shared source (addGeometry copies data)
             // LOD 1: Simplified box (same shape, fewer vertices - not possible with BoxGeometry)
             // Instead we'll use the same geometry but the vertex count is the same
             // For true LOD we'd need different geometries, but BoxGeometry is already minimal
@@ -315,10 +323,10 @@ export class StreamedWorldIntegration {
             // Add LOD 0 geometry (full detail)
             const lod0Id = batchedMesh.addGeometry(lod0Geometry);
             // Add LOD 1 geometry (simplified - same box but we could use a simpler one)
-            const lod1Geometry = new THREE.BoxGeometry(1, 1, 1); // In practice, use a lower-poly version
+            const lod1Geometry = this._unitBoxGeometry;
             const lod1Id = batchedMesh.addGeometry(lod1Geometry);
             // Add LOD 2 geometry (impostor/billboard - single quad)
-            const lod2Geometry = new THREE.PlaneGeometry(1, 1);
+            const lod2Geometry = this._unitPlaneGeometry;
             const lod2Id = batchedMesh.addGeometry(lod2Geometry);
 
             // Set LOD distances (in world units)
@@ -473,21 +481,23 @@ export class StreamedWorldIntegration {
         for (const chunkData of this.chunkMeshes.values()) {
             for (const batch of chunkData.buildingBatches.values()) {
                 this.scene.remove(batch);
-                batch.geometry?.dispose();
-                batch.material?.dispose();
+                batch.dispose?.(); // per-chunk buffers only (v4.62, as onChunkUnload)
             }
             for (const instance of chunkData.propInstances.values()) {
                 this.scene.remove(instance);
-                instance.geometry?.dispose();
-                instance.material?.dispose();
+                instance.dispose?.();
             }
         }
         this.chunkMeshes.clear();
 
-        // Dispose shared resources
+        // Dispose shared resources (once, at teardown)
         for (const mat of this.buildingMaterialCache.values()) mat.dispose();
         for (const geom of this.propGeometryCache.values()) geom.dispose();
         for (const mat of this.propMaterialCache.values()) mat.dispose();
+        this._unitBoxGeometry?.dispose();
+        this._unitPlaneGeometry?.dispose();
+        this._unitBoxGeometry = null;
+        this._unitPlaneGeometry = null;
         
         this.buildingMaterialCache.clear();
         this.propGeometryCache.clear();
