@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+const _UP = new THREE.Vector3(0, 1, 0); // v4.114: shared axis (was allocated per wheel per step)
+
 /**
  * Enhanced Vehicle Physics System
  * Integrates raycast suspension (240Hz), Pacejka tire model, suspension geometry
@@ -140,6 +142,15 @@ export class EnhancedVehiclePhysics {
         };
         
         this.activeVehicles = new Map();
+        // v4.114: hot-loop scratch vectors (physics steps alloc-free)
+        this._tmpA = new THREE.Vector3();
+        this._tmpB = new THREE.Vector3();
+        this._tmpC = new THREE.Vector3();
+        this._tmpD = new THREE.Vector3();
+        this._tmpE = new THREE.Vector3();
+        this._tmpF = new THREE.Vector3();
+        this._totalForce = new THREE.Vector3();
+        this._totalTorque = new THREE.Vector3();
     }
     
     // Create a physics vehicle instance
@@ -382,8 +393,8 @@ export class EnhancedVehiclePhysics {
         
         vehicle.wheels.forEach((wheel, i) => {
             // Raycast down from wheel position in world space
-            const wheelWorldPos = this.getWheelWorldPosition(vehicle, wheel);
-            const rayOrigin = new THREE.Vector3().copy(wheelWorldPos);
+            const wheelWorldPos = this.getWheelWorldPosition(vehicle, wheel, this._tmpF);
+            const rayOrigin = this._tmpA.copy(wheelWorldPos);
             rayOrigin.y += wheel.radius;
             
             // Find ground height at this position
@@ -418,8 +429,8 @@ export class EnhancedVehiclePhysics {
         vehicle.prevSuspensionCompression = [...vehicle.suspensionCompression];
     }
     
-    getWheelWorldPosition(vehicle, wheel) {
-        const pos = wheel.position.clone();
+    getWheelWorldPosition(vehicle, wheel, out) {
+        const pos = out ? out.copy(wheel.position) : wheel.position.clone(); // v4.114: optional out-param (hot loops pass scratch)
         pos.applyEuler(vehicle.rotation);
         pos.add(vehicle.position);
         return pos;
@@ -447,25 +458,25 @@ export class EnhancedVehiclePhysics {
             }
             
             // Wheel velocity in world space
-            const wheelWorldPos = this.getWheelWorldPosition(vehicle, wheel);
-            const wheelForward = new THREE.Vector3(0, 0, 1).applyEuler(vehicle.rotation);
-            const wheelRight = new THREE.Vector3(1, 0, 0).applyEuler(vehicle.rotation);
-            
+            const wheelWorldPos = this.getWheelWorldPosition(vehicle, wheel, this._tmpF);
+            const wheelForward = this._tmpA.set(0, 0, 1).applyEuler(vehicle.rotation);
+            const wheelRight = this._tmpB.set(1, 0, 0).applyEuler(vehicle.rotation);
+
             // Apply steering to front wheels
             if (wheel.steerable) {
-                wheelForward.applyAxisAngle(new THREE.Vector3(0, 1, 0), vehicle.steerAngle * (wheel.isLeft ? 1 : 1));
-                wheelRight.applyAxisAngle(new THREE.Vector3(0, 1, 0), vehicle.steerAngle * (wheel.isLeft ? 1 : 1));
+                wheelForward.applyAxisAngle(_UP, vehicle.steerAngle * (wheel.isLeft ? 1 : 1));
+                wheelRight.applyAxisAngle(_UP, vehicle.steerAngle * (wheel.isLeft ? 1 : 1));
             }
-            
+
             // Wheel hub velocity
-            const hubVelocity = vehicle.velocity.clone()
-                .add(new THREE.Vector3().crossVectors(vehicle.angularVelocity, wheelWorldPos.clone().sub(vehicle.position)));
-            
+            const hubVelocity = this._tmpC.copy(vehicle.velocity)
+                .add(this._tmpD.crossVectors(vehicle.angularVelocity, this._tmpE.copy(wheelWorldPos).sub(vehicle.position)));
+
             // Wheel spin velocity at contact patch
-            const spinVelocity = wheelForward.clone().multiplyScalar(vehicle.wheelAngularVelocity[i] * wheel.radius);
-            
+            const spinVelocity = this._tmpE.copy(wheelForward).multiplyScalar(vehicle.wheelAngularVelocity[i] * wheel.radius);
+
             // Slip velocity
-            const slipVelocity = hubVelocity.clone().sub(spinVelocity);
+            const slipVelocity = this._tmpF.copy(hubVelocity).sub(spinVelocity);
             
             // Longitudinal slip
             const forwardSpeed = hubVelocity.dot(wheelForward);
@@ -636,38 +647,38 @@ export class EnhancedVehiclePhysics {
     integrateForces(vehicle, dt) {
         const spec = vehicle.spec;
         
-        // Sum all forces
-        let totalForce = new THREE.Vector3();
-        let totalTorque = new THREE.Vector3();
+        // Sum all forces (v4.114: scratch fields, reset per call)
+        const totalForce = this._totalForce.set(0, 0, 0);
+        const totalTorque = this._totalTorque.set(0, 0, 0);
         
         vehicle.wheels.forEach((wheel, i) => {
             if (vehicle.suspensionCompression[i] <= 0) return;
             
-            const wheelWorldPos = this.getWheelWorldPosition(vehicle, wheel);
-            const wheelForward = new THREE.Vector3(0, 0, 1).applyEuler(vehicle.rotation);
-            const wheelRight = new THREE.Vector3(1, 0, 0).applyEuler(vehicle.rotation);
-            
+            const wheelWorldPos = this.getWheelWorldPosition(vehicle, wheel, this._tmpF);
+            const wheelForward = this._tmpA.set(0, 0, 1).applyEuler(vehicle.rotation);
+            const wheelRight = this._tmpB.set(1, 0, 0).applyEuler(vehicle.rotation);
+
             if (wheel.steerable) {
-                wheelForward.applyAxisAngle(new THREE.Vector3(0, 1, 0), vehicle.steerAngle);
-                wheelRight.applyAxisAngle(new THREE.Vector3(0, 1, 0), vehicle.steerAngle);
+                wheelForward.applyAxisAngle(_UP, vehicle.steerAngle);
+                wheelRight.applyAxisAngle(_UP, vehicle.steerAngle);
             }
             
             // Longitudinal force (drive + brake)
             const longForce = (wheel.driveTorque || 0) / wheel.radius + (wheel.espBrakeForce || 0);
-            const longForceVec = wheelForward.clone().multiplyScalar(longForce);
+            const longForceVec = this._tmpC.copy(wheelForward).multiplyScalar(longForce);
             
             // Lateral force
-            const latForceVec = wheelRight.clone().multiplyScalar(wheel.lateralForce || 0);
+            const latForceVec = this._tmpD.copy(wheelRight).multiplyScalar(wheel.lateralForce || 0);
             
             // Vertical force (suspension)
-            const vertForceVec = new THREE.Vector3(0, vehicle.suspensionForce[i], 0);
+            const vertForceVec = this._tmpE.set(0, vehicle.suspensionForce[i], 0);
             
             const wheelForce = longForceVec.add(latForceVec).add(vertForceVec);
             totalForce.add(wheelForce);
             
             // Torque from force at contact patch
-            const r = wheelWorldPos.clone().sub(vehicle.position);
-            totalTorque.add(new THREE.Vector3().crossVectors(r, wheelForce));
+            const r = this._tmpF.copy(wheelWorldPos).sub(vehicle.position);
+            totalTorque.add(this._tmpB.crossVectors(r, wheelForce));
             
             // Clear ESP brake for next frame
             wheel.espBrakeForce = 0;
@@ -676,7 +687,7 @@ export class EnhancedVehiclePhysics {
         // Aerodynamic drag
         const speed = vehicle.velocity.length();
         const dragForce = 0.5 * 1.225 * speed * speed * spec.dragCoefficient * spec.frontalArea;
-        const dragVec = vehicle.velocity.clone().normalize().multiplyScalar(-dragForce);
+        const dragVec = this._tmpA.copy(vehicle.velocity).normalize().multiplyScalar(-dragForce);
         totalForce.add(dragVec);
         
         // Downforce (simplified)
@@ -687,15 +698,15 @@ export class EnhancedVehiclePhysics {
         totalForce.y -= spec.mass * this.gravity;
         
         // Integrate
-        const acceleration = totalForce.clone().divideScalar(spec.mass);
+        const acceleration = this._tmpA.copy(totalForce).divideScalar(spec.mass);
         vehicle.velocity.add(acceleration.multiplyScalar(dt));
-        
+
         // Angular integration
-        const angularAccel = totalTorque.clone().divideScalar(spec.mass * spec.wheelbase * spec.trackWidth); // Simplified inertia tensor
+        const angularAccel = this._tmpB.copy(totalTorque).divideScalar(spec.mass * spec.wheelbase * spec.trackWidth); // Simplified inertia tensor
         vehicle.angularVelocity.add(angularAccel.multiplyScalar(dt));
-        
+
         // Update position
-        vehicle.position.add(vehicle.velocity.clone().multiplyScalar(dt));
+        vehicle.position.add(this._tmpC.copy(vehicle.velocity).multiplyScalar(dt));
         vehicle.rotation.y += vehicle.angularVelocity.y * dt;
     }
     

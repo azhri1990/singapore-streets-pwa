@@ -24,6 +24,7 @@ import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
 import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.js';
 import { AIChatUI } from '../src/improvements/AIChatUI.js';
+import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
@@ -799,6 +800,17 @@ test('bounded retained stores: notifications array + chat DOM (v4.105)', () => {
   } finally {
     delete globalThis.document;
   }
+});
+
+test('getWheelWorldPosition out-param reuses scratch (v4.114)', () => {
+  const evp = new EnhancedVehiclePhysics();
+  const v = evp.createVehicle('taxi', new THREE.Vector3(10, 0, 20), new THREE.Euler(0, 0.5, 0));
+  const out = new THREE.Vector3();
+  const r1 = evp.getWheelWorldPosition(v, v.wheels[0], out);
+  assert.equal(r1, out, 'out param returned, no allocation');
+  const r2 = evp.getWheelWorldPosition(v, v.wheels[0]);
+  assert.notEqual(r2, out, 'default path still allocates');
+  assert.ok(Math.abs(r2.x - r1.x) < 1e-9 && Math.abs(r2.z - r1.z) < 1e-9, 'same world position both paths');
 });
 
 test('update version compare (v4.83 checker)', () => {
