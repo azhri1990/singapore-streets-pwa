@@ -36,8 +36,9 @@ export class RandomEventsSystem {
     }
     
     startEventLoop() {
+        if (this._eventLoopId) return; // v4.103: no stacking on re-init
         // Random events every 2-5 minutes
-        setInterval(() => {
+        this._eventLoopId = setInterval(() => {
             if (Math.random() < 0.3) {
                 this.triggerRandomEvent();
             }

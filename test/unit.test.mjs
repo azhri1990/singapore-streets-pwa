@@ -22,6 +22,7 @@ import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
+import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
@@ -687,6 +688,30 @@ test('GTAVI chip writes DOM only on value change (v4.101)', () => {
   g.focus = 55.6;
   g._updateChip();
   assert.equal(g.chip.focusPct.textContent, '56%', 'focus updates on rounded change');
+});
+
+test('notification poll memoizes unchanged payload (v4.103)', () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  try {
+    const pm = Object.create(PhoneNotificationMirror.prototype);
+    pm.notifications = [];
+    let handled = 0;
+    pm.handleNotification = () => { handled++; };
+    store.set('phone_notifications', JSON.stringify([{ id: '1', title: 'Hi', body: 'x' }]));
+    pm.checkForNewNotifications();
+    pm.checkForNewNotifications();
+    assert.equal(handled, 1, 'unchanged payload not re-handled on second poll');
+    store.set('phone_notifications', '{corrupt');
+    assert.doesNotThrow(() => pm.checkForNewNotifications(), 'corrupt payload ignored');
+    assert.equal(handled, 1);
+  } finally {
+    delete globalThis.localStorage;
+  }
 });
 
 test('update version compare (v4.83 checker)', () => {

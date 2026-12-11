@@ -565,7 +565,8 @@ export class NPCLivingWorldSystem {
   }
 
   startEventLoop() {
-    setInterval(() => {
+    if (this._eventLoopId) return; // v4.103: no stacking on re-init
+    this._eventLoopId = setInterval(() => {
       this.checkDynamicEvents();
       this.spawnNPCs();
     }, 60000);

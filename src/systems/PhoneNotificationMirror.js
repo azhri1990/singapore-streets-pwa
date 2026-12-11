@@ -66,14 +66,19 @@ export class PhoneNotificationMirror {
         // In a real implementation, this would query the native notification service
         // For demo, we'll check localStorage for new notifications
         const stored = localStorage.getItem('phone_notifications');
-        if (stored) {
-            const notifs = JSON.parse(stored);
-            const newNotifs = notifs.filter(n => !this.notifications.find(existing => existing.id === n.id));
-            
-            newNotifs.forEach(n => {
-                this.handleNotification(n);
-            });
-        }
+        // v4.103: memoize the raw payload — this polls every second and
+        // previously re-parsed + re-filtered identical storage forever
+        // (and threw every second on corrupt JSON).
+        if (!stored || stored === this._lastNotifRaw) return;
+        this._lastNotifRaw = stored;
+        let notifs;
+        try { notifs = JSON.parse(stored); } catch (e) { return; }
+        if (!Array.isArray(notifs)) return;
+        const newNotifs = notifs.filter(n => !this.notifications.find(existing => existing.id === n.id));
+
+        newNotifs.forEach(n => {
+            this.handleNotification(n);
+        });
     }
     
     handleNotification(notification) {
@@ -200,9 +205,10 @@ if (typeof window !== 'undefined') {
     window.PhoneNotificationMirror = PhoneNotificationMirror;
 }
 
-// Add CSS animations
-const style = document.createElement('style');
-style.textContent = `
+// Add CSS animations (v4.103: DOM-guarded — module must import headless)
+if (typeof document !== 'undefined') {
+    const style = document.createElement('style');
+    style.textContent = `
 @keyframes slideInRight {
     from { opacity: 0; transform: translateX(100%); }
     to { opacity: 1; transform: translateX(0); }
@@ -212,4 +218,5 @@ style.textContent = `
     to { opacity: 0; transform: translateX(100%); }
 }
 `;
-document.head.appendChild(style);
+    document.head.appendChild(style);
+}

@@ -588,8 +588,9 @@ export class ControllerSupport {
         this.indicator.textContent = '🎮 Controller: Disconnected';
         document.body.appendChild(this.indicator);
         
-        // Update status
-        setInterval(() => {
+        // Update status (v4.103: tracked — cleared on re-create)
+        if (this._statusTimer) clearInterval(this._statusTimer);
+        this._statusTimer = setInterval(() => {
             if (this.connected) {
                 this.indicator.textContent = '🎮 Controller: Connected';
                 this.indicator.style.borderColor = '#00ff00';
