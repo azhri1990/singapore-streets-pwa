@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
 import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
-import { QualityManager } from '../src/systems/QualityManager.js';
+import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
@@ -546,6 +546,19 @@ test('setDrawDistance clamps and persists (v4.92)', () => {
   } finally {
     delete globalThis.localStorage;
   }
+});
+
+test('parseBrightness clamps + defaults (v4.93)', () => {
+  assert.equal(parseBrightness('1.25'), 1.25);
+  assert.equal(parseBrightness(2), 1.5, 'clamped high');
+  assert.equal(parseBrightness(0.1), 0.5, 'clamped low');
+  assert.equal(parseBrightness('junk'), 1.0, 'non-numeric defaults 1.0');
+  assert.equal(parseBrightness(null), 1.0, 'missing defaults 1.0');
+  const qm = Object.create(QualityManager.prototype);
+  qm.brightness = 0.8;
+  qm.game = { renderer: {} };
+  qm.applyBrightness();
+  assert.equal(qm.game.renderer.toneMappingExposure, 0.8, 'applyBrightness drives exposure');
 });
 
 test('invertY flips camera pitch direction (v4.82)', () => {

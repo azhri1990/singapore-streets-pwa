@@ -3,6 +3,12 @@
 
 const STORAGE_KEY = 'singapore-streets-quality';
 
+// v4.93: pure brightness parse (persisted sg-brightness; slider range 0.5..1.5)
+export function parseBrightness(v) {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? Math.max(0.5, Math.min(1.5, n)) : 1.0;
+}
+
 export class QualityManager {
   static PRESETS = {
     // v4.17: mobile presets lock 30 FPS following GTA: San Andreas —
@@ -103,7 +109,7 @@ export class QualityManager {
       }
     } catch (e) { /* ignore */ }
     this._loadDrawDistance();
-    this.brightness = 1.0;
+    try { this.brightness = parseBrightness(localStorage.getItem('sg-brightness')); } catch (e) { this.brightness = 1.0; } // v4.93 persisted
     this.applyPreset();
     this.createUI();
   }
@@ -338,8 +344,9 @@ export class QualityManager {
 
     const brightnessInput = menu.querySelector('#quality-brightness');
     brightnessInput.oninput = (e) => {
-      this.brightness = parseFloat(e.target.value);
+      this.brightness = parseBrightness(e.target.value);
       this.applyBrightness();
+      try { localStorage.setItem('sg-brightness', String(this.brightness)); } catch (err) { /* ignore */ } // v4.93 persist
     };
 
     const fpsInput = menu.querySelector('#quality-fps');
@@ -393,10 +400,11 @@ export class QualityManager {
     }
 
     menu.querySelector('#quality-auto-reset').onclick = () => {
-      try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem('sg-draw-distance'); } catch(e){}
+      try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem('sg-draw-distance'); localStorage.removeItem('sg-brightness'); } catch(e){}
       this.quality = this.detectQuality();
       this.preset = { ...QualityManager.PRESETS[this.quality] };
       this._shadowsOverride = null; this._fpsCapOverride = null; // v4.92: auto-reset clears overrides too
+      this.brightness = 1.0; // v4.93: auto-reset clears persisted brightness too
       this.applyPreset();
       this.updateIndicator();
       menu.remove(); this.game.resume?.();
