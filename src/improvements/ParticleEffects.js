@@ -20,6 +20,7 @@ export class SkidMarks {
         geo.rotateX(-Math.PI / 2);
         const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
         this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
+        this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // v4.137: rewritten per step
         this.mesh.frustumCulled = false;
         this.mesh.renderOrder = 2;
         this.ages = new Float32Array(capacity).fill(Infinity);
@@ -30,7 +31,7 @@ export class SkidMarks {
             this.mesh.setColorAt(i, col);
         }
         this.mesh.instanceMatrix.needsUpdate = true;
-        if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+        if (this.mesh.instanceColor) { this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage); this.mesh.instanceColor.needsUpdate = true; } // v4.137
         this._buckets = new Int16Array(capacity).fill(-1); // v4.99: fade colour quantised to 1/16 steps
         if (scene) scene.add(this.mesh);
         this._m = new THREE.Matrix4();

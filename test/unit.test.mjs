@@ -768,6 +768,20 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('per-frame InstancedMesh buffers use DynamicDrawUsage (v4.137)', () => {
+  const sm = new SkidMarks(null, 4);
+  assert.equal(sm.mesh.instanceMatrix.usage, THREE.DynamicDrawUsage, 'skid matrix buffer dynamic');
+  assert.equal(sm.mesh.instanceColor.usage, THREE.DynamicDrawUsage, 'skid colour buffer dynamic');
+  const hv = readFileSync(new URL('../src/improvements/GltfHeroVehicles.js', import.meta.url), 'utf8');
+  assert.equal(hv.split('im.instanceMatrix.setUsage(THREE.DynamicDrawUsage)').length - 1, 4, 'all 4 hero-vehicle instanced groups dynamic');
+  const gtavi = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  for (const n of ['pedBodies', 'pedHeads', 'pedArms', 'pedHats']) {
+    assert.ok(gtavi.includes(`this.${n}.instanceMatrix.setUsage(THREE.DynamicDrawUsage)`), n + ' dynamic');
+  }
+  const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
+  assert.ok(gu.includes('mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)'), 'birds dynamic');
+});
+
 test('wanted police update moves units via scratch vector (v4.134)', () => {
   const ws = Object.create(EnhancedWantedSystem.prototype);
   ws.heat = 100;

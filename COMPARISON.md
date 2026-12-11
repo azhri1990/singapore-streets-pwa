@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.136 local build.
+Singapore Streets figures are from the v4.137 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.136 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.137 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,650,858 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,27 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.137 (S296 DynamicDrawUsage on per-frame InstancedMeshes:
+  Research thread: three.js migration guide (fetched raw wiki,
+  covers to r162) + r187 source semantics — InstancedBufferAttribute
+  defaults to StaticDrawUsage; per-frame rewritten instance buffers
+  should set DynamicDrawUsage so WebGLAttributes allocates a
+  STREAM_DRAW hint instead of forcing static-buffer update paths.
+  Audit of all 20 InstancedMesh creation sites: static ones
+  (trees, poles, canopies, streamed chunks, clouds already
+  StaticDrawUsage) correct as-is; five per-step-rewritten groups
+  lacked it — SkidMarks (matrix+colour), hero-vehicle part groups
+  (4 sites in GltfHeroVehicles), GTAVI ped crowd (bodies/heads/
+  arms/hats, setMatrixAt per step), GraphicsUpgrade bird flock.
+  All now setUsage(DynamicDrawUsage) at creation. Deprecation
+  sweep also clean: no outputEncoding/*.encoding/useLegacyLights/
+  onBeforeCompile anywhere in src (r155-r162 migration items).
+  Colour-space assignments already follow r152+ API.
+  Regression test: SkidMarks buffer usage behavioural + source
+  guards for the other groups. Unit 77/77, integration PASS
+  (incl. version-sync), smoke PASS.
+  APK 44,650,858 B (311 entries, 262 GLBs), SHA-256
+  `308fcc2fa09120149844d01f101862c41b871cc6ffd27954f36519269ef6024d`
 - v4.136 (S295 PCFSoftShadowMap removed-in-r187 usages fixed:
   Research thread: mobile shadow guides + three.js GitHub #32591
   report PCFSoftShadowMap deprecated/removed (PCF now soft).

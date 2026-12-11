@@ -936,6 +936,7 @@ export class GraphicsUpgradeSystem {
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         const mat = new THREE.MeshBasicMaterial({ color: 0x223044, side: THREE.DoubleSide });
         const mesh = new THREE.InstancedMesh(geo, mat, BIRD_COUNT);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // v4.137: poses rewritten per step
         mesh.name = 'BirdFlock';
         mesh.frustumCulled = false;
         this.scene.add(mesh);

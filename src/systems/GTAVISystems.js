@@ -449,19 +449,23 @@ export class GTAVISystems {
         const bodyGeo = new THREE.CapsuleGeometry(0.3, 0.85, 4, 10);
         const headGeo = new THREE.SphereGeometry(0.23, 10, 8);
         this.pedBodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ roughness: 0.85 }), N);
+        this.pedBodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // v4.137: per-step ped matrices
         this.pedBodies.castShadow = true;
         this.pedBodies.receiveShadow = true;
         this.pedHeads = new THREE.InstancedMesh(headGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, envMapIntensity: 0.7 }), N);
+        this.pedHeads.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // v4.137
         this.pedHeads.receiveShadow = true;
         this.pedHeads.castShadow = true;
         const armGeo = new THREE.BoxGeometry(0.11, 0.55, 0.11);
         this.pedArms = new THREE.InstancedMesh(armGeo, new THREE.MeshStandardMaterial({ roughness: 0.85 }), N * 2);
+        this.pedArms.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // v4.137
         this.pedArms.castShadow = true;
         this.pedArms.receiveShadow = true;
         // v2.52: instanced caps for the capsule crowd (far peds read much
         // better with headwear variety; hidden under tevy GLB walkers).
         const hatGeo = new THREE.CylinderGeometry(0.17, 0.21, 0.15, 10);
         this.pedHats = new THREE.InstancedMesh(hatGeo, new THREE.MeshStandardMaterial({ roughness: 0.8 }), N);
+        this.pedHats.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // v4.137
         this.pedHats.castShadow = true;
         this.pedHats.receiveShadow = true;
         this.peds = [];

@@ -662,6 +662,7 @@ export async function placeStreetProps(renderer, scene) {
             src.traverse((o) => { if (o.isMesh) parts.push({ geo: o.geometry, mat: o.material, base: o.matrixWorld.clone() }); });
             for (const part of parts) {
                 const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
+                im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // v4.137: matrices rewritten per step
                 im.castShadow = true;
                 im.receiveShadow = true;
                 im.frustumCulled = false; // instances span the whole map
@@ -1045,6 +1046,7 @@ export async function placeInteriorDressing(renderer, scene, centers) {
             src.traverse((o) => { if (o.isMesh) parts.push({ geo: o.geometry, mat: o.material, base: o.matrixWorld.clone() }); });
             for (const part of parts) {
                 const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
+                im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // v4.137: matrices rewritten per step
                 im.castShadow = true;
                 im.receiveShadow = true;
                 im.frustumCulled = false;
@@ -1107,6 +1109,7 @@ export async function placeStreetLightsGLB(renderer, scene) {
         const sc = new THREE.Vector3();
         for (const part of parts) {
             const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
+                im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // v4.137: matrices rewritten per step
             im.castShadow = false; // v4.12: lamp poles are hairline casters (optimizer skips instanced)
             im.receiveShadow = true;
             im.frustumCulled = false;
@@ -1758,6 +1761,7 @@ export async function placeExteriorDressing(renderer, scene, doorPoints) {
             src.traverse((o) => { if (o.isMesh) parts.push({ geo: o.geometry, mat: o.material, base: o.matrixWorld.clone() }); });
             for (const part of parts) {
                 const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
+                im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // v4.137: matrices rewritten per step
                 im.castShadow = true;
                 im.receiveShadow = true;
                 im.frustumCulled = false;
