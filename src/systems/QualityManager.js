@@ -170,6 +170,13 @@ export class QualityManager {
     // Pixel ratio
     renderer.setPixelRatio(Math.min(preset.dpr, window.devicePixelRatio));
 
+    // v4.75: keep post-processing buffers matched to the new pixel ratio.
+    // Without this, composer RTs kept the previous preset's size until
+    // the auto-res governor next ticked (stretched/blurry post output
+    // after a preset switch on High+). Guarded: during QM construction
+    // realisticGraphics does not exist yet.
+    try { this.game?.realisticGraphics?.syncComposer?.(); } catch (e) { /* ignore */ }
+
     // Shadows
     renderer.shadowMap.enabled = preset.shadows;
     if (!preset.shadows) {

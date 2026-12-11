@@ -397,3 +397,23 @@ test('shared audio context: singleton, resumes when suspended (v4.74 leak regres
     delete globalThis.window;
   }
 });
+
+test('applyPreset syncs composer after pixel-ratio change (v4.75)', () => {
+  globalThis.window = { devicePixelRatio: 2, innerWidth: 800, innerHeight: 600 };
+  try {
+    let syncs = 0;
+    const qm = Object.create(QualityManager.prototype);
+    qm.quality = 'high';
+    qm.preset = { dpr: 1.5, shadows: true, pbr: true };
+    qm._onPresetChange = null;
+    qm.game = {
+      renderer: { setPixelRatio: () => {}, shadowMap: {} },
+      scene: { traverse: () => {} },
+      realisticGraphics: { syncComposer: () => { syncs++; } },
+    };
+    qm.applyPreset();
+    assert.equal(syncs, 1, 'composer synced once per applyPreset');
+  } finally {
+    delete globalThis.window;
+  }
+});
