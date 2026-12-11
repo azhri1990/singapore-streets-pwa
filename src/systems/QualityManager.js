@@ -206,7 +206,7 @@ export class QualityManager {
     btn.textContent = `⚙ ${this.quality.toUpperCase()}`;
     btn.style.cssText = `
       position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(232px + env(safe-area-inset-right)); z-index: 1000;
-      background: rgba(8,12,20,.82); color: white; border: 1px solid rgba(148,197,255,.35);
+      background: linear-gradient(180deg, rgba(52,66,88,.92), rgba(10,14,22,.92)); color: white; border: 1px solid rgba(148,197,255,.45); box-shadow: 0 4px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.16);
       min-height: 48px; padding: 0 14px; border-radius: 24px;
       font-size: 13px; font-weight: 700; cursor: pointer;
     `;

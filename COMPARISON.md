@@ -4411,6 +4411,21 @@ replacement for the real thing.
   v241-v445 pass=204 prob=0 + integration PASS (assets 21).
   APK 46,051,775 B, SHA-256
   `032b30585e9cfe92b0b9a84eafcddf80023e62dc0fdcf8edac92b0294af69d3e`
+- v4.46 (S205 in-game 3D chrome pass; counts otherwise
+  unchanged: 149 missions / 225 venues / 208 types / 316 roster,
+  208/208 GLB): web research (2026 glassmorphism guidance —
+  restrained chrome only, no backdrop blur on fragile GPUs)
+  applied in-game: stats HUD, phone button+panel, touch
+  buttons/joystick, quality pill and mission panel all moved
+  from flat fills to layered gradients with inset top
+  highlights and soft depth shadows (static CSS, zero
+  per-frame cost); cash readout's neon glow removed. SA DE
+  scalable-interface layout kept (radar bottom-right, stats
+  top-right, controls thumb zones). Smoke: v446 ALL PASS +
+  unit 16/16 + sweep v241-v446 excl. v290 pass=205 prob=0 +
+  integration PASS. Install state: handset on v4.45.
+  APK 46,051,771 B, SHA-256
+  `e3a9f93506486c5d0fddca91ae10015323874d341cd2a02ace337d4d9735f42a`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

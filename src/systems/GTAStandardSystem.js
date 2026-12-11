@@ -65,9 +65,9 @@ export class GTAStandardSystem {
     createHUD() {
         const hud = document.createElement('div');
         hud.id = 'gta-standard-hud';
-        hud.style.cssText = 'position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));z-index:1002;width:min(210px,calc(100vw - 28px));padding:10px 12px;border-radius:10px;background:rgba(5,12,22,.82);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
+        hud.style.cssText = 'position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));z-index:1002;width:min(210px,calc(100vw - 28px));padding:10px 12px;border-radius:12px;border:1px solid rgba(148,197,255,.3);background:linear-gradient(180deg,rgba(22,32,48,.88),rgba(6,12,22,.88));box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
         hud.innerHTML = `
-            <div style="text-align:right;font-family:monospace;font-size:22px;color:#7dff8a;text-shadow:0 0 6px #0f0" id="gta-cash">$0000500</div>
+            <div style="text-align:right;font-family:monospace;font-size:22px;color:#b8e6c0" id="gta-cash">$0000500</div>
             <div style="text-align:right;font-size:12px;color:#bcd;margin-bottom:6px" id="gta-clock">--:-- SGT</div>
             <div style="font-size:10px;color:#ffb3b3">HEALTH</div><div style="height:9px;background:#331111;border:1px solid #000;margin-bottom:4px"><div id="gta-health" style="height:100%;width:100%;background:#e33"></div></div>
             <div style="font-size:10px;color:#a9c8ff">ARMOR</div><div style="height:8px;background:#112033;border:1px solid #000;margin-bottom:4px"><div id="gta-armor" style="height:100%;width:0%;background:#39f"></div></div>

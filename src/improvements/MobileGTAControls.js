@@ -184,7 +184,7 @@ export class MobileGTAControls {
             left: calc(30px + env(safe-area-inset-left));
             width: 120px;
             height: 120px;
-            background: rgba(0, 0, 0, 0.5);
+            background: linear-gradient(180deg, rgba(52,66,88,.72), rgba(10,14,22,.72));box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 6px 18px rgba(0,0,0,.35);
             border: 1px solid rgba(148, 197, 255, 0.45);
             border-radius: 50%;
             z-index: 1000;
@@ -219,7 +219,7 @@ export class MobileGTAControls {
         const addButton = (label, action, css) => {
             const button = document.createElement('button');
             button.textContent = label;
-            button.style.cssText = 'position:absolute;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:20px;touch-action:none;' + css;
+            button.style.cssText = 'position:absolute;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:20px;touch-action:none;' + css;
             const set = (active) => { this.drivingButtons[action] = active; button.style.background = active ? 'rgba(0,188,212,.75)' : 'rgba(0,0,0,.72)'; };
             button.addEventListener('touchstart', (event) => { event.preventDefault(); set(true); }, { passive: false });
             button.addEventListener('touchend', (event) => { event.preventDefault(); set(false); }, { passive: false });
@@ -237,13 +237,13 @@ export class MobileGTAControls {
         const tiltBtn = document.createElement('button');
         tiltBtn.textContent = '📐';
         tiltBtn.title = 'Tilt steering';
-        tiltBtn.style.cssText = 'position:absolute;left:186px;bottom:8px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:18px;touch-action:none;';
+        tiltBtn.style.cssText = 'position:absolute;left:186px;bottom:8px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:18px;touch-action:none;';
         tiltBtn.addEventListener('touchstart', (event) => { event.preventDefault(); this._toggleTilt(); }, { passive: false });
         pad.appendChild(tiltBtn);
         const hornBtn = document.createElement('button');
         hornBtn.textContent = '📯';
         hornBtn.title = 'Horn';
-        hornBtn.style.cssText = 'position:absolute;left:186px;bottom:72px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:18px;touch-action:none;';
+        hornBtn.style.cssText = 'position:absolute;left:186px;bottom:72px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:18px;touch-action:none;';
         hornBtn.addEventListener('touchstart', (event) => {
             event.preventDefault();
             try {
