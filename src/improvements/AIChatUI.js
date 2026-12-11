@@ -195,6 +195,7 @@ export class AIChatUI {
     }
 
     showTyping() {
+        this.hideTyping(); // v4.104: clear any previous typing indicator/interval (was stacking)
         const container = document.getElementById('ai-chat-messages');
         this.typingDiv = document.createElement('div');
         this.typingDiv.style.cssText = `
@@ -222,12 +223,14 @@ export class AIChatUI {
     }
 }
 
-// Add CSS animation
-const style = document.createElement('style');
-style.textContent = `
+// Add CSS animation (v4.104: DOM-guarded for headless import)
+if (typeof document !== 'undefined') {
+    const style = document.createElement('style');
+    style.textContent = `
 @keyframes slideIn {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
 }
 `;
-document.head.appendChild(style);
+    document.head.appendChild(style);
+}

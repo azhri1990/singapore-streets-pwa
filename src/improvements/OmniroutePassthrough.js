@@ -419,6 +419,7 @@ export class OmniroutePassthrough {
 
     // --- Health checks ---
     startHealthChecks() {
+        if (this.healthCheckInterval) clearInterval(this.healthCheckInterval); // v4.104: no stacking on re-init
         this.healthCheckInterval = setInterval(async () => {
             if (!this.config.useGateway) return;
 

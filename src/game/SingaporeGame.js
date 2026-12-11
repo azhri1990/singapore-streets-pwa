@@ -2137,8 +2137,10 @@ export class SingaporeGame {
     }
 }
 
-const style = document.createElement('style');
-style.textContent = `
+// v4.104: DOM-guarded (module must import headless; was the import crash)
+if (typeof document !== 'undefined') {
+    const style = document.createElement('style');
+    style.textContent = `
 @keyframes slideDown {
     from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
     to { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -2148,4 +2150,5 @@ style.textContent = `
     to { opacity: 0; transform: translateX(-50%) translateY(-20px); }
 }
 `;
-document.head.appendChild(style);
+    document.head.appendChild(style);
+}
