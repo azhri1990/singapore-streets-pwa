@@ -446,12 +446,11 @@ export class RealisticGraphics {
                 // v4.56: GTA SA DE mobile parity — half-res SSR on mobile High,
                 // full-res on Ultra. resolutionScale 0.5 = half-res for performance.
                 this.ssrPass.resolutionScale = isMobile ? 0.5 : 1.0;
-                // v4.51: SSR quality improvements — thickness for robust reflections,
-                // fresnel fade at grazing angles, roughness-based fade for materials
-                this.ssrPass.strength = 0.65;
+                // v4.68: thickness/maxDistance are real SSRPass props synced to
+                // shader uniforms; `strength`/`fade` assignments removed — neither
+                // exists in r187 SSRPass (grep-verified silent no-ops).
                 this.ssrPass.thickness = 1.5;
                 this.ssrPass.maxDistance = isMobile ? 50.0 : 80.0; // Pull in on mobile
-                this.ssrPass.fade = true;
                 this.ssrPass.distanceAttenuation = true;
                 this.composer.addPass(this.ssrPass);
             } catch (e) { /* SSR optional — bloom chain still valid */ }
@@ -459,13 +458,17 @@ export class RealisticGraphics {
             if (qo.postProcessing && this.useMSAA) {
                 // Ultra: Full-res GTAO
                 try {
-                    this.gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
+                    // v4.68: r187 GTAOPass tuning goes through constructor
+                    // aoParameters/pdParameters (updateGtaoMaterial/updatePdMaterial),
+                    // not instance props. Post-hoc .radius/.thickness/.distanceFalloff/
+                    // .denoiseRadius/.denoiseIterations were silent no-ops (only
+                    // .output is a real prop). denoiseIterations has no r187
+                    // equivalent; pdRings defaults to 2, matching the old intent.
+                    this.gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight,
+                        undefined,
+                        { radius: 0.5, thickness: 1.0, distanceFallOff: 0.001 },
+                        { radius: 8 });
                     this.gtaoPass.output = GTAOPass.OUTPUT.Denoise;
-                    this.gtaoPass.radius = 0.5;
-                    this.gtaoPass.denoiseRadius = 8;
-                    this.gtaoPass.denoiseIterations = 2;
-                    this.gtaoPass.thickness = 1.0;
-                    this.gtaoPass.distanceFalloff = 0.001;
                     this.composer.addPass(this.gtaoPass);
                 } catch (e) { console.warn('[RealisticGraphics] GTAO failed:', e); }
             } else {
@@ -500,31 +503,13 @@ export class RealisticGraphics {
             } catch (e) { console.warn('[RealisticGraphics] Contact shadows failed:', e); }
         }
 
-        // Motion Blur — velocity buffer approach (GTA SA DE mobile: always on, can't disable)
-        // Requires rendering velocity buffer first, then compositing
-        // v4.56: Enabled on High+ (postProcessing) like GTA SA DE mobile
-        if ((qo.postProcessing || qo.ssao) && this.useMSAA) {
-            try {
-                // Create velocity render target
-                this._velocityRT = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
-                    type: THREE.HalfFloatType,
-                    format: THREE.RGBAFormat,
-                    minFilter: THREE.LinearFilter,
-                    magFilter: THREE.LinearFilter,
-                    depthBuffer: false,
-                    stencilBuffer: false,
-                });
-                this._velocityRT.texture.name = 'VelocityBuffer';
-
-                // Motion blur composite pass
-                this._motionBlurPass = new ShaderPass(MotionBlurShader);
-                this._motionBlurPass.uniforms.tVelocity.value = this._velocityRT.texture;
-                // v4.56: Mobile DE parity — lower sample count for performance
-                this._motionBlurPass.uniforms.velocityScale.value = isMobile ? 0.75 : 1.0;
-                this._motionBlurPass.uniforms.sampleCount.value = isMobile ? 8 : 16;
-                this.composer.addPass(this._motionBlurPass);
-            } catch (e) { console.warn('[RealisticGraphics] Motion blur setup failed:', e); }
-        }
+        // Motion blur: REMOVED in v4.68. The velocity buffer was never
+        // rendered into anywhere (no setRenderTarget(_velocityRT) call
+        // existed; the VelocityShader was never used), so the composite
+        // pass sampled an empty/black velocity texture — an identity
+        // blur costing a fullscreen pass + a HalfFloat RT on High+.
+        // Reintroducing motion blur needs a real velocity pre-pass
+        // (extra scene render) justified by on-device perf headroom.
 
         // SMAA antialiasing — only when hardware MSAA is unavailable
         // (WebGL1) or TAA is not used; on WebGL2 with TAA, SMAA is redundant.
