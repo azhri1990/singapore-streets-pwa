@@ -19,6 +19,13 @@ import { districtAt, districtTrafficBonus } from '../world/World.js';
 // and effects first; resolution never drops into the blocky zone).
 export const AUTO_RES_FLOOR = 0.55;
 
+// v4.39: fog pull-in factor by quality tier (SA-mobile Low-preset pattern
+// from web-gta research: on weak presets the timecycle fog is drawn in so
+// cull pop-in hides beyond the fog wall). Pure, unit-tested.
+export function fogDensityFactorFor(quality) {
+    return quality === 'low' ? 1.35 : quality === 'mid' ? 1.15 : 1;
+}
+
 // Hour-of-day -> day-cycle phase (pure; 6h sunrise, 12h noon, 18h sunset).
 export function timePhaseForHour(hour) {
     const h = ((hour % 24) + 24) % 24;
@@ -843,7 +850,7 @@ export class GraphicsUpgradeSystem {
             }
         }
         if (this.scene.fog) {
-            this.scene.fog.density = (this.classicLighting ? 0.0048 : 0.0022) * (this._isRaining ? 1.7 : 1);
+            this.scene.fog.density = (this.classicLighting ? 0.0048 : 0.0022) * (this._isRaining ? 1.7 : 1) * fogDensityFactorFor(this.game.qualityManager?.quality);
             if (this.classicLighting) {
                 // Classic PS2-style fog: bluish noon -> amber haze at low sun
                 this._fogClassicNoon = this._fogClassicNoon || new THREE.Color(0xa8c8e0);

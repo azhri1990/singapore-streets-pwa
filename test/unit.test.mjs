@@ -6,7 +6,7 @@ import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead } fr
 import * as THREE from 'three';
 import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager } from '../src/systems/QualityManager.js';
-import { GraphicsUpgradeSystem, AUTO_RES_FLOOR } from '../src/systems/GraphicsUpgradeSystem.js';
+import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
@@ -140,6 +140,14 @@ test('qualityFromUrl: ?q= override validated (svrljig pattern)', () => {
   assert.equal(QualityManager.qualityFromUrl('?q=bogus'), null);
   assert.equal(QualityManager.qualityFromUrl(''), null);
   assert.equal(QualityManager.qualityFromUrl(null), null);
+});
+
+test('fog pull-in: low/mid presets denser fog (SA-mobile Low pattern)', () => {
+  assert.equal(fogDensityFactorFor('low'), 1.35);
+  assert.equal(fogDensityFactorFor('mid'), 1.15);
+  assert.equal(fogDensityFactorFor('high'), 1);
+  assert.equal(fogDensityFactorFor('ultra'), 1);
+  assert.equal(fogDensityFactorFor(undefined), 1);
 });
 
 test('sanitizeSound: volumes clamped 0..1 with per-field defaults', () => {

@@ -4305,6 +4305,20 @@ replacement for the real thing.
   prob=0 + integration PASS.
   APK 44,167,483 B, SHA-256
   `9330d415a743a6147c0c33b6856df174990daf492dfa449716045ad8ba054624`
+- v4.39 (S199 SA-mobile low-preset fog pull-in; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB): web-gta's reverse-engineered SA
+  mobile port table gives exact Draw Distance mapping (slider
+  0-100 default 70; ms_lodDistScale 0.875+0.875*v/100; multiplier
+  0.59-1.18 vs game default) and its Low preset additionally
+  draws fog/far in (view share 0.5+dd/200). SG adopts the fog
+  half: fogDensityFactorFor multiplies fog density x1.35 on low
+  and x1.15 on mid (high/ultra unchanged), so cull pop-in hides
+  beyond the fog wall on weak presets. Smoke: v439 ALL PASS +
+  unit suite 16/16 + sweep v241-v439 excl. v290 pass=198
+  prob=0 + integration PASS. Install state: handset on v4.37.
+  APK 44,167,479 B, SHA-256
+  `df5743a5b6c2a6f73a8526b58fb50a845d388ffae0e970e7ecc8049503bb28c1`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
