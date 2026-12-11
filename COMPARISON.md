@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.70 local build.
+Singapore Streets figures are from the v4.71 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.70 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.71 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,589,267 B APK (309 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,21 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.71 (S230 streamed colliders wired into player collision:
+  animateStep now applies streamed SpatialGrid push-out after player/
+  vehicle updates (on-foot r=0.45m on player.position; in-vehicle
+  r=1.1m on vehicle mesh position) via resolveCollisions. Correctness:
+  StreamedWorld.generateChunk and Integration.generateChunkMeshes use
+  identical per-block seeds/formulas, so grid AABBs match visible
+  streamed buildings exactly. updateStreamedWorldCollisions stub
+  rewritten as documented no-op (grid maintained by hooks; setup-time
+  call has nothing loaded yet). Audit note: spatialHash (authored
+  World buildings) is insert-only dead code today and authored
+  buildings still have NO collision — separate gap, not claimed fixed.
+  On-foot mesh re-syncs next step (1-frame lag on correction only).
+  Unit 25/25 (grid push-out covered by S229 test), integration PASS, smoke PASS.
+  APK 44,589,267 B (309 entries, 262 GLBs), SHA-256
+  `743cb6ff2ad6a209a1854e9e68ca37de143ec35035c99690f9ff62e5d99ab99b`
 - v4.70 (S229 streamed update() uninitialized playerPosition bugfix:
   StreamedWorldIntegration.update() assigned this.playerPosition.x/z
   but the field was never initialized — TypeError on the first line

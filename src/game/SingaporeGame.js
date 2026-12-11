@@ -394,14 +394,12 @@ export class SingaporeGame {
         this.animate();
     }
 
-    /** Update streamed world collision grid from loaded chunks (v4.56). */
+    /** Streamed collision sync (v4.71): the SpatialGrid is maintained by
+     *  load/unload hooks; per-step push-out against it happens in
+     *  animateStep via streamedWorld.resolveCollisions(). This setup-time
+     *  call intentionally does nothing (no chunks loaded yet). */
     updateStreamedWorldCollisions() {
-        if (!this.streamedWorld) return;
-        // The streamed world's SpatialGrid is already updated via load/unload hooks
-        // This method can be called to sync with spatialHash if needed
-        const colliders = this.streamedWorld.streamedWorld.colliders;
-        // Clear and repopulate spatialHash with streamed world colliders
-        // (for now, we keep both systems running in parallel)
+        // Intentionally empty — see above. Kept for the setupGame call site.
     }
 
     createHDBNeighborhoods() {
@@ -1743,6 +1741,27 @@ export class SingaporeGame {
         if (this.enhancedVehiclePhysics) {
             this.enhancedVehiclePhysics.update(cappedDelta);
         }
+
+        // v4.71: streamed-world collision push-out. Streamed chunk meshes
+        // and colliders share identical deterministic generation (same
+        // per-block seeds/formulas in StreamedWorld.generateChunk and
+        // StreamedWorldIntegration.generateChunkMeshes), so the grid
+        // AABBs match the visible streamed buildings exactly. Authored
+        // World buildings still have no collision (separate gap).
+        try {
+            const sw = this.streamedWorld;
+            if (sw) {
+                const pv = this.player?.currentVehicle;
+                let ent = null, rad = 0.45;
+                if (pv?.position) { ent = pv.position; rad = 1.1; }
+                else if (this.player && !this.player.isInVehicle && this.player.position) { ent = this.player.position; }
+                if (ent) {
+                    const r = sw.resolveCollisions(ent.x, ent.z, rad);
+                    if (r && (r.x !== ent.x || r.z !== ent.z)) { ent.x = r.x; ent.z = r.z; }
+                }
+            }
+        } catch (e) { /* ignore */ }
+
         if (this.drivingHUD) {
             this.drivingHUD.update();
         }
