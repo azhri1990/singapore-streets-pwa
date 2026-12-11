@@ -32,7 +32,7 @@ export class MissionSystem {
         this.hud = document.createElement('div');
         this.hud.id = 'mission-hud';
         this._missionsOpen = false; // v4.33: list collapsed by default (SA-mobile minimal HUD)
-        this.hud.style.cssText = 'position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(118px + env(safe-area-inset-top));z-index:1001;width:min(288px,calc(100vw - 24px));max-height:calc(100dvh - 150px);overflow-y:auto;padding:10px 12px;border:1px solid rgba(148,197,255,.35);border-radius:8px;background:rgba(8,12,20,.82);color:#fff;font:13px/1.5 Arial,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);';
+        this.hud.style.cssText = 'position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(140px + env(safe-area-inset-top));z-index:1001;width:min(288px,calc(100vw - 24px));max-height:calc(100dvh - 172px);overflow-y:auto;padding:10px 12px;border:1px solid rgba(148,197,255,.35);border-radius:8px;background:rgba(8,12,20,.82);color:#fff;font:13px/1.5 Arial,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);';
         document.body.appendChild(this.hud);
         this.renderHUD();
     }

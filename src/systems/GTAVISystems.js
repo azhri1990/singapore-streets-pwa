@@ -1794,7 +1794,7 @@ export class GTAVISystems {
 
         const chip = document.createElement('div');
         chip.id = 'gta-vi-profile';
-        chip.style.cssText = 'position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));z-index:1002;width:200px;padding:8px 10px;border-radius:10px;background:rgba(5,12,22,.82);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
+        chip.style.cssText = 'position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(68px + env(safe-area-inset-top));z-index:1002;width:200px;padding:8px 10px;border-radius:10px;background:rgba(5,12,22,.82);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
         chip.innerHTML = `<div style="font-size:12px;color:#cbd5f5">CRIMINAL PROFILE · <span id="gta-vi-tier" style="font-weight:bold">Hardened</span></div>
             <div style="font-size:10px;color:#fde68a;margin-top:4px">FOCUS <span id="gta-vi-focus-pct">30%</span></div>
             <div style="height:7px;background:#332e11;border:1px solid #000"><div id="gta-vi-focus" style="height:100%;width:30%;background:#facc15"></div></div>

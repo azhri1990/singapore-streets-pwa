@@ -198,26 +198,17 @@ export class QualityManager {
   }
 
   createUI() {
-    // Quality indicator
-    const indicator = document.createElement('div');
-    indicator.id = 'quality-indicator';
-    indicator.textContent = `Quality: ${this.quality.toUpperCase()}`;
-    indicator.style.cssText = `
-      position: fixed; top: 10px; right: 10px; z-index: 1000;
-      background: rgba(0,0,0,0.6); color: white; padding: 4px 8px;
-      font-size: 12px; border-radius: 4px; pointer-events: none;
-    `;
-    document.body.appendChild(indicator);
-
-    // Quality toggle menu button
+    // v4.43: single pill toggle (label = current tier) left of the stats
+    // HUD — measured overlap audit: the old 32px round button sat ON the
+    // separate indicator text, both over the stats panel (900x400 rects).
     const btn = document.createElement('button');
     btn.id = 'quality-toggle';
-    btn.textContent = '⚙️';
+    btn.textContent = `⚙ ${this.quality.toUpperCase()}`;
     btn.style.cssText = `
-      position: fixed; top: 10px; right: 70px; z-index: 1000;
-      background: rgba(0,0,0,0.6); color: white; border: none;
-      width: 32px; height: 32px; border-radius: 50%;
-      font-size: 16px; cursor: pointer;
+      position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(232px + env(safe-area-inset-right)); z-index: 1000;
+      background: rgba(8,12,20,.82); color: white; border: 1px solid rgba(148,197,255,.35);
+      min-height: 48px; padding: 0 14px; border-radius: 24px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
     `;
     btn.onclick = () => this.showMenu();
     document.body.appendChild(btn);
@@ -364,18 +355,13 @@ export class QualityManager {
   }
 
   destroy() {
-    document.getElementById('quality-indicator')?.remove();
+    document.getElementById('quality-toggle')?.remove();
     document.getElementById('quality-toggle')?.remove();
     document.getElementById('quality-menu')?.remove();
   }
 
   updateIndicator() {
-    const existing = document.getElementById('quality-indicator');
-    if (existing) existing.remove();
-    const indicator = document.createElement('div');
-    indicator.id = 'quality-indicator';
-    indicator.textContent = `Quality: ${this.quality.toUpperCase()}`;
-    indicator.style.cssText = `position: fixed; top: 10px; right: 10px; z-index: 1000; background: rgba(0,0,0,0.6); color: white; padding: 4px 8px; font-size: 12px; border-radius: 4px; pointer-events: none;`;
-    document.body.appendChild(indicator);
+    const btn = document.getElementById('quality-toggle');
+    if (btn) btn.textContent = `⚙ ${this.quality.toUpperCase()}`;
   }
 }

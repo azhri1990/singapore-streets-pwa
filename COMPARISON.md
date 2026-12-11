@@ -4362,6 +4362,21 @@ replacement for the real thing.
   integration PASS. Install state: handset on v4.40.
   APK 44,167,482 B, SHA-256
   `a7e4c17b0f771aa0e33a279f4eda545c6e9202570d5f18354c9002cea19473ff`
+- v4.43 (S202 HUD overlap audit fix; counts otherwise unchanged:
+  149 missions / 225 venues / 208 types / 316 roster, 208/208
+  GLB): measured element rects at 900x400 via CDP — the 32px
+  quality toggle sat ON its own indicator text and both over
+  the stats HUD (top-right triple-stack), and the profile chip
+  overlapped the mission panel by 10px. Quality UI merged into
+  one 48px pill ("⚙ HIGH") left of the stats panel with
+  safe-area insets; chip moved to 68px, mission panel to 140px
+  (2px measured gap, max-height adjusted). Re-measured rects:
+  indicator gone, toggle clear of stats, chip/mission clear.
+  Smoke: v443 ALL PASS + unit 16/16 + sweep v241-v443 pass=202
+  prob=0 (smoke_v441 max-height expectation updated 150->172px)
+  + integration PASS. Install state: handset on v4.42.
+  APK 44,167,478 B, SHA-256
+  `392bc065380571073d46cb8540f9710c16549bf77be03a0e492d61eaec3dbd7c`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
