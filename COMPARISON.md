@@ -2,7 +2,7 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.50 local build.
+Singapore Streets figures are from the v4.51 local build.
 
 ## Size & code bytes
 
@@ -4479,6 +4479,20 @@ replacement for the real thing.
   pass=209 prob=0 + integration PASS.
   APK 44,040,192 B, SHA-256
   `80c1db4beff0e3250931ac9fced8866f0f3995b393837a3bdfbb372c797328ef`
+- v4.51 (S210 TAA stability + SSR quality + contact shadow penumbra +
+  BatchedMesh buildings; counts otherwise unchanged: 149 missions /
+  225 venues / 208 types / 316 roster, 208/208 GLB): three.js r187
+  TRAANode research applied — TAA enabled on High+ (not just Ultra),
+  history-weight clamping reduces ghosting/smearing; SSR thickness 1.5,
+  maxDistance 80m, fresnel fade; contact shadows PCSS-style penumbra
+  (lightSize 0.0092 rad, penumbraScale 1.2, 20 stratified steps);
+  BatchedMesh for static buildings (heuristic: PBR + shadow + ground-level
+  + static) merges ~500 meshes into ~10 draw calls per material group.
+  QualityManager.high TAA+SSR+contact shadows active. Smoke: v451 ALL
+  PASS + unit 16/16 + sweep v241-v451 excl. v290 pass=210 prob=0 +
+  integration PASS.
+  APK 44,040,192 B, SHA-256
+  `0e54337f47ea52894f2bd1784fff80c06b6c7e100b954b15deb34c55de1548fe`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

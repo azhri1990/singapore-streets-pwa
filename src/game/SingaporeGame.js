@@ -321,6 +321,10 @@ export class SingaporeGame {
         this.singaporeRealism.createERP2Zone(new THREE.Vector3(0, 0, 50), 'cbd');
         this.singaporeRealism.createERP2Zone(new THREE.Vector3(100, 0, 0), 'orchard');
         
+        // v4.51: BatchedMesh optimization for static buildings (draw call reduction)
+        // Run after all world geometry is created, before animation starts.
+        try { this.realisticGraphics?.optimizeStaticBuildings?.(); } catch (e) { console.warn('[SingaporeGame] Building batching failed:', e); }
+        
         // Create red light district
         if (this.sexualContent.nsfwEnabled) {
             this.sexualContent.createRedLightDistrict(new THREE.Vector3(200, 0, -100));
