@@ -32,7 +32,7 @@ export class MobileGTAControls {
     }
 
     saveSettings() {
-        localStorage.setItem('sg-touch', JSON.stringify(this._settings));
+        try { localStorage.setItem('sg-touch', JSON.stringify(this._settings)); } catch (e) { /* ignore */ } // v4.89
     }
 
     updateSettings(settings) {

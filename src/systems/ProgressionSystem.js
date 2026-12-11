@@ -153,7 +153,7 @@ export class ProgressionSystem {
             achievements: Array.from(this.achievements),
             lastSave: Date.now()
         };
-        localStorage.setItem('singaporeStreetsProgress', JSON.stringify(data));
+        try { localStorage.setItem('singaporeStreetsProgress', JSON.stringify(data)); } catch (e) { /* ignore */ } // v4.89
     }
 
     load() {

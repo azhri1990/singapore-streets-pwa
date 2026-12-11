@@ -311,7 +311,7 @@ export class CharacterCustomization {
     }
     
     saveCharacter() {
-        localStorage.setItem('singapore-streets-character', JSON.stringify(this.character));
+        try { localStorage.setItem('singapore-streets-character', JSON.stringify(this.character)); } catch (e) { /* ignore */ } // v4.89
         if (this.game.showNotification) {
             this.game.showNotification('👤 CHARACTER SAVED', 'Your character has been saved!');
         }

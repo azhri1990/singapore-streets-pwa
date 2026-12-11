@@ -19,6 +19,7 @@ import { ParticleEffectsSystem } from '../src/improvements/ParticleEffects.js';
 import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem } from '../src/systems/SaveSystem.js';
+import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
@@ -604,6 +605,28 @@ test('save/load hardening: corrupt fields skipped, missing player safe (v4.88)',
     ss2.saveKey = 'test-save';
     ss2.game = {};
     assert.doesNotThrow(() => ss2.save(), 'save with missing player is a no-op, not a throw');
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test('storage failures never abort settings apply (v4.89)', () => {
+  globalThis.localStorage = {
+    getItem: () => null,
+    setItem: () => { throw new Error('quota'); },
+    removeItem: () => {},
+  };
+  try {
+    const so = Object.create(SettingsOverlay.prototype);
+    so.settings = { graphics: {}, sound: { speakerTest: false }, controls: {}, touch: {}, updates: {} };
+    so.game = {};
+    let applied = false;
+    so.applyAll = () => { applied = true; };
+    assert.doesNotThrow(() => so.save(), 'SettingsOverlay.save survives storage failure');
+    assert.equal(applied, true, 'live apply still runs after persist failure');
+    const mc = Object.create(MobileGTAControls.prototype);
+    mc._settings = {};
+    assert.doesNotThrow(() => mc.saveSettings(), 'touch saveSettings survives storage failure');
   } finally {
     delete globalThis.localStorage;
   }

@@ -18,7 +18,7 @@ export class DrivingSettings {
     }
 
     save() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.settings));
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.settings)); } catch (e) { /* ignore */ } // v4.89
     }
 
     apply() {

@@ -46,11 +46,15 @@ export class SettingsOverlay {
     }
 
     save() {
-        localStorage.setItem('sg-graphics', JSON.stringify(this.settings.graphics));
-        localStorage.setItem('sg-sound', JSON.stringify(this.settings.sound));
-        localStorage.setItem('sg-controls', JSON.stringify(this.settings.controls));
-        localStorage.setItem('sg-touch', JSON.stringify(this.settings.touch));
-        localStorage.setItem('sg-updates', JSON.stringify(this.settings.updates));
+        // v4.89: persist best-effort — storage failure (quota/private
+        // mode) must never abort the live apply below.
+        try {
+            localStorage.setItem('sg-graphics', JSON.stringify(this.settings.graphics));
+            localStorage.setItem('sg-sound', JSON.stringify(this.settings.sound));
+            localStorage.setItem('sg-controls', JSON.stringify(this.settings.controls));
+            localStorage.setItem('sg-touch', JSON.stringify(this.settings.touch));
+            localStorage.setItem('sg-updates', JSON.stringify(this.settings.updates));
+        } catch (e) { console.warn('[SettingsOverlay] persist failed:', e); }
         this.applyAll();
     }
 
@@ -620,7 +624,7 @@ export class SettingsOverlay {
             if (save && pos) {
                 this.settings.touch.joystickPos = pos.joystick;
                 this.touchLayout = pos.layout;
-                localStorage.setItem('sg-touch-layout', JSON.stringify(this.touchLayout));
+                try { localStorage.setItem('sg-touch-layout', JSON.stringify(this.touchLayout)); } catch (e) { /* ignore */ }
                 this.save();
             }
         }
@@ -632,7 +636,7 @@ export class SettingsOverlay {
     resetTouchPositions() {
         this.settings.touch.joystickPos = { x: 30, y: 30 };
         this.touchLayout = {};
-        localStorage.setItem('sg-touch-layout', JSON.stringify({}));
+        try { localStorage.setItem('sg-touch-layout', JSON.stringify({})); } catch (e) { /* ignore */ }
         this.save();
         this.applyTouch();
     }
