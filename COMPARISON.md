@@ -2,7 +2,7 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.58 local build.
+Singapore Streets figures are from the v4.59 local build.
 
 ## Size & code bytes
 
@@ -4567,6 +4567,17 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.59 (S218 GTA SA Mobile loading screen parity + progress bar:
+  Loading screen redesigned for GTA SA Mobile style — deep near-black
+  background (#040a12), "LOADING" label, actual progress bar that fills
+  during initialization (tracks setupGame milestones 5%→100%), cycling
+  tips (night driving, Pay'n Spray, MRT, police escape, etc.), smog
+  backdrop fade-in (opacity 0.35), drop-shadow logo, 18+ rating corner.
+  Removed bright cyan/pink cartoon gradient — now warm white/gray like
+  GTA SA mobile. _setLoadingProgress() wired to setupGame milestones.
+  All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
+  APK 44,040,192 B, SHA-256
+  `c84fafe72526b36a93f700989e6e07e914527a96ea200e655d579cac2ea3c9f0`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

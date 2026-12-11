@@ -30,43 +30,70 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            background: #040a12; /* deep near-black like GTA SA mobile */
             display: flex;
             flex-direction: column;
-            justify-content: flex-start;
-            padding-top: 5dvh;
+            justify-content: center;
             align-items: center;
             z-index: 10000;
-            color: white;
+            color: #e8e8e8;
         }
         
         .logo {
-            font-size: 48px;
-            font-weight: bold;
-            margin-bottom: 20px;
-            text-shadow: 0 0 20px #00ffff;
+            font-size: 56px;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            margin-bottom: 60px;
+            text-shadow: 0 0 30px rgba(255,255,255,0.15);
+            color: #ffffff;
+        }
+
+        .loading-label {
+            font-size: 20px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: #8aa0b8;
+            margin-bottom: 40px;
         }
         
         .loading-bar {
-            width: 300px;
-            height: 4px;
-            background: rgba(255,255,255,0.2);
-            border-radius: 2px;
+            width: min(520px, 86vw);
+            height: 6px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 3px;
             overflow: hidden;
-            margin-top: 20px;
+            border: 1px solid rgba(255,255,255,0.12);
+            margin-bottom: 48px;
         }
         
         .loading-progress {
             height: 100%;
-            background: linear-gradient(90deg, #00ffff, #ff00ff);
+            background: linear-gradient(90deg, #ffffff 0%, #b0c4de 60%, #8aa0b8 100%);
             width: 0%;
-            animation: load 2s ease-in-out infinite;
+            transition: width 0.3s ease;
         }
-        
-        @keyframes load {
-            0% { width: 0%; }
-            50% { width: 70%; }
-            100% { width: 100%; }
+
+        .loading-tip {
+            font-size: 13px;
+            color: #6b8ba6;
+            font-style: italic;
+            margin-top: 32px;
+            max-width: 520px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .rating-corner {
+            position: absolute;
+            right: calc(16px + env(safe-area-inset-right));
+            bottom: calc(16px + env(safe-area-inset-bottom));
+            border: 2px solid rgba(255,255,255,0.9);
+            padding: 6px 10px;
+            text-align: center;
+            line-height: 1.05;
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            font-family: 'Arial', sans-serif;
         }
 
         /* v4.44: animated menu backdrop — Seedance MP4 when present
@@ -76,14 +103,14 @@
             object-fit: cover; pointer-events: none;
         }
         #menu-bg-video { opacity: 0; transition: opacity .8s ease; }
-        #menu-bg-fallback { animation: kenburns 24s ease-in-out infinite alternate; }
+        #menu-bg-fallback { animation: kenburns 24s ease-in-out infinite alternate; opacity: 0.35; }
         @keyframes kenburns {
             from { transform: scale(1.02) translate(-1.5%, -1%); }
             to { transform: scale(1.14) translate(1.5%, 1%); }
         }
         #menu-bg-shade {
             position: absolute; inset: 0; pointer-events: none;
-            background: linear-gradient(180deg, rgba(4,8,18,.45) 0%, rgba(4,8,18,.28) 45%, rgba(4,8,18,.78) 100%);
+            background: linear-gradient(180deg, rgba(4,10,18,.55) 0%, rgba(4,10,18,.42) 45%, rgba(4,10,18,.85) 100%);
         }
         #loading > *:not(#menu-bg-video):not(#menu-bg-fallback):not(#menu-bg-shade) { position: relative; z-index: 1; }
         
@@ -176,7 +203,28 @@
         <img id="menu-bg-fallback" src="./icon-512.png" alt="" aria-hidden="true">
         <video id="menu-bg-video" autoplay muted loop playsinline poster="./icon-512.png" aria-hidden="true"><source src="./menu-bg.mp4" type="video/mp4"></video>
         <div id="menu-bg-shade"></div>
-        <img src="./logo.png" alt="Singapore Streets" style="width:min(640px,88vw);height:auto;display:block;margin:24px auto 4px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.55));position:relative;z-index:1;">
+        <div class="logo" style="position:relative;z-index:1;">Singapore Streets</div>
+        <div class="loading-label" style="position:relative;z-index:1;">LOADING</div>
+        <img src="./logo.png" alt="Singapore Streets" style="width:min(640px,88vw);height:auto;display:block;margin:0 auto 40px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.75));position:relative;z-index:1;">
+        <div class="loading-bar" style="position:relative;z-index:1;"><div class="loading-progress" id="loading-progress"></div></div>
+        <div class="loading-tip" id="loading-tip" style="position:relative;z-index:1;">Night driving pays more, radar icons mark jobs, Pay'n Spray clears wanted heat.</div>
+        <script>
+            var _tipIdx = 0;
+            var _tips = [
+                "Night driving pays more — radar icons mark jobs.",
+                "Pay'n Spray clears your wanted heat.",
+                "Streetlights glow brighter at night — wet roads reflect neon.",
+                "Escape police by breaking line of sight.",
+                "MRT stations connect all major districts.",
+                "Hawker centres restore health and stamina.",
+                "Draw distance slider scales world detail — lower = faster.",
+                "Classic lighting = denser fog, warmer dusk, GTA SA mobile look.",
+                "Shadow pull-in keeps mobile 30 FPS stable.",
+                "Tap and hold to sprint on foot."
+            ];
+            function _cycleTip() { var el=document.getElementById('loading-tip'); if(el){ _tipIdx=(_tipIdx+1)%_tips.length; el.textContent=_tips[_tipIdx]; } }
+            setInterval(_cycleTip, 4000);
+        </script>
         <script>document.getElementById('menu-bg-video')?.addEventListener('canplay', function(e){ e.target.style.opacity = '.55'; var f = document.getElementById('menu-bg-fallback'); if (f) f.style.display = 'none'; });
         document.getElementById('trailer-btn')?.addEventListener('click', function(){ var o=document.getElementById('trailer-overlay'), v=document.getElementById('trailer-video'); if(o&&v){ o.style.display='flex'; v.currentTime=0; v.play().catch(function(){}); } });
         document.getElementById('trailer-overlay')?.addEventListener('click', function(e){ var v=document.getElementById('trailer-video'); if(v) v.pause(); e.currentTarget.style.display='none'; });</script>
@@ -186,15 +234,7 @@
             <p style="color:#cccccc;">Players must be 18+ to access.</p>
             <button id="confirm-18" style="padding:16px 32px; background:#ff0000; color:white; border:0; border-radius:8px; font-size:18px; cursor:pointer; font-weight:bold; margin-top:20px;">I am 18+</button>
         </div>
-        <div style="margin-top:auto;width:min(640px,88vw);padding-bottom:calc(22px + env(safe-area-inset-bottom));">
-            <div class="loading-bar" style="margin:0 auto;"><div class="loading-progress"></div></div>
-            <p style="margin:12px auto 0;max-width:520px;text-align:center;color:#cfe8ff;font-size:12px;letter-spacing:.06em;opacity:.85;">Tip: night driving pays more, radar icons mark jobs, and Pay'n Spray clears your wanted heat.</p>
-            <div style="text-align:center;margin-top:14px;"><button id="trailer-btn" style="min-height:48px;padding:0 22px;border-radius:24px;border:1px solid rgba(148,197,255,.5);background:rgba(8,12,20,.72);color:#fff;font-size:13px;font-weight:700;letter-spacing:.08em;cursor:pointer;">▶ TRAILER</button></div>
-        </div>
-        <div id="trailer-overlay" style="display:none;position:absolute;inset:0;z-index:5;background:rgba(2,6,12,.92);align-items:center;justify-content:center;">
-            <video id="trailer-video" controls playsinline preload="metadata" style="width:min(960px,94vw);max-height:88dvh;border-radius:12px;background:#000;"><source src="./trailer.mp4" type="video/mp4"></video>
-        </div>
-        <div style="position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));border:2px solid rgba(255,255,255,.9);padding:6px 9px;text-align:center;line-height:1.05;background:rgba(0,0,0,.35);color:#fff;">
+        <div style="position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));border:2px solid rgba(255,255,255,.9);padding:6px 10px;text-align:center;line-height:1.05;background:rgba(0,0,0,.7);color:#fff;">
             <div style="font-size:22px;font-weight:900;">18+</div>
             <div style="font-size:8px;letter-spacing:.14em;">SIMULATION</div>
         </div>

@@ -229,15 +229,18 @@ export class SingaporeGame {
     }
 
     setupGame() {
+        this._setLoadingProgress(5);
         // Setup lighting
         this.atmosphere.setupLighting();
         this.atmosphere.createHumidityHaze();
         
         // Create world
         this.world = new World(this.scene, this.renderer);
+        this._setLoadingProgress(15);
         
         // Initialize chunk-streamed world (v4.56: gta7 R007 parity)
         this.streamedWorld = createStreamedWorldIntegration(this.scene, this.renderer, this.qualityManager, this);
+        this._setLoadingProgress(25);
         
         // Populate spatial hash grid with buildings
         if (this.world && this.world.buildings) {
@@ -245,22 +248,28 @@ export class SingaporeGame {
                 this.spatialHash.insert(building, building.position.x, building.position.z);
             }
         }
+        this._setLoadingProgress(35);
         
         // Also populate from streamed world collision grid
         this.updateStreamedWorldCollisions();
+        this._setLoadingProgress(40);
         
         // Add Singapore details
         this.singaporeDetails = new SingaporeDetails(this.scene);
         this.roadSigns = new RoadSigns(this.scene);
+        this._setLoadingProgress(45);
         
         // Create neighborhoods
         this.createHDBNeighborhoods();
+        this._setLoadingProgress(55);
         
         // Create CBD skyline
         this.createCBD();
+        this._setLoadingProgress(60);
         
         // Add character controller (replaces simple player)
         this.player = new CharacterController(this.scene, this.camera);
+        this._setLoadingProgress(65);
         
         // Add GTA systems
         this.wantedSystem = new EnhancedWantedSystem(this);
@@ -331,6 +340,7 @@ export class SingaporeGame {
         // v4.51: BatchedMesh optimization for static buildings (draw call reduction)
         // Run after all world geometry is created, before animation starts.
         try { this.realisticGraphics?.optimizeStaticBuildings?.(); } catch (e) { console.warn('[SingaporeGame] Building batching failed:', e); }
+        this._setLoadingProgress(75);
         
         // Create red light district
         if (this.sexualContent.nsfwEnabled) {
@@ -345,6 +355,7 @@ export class SingaporeGame {
         this.foodSystem = new SingaporeFoodSystem(this);
         this.mrtSystem = new MRTTravelSystem(this);
         this.settingsOverlay = new SettingsOverlay(this); // v4.48: was instantiated twice (duplicate DOM/listeners)
+        this._setLoadingProgress(80);
         
         // Lazy loaded systems (initialized on first use)
         this._lazySystems = {
@@ -357,17 +368,21 @@ export class SingaporeGame {
         this.controllerSupport.createStatusIndicator();
         this.mobileGTAControls.createAIButtons();
         this.mobileGTAControls.createMobileHUD();
+        this._setLoadingProgress(85);
         
         // Setup controls
         this.setupControls();
+        this._setLoadingProgress(90);
         
         // Start AI loops
         this.startAILoops();
+        this._setLoadingProgress(93);
         
         // Load save if exists
         if (this.saveSystem.hasSave()) {
             this.saveSystem.load();
         }
+        this._setLoadingProgress(95);
         
         // Show GTA help
         this.showGTAHelp();
@@ -375,6 +390,7 @@ export class SingaporeGame {
         // Create minimap
         this.createMinimap();
         
+        this._setLoadingProgress(100);
         this.animate();
     }
 
@@ -1667,6 +1683,14 @@ export class SingaporeGame {
     // 1/30 steps (max 4/frame, backlog dropped past that spiral guard).
     _consumeFixedSteps(elapsedMs) {
         return consumeFixedSteps(this, elapsedMs);
+    }
+
+    // v4.58: Loading progress bar — GTA SA Mobile style
+    _setLoadingProgress(pct) {
+        try {
+            const bar = document.getElementById('loading-progress');
+            if (bar) bar.style.width = Math.min(100, Math.max(0, pct)) + '%';
+        } catch (e) { /* ignore */ }
     }
 
     // v4.25: single render entry (composer post chain when the preset
