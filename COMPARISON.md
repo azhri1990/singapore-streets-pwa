@@ -4344,7 +4344,7 @@ replacement for the real thing.
   via GraphicsUpgrade._applyResScale); mission panel gains
   max-height + scroll so the expanded list cannot overflow
   short landscape screens. Smoke: v441 ALL PASS (executed both
-  methods) + unit 16/16 + sweep v241-v441 excl. v290 pass=199
+  methods) + unit 16/16 + sweep v241-v441 excl. v290 pass=200
   prob=0 after smoke_v411 extraction-anchor patch (ALL PASS
   plain+bundle) + integration PASS.
   APK 44,167,482 B, SHA-256
