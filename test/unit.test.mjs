@@ -773,6 +773,30 @@ test('interaction prompt writes DOM only on label/visibility change (v4.122)', (
   assert.equal(gx.promptEl.style.display, 'none', 'stays hidden without rewrite churn');
 });
 
+test('_updateWaterAudio only pushes gain changes (v4.124)', () => {
+  const gx = Object.create(GTAExpansionSystem.prototype);
+  let calls = 0;
+  gx.game = { audioManager: {
+    setWaterIntensity: () => { calls++; },
+    setOceanIntensity: () => { calls++; },
+    setRiverIntensity: () => { calls++; },
+    setCampfireIntensity: () => { calls++; },
+    setCaveIntensity: () => { calls++; },
+    setDungeonIntensity: () => { calls++; },
+  } };
+  gx.waterRects = [{ x: 500, z: 500, hw: 5, hd: 5 }];
+  gx._pos = () => ({ x: 0, y: 0, z: 0 });
+  gx._updateWaterAudio();
+  const afterFirst = calls;
+  assert.ok(afterFirst > 0, 'first update pushes gains');
+  gx._updateWaterAudio();
+  gx._updateWaterAudio();
+  assert.equal(calls, afterFirst, 'unchanged gains not re-pushed');
+  gx._pos = () => ({ x: 500, y: 0, z: 500 });
+  gx._updateWaterAudio();
+  assert.ok(calls > afterFirst, 'gain change near water pushes again');
+});
+
 test('_findAction caches shop entries (v4.123)', () => {
   const gx = Object.create(GTAExpansionSystem.prototype);
   gx._csActive = false;

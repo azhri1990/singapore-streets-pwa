@@ -10795,22 +10795,34 @@ export class GTAExpansionSystem {
         try {
             const pos = this._pos();
             if (!pos) return;
+            // v4.124: only push gain changes to the audio setters (was 6
+            // setTargetAtTime automation events per sim step, forever).
+            if (!this._waterAudioCache) this._waterAudioCache = {};
+            const setGain = (key, val) => {
+                const prev = this._waterAudioCache[key];
+                if (prev === undefined || Math.abs(val - prev) > 0.01) {
+                    this._waterAudioCache[key] = val;
+                    return val;
+                }
+                return null;
+            };
             const d = distToRects(pos.x, pos.z, this.waterRects);
-            this.game?.audioManager?.setWaterIntensity?.(waterGainFor(d));
+            const wg = waterGainFor(d);
+            const wv = setGain('water', wg); if (wv !== null) this.game?.audioManager?.setWaterIntensity?.(wv);
             // S87 (v3.25): recorded ocean loop rides the same proximity.
-            this.game?.audioManager?.setOceanIntensity?.(waterGainFor(d) * 1.5);
+            const ov = setGain('ocean', wg * 1.5); if (ov !== null) this.game?.audioManager?.setOceanIntensity?.(ov);
             // S97 (v3.35): recorded river loop under the ocean (softer).
-            this.game?.audioManager?.setRiverIntensity?.(waterGainFor(d) * 0.9);
+            const rv = setGain('river', wg * 0.9); if (rv !== null) this.game?.audioManager?.setRiverIntensity?.(rv);
             // S89 (v3.27): campfire crackle by proximity to park fire pits.
             this._campfireRects = this._campfireRects || CAMPFIRE_SPOTS.map(s => ({ x: s.x, z: s.z, hw: 2, hd: 2 }));
             const cd = distToRects(pos.x, pos.z, this._campfireRects);
-            this.game?.audioManager?.setCampfireIntensity?.(campfireGainFor(cd));
+            const cv = setGain('campfire', campfireGainFor(cd)); if (cv !== null) this.game?.audioManager?.setCampfireIntensity?.(cv);
             // S99 (v3.37): cave drip bed by proximity to the MRT tunnel portal.
             this._tunnelRects = this._tunnelRects || [{ x: -238, z: -110, hw: 12, hd: 6 }];
             const td = distToRects(pos.x, pos.z, this._tunnelRects);
-            this.game?.audioManager?.setCaveIntensity?.(caveGainFor(td));
+            const tv = setGain('cave', caveGainFor(td)); if (tv !== null) this.game?.audioManager?.setCaveIntensity?.(tv);
             // S103 (v3.41): dungeon drip bed inside MRT station interiors.
-            this.game?.audioManager?.setDungeonIntensity?.(dungeonGainFor(this.insideShop));
+            const dv = setGain('dungeon', dungeonGainFor(this.insideShop)); if (dv !== null) this.game?.audioManager?.setDungeonIntensity?.(dv);
         } catch (e) { /* ignore */ }
     }
 
