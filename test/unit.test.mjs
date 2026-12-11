@@ -1081,6 +1081,38 @@ test('erpRateFor is idempotent from base rate (v4.112 regression)', () => {
   assert.equal(erpRateFor(undefined, true), 0, 'non-finite base -> 0');
 });
 
+test('playPoliceSiren registers once per 2s window, not per step (v4.131)', () => {
+  const am = Object.create(AudioManager.prototype);
+  let registers = 0, oscCount = 0, updates = 0;
+  const param = () => ({ setValueAtTime() {}, setTargetAtTime() {} });
+  const fakeSource = {
+    panner: { positionX: param(), positionY: param(), positionZ: param() },
+    gain: { gain: param() },
+  };
+  am.audioContext = {
+    currentTime: 0,
+    createOscillator: () => {
+      oscCount++;
+      return { type: '', frequency: param(), connect() {}, start() {}, stop() {} };
+    },
+  };
+  am.sfxGain = {};
+  am.spatialAudio = {
+    soundSources: new Map([['police_siren', fakeSource]]),
+    registerSound: () => { registers++; return fakeSource; },
+    updateSoundPosition: () => { updates++; },
+    unregisterSound: () => {},
+  };
+  for (let i = 0; i < 30; i++) am.playPoliceSiren([i, 0, 0]); // one sim second at 30 Hz
+  assert.equal(registers, 1, 'one registration per window');
+  assert.equal(oscCount, 5, 'one siren pattern spawned');
+  assert.equal(updates, 29, 'in-window steps only move the panner');
+  am.audioContext.currentTime = 2.5;
+  am.playPoliceSiren([99, 0, 0]);
+  assert.equal(registers, 2, 're-registers after window expires');
+  assert.equal(oscCount, 10, 'second pattern spawned');
+});
+
 test('audio volume setters exist, clamp, and drive master gain (v4.85 crash regression)', () => {
   // SettingsOverlay.applySound calls these four setters on every save;
   // they did not exist, so every save threw TypeError mid-applyAll.

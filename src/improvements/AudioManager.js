@@ -655,6 +655,16 @@ export class AudioManager {
     playPoliceSiren(position = [0, 0, 0]) {
         if (!this.audioContext || !this.spatialAudio) return;
 
+        // v4.131: called every sim step while wanted >= 1 — one registered
+        // source + one 2s pattern per window; steps in between only move
+        // the panner. Was: new gain/panner nodes + 5 oscillators + a
+        // timeout per step (node-chain leaks, stacked blips in chases).
+        const now = this.audioContext.currentTime;
+        if (this._sirenUntil && now < this._sirenUntil) {
+            this.spatialAudio.updateSoundPosition?.('police_siren', position);
+            return;
+        }
+
         // Register as spatial source so siren pans with camera movement
         const source = this.spatialAudio.registerSound('police_siren', {
             position,
@@ -664,12 +674,12 @@ export class AudioManager {
             maxDistance: 120
         });
         if (!source) return;
+        this._sirenUntil = now + 2.0;
 
         source.panner.positionX.setValueAtTime(position[0], this.audioContext.currentTime);
         source.panner.positionY.setValueAtTime(position[1], this.audioContext.currentTime);
         source.panner.positionZ.setValueAtTime(position[2], this.audioContext.currentTime);
 
-        const now = this.audioContext.currentTime;
         const freq1 = 500;
         const freq2 = 1000;
 
@@ -688,9 +698,15 @@ export class AudioManager {
             osc.stop(now + t + 0.1);
         });
 
-        // Fade out gain then unregister
+        // Fade out gain then unregister — only if this source is still the
+        // registered one (v4.131: a stale timer must not kill a newer siren)
         source.gain.gain.setTargetAtTime(0, now + 2, 0.5);
-        setTimeout(() => this.spatialAudio?.unregisterSound('police_siren'), 2500);
+        const srcRef = source;
+        setTimeout(() => {
+            if (this.spatialAudio?.soundSources?.get('police_siren') === srcRef) {
+                this.spatialAudio.unregisterSound('police_siren');
+            }
+        }, 2500);
     }
 
     // ============ COLLISION SOUNDS ============
