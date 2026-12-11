@@ -4451,6 +4451,17 @@ replacement for the real thing.
   excl. v290 pass=207 prob=0 + integration PASS.
   APK 46,051,769 B, SHA-256
   `d1d4ab65fa2a44eaa6305adebbefbc7022c8b1f0287e68ae39ee459ec3f92281`
+- v4.49 (S208 police heading fix + interpolation; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB): audit of the reverse-driving class
+  found police chase units used lookAt (points +Z at target)
+  while the model nose is +X — police cars drove sideways.
+  Heading now atan2(-dir.z, dir.x) (executed for 3 headings),
+  and visible police units join traffic in the sim-alpha
+  interpolation snapshot. Smoke: v449 ALL PASS + unit 16/16 +
+  sweep v241-v449 excl. v290 pass=208 prob=0 + integration PASS.
+  APK 46,051,770 B, SHA-256
+  `2258d34ac98287d1204e6fd6ed705acc9781d0ce4c3c2b62458a6642b063c1eb`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

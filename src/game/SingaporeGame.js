@@ -1511,6 +1511,19 @@ export class SingaporeGame {
                                 }
                             }
                         }
+                        // v4.49: police chase units interpolate too (same entry shape)
+                        const policeList = this.wantedSystem?.policeUnits;
+                        if (Array.isArray(policeList)) {
+                            for (const e of policeList) {
+                                const m = e?.mesh;
+                                if (m?.visible && m.position) {
+                                    if (!e._prevPos) { e._prevPos = m.position.clone(); e._currPos = m.position.clone(); }
+                                    e._prevPos.copy(m.position);
+                                    e._prevRotY = m.rotation.y;
+                                    trafficSaved.push(e);
+                                }
+                            }
+                        }
                         // v4.30: pedestrians too — snapshot logical pos/yaw
                         // (instanced capsules + GLB walkers re-pose from these).
                         const pedSaved = [];

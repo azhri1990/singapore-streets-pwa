@@ -343,7 +343,9 @@ export class EnhancedWantedSystem {
                     .normalize();
                 
                 unit.mesh.position.addScaledVector(dir, unit.speed * delta);
-                unit.mesh.lookAt(unit.target.position);
+                // v4.49: police nose is +X (factory/GLB-wrapper convention);
+                // lookAt points +Z at the target, driving the car sideways.
+                unit.mesh.rotation.y = Math.atan2(-dir.z, dir.x);
             });
         }
         
