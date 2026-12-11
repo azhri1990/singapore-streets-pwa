@@ -2,6 +2,8 @@
 // Run: npm run test:unit   (node:test; integration suite stays `npm test`)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
 import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
@@ -746,6 +748,44 @@ test('score card is single-instance (v4.121)', () => {
   } finally {
     delete globalThis.document;
   }
+});
+
+test('SingaporeGame constructs ProgressionSystem exactly once (v4.129)', () => {
+  const src = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.equal(src.split('new ProgressionSystem(this)').length - 1, 1, 'duplicate construction removed');
+});
+
+test('boot overlay: null-body guard, 20-cap, rejection dedupe (v4.129)', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const m = html.match(/window\.__bootErrors = \[\];[\s\S]*?<\/script>/);
+  assert.ok(m, 'inline boot script found in index.html');
+  const code = m[0].replace(/<\/script>$/, '');
+  const listeners = {};
+  const appendedTo = [];
+  const fakeEl = () => ({ style: {}, textContent: '' });
+  const sandbox = {
+    console,
+    localStorage: { getItem: () => null },
+    setTimeout: () => 0,
+    document: {
+      body: null, // pre-<body> error case
+      documentElement: { appendChild(el) { appendedTo.push(el); } },
+      getElementById: () => null,
+      createElement: () => fakeEl(),
+    },
+    addEventListener(type, fn) { listeners[type] = fn; },
+  };
+  sandbox.window = sandbox;
+  vm.runInNewContext(code, sandbox);
+  for (let i = 0; i < 25; i++) sandbox.__bootErrors.push('err' + i);
+  sandbox.showBootErrors(); // must not throw with document.body === null
+  assert.equal(appendedTo.length, 1, 'overlay appended to documentElement when body missing');
+  assert.equal(sandbox.__bootErrors.length, 20, 'boot errors capped at 20');
+  listeners.unhandledrejection({ reason: new Error('dup boom') });
+  listeners.unhandledrejection({ reason: new Error('dup boom') });
+  listeners.unhandledrejection({ reason: new Error('dup boom') });
+  const occurrences = sandbox.__bootErrors.filter(e => e.includes('dup boom')).length;
+  assert.equal(occurrences, 1, 'identical rejections deduped');
 });
 
 test('mission/collectible defs are shared constants (v4.126)', () => {

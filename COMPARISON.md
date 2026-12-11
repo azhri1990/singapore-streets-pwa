@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.128 local build.
+Singapore Streets figures are from the v4.129 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.128 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.129 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,659,044 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,659,047 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,23 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.129 (S288 duplicate ProgressionSystem construction removed +
+  boot-overlay hardening: SingaporeGame constructor built
+  ProgressionSystem twice (lines 133-134); first instance leaked.
+  Constructor is pure state with zero consumers of game.progression
+  in src/ (kept one instance for the __game debug surface). Scan of
+  first 900 lines confirmed it was the only duplicate this.X = new.
+  Boot overlay (index.html): showBootErrors appended to
+  document.body unguarded (throws on pre-body errors, masking the
+  original), __bootErrors grew unbounded with O(n^2) text rebuilds
+  on error loops, and unhandledrejection had no dedupe (error
+  handler had __bootSeen, rejection did not). Now: body||
+  documentElement fallback, cap 20 entries, rejection dedupe via
+  shared __bootSeen. Tests execute the real inline boot script in a
+  vm sandbox (null-body, cap, dedupe) + construction-count guard.
+  Unit 68/68, integration PASS (incl. version-sync), smoke PASS.
+  APK 44,659,047 B (310 entries, 262 GLBs), SHA-256
+  `94043555a9e671a0b3a78e9c416c2e336b0b53e3725cc704791d96dabdc9401d`
 - v4.128 (S287 extracted menu poster still (Seedance still key-blocked):
   Seedance revisited this turn: opencode/seedance-2.5 and -flash both
   listed in the video model catalog but generate_video returns

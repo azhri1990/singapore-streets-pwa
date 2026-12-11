@@ -163,8 +163,9 @@
         d = document.createElement('div');
         d.id = 'boot-errors';
         d.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483647;max-width:92vw;max-height:60vh;overflow:auto;background:rgba(0,0,0,.88);color:#fca5a5;font:12px monospace;padding:10px;border:2px solid #f00;white-space:pre-wrap;';
-        document.body.appendChild(d);
+        (document.body || document.documentElement).appendChild(d); // v4.129: pre-<body> errors must not throw here
       }
+      if (window.__bootErrors.length > 20) window.__bootErrors.splice(0, window.__bootErrors.length - 20); // v4.129: cap (error loops rebuilt the whole text O(n^2))
       d.textContent = 'BOOT ERRORS:\n' + window.__bootErrors.join('\n');
     };
     window.addEventListener('error', function (e) {
@@ -185,6 +186,10 @@
       var msg = String((e.reason && e.reason.message) || e.reason);
       // Chromium-internal WebView rejections (pointer-lock/audio) are non-fatal noise.
       if (msg.indexOf('report this bug to chromium') !== -1 || msg.indexOf('UnknownError') !== -1) return;
+      window.__bootSeen = window.__bootSeen || {}; // v4.129: dedupe rejections like the error handler (was unbounded)
+      var rkey = 'Rejection: ' + msg;
+      if (window.__bootSeen[rkey]) { window.__bootSeen[rkey]++; return; }
+      window.__bootSeen[rkey] = 1;
       window.__bootErrors.push('Unhandled rejection: ' + msg);
       window.showBootErrors();
     });

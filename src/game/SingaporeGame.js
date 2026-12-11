@@ -130,8 +130,7 @@ export class SingaporeGame {
         this.atmosphere = new SingaporeAtmosphere(this.scene);
         this.qualityManager = new QualityManager(this);
         this.realisticGraphics = new RealisticGraphics(this);
-        this.progression = new ProgressionSystem(this);
-        this.progression = new ProgressionSystem(this);
+        this.progression = new ProgressionSystem(this); // v4.129: was constructed twice (first instance leaked)
         this.audioManager = new AudioManager();
         this.audioManager.setGame(this);
         console.log('[SingaporeGame] AudioManager initialized');
