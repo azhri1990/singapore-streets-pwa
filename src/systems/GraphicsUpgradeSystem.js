@@ -482,13 +482,22 @@ export class GraphicsUpgradeSystem {
         this.scene.traverse((o) => { if (o.isLight) lights.push(o); });
         let sun = null, hemiSeen = 0, ambientSeen = 0;
         const toRemove = [];
+        // v4.31: single-sun lighting. Two-pass: pick the shadow-casting
+        // directional (else the first directional) as THE sun, remove
+        // every other DirectionalLight. Extra directionals cost light
+        // uniforms in every material program and caused silent
+        // VALIDATE_STATUS shader failures under SwiftShader/ANGLE
+        // (CDP probe: hiding the 2 extras took shader errors 23 -> 0).
+        // Fill now comes from hemisphere + ambient + PMREM environment.
+        const dirs = lights.filter(l => l.type === 'DirectionalLight');
+        sun = dirs.find(l => l.castShadow) || dirs[0] || null;
+        for (const l of dirs) {
+            if (l === sun) continue;
+            l.castShadow = false;
+            toRemove.push(l);
+        }
         for (const l of lights) {
             const type = l.type;
-            if (type === 'DirectionalLight' && l.castShadow && !sun) {
-                sun = l;
-            } else if (type === 'DirectionalLight' && l.castShadow) {
-                l.castShadow = false; // second shadow-casting sun = wasted GPU
-            }
             if (type === 'HemisphereLight') {
                 hemiSeen++;
                 if (hemiSeen === 1) this.hemi = l; else toRemove.push(l);
@@ -496,9 +505,6 @@ export class GraphicsUpgradeSystem {
             if (type === 'AmbientLight') {
                 ambientSeen++;
                 if (ambientSeen > 1) toRemove.push(l);
-            }
-            if (type === 'DirectionalLight' && !l.castShadow && l !== sun) {
-                l.intensity = Math.min(l.intensity, 0.4); // fill light only
             }
         }
         for (const l of toRemove) this.scene.remove(l);

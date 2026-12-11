@@ -4180,6 +4180,25 @@ replacement for the real thing.
   on v4.27 — v4.30 installer launched at ship.
   APK 44,571,378 B, SHA-256
   `206aea829f1764f1f5f1755f1677717b728fee2136d8ee569de9570a8d844fd0`
+- v4.31 (S192 single-sun lighting consolidation; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB): desktop CDP forensics found the
+  scene carried THREE directional lights (sun + env + fill from
+  RealisticGraphics/Atmosphere); hiding the 2 extras took
+  SwiftShader VALIDATE_STATUS shader errors 23 -> 0 new, and
+  every material program pays light uniforms per directional.
+  _normalizeLights now keeps exactly one directional (the
+  shadow-casting sun, else the first) and removes the rest —
+  fill comes from hemisphere + ambient + PMREM environment,
+  the three.js manual's key+fill recipe. Runtime-verified via
+  CDP: fresh load lists exactly 1 DirectionalLight (was 3);
+  residual early-load validation errors persist under
+  SwiftShader (PMREM/sky programs) leaving headless frames
+  white — environment limitation, real-GPU proof still pending
+  on handset. Smoke: v431 ALL PASS + unit 14/14 + sweep
+  v241-v431 excl. v290 pass=190 prob=0 + integration PASS.
+  APK 44,571,380 B, SHA-256
+  `5db564dff446dc8fada3e4ef29e7449fbe4b459d15c5755690ebcf654cb61402`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
