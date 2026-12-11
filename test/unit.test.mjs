@@ -20,6 +20,7 @@ import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
+import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
@@ -630,6 +631,36 @@ test('invertY flips camera pitch direction (v4.82)', () => {
   cam.invertY = true;
   cam.rotate(0, 10);
   assert.ok(Math.abs(cam.pitch - 0.30) < 1e-9, 'inverted: pitch decreases with +deltaY');
+});
+
+test('DrivingHUD writes DOM text only on value change (v4.100)', () => {
+  const fakeEl = () => {
+    const el = { style: {}, children: [], _text: '', writes: 0, appendChild(c) { el.children.push(c); }, remove() {} };
+    Object.defineProperty(el, 'textContent', {
+      get() { return el._text; },
+      set(v) { el._text = v; el.writes++; },
+    });
+    return el;
+  };
+  globalThis.document = { createElement: () => fakeEl(), createTextNode: () => fakeEl(), body: { appendChild: () => {} } };
+  try {
+    const game = { player: { isInVehicle: true, currentVehicle: { userData: { drive: { speed: 10, condition: 90 } } } } };
+    const hud = new DrivingHUD(game);
+    hud.update();
+    assert.equal(hud._speedEl.textContent, '36', 'speed rendered once');
+    const writesAfterFirst = hud._speedEl.writes;
+    hud.update();
+    hud.update();
+    assert.equal(hud._speedEl.writes, writesAfterFirst, 'no DOM rewrite while values unchanged');
+    game.player.currentVehicle.userData.drive.speed = 20;
+    hud.update();
+    assert.equal(hud._speedEl.textContent, '72', 'speed updates on change');
+    game.player.isInVehicle = false;
+    hud.update();
+    assert.equal(hud.element.style.display, 'none', 'hidden on foot');
+  } finally {
+    delete globalThis.document;
+  }
 });
 
 test('update version compare (v4.83 checker)', () => {
