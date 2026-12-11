@@ -499,6 +499,23 @@ test('particle preset gate: setEnabled hides systems and suppresses triggers (v4
   assert.equal(fx.enabled, true, 'both gates on -> enabled');
 });
 
+test('particle budget: sane direction, sanitized, consumed by rain (v4.97)', () => {
+  const fx = new ParticleEffectsSystem({ add: () => {} });
+  fx.setGameQuality({ fpsCap: 30 });
+  fx.updateFPS(30);
+  assert.equal(fx.particleBudget, 300, 'full budget at target fps');
+  fx.updateFPS(15);
+  assert.equal(fx.particleBudget, 150, 'half budget at half fps (was inverted)');
+  fx.updateFPS(undefined);
+  assert.equal(fx.particleBudget, 300, 'undefined fps sanitized to target (was NaN)');
+  const total = fx.rainSystem.geometry.attributes.position.count;
+  fx.updateFPS(15);
+  fx.triggerRain(1, 5);
+  const drawn = fx.rainSystem.geometry.drawRange.count;
+  assert.ok(drawn <= Math.floor(total / 2), `rain draw range scaled by budget (got ${drawn}/${total})`);
+  assert.ok(drawn > 0, 'rain still draws some particles at half budget');
+});
+
 test('setOverrides: shadows force-off + fpsCap override (v4.81)', () => {
   globalThis.window = { devicePixelRatio: 2, innerWidth: 800, innerHeight: 600 };
   try {

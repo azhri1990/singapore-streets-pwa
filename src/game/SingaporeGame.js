@@ -1569,6 +1569,7 @@ export class SingaporeGame {
         this._realFpsTime = (this._realFpsTime || 0) + this._realDt;
         if (this._realFpsTime >= 0.5) {
             const fps = Math.round(this._realFpsFrames / this._realFpsTime);
+            this.fps = fps; // v4.97: was never assigned (indicator N/A, particle budget NaN)
             this._realFpsFrames = 0;
             this._realFpsTime = 0;
             const el = document.getElementById('debug-info');
@@ -1943,6 +1944,7 @@ export class SingaporeGame {
         
         // Update particle effects (atmosphere, weather, gameplay particles)
         if (this.particleEffects) {
+            this.particleEffects.setGameQuality?.(this.qualityManager.get()); // v4.97: was never wired (target fpsCap)
             this.particleEffects.updateFPS(this.fps);
             if (this.atmosphere?.rain !== undefined) {
                 const rainIntensity = this.atmosphere.rain ? this.atmosphere.intensity : 0;

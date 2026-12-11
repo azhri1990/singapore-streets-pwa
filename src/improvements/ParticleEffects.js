@@ -380,10 +380,15 @@ export class ParticleEffectsSystem {
     }
     
     updateRainPositions(intensity = 1.0, duration = 5) {
-        // Rain: fast falling particles
+        // Rain: fast falling particles. v4.97: active count scales with
+        // intensity AND the adaptive budget (was: every vertex updated
+        // every call; budget was computed then never read).
         const positions = this.rainSystem.geometry.attributes.position;
+        const budgetScale = Math.min(1, (this.particleBudget || 300) / 300);
+        const active = Math.max(0, Math.min(positions.count, Math.floor(positions.count * Math.min(1, Math.max(0, intensity)) * budgetScale)));
+        this.rainSystem.geometry.setDrawRange(0, active);
         const velocity = new THREE.Vector3(0, -20, 0);
-        for (let i = 0; i < positions.count; i++) {
+        for (let i = 0; i < active; i++) {
             const pos = positions.getX(i);
             const posY = positions.getY(i);
             const posZ = positions.getZ(i);
@@ -475,11 +480,14 @@ export class ParticleEffectsSystem {
     
     // Performance-based adaptive particles
     updateFPS(currentFps) {
-        this.fps = currentFps;
-        const targetFps = this.gameQuality?.fps || 60;
-        const efficiency = targetFps / Math.max(this.fps, 10);
-        // Reduce budget if needed
-        this.particleBudget = Math.max(100, Math.min(400, Math.floor(300 * efficiency)));
+        // v4.97: sanitize input (callers passed undefined -> NaN budget
+        // forever) and fix direction: budget scales DOWN when fps is
+        // below target (was inverted: struggling raised the budget).
+        const targetFps = this.gameQuality?.fpsCap || this.gameQuality?.fps || 60;
+        const fps = (typeof currentFps === 'number' && Number.isFinite(currentFps) && currentFps > 0) ? currentFps : targetFps;
+        this.fps = fps;
+        const efficiency = Math.max(0.34, Math.min(1, fps / targetFps));
+        this.particleBudget = Math.max(100, Math.min(300, Math.floor(300 * efficiency)));
     }
     
     setGameQuality(quality) {
