@@ -632,6 +632,14 @@ test('storage failures never abort settings apply (v4.89)', () => {
   }
 });
 
+test('speakerTest is one-shot: cleared on apply (v4.90)', () => {
+  const so = Object.create(SettingsOverlay.prototype);
+  so.settings = { sound: { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: true } };
+  so.game = { audioManager: { setMasterVolume() {}, setMusicVolume() {}, setSFXVolume() {}, setVoiceVolume() {} } };
+  so.applySound(); // runSpeakerTest no-ops headless (no window -> shared ctx null)
+  assert.equal(so.settings.sound.speakerTest, false, 'flag cleared so tones do not replay on every save');
+});
+
 test('applyTouch calls real MobileGTAControls.updateSettings (v4.87 regression)', () => {
   // Regression: applyTouch called updateTouchSettings(), which does not
   // exist (real method: updateSettings) — threw on every settings save.

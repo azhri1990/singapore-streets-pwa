@@ -84,7 +84,7 @@ export class SettingsOverlay {
             this.game.audioManager.setSFXVolume(s.sfx);
             this.game.audioManager.setVoiceVolume(s.voice);
         }
-        if (s.speakerTest) this.runSpeakerTest();
+        if (s.speakerTest) { s.speakerTest = false; this.runSpeakerTest(); } // v4.90: one-shot (was replaying on every save)
     }
 
     applyControls() {
@@ -125,7 +125,7 @@ export class SettingsOverlay {
                 osc.type = 'sine';
                 gain.gain.value = 0.1;
                 panner.pan.value = pan;
-                osc.connect(gain).connect(panner).connect(ctx.destination);
+                osc.connect(gain).connect(panner).connect(this.game.audioManager?.masterGain || ctx.destination); // v4.90: via master bus when available
                 osc.start();
                 osc.stop(ctx.currentTime + 0.5);
             }, delay);
@@ -448,12 +448,14 @@ export class SettingsOverlay {
 
     bindGraphicsEvents() {
         const g = this.settings.graphics;
-        const update = (key, val) => { g[key] = val; this.save(); this.applyGraphics(); };
+        const update = (key, val) => { g[key] = val; this.save(); }; // v4.90: save()->applyAll already applies graphics (was double-apply)
+        let _debounce = null;
+        const updateSoon = (key, val) => { clearTimeout(_debounce); _debounce = setTimeout(() => update(key, val), 150); }; // slider ticks: one apply per pause, not per tick
 
         this.container.querySelector('#gfx-quality').onchange = e => update('quality', e.target.value);
         this.container.querySelector('#gfx-render').oninput = e => {
             const v = parseFloat(e.target.value);
-            update('renderScale', v);
+            updateSoon('renderScale', v);
             this.container.querySelector('#gfx-render-value').textContent = v.toFixed(2) + '×';
         };
         this.container.querySelector('#gfx-shadows').onchange = e => update('shadows', e.target.checked);
@@ -461,7 +463,7 @@ export class SettingsOverlay {
         this.container.querySelector('#gfx-vsync').onchange = e => update('vsync', e.target.checked);
         this.container.querySelector('#gfx-fps').oninput = e => {
             const v = parseInt(e.target.value);
-            update('fpsCap', v);
+            updateSoon('fpsCap', v);
             this.container.querySelector('#gfx-fps-value').textContent = v;
         };
 
@@ -477,14 +479,16 @@ export class SettingsOverlay {
 
     bindSoundEvents() {
         const s = this.settings.sound;
-        const update = (key, val) => { s[key] = val; this.save(); this.applySound(); };
+        const update = (key, val) => { s[key] = val; this.save(); }; // v4.90: save()->applyAll already applies sound
+        let _debounce = null;
+        const updateSoon = (key, val) => { clearTimeout(_debounce); _debounce = setTimeout(() => update(key, val), 150); };
 
         ['master', 'music', 'sfx', 'voice'].forEach(k => {
             const el = this.container.querySelector(`#snd-${k}`);
             if (el) {
                 el.oninput = e => {
                     const v = parseFloat(e.target.value);
-                    update(k, v);
+                    updateSoon(k, v);
                     this.container.querySelector(`#snd-${k}-value`).textContent = Math.round(v * 100) + '%';
                 };
             }
@@ -505,21 +509,23 @@ export class SettingsOverlay {
         osc.type = 'sine';
         gain.gain.value = 0.15;
         panner.pan.value = pan;
-        osc.connect(gain).connect(panner).connect(ctx.destination);
+        osc.connect(gain).connect(panner).connect(this.game.audioManager?.masterGain || ctx.destination); // v4.90: via master bus when available
         osc.start();
         osc.stop(ctx.currentTime + 0.4);
     }
 
     bindControlsEvents() {
         const c = this.settings.controls;
-        const update = (key, val) => { c[key] = val; this.save(); this.applyControls(); };
+        const update = (key, val) => { c[key] = val; this.save(); }; // v4.90: save()->applyAll already applies controls
+        let _debounce = null;
+        const updateSoon = (key, val) => { clearTimeout(_debounce); _debounce = setTimeout(() => update(key, val), 150); };
 
         this.container.querySelector('#ctrl-gamepad').onchange = e => update('gamepad', e.target.checked);
         this.container.querySelector('#ctrl-vibration').onchange = e => update('vibration', e.target.checked);
         this.container.querySelector('#ctrl-invertY').onchange = e => update('invertY', e.target.checked);
         this.container.querySelector('#ctrl-deadzone').oninput = e => {
             const v = parseFloat(e.target.value);
-            update('gamepadDeadzone', v);
+            updateSoon('gamepadDeadzone', v);
             this.container.querySelector('#ctrl-dz-value').textContent = (v * 100).toFixed(0) + '%';
         };
 
@@ -566,26 +572,28 @@ export class SettingsOverlay {
 
     bindTouchEvents() {
         const t = this.settings.touch;
-        const update = (key, val) => { t[key] = val; this.save(); this.applyTouch(); };
+        const update = (key, val) => { t[key] = val; this.save(); }; // v4.90: save()->applyAll already applies touch
+        let _debounce = null;
+        const updateSoon = (key, val) => { clearTimeout(_debounce); _debounce = setTimeout(() => update(key, val), 150); };
 
         this.container.querySelector('#touch-joy-size').oninput = e => {
             const v = parseInt(e.target.value);
-            update('joystickSize', v);
+            updateSoon('joystickSize', v);
             this.container.querySelector('#touch-joy-size-value').textContent = v + 'px';
         };
         this.container.querySelector('#touch-joy-op').oninput = e => {
             const v = parseFloat(e.target.value);
-            update('joystickOpacity', v);
+            updateSoon('joystickOpacity', v);
             this.container.querySelector('#touch-joy-op-value').textContent = Math.round(v * 100) + '%';
         };
         this.container.querySelector('#touch-btn-scale').oninput = e => {
             const v = parseFloat(e.target.value);
-            update('buttonScale', v);
+            updateSoon('buttonScale', v);
             this.container.querySelector('#touch-btn-scale-value').textContent = v.toFixed(2) + '×';
         };
         this.container.querySelector('#touch-btn-op').oninput = e => {
             const v = parseFloat(e.target.value);
-            update('buttonOpacity', v);
+            updateSoon('buttonOpacity', v);
             this.container.querySelector('#touch-btn-op-value').textContent = Math.round(v * 100) + '%';
         };
         this.container.querySelector('#touch-mirror').onchange = e => {
