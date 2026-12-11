@@ -29,6 +29,23 @@ THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
+// v4.67: composer render target WITH a DepthTexture. Bare
+// `new EffectComposer(renderer)` RTs have depthTexture=null, which made
+// the contact-shadows pass (RealisticGraphics) and the volumetric fog
+// pass (GraphicsUpgradeSystem) sample an empty texture — both silently
+// inert. RenderPass (needsSwap=false) always renders scene depth into
+// readBuffer=renderTarget2 initially, and fullscreen passes don't write
+// depth, so RT2's depth attachment retains scene depth through the
+// chain. three handles depthTexture resize in setupDepthTexture
+// (image size synced to RT size) and multisample depth resolve.
+export function createComposerRenderTarget(width, height) {
+    return new THREE.WebGLRenderTarget(width, height, {
+        type: THREE.HalfFloatType,
+        depthBuffer: true,
+        depthTexture: new THREE.DepthTexture(width, height),
+    });
+}
+
 // Screen-Space Contact Shadows Shader with PCSS-style Penumbra
 // v4.51: Added penumbra scaling with distance, stratified sampling, bilateral blur
 const ContactShadowsShader = {
@@ -362,9 +379,10 @@ export class RealisticGraphics {
         const camera = this.game.camera;
         const renderer = this.game.renderer;
 
-        // EffectComposer (HalfFloat HDR buffer; pixel ratio synced with the
-        // dynamic-resolution scaler in GraphicsUpgradeSystem).
-        this.composer = new EffectComposer(renderer);
+        // EffectComposer (HalfFloat HDR buffer + DepthTexture for the
+        // contact-shadows/volumetric depth passes, v4.67; pixel ratio
+        // synced with the dynamic-resolution scaler in GraphicsUpgradeSystem).
+        this.composer = new EffectComposer(renderer, createComposerRenderTarget(window.innerWidth, window.innerHeight));
         this.composer.setPixelRatio(renderer.getPixelRatio());
         this.composer.setSize(window.innerWidth, window.innerHeight);
         // 4K-quality MSAA inside the HDR buffer (WebGL2): geometry edges are

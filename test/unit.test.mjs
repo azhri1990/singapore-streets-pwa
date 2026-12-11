@@ -12,7 +12,7 @@ import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
-import { RealisticGraphics } from '../src/systems/RealisticGraphics.js';
+import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/RealisticGraphics.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
   const s = { _simAcc: 0 };
@@ -328,4 +328,16 @@ test('optimizeStaticBuildings: batches same-geometry meshes via real r187 Batche
   assert.equal(batches.length, 2, 'one batch per geometry (box group + plane group)');
   assert.ok(originals.every(m => m.parent === null), 'original meshes removed from scene');
   assert.ok(originals.every(m => m.userData.batched === true), 'originals marked batched');
+});
+
+test('composer render target carries a DepthTexture (v4.67 depth passes)', () => {
+  // Bare EffectComposer RTs have depthTexture=null, leaving the
+  // contact-shadows and volumetric-fog passes sampling an empty texture.
+  const rt = createComposerRenderTarget(64, 32);
+  assert.equal(rt.width, 64);
+  assert.equal(rt.height, 32);
+  assert.ok(rt.depthTexture && rt.depthTexture.isDepthTexture, 'depth texture attached');
+  const clone = rt.clone(); // EffectComposer clones RT1 -> RT2
+  assert.ok(clone.depthTexture && clone.depthTexture.isDepthTexture, 'clone keeps a depth texture');
+  assert.notEqual(clone.depthTexture, rt.depthTexture, 'cloned depth texture is independent');
 });

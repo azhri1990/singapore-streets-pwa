@@ -463,11 +463,13 @@ export class GraphicsUpgradeSystem {
             this._volumetricFogPass.uniforms.noiseScale.value = 0.001;
             this._volumetricFogPass.uniforms.time.value = 0;
 
-            // Insert before OutputPass (second to last)
+            // Insert before OutputPass (it must stay last for tonemapping).
+            // v4.67: public insertPass API instead of direct passes.splice
+            // with a fragile instanceof-constructor search.
             const passes = composer.passes;
-            const outputPassIndex = passes.findIndex(p => p instanceof composer.passes[passes.length - 1].constructor);
+            const outputPassIndex = passes.length - 1;
             if (outputPassIndex > 0) {
-                composer.passes.splice(outputPassIndex, 0, this._volumetricFogPass);
+                composer.insertPass(this._volumetricFogPass, outputPassIndex);
             } else {
                 composer.addPass(this._volumetricFogPass);
             }
