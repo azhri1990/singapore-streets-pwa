@@ -240,6 +240,7 @@ export class ThirdPersonCamera {
         this.height = 3;
         this.angle = 0;
         this.pitch = 0.3;
+        this.invertY = false; // v4.82: SettingsOverlay Controls toggle
         this.smoothing = 0.1;
         this.minDistance = 3;
         this.maxDistance = 20;
@@ -267,7 +268,7 @@ export class ThirdPersonCamera {
     
     rotate(deltaX, deltaY) {
         this.angle -= deltaX * 0.005;
-        this.pitch = Math.max(-0.5, Math.min(0.8, this.pitch + deltaY * 0.005));
+        this.pitch = Math.max(-0.5, Math.min(0.8, this.pitch + deltaY * 0.005 * (this.invertY ? -1 : 1)));
     }
     
     zoom(delta) {

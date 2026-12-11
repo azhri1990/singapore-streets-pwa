@@ -362,6 +362,10 @@ export class SingaporeGame {
         this.mrtSystem = new MRTTravelSystem(this);
         this.settingsOverlay = new SettingsOverlay(this); // v4.48: was instantiated twice (duplicate DOM/listeners)
         this.particleEffects?.setUserEnabled?.(this.settingsOverlay.settings?.graphics?.particles !== false); // v4.80: initial persisted toggle
+        { const _invY = !!this.settingsOverlay.settings?.controls?.invertY; // v4.82: initial invertY sync
+          if (this.player) this.player.invertY = _invY;
+          if (this.player?.thirdPersonCamera) this.player.thirdPersonCamera.invertY = _invY;
+          if (this.controllerSupport) this.controllerSupport.invertY = _invY; }
         this._setLoadingProgress(80);
         
         // Lazy loaded systems (initialized on first use)

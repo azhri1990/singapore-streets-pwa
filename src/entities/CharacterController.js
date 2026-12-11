@@ -48,6 +48,7 @@ export class CharacterController {
         this.cameraDistance = 5;
         this.cameraHeight = 2;
         this.mouseSensitivity = 0.002;
+        this.invertY = false; // v4.82: SettingsOverlay Controls toggle (was dead)
         
         // Input state
         this.keys = {};
@@ -212,7 +213,7 @@ export class CharacterController {
         this.boundMouseMove = (e) => {
             if (!this.isPointerLocked) return;
             this.rotation.y -= e.movementX * this.mouseSensitivity;
-            this.rotation.x -= e.movementY * this.mouseSensitivity;
+            this.rotation.x -= e.movementY * this.mouseSensitivity * (this.invertY ? -1 : 1);
             this.rotation.x = Math.max(-Math.PI/3, Math.min(Math.PI/3, this.rotation.x));
         };
         

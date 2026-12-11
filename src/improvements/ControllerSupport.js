@@ -11,6 +11,7 @@ export class ControllerSupport {
         this.controller = null;
         this.connected = false;
         this.deadzone = 0.15;
+        this.invertY = false; // v4.82: SettingsOverlay Controls toggle
         
         // DualSense-specific features
         this.isDualSense = false;
@@ -458,7 +459,7 @@ export class ControllerSupport {
         
         if (this.game.player) {
             this.game.player.rotation.y -= rightX * 0.05;
-            this.game.player.rotation.x -= rightY * 0.05;
+            this.game.player.rotation.x -= rightY * 0.05 * (this.invertY ? -1 : 1);
             this.game.player.rotation.x = Math.max(-Math.PI/3, Math.min(Math.PI/3, this.game.player.rotation.x));
         }
         

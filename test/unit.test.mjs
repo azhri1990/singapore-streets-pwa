@@ -16,6 +16,7 @@ import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/Re
 import { getSharedAudioContext } from '../src/core/SharedAudio.js';
 import { SingaporeVehicleFactory, SingaporeVehicleTypes } from '../src/improvements/SingaporeVehicles.js';
 import { ParticleEffectsSystem } from '../src/improvements/ParticleEffects.js';
+import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
   const s = { _simAcc: 0 };
@@ -519,4 +520,14 @@ test('setOverrides: shadows force-off + fpsCap override (v4.81)', () => {
   } finally {
     delete globalThis.window;
   }
+});
+
+test('invertY flips camera pitch direction (v4.82)', () => {
+  const cam = new ThirdPersonCamera({}, { position: new THREE.Vector3() });
+  assert.equal(cam.invertY, false, 'default not inverted');
+  cam.rotate(0, 10);
+  assert.ok(Math.abs(cam.pitch - 0.35) < 1e-9, 'normal: pitch increases with +deltaY');
+  cam.invertY = true;
+  cam.rotate(0, 10);
+  assert.ok(Math.abs(cam.pitch - 0.30) < 1e-9, 'inverted: pitch decreases with +deltaY');
 });

@@ -89,6 +89,11 @@ export class SettingsOverlay {
             this.game.controllerSupport.deadzone = c.gamepadDeadzone;
             this.game.controllerSupport.enabled = c.gamepad;
             this.game.controllerSupport.vibration = c.vibration;
+            this.game.controllerSupport.invertY = !!c.invertY; // v4.82: was dead toggle
+        }
+        if (this.game.player) {
+            this.game.player.invertY = !!c.invertY;
+            if (this.game.player.thirdPersonCamera) this.game.player.thirdPersonCamera.invertY = !!c.invertY;
         }
     }
 
