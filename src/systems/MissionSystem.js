@@ -139,10 +139,12 @@ export class MissionSystem {
     }
 
     showScoreCard(mission, score, isBest) {
+        this._scoreCard?.remove(); // v4.121: single-instance (was stacking per completion)
         const card = document.createElement('div');
+        this._scoreCard = card;
         card.style.cssText = 'position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6);font-family:Arial,sans-serif;';
         card.innerHTML = `<section style="width:min(360px,100%);padding:24px;border:1px solid rgba(148,197,255,.35);border-radius:14px;background:#0b1b2c;color:#fff;text-align:center;box-shadow:0 8px 30px #000"><h2 style="margin:0;color:#e8f4ff">Mission Complete</h2><h3>${mission.title}</h3><div style="font-size:30px;color:#ffd54a">${'★'.repeat(score.stars)}${'☆'.repeat(3 - score.stars)}</div><p>Time: ${score.seconds}s${isBest ? ' · New best!' : ''}</p><p style="color:#cfe3c0">+SGD ${mission.reward} · +${mission.reputation} reputation</p><button style="padding:9px 18px;border:0;border-radius:6px;background:#2b4a67;color:#fff;font-weight:bold;cursor:pointer">Continue</button></section>`;
-        card.querySelector('button').onclick = () => card.remove(); document.body.appendChild(card);
+        card.querySelector('button').onclick = () => { if (this._scoreCard === card) this._scoreCard = null; card.remove(); }; document.body.appendChild(card);
     }
 
     cancel() { if (!this.activeMission) return; this.activeMission = null; this.removeMarker(); this.renderHUD(); this.game.showNotification?.('MISSION CANCELLED', 'No rewards were earned.'); }

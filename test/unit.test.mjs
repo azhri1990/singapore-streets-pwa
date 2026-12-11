@@ -727,6 +727,26 @@ test('mission HUD refreshes on 500ms bucket change only (v4.120)', () => {
   }
 });
 
+test('score card is single-instance (v4.121)', () => {
+  const mkCard = () => ({
+    style: {}, innerHTML: '', removed: 0,
+    querySelector: () => ({}),
+    remove() { this.removed++; },
+  });
+  globalThis.document = { createElement: () => mkCard(), body: { appendChild: () => {} } };
+  try {
+    const ms = Object.create(MissionSystem.prototype);
+    const mission = { title: 'Test', reward: 10, reputation: 1 };
+    ms.showScoreCard(mission, { seconds: 10, stars: 2 }, true);
+    const first = ms._scoreCard;
+    ms.showScoreCard(mission, { seconds: 12, stars: 1 }, false);
+    assert.equal(first.removed, 1, 'previous score card removed on new completion');
+    assert.notEqual(ms._scoreCard, first, 'new card is current');
+  } finally {
+    delete globalThis.document;
+  }
+});
+
 test('_collectVehicles caches scene traverse for 1s (v4.119)', () => {
   const g = Object.create(GTAVISystems.prototype);
   let traversals = 0;
