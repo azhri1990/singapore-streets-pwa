@@ -2,7 +2,7 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.52 local build.
+Singapore Streets figures are from the v4.53 local build.
 
 ## Size & code bytes
 
@@ -4502,6 +4502,19 @@ replacement for the real thing.
   cost. All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `238f71a1f9286cd0f5025793ef3a3051396a76653ef884014f736152573c145e`
+- v4.53 (S212 Chunk streaming foundation: ChunkManager + SpatialGrid +
+  StreamedWorld; counts otherwise unchanged: 149 missions / 225 venues /
+  208 types / 316 roster, 208/208 GLB): gta7 R007 architecture ported —
+  ChunkManager (AOI ring load/unload with hysteresis, nearest-first),
+  SpatialGrid (uniform spatial hash O(1) collision queries, insert/remove
+  for streaming), StreamedWorld (runtime owner, generateChunk pure fn of
+  seed+cx+cz, Collision AABB resolve). Collision.js added with
+  resolveCircleAabb, AABB/Vec2 types. Foundation for infinite procedural
+  Singapore — replaces fixed AUTHORED_CULL_RADIUS/PROP_CULL_RADIUS with
+  dynamic chunk ring. All tests pass: unit 16/16, integration PASS, smoke
+  v449 PASS.
+  APK 44,040,192 B, SHA-256
+  `27ae8abe46597377374a8f4ebc6f2280d2fbfb1fd530bfc7ebf472ade2614246`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
