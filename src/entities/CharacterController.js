@@ -9,6 +9,10 @@ const _ccRight = new THREE.Vector3();
 const _ccMoveDir = new THREE.Vector3();
 const _ccTargetVel = new THREE.Vector3();
 const _ccEuler = new THREE.Euler();
+const _ccTargetPos = new THREE.Vector3(); // v4.115: vehicle-camera scratch (was 6 allocs/frame)
+const _ccFollowOffset = new THREE.Vector3();
+const _ccLookPos = new THREE.Vector3();
+const _ccUp = new THREE.Vector3(0, 1, 0);
 
 /**
  * GTA-Style Character Controller
@@ -280,7 +284,7 @@ export class CharacterController {
         if (!this.isInVehicle || !this.currentVehicle) return;
         
         this.isInVehicle = false;
-        const exitOffset = new THREE.Vector3(1.8, 1, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.currentVehicle.rotation.y);
+        const exitOffset = _ccFollowOffset.set(1.8, 1, 0).applyAxisAngle(_ccUp, this.currentVehicle.rotation.y); // v4.115 scratch
         this.position.copy(this.currentVehicle.position).add(exitOffset);
         this.mesh.visible = true;
         if (this.mesh) this.mesh.scale.setScalar(0.01);
@@ -465,13 +469,13 @@ export class CharacterController {
             const spd = this.currentVehicle.userData.drive?.speed || 0;
             const baseDist = close ? 7 : 12;
             const dist = followDistance(baseDist, close ? 0.08 : 0.15, spd);
-            const targetPos = vehiclePos.clone();
-            const followOffset = new THREE.Vector3(0, close ? 4.5 : 8, dist).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.currentVehicle.rotation.y);
+            const targetPos = _ccTargetPos.copy(vehiclePos);
+            const followOffset = _ccFollowOffset.set(0, close ? 4.5 : 8, dist).applyAxisAngle(_ccUp, this.currentVehicle.rotation.y);
             targetPos.add(followOffset);
             this.camera.position.lerp(targetPos, 0.1);
-            const fwd = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.currentVehicle.rotation.y);
+            const fwd = _ccFwd.set(0, 0, -1).applyAxisAngle(_ccUp, this.currentVehicle.rotation.y);
             const lead = lookLead(3.2, spd, 0);
-            const lookPos = vehiclePos.clone().addScaledVector(fwd, Math.max(-8, Math.min(10, lead.forward)));
+            const lookPos = _ccLookPos.copy(vehiclePos).addScaledVector(fwd, Math.max(-8, Math.min(10, lead.forward)));
             this.camera.lookAt(lookPos);
         }
     }

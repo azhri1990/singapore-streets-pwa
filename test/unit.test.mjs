@@ -26,6 +26,7 @@ import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.
 import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
+import { CharacterController } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
   const s = { _simAcc: 0 };
@@ -811,6 +812,17 @@ test('getWheelWorldPosition out-param reuses scratch (v4.114)', () => {
   const r2 = evp.getWheelWorldPosition(v, v.wheels[0]);
   assert.notEqual(r2, out, 'default path still allocates');
   assert.ok(Math.abs(r2.x - r1.x) < 1e-9 && Math.abs(r2.z - r1.z) < 1e-9, 'same world position both paths');
+});
+
+test('vehicle follow camera lerps toward offset target (v4.115 scratch path)', () => {
+  const cc = Object.create(CharacterController.prototype);
+  let looked = 0;
+  cc.camera = { position: new THREE.Vector3(0, 0, 0), lookAt: () => { looked++; } };
+  cc.currentVehicle = { position: new THREE.Vector3(10, 0, 20), rotation: { y: 0 }, userData: { drive: { speed: 10 } } };
+  cc.drivingSettings = { camera: 'follow' };
+  cc.updateInVehicle(1 / 30);
+  assert.ok(cc.camera.position.length() > 0.1, 'camera moved toward follow target');
+  assert.equal(looked, 1, 'lookAt called once');
 });
 
 test('update version compare (v4.83 checker)', () => {
