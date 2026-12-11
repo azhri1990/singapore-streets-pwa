@@ -393,15 +393,16 @@ export class RealisticGraphics {
         // when postProcessing is enabled (High+ presets). Uses jittered samples
         // across frames for stable edges without velocity buffer reprojection.
         // v4.56: GTA SA Mobile/DE parity — TAA always on High+ (like DE mobile).
-        // Tuned per three.js r187 TRAANode research: lower sampleLevel for
-        // faster convergence, history clamping implicit in unbiased=false.
-        // currentFrameWeight equivalent ~0.025 via sampleLevel=1 (2 samples/frame).
+        // r187 TAARenderPass is SSAA-style jitter accumulation: no
+        // reprojection and no currentFrameWeight property exists (earlier
+        // comments claiming "~0.025 equivalent" described a nonexistent
+        // API — corrected in v4.65, behaviour unchanged). sampleLevel=1
+        // renders 2 jittered samples/frame, accumulated over 5 frames.
         if (this.useMSAA && (qo.postProcessing || qo.ssao)) {
             this.taaPass = new TAARenderPass(scene, camera, 0x87CEEB, 1);
             this.taaPass.accumulate = true;
             this.taaPass.unbiased = false;
-            // v4.56: sampleLevel=1 = 2 samples/frame (better temporal stability,
-            // matches GTA SA DE mobile TAA quality; currentFrameWeight ~0.025 equivalent)
+            // sampleLevel=1: 2 jittered samples/frame (see note above)
             this.taaPass.sampleLevel = 1;
             this.composer.addPass(this.taaPass);
         }

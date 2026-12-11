@@ -11,6 +11,7 @@ import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } fro
 import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager } from '../src/systems/ChunkManager.js';
+import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
   const s = { _simAcc: 0 };
@@ -275,4 +276,26 @@ test('authored cull: hysteresis band semantics (squared distance, v4.63)', () =>
   assert.equal(hid.visible, false, '10.8 > 10: hidden stays hidden');
   cullAuthoredByDistance(100000, -5, 10); // vis now 15.8 away
   assert.equal(vis.visible, false, 'beyond 1.15x band: visible hides');
+});
+
+test('streamed chunk gen: onChunkLoad generates meshes via real r187 BatchedMesh API (v4.65 regression)', () => {
+  // Regression: pre-v4.65 code called batchedMesh.addGeometryLOD(), which
+  // does not exist in three r187 — every chunk load threw TypeError and
+  // was swallowed upstream, so streamed meshes silently never generated.
+  const added = [];
+  const fakeScene = { add: (o) => added.push(o), remove: () => {} };
+  const integ = new StreamedWorldIntegration(
+    { chunkSize: 200, loadRadius: 2, unloadRadius: 3, maxLoadsPerUpdate: 2, seed: 42 },
+    fakeScene, null, null, {});
+  let sawBatch = false;
+  for (const cx of [-1, 0, 1]) for (const cz of [-1, 0, 1]) {
+    integ.onChunkLoad(cx, cz); // must not throw
+    const data = integ.chunkMeshes.get(`${cx}:${cz}`);
+    assert.ok(data, `chunk ${cx}:${cz} registered`);
+    if (data.buildingBatches.size > 0) sawBatch = true;
+    integ.onChunkUnload(cx, cz); // must not throw either
+    assert.ok(!integ.chunkMeshes.has(`${cx}:${cz}`), `chunk ${cx}:${cz} unloaded`);
+  }
+  assert.ok(sawBatch, 'at least one chunk generated building BatchedMeshes');
+  assert.ok(added.length > 0, 'meshes were added to the scene');
 });

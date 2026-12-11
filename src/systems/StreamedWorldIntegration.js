@@ -11,8 +11,9 @@ import { ProceduralTextures } from '../systems/ProceduralTextures.js';
  * v4.56: On-demand mesh generation in chunk load/unload hooks:
  * - Buildings: BatchedMesh per material group (per chunk for culling)
  * - Props: InstancedMesh per type (per chunk for culling)
- * - LOD transitions: geometry swap at distance thresholds
- * - TAA tuning: currentFrameWeight 0.025 (per three.js r187 research)
+ * - Distance control: per-object frustum culling + cull radii (three r187
+ *   BatchedMesh has no geometry-LOD API; fixed in v4.65)
+ * - TAA: TAARenderPass accumulate, sampleLevel=1 (SSAA-style jitter in r187)
  * 
  * Replaces fixed-radius culling with dynamic chunk-ring loading/unloading.
  */
@@ -126,7 +127,7 @@ export class StreamedWorldIntegration {
         // for rendering and is safe to share (was 3 new geometries per
         // chunk per material group, allocated then dropped).
         this._unitBoxGeometry = new THREE.BoxGeometry(1, 1, 1);
-        this._unitPlaneGeometry = new THREE.PlaneGeometry(1, 1);
+        // (unit plane removed in v4.65: it only fed the nonexistent LOD2 swap)
 
         this.chunkMeshes = new Map();
     }
@@ -295,54 +296,42 @@ export class StreamedWorldIntegration {
             }
         }
 
-        // Create BatchedMesh per material group with LOD
+        // Create BatchedMesh per material group (single shared unit-box geometry)
         for (const [materialKey, group] of buildingGroups.entries()) {
             const material = this.buildingMaterialCache.get(materialKey);
             const count = group.positions.length;
-            
-            // LOD 0: Full detail box (1,1,1) - scaled by matrix
-            const lod0Geometry = this._unitBoxGeometry; // shared source (addGeometry copies data)
-            // LOD 1: Simplified box (same shape, fewer vertices - not possible with BoxGeometry)
-            // Instead we'll use the same geometry but the vertex count is the same
-            // For true LOD we'd need different geometries, but BoxGeometry is already minimal
-            // LOD 2: Very far - billboard/impostor (handled by culling instead)
-            
-            // Reserve space for LOD geometries (r187 BatchedMesh API)
-            const maxGeometryCount = 3; // lod0 + lod1 + lod2
-            const maxVertexCount = count * 24; // 8 vertices * 3 attributes (pos/normal/uv) - actually BoxGeometry has 8 vertices
-            const maxIndexCount = count * 36; // 12 triangles * 3 indices
-            
-            const batchedMesh = new THREE.BatchedMesh(maxGeometryCount, maxVertexCount, maxIndexCount, material);
+
+            // v4.65 BUGFIX: this previously called batchedMesh.addGeometryLOD(),
+            // which does not exist in three r187 (grep-verified: BatchedMesh has
+            // no LOD code at all). Every chunk generation threw TypeError,
+            // swallowed by the try/catch around streamedWorld.update in
+            // SingaporeGame, so streamed buildings/props silently never
+            // generated. Distance control is per-object frustum culling plus
+            // the authored/prop cull radii — not geometry LOD swaps.
+            // BatchedMesh(maxInstanceCount, maxVertexCount, maxIndexCount, material):
+            // first arg is the instance cap — it was passed a geometry count
+            // (3, then 1), so addInstance threw "Maximum item count reached"
+            // (third stacked bug; caught by the regression test).
+            const maxVertexCount = count * 24; // unit box: 24 verts
+            const maxIndexCount = count * 36;  // unit box: 36 indices
+
+            const batchedMesh = new THREE.BatchedMesh(count, maxVertexCount, maxIndexCount, material);
             batchedMesh.name = `Chunk_${cx}_${cz}_Buildings_${materialKey}`;
             batchedMesh.castShadow = true;
             batchedMesh.receiveShadow = true;
             batchedMesh.frustumCulled = true;
             batchedMesh.perObjectFrustumCulled = true;
             batchedMesh.sortObjects = false; // Opaque buildings: no sort needed
-            
-            // Add LOD 0 geometry (full detail)
-            const lod0Id = batchedMesh.addGeometry(lod0Geometry);
-            // Add LOD 1 geometry (simplified - same box but we could use a simpler one)
-            const lod1Geometry = this._unitBoxGeometry;
-            const lod1Id = batchedMesh.addGeometry(lod1Geometry);
-            // Add LOD 2 geometry (impostor/billboard - single quad)
-            const lod2Geometry = this._unitPlaneGeometry;
-            const lod2Id = batchedMesh.addGeometry(lod2Geometry);
 
-            // Set LOD distances (in world units)
-            // LOD 0: 0-50m, LOD 1: 50-150m, LOD 2: 150m+
-            batchedMesh.addGeometryLOD(lod0Id, lod1Id, 50);
-            batchedMesh.addGeometryLOD(lod1Id, lod2Id, 150);
-            
-            // v4.64: userData.buildingData clone block removed — it cloned
-            // every building's matrix/scale/center at chunk-gen time but
-            // was never read (sole reader was the no-op LOD loop deleted
-            // in v4.63). Renderer-evaluated LOD needs no CPU-side copy.
+            const lod0Id = batchedMesh.addGeometry(this._unitBoxGeometry);
 
-            // Add each building as an instance (starts with LOD 0)
+            // Add each building as an instance. v4.65: instance IDs come
+            // from addInstance(geometryId) — setMatrixAt with a raw loop
+            // index throws validateInstanceId in r187 (second stacked bug
+            // behind the addGeometryLOD one; caught by the regression test).
             for (let i = 0; i < count; i++) {
-                batchedMesh.setMatrixAt(i, group.positions[i]);
-                batchedMesh.setGeometryIdAt(i, lod0Id);
+                const instanceId = batchedMesh.addInstance(lod0Id);
+                batchedMesh.setMatrixAt(instanceId, group.positions[i]);
             }
 
             chunkData.buildingBatches.set(materialKey, batchedMesh);
@@ -374,7 +363,8 @@ export class StreamedWorldIntegration {
                     const benchZ = blockZ + (rng.next() - 0.5) * blockSize * 0.6;
                     const matrix = new THREE.Matrix4();
                     matrix.makeTranslation(benchX, 0.25, benchZ);
-                    matrix.rotateY(rng.next() * Math.PI * 2);
+                    // v4.65: Matrix4 has no rotateY() (Object3D-only API) — compose rotation
+                    matrix.multiply(new THREE.Matrix4().makeRotationY(rng.next() * Math.PI * 2));
                     
                     if (!propGroups.has('bench')) propGroups.set('bench', []);
                     propGroups.get('bench').push(matrix);
@@ -439,9 +429,10 @@ export class StreamedWorldIntegration {
         this.streamedWorld.update(playerX, playerZ);
 
         // v4.63: per-chunk LOD loop removed — it was a no-op (empty body
-        // iterating every loaded batch each step). BatchedMesh LOD via
-        // addGeometryLOD is evaluated by the renderer from camera
-        // distance internally in r187.
+        // iterating every loaded batch each step). Corrected in v4.65:
+        // three r187 BatchedMesh has no geometry-LOD API at all (no
+        // addGeometryLOD); distance control is per-object frustum
+        // culling (onBeforeRender) plus the authored/prop cull radii.
     }
 
     /** Get collision resolution from the streamed world's spatial grid. */
@@ -473,9 +464,7 @@ export class StreamedWorldIntegration {
         for (const geom of this.propGeometryCache.values()) geom.dispose();
         for (const mat of this.propMaterialCache.values()) mat.dispose();
         this._unitBoxGeometry?.dispose();
-        this._unitPlaneGeometry?.dispose();
         this._unitBoxGeometry = null;
-        this._unitPlaneGeometry = null;
         
         this.buildingMaterialCache.clear();
         this.propGeometryCache.clear();
