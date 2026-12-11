@@ -3,6 +3,8 @@
  * Mirrors phone notifications to in-game in real-time
  */
 
+import { getSharedAudioContext } from '../core/SharedAudio.js';
+
 export class PhoneNotificationMirror {
     constructor(game) {
         this.game = game;
@@ -143,8 +145,8 @@ export class PhoneNotificationMirror {
     }
     
     playNotificationSound() {
-        if (!window.AudioContext) return;
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = getSharedAudioContext(); // v4.74: shared singleton (was one leaked context per notification)
+        if (!ctx) return;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.connect(gain);

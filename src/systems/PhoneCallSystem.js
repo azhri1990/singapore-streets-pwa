@@ -3,6 +3,8 @@
  * NPCs call player with job offers, like GTA
  */
 
+import { getSharedAudioContext } from '../core/SharedAudio.js';
+
 export class PhoneCallSystem {
     constructor(game) {
         this.game = game;
@@ -101,8 +103,8 @@ export class PhoneCallSystem {
     }
     
     playRingtone() {
-        if (!window.AudioContext) return;
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = getSharedAudioContext(); // v4.74: shared singleton (was one leaked context per call)
+        if (!ctx) return;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.connect(gain);

@@ -13,6 +13,7 @@ import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, isBuildingColliderBox } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
 import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/RealisticGraphics.js';
+import { getSharedAudioContext } from '../src/core/SharedAudio.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
   const s = { _simAcc: 0 };
@@ -375,4 +376,24 @@ test('authored collider heuristic: grounded tall buildings only (v4.72)', () => 
   assert.equal(isBuildingColliderBox(0, 120, 30, 120), false, 'district-size group excluded (footprint>90)');
   assert.equal(isBuildingColliderBox(0, 4.4, 20, 10), false, 'thin mast excluded');
   assert.equal(isBuildingColliderBox(1.0, 4.5, 7, 4.5), true, 'boundary values inclusive');
+});
+
+test('shared audio context: singleton, resumes when suspended (v4.74 leak regression)', () => {
+  assert.equal(getSharedAudioContext(), null, 'no window -> null, no throw');
+  let constructed = 0;
+  class FakeAC {
+    constructor() { constructed++; this.state = 'suspended'; }
+    resume() { this.state = 'running'; return Promise.resolve(); }
+  }
+  globalThis.window = { AudioContext: FakeAC };
+  try {
+    const a = getSharedAudioContext();
+    const b = getSharedAudioContext();
+    assert.ok(a, 'context created with window.AudioContext');
+    assert.equal(a, b, 'same singleton instance returned');
+    assert.equal(constructed, 1, 'exactly one AudioContext constructed');
+    assert.equal(a.state, 'running', 'suspended context resumed on access');
+  } finally {
+    delete globalThis.window;
+  }
 });

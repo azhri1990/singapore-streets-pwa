@@ -4,6 +4,7 @@
  * Uses localStorage for persistence, integrates with mobile systems
  */
 import { sanitizeGraphics, sanitizeSound } from '../tuning.js';
+import { getSharedAudioContext } from '../core/SharedAudio.js';
 export class SettingsOverlay {
     constructor(game) {
         this.game = game;
@@ -100,7 +101,8 @@ export class SettingsOverlay {
     }
 
     runSpeakerTest() {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = getSharedAudioContext(); // v4.74: shared singleton, no per-tap context leak
+        if (!ctx) return;
         const playTone = (freq, pan, delay) => {
             setTimeout(() => {
                 const osc = ctx.createOscillator();
@@ -480,7 +482,8 @@ export class SettingsOverlay {
     }
 
     playTestTone(pan) {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = getSharedAudioContext();
+        if (!ctx) return;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         const panner = ctx.createStereoPanner();
