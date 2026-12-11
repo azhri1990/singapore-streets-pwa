@@ -43,13 +43,14 @@ export class QualityManager {
     high: {
       dpr: 1.5,
       shadows: true,
-      shadowMapSize: 2048,
+      shadowMapSize: 1024,
       antialias: true,
       pbr: true,
       particles: true,
-      // Hyper-real chain (bloom + SMAA + OutputPass ACES); dynamic-res
-      // scaler in GraphicsUpgradeSystem sheds DPR if fps drops.
-      postProcessing: true,
+      // v4.32: post chain OFF on mobile presets (SA DE mobile cutbacks:
+      // bloom/volumetric gone, simpler AO per DF) — the SSR/SSAO/bloom
+      // composer was the lag source on handset. Ultra keeps the chain.
+      postProcessing: false,
       ssao: false,
       fog: true,
       fpsCap: 30,

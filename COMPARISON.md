@@ -4199,6 +4199,22 @@ replacement for the real thing.
   v241-v431 excl. v290 pass=190 prob=0 + integration PASS.
   APK 44,571,380 B, SHA-256
   `5db564dff446dc8fada3e4ef29e7449fbe4b459d15c5755690ebcf654cb61402`
+- v4.32 (S193 audio-resume + lag/perf fix from device report;
+  counts otherwise unchanged: 149 missions / 225 venues / 208
+  types / 316 roster, 208/208 GLB): on-device playtest reported
+  lag, no sound/voice, cartoonish look. Root causes found in
+  code: AudioContext was created at boot and NEVER resumed
+  (zero resume() calls in src — WebView keeps it suspended, so
+  the game was silent); high preset carried the full post chain
+  on mobile. Fixes: AudioManager resumes on pointerdown/keydown
+  and tab-visible; high preset postProcessing off + shadows
+  1024 (SA DE-mobile cutbacks, ultra keeps post+4096); TTS
+  voice already guarded (speechSynthesis absent in Android
+  WebView — narrator/dialogue remains subtitled text).
+  Smoke: v432 ALL PASS + unit 14/14 + sweep v241-v432 pass=191
+  prob=0 + integration PASS.
+  APK 44,571,379 B, SHA-256
+  `db4c1b8b7b3c0d022ea5b28c674fd2c079de3094ab2c0d83c8c6a8d0018e80a2`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

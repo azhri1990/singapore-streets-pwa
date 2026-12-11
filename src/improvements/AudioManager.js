@@ -206,6 +206,18 @@ export class AudioManager {
     async init() {
         try {
             this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            // v4.32: WebView creates the context SUSPENDED at boot (before any
+            // gesture) — without resume-on-gesture the game is silent on
+            // device. Resume on first pointer/key, and when the tab returns.
+            const resumeAudio = () => {
+                if (this.audioContext?.state === 'suspended') this.audioContext.resume().catch(() => {});
+            };
+            resumeAudio();
+            try {
+                window.addEventListener('pointerdown', resumeAudio);
+                window.addEventListener('keydown', resumeAudio);
+                document.addEventListener('visibilitychange', () => { if (!document.hidden) resumeAudio(); });
+            } catch (e) { /* ignore */ }
             // Initialize SpatialAudio for 3D positional audio
             this.spatialAudio = new SpatialAudioSystem(this.game);
             // Initialize VoiceSynthesizer for NPC speech

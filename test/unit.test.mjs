@@ -38,7 +38,9 @@ test('quality presets: SA-mobile 30 lock, ultra desktop 60', () => {
   assert.equal(QualityManager.PRESETS.mid.fpsCap, 30);
   assert.equal(QualityManager.PRESETS.high.fpsCap, 30);
   assert.equal(QualityManager.PRESETS.ultra.fpsCap, 60);
-  assert.equal(QualityManager.PRESETS.high.postProcessing, true);
+  assert.equal(QualityManager.PRESETS.high.postProcessing, false, 'v4.32: SA-DE-mobile post cutbacks on mobile presets');
+  assert.equal(QualityManager.PRESETS.ultra.postProcessing, true, 'ultra keeps post chain');
+  assert.equal(QualityManager.PRESETS.high.shadowMapSize, 1024);
   assert.equal(QualityManager.PRESETS.high.pbr, true);
 });
 
