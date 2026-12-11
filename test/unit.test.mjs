@@ -6,7 +6,7 @@ import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, con
 import * as THREE from 'three';
 import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
-import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor } from '../src/systems/GraphicsUpgradeSystem.js';
+import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
@@ -640,6 +640,20 @@ test('resolution governor steps on real fps + cooldown (v4.95)', () => {
   assert.equal(applied, 1);
   for (let i = 0; i < 16; i++) gu.updateGovernor(0.0625);
   assert.equal(gu._autoResScale, 0.9, '1.5s cooldown blocks immediate second step');
+});
+
+test('cloud drift is a continuous triangle wave, no 900m teleport (v4.109)', () => {
+  assert.equal(cloudDriftOffset(0), -450);
+  assert.ok(Math.abs(cloudDriftOffset(204545) - 0) < 1, 'midpoint crossing');
+  assert.ok(Math.abs(cloudDriftOffset(409090) - 450) < 1, 'peak at half period (was wrap teleport)');
+  assert.ok(Math.abs(cloudDriftOffset(613636) - 0) < 1, 'descending midpoint');
+  assert.ok(Math.abs(cloudDriftOffset(818181) - -450) < 1, 'full period returns to start');
+  let prev = cloudDriftOffset(0);
+  for (let t = 1000; t <= 900000; t += 1000) {
+    const v = cloudDriftOffset(t);
+    assert.ok(Math.abs(v - prev) <= 2.21, `continuous step at t=${t} (was 900m jump)`);
+    prev = v;
+  }
 });
 
 test('invertY flips camera pitch direction (v4.82)', () => {

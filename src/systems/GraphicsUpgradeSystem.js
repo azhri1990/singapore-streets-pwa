@@ -181,6 +181,15 @@ export function fogDensityFactorFor(quality) {
     return quality === 'low' ? 1.35 : quality === 'mid' ? 1.15 : 1;
 }
 
+// v4.109: cloud drift offset — triangle wave in [-450, 450] instead of a
+// sawtooth that teleported the whole cloud field 900m at every wrap
+// (~409s). Pure, unit-tested. nowMs is performance.now().
+export function cloudDriftOffset(nowMs) {
+    const ph = (nowMs * 0.0022) % 1800;
+    const tri = ph < 900 ? ph : 1800 - ph;
+    return tri - 450;
+}
+
 // Hour-of-day -> day-cycle phase (pure; 6h sunrise, 12h noon, 18h sunset).
 export function timePhaseForHour(hour) {
     const h = ((hour % 24) + 24) % 24;
@@ -1135,8 +1144,8 @@ export class GraphicsUpgradeSystem {
             }
         }
         if (this.clouds) {
-            const drift = (now * 0.0022) % 900;
-            this.clouds.position.set(drift - 450 + pp.x * 0, 0, pp.z * 0);
+            const drift = cloudDriftOffset(now);
+            this.clouds.position.set(drift + pp.x * 0, 0, pp.z * 0);
             // keep clouds centred roughly on the playfield while drifting in +x
             this.clouds.position.z = 0;
             try {
