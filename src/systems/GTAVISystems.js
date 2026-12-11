@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SingaporeVehicleFactory, disposeOwnedVehicle } from '../improvements/SingaporeVehicles.js'; // v4.108 rival disposal
 import { tryUpgradePedestrian } from '../improvements/GltfHeroVehicles.js';
 import { footstepSurfaceFor } from '../improvements/AudioManager.js';
+import { getSharedAudioContext } from '../core/SharedAudio.js'; // v4.138 radio on shared context
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -593,12 +594,14 @@ export class GTAVISystems {
     _ensureRadioAudio() {
         if (this._radioCtx) return true;
         try {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return false;
-            this._radioCtx = new AC();
-            this._radioGain = this._radioCtx.createGain();
+            // v4.138: shared singleton context (was own context, never
+            // resumed — radio beeps scheduled on a suspended clock).
+            const ctx = getSharedAudioContext();
+            if (!ctx) return false;
+            this._radioCtx = ctx;
+            this._radioGain = ctx.createGain();
             this._radioGain.gain.value = 0.12;
-            this._radioGain.connect(this._radioCtx.destination);
+            this._radioGain.connect(ctx.destination);
             return true;
         } catch (e) { return false; }
     }

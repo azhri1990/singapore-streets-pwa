@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { voiceSynth } from './VoiceSynthesizer.js';
 import { SingaporeVoiceProfiles, getRandomVoiceProfile, getRandomPhrase, getGreeting } from './SingaporeVoices.js';
 import { SingaporeAreas, SingaporeHawkerCentres, SingaporeRadioStations } from '../world/SingaporeLocations.js';
-import { spatialAudio } from './SpatialAudio.js';
 import { OmniroutePassthrough, getOmniroutePassthrough } from './OmniroutePassthrough.js';
 import { BehaviorTrees } from './BehaviorTree.js';
 import { spinGltfWheels } from './GltfHeroVehicles.js';

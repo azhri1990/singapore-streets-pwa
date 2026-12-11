@@ -243,7 +243,7 @@ export class AudioManager {
                 this.sfxGain.connect(this.masterGain);
             } catch (e) { this.musicGain = this.masterGain; this.sfxGain = this.masterGain; }
             // Initialize SpatialAudio for 3D positional audio
-            this.spatialAudio = new SpatialAudioSystem(this.game);
+            this.spatialAudio = new SpatialAudioSystem(this.game, this.audioContext); // v4.138: shared context
             // Initialize VoiceSynthesizer for NPC speech
             this.voiceSynthesizer = new VoiceSynthesizer();
             // Set up Singapore radio stations

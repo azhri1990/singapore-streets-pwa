@@ -9,8 +9,9 @@
  */
 
 export class SpatialAudioSystem {
-    constructor(game) {
+    constructor(game, audioContext = null) {
         this.game = game;
+        this._sharedCtx = audioContext; // v4.138: share owner context (was a 2nd live context; cross-context connects throw)
         this.audioContext = null;
         this.listener = null;
         this.soundSources = new Map();
@@ -21,7 +22,7 @@ export class SpatialAudioSystem {
 
     async init() {
         try {
-            this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            this.audioContext = this._sharedCtx || new (window.AudioContext || window.webkitAudioContext)();
 
             // Spatial panner setup (listener)
             this.listener = this.audioContext.listener;
@@ -336,5 +337,5 @@ export class SpatialAudioSystem {
     }
 }
 
-// Singleton for convenience
-export const spatialAudio = new SpatialAudioSystem(null);
+// v4.138: module-load singleton removed — it created an idle 4th
+// AudioContext (imported but never used by AIFeatures).

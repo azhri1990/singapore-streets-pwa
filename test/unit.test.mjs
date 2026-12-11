@@ -768,6 +768,31 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('SpatialAudioSystem runs on the shared owner context (v4.138)', async () => {
+  const { SpatialAudioSystem } = await import('../src/improvements/SpatialAudio.js');
+  const param = () => ({ setValueAtTime() {} });
+  const fakeCtx = {
+    state: 'running', currentTime: 0, destination: {}, listener: {},
+    createDynamicsCompressor: () => ({ threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect() {} }),
+    createGain: () => ({ gain: param(), connect() {} }),
+  };
+  const sas = new SpatialAudioSystem(null, fakeCtx);
+  assert.equal(sas.audioContext, fakeCtx, 'shared context adopted, no second AudioContext created');
+});
+
+test('one-AudioContext-per-page: no singleton, GTAVI radio shared (v4.138)', () => {
+  const sa = readFileSync(new URL('../src/improvements/SpatialAudio.js', import.meta.url), 'utf8');
+  assert.ok(!sa.includes('export const spatialAudio'), 'module-load singleton removed');
+  assert.ok(sa.includes('this._sharedCtx ||'), 'init prefers shared context');
+  const am = readFileSync(new URL('../src/improvements/AudioManager.js', import.meta.url), 'utf8');
+  assert.ok(am.includes('new SpatialAudioSystem(this.game, this.audioContext)'), 'manager passes its context');
+  const gtavi = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(gtavi.includes('getSharedAudioContext()'), 'GTAVI radio uses shared context');
+  assert.ok(!gtavi.includes('new AC()'), 'GTAVI no longer mints its own context');
+  const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
+  assert.ok(!ai.includes("from './SpatialAudio.js'"), 'AIFeatures unused singleton import removed');
+});
+
 test('per-frame InstancedMesh buffers use DynamicDrawUsage (v4.137)', () => {
   const sm = new SkidMarks(null, 4);
   assert.equal(sm.mesh.instanceMatrix.usage, THREE.DynamicDrawUsage, 'skid matrix buffer dynamic');
