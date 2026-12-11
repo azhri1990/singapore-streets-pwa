@@ -33,7 +33,6 @@ import { AIChatUI } from '../improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../improvements/EnhancedVehiclePhysics.js';
 import { NPCPathfinding } from '../improvements/NPCPathfinding.js';
 import { BehaviorTrees } from '../improvements/BehaviorTree.js';
-import { AudioDSP } from '../improvements/AudioDSP.js';
 import { AudioManager } from '../improvements/AudioManager.js';
 import { ModelLODManager } from '../improvements/ModelLODManager.js';
 import { ParticleEffectsSystem } from '../improvements/ParticleEffects.js';
@@ -143,8 +142,11 @@ export class SingaporeGame {
         this.spatialHash = new SpatialHashGrid(10);
         this.eventBus = new EventBus();
         this.tuning = TUNING;
-        this.audioDSP = new AudioDSP(this);
-        this.audioDSP.init();
+        // v4.132: AudioDSP not constructed — its playback APIs
+        // (triggerEvent/playAmbienceLayer/updateMusic) have zero callers,
+        // yet construction spun up a second AudioContext and init()
+        // synchronously generated 12 convolver impulse buffers
+        // (~2.8M-sample loop) every boot. improvements/AudioDSP.js deleted.
         
         // Model LOD management
         this.modelLODManager = new ModelLODManager(this.scene, this.qualityManager);

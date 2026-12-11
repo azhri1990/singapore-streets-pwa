@@ -750,6 +750,13 @@ test('score card is single-instance (v4.121)', () => {
   }
 });
 
+test('AudioDSP not constructed at boot (v4.132 dead-system removal)', () => {
+  const src = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes('new AudioDSP('), 'AudioDSP not constructed in SingaporeGame');
+  assert.ok(!src.includes("from '../improvements/AudioDSP.js'"), 'AudioDSP import removed');
+  assert.ok(!src.includes('this.audioDSP.init()'), 'dead convolver init not called');
+});
+
 test('debug overlay sg-debug gated, cached, no dead fps-indicator (v4.130)', () => {
   const src = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
   assert.ok(src.includes("localStorage.getItem('sg-debug') === '1'"), 'overlay gated on sg-debug');

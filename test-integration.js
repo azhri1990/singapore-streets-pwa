@@ -30,8 +30,7 @@ export const systems = [
   'OmniroutePassthrough.js',
   'EnhancedVehiclePhysics.js',
   'NPCPathfinding.js',
-  'AudioDSP.js',
-  'ModelLODManager.js',
+  'ModelLODManager.js', // v4.132: AudioDSP.js deleted (dead; see COMPARISON S291)
 ];
 
 // 1. Claimed files exist
