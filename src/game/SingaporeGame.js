@@ -91,7 +91,9 @@ export class SingaporeGame {
         console.log('[SingaporeGame] Camera created at', this.camera.position.toArray());
         
         try {
-            this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            // v4.135 (WebView WebGL playbook): alpha/stencil off — scene bg
+            // is opaque, so the compositor need not blend the GL layer.
+            this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false });
             console.log('[SingaporeGame] WebGL renderer created');
             console.log('[SingaporeGame] Renderer size:', window.innerWidth, window.innerHeight);
         } catch (error) {
@@ -101,6 +103,7 @@ export class SingaporeGame {
         }
         this.renderer.info.autoReset = false; // v4.96: frame-accumulated stats (reset per presented frame in animate)
         this.renderer.setAnimationLoop(null); // Use requestAnimationFrame instead
+        this._boundAnimate = this.animate.bind(this); // v4.135: pre-bound rAF callback (was arrow closure per frame)
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1568,7 +1571,7 @@ export class SingaporeGame {
 
     animate() {
         if (this.destroyed) return;
-        this.animationFrameId = requestAnimationFrame(() => this.animate());
+        this.animationFrameId = requestAnimationFrame(this._boundAnimate);
         if (this._paused) { this.lastFrameTime = performance.now(); return; }
 
         // FPS cap based on quality preset

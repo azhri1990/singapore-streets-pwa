@@ -750,6 +750,16 @@ test('score card is single-instance (v4.121)', () => {
   }
 });
 
+test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.135)', () => {
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(sg.includes("alpha: false, stencil: false"), 'renderer alpha/stencil off');
+  assert.ok(sg.includes('this._boundAnimate = this.animate.bind(this)'), 'rAF callback pre-bound');
+  assert.ok(sg.includes('requestAnimationFrame(this._boundAnimate)'), 'rAF uses bound callback');
+  assert.ok(!sg.includes('requestAnimationFrame(() => this.animate())'), 'no per-frame arrow closure');
+  const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
+  assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
+});
+
 test('wanted police update moves units via scratch vector (v4.134)', () => {
   const ws = Object.create(EnhancedWantedSystem.prototype);
   ws.heat = 100;
