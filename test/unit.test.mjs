@@ -768,6 +768,14 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('dead supervisors not constructed in main.js (v4.139)', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.ok(!main.includes('new AgentCoordinator('), 'AgentCoordinator not constructed');
+  assert.ok(!main.includes('new MobileSupervisor('), 'MobileSupervisor not constructed');
+  assert.ok(!main.includes('AgentCoordinator.js'), 'AgentCoordinator import removed');
+  assert.ok(!main.includes('MobileSupervisor.js'), 'MobileSupervisor import removed');
+});
+
 test('SpatialAudioSystem runs on the shared owner context (v4.138)', async () => {
   const { SpatialAudioSystem } = await import('../src/improvements/SpatialAudio.js');
   const param = () => ({ setValueAtTime() {} });

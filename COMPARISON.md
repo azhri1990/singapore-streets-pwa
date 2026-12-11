@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.138 local build.
+Singapore Streets figures are from the v4.139 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.138 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.139 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,650,857 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,650,853 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,28 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.139 (S298 dead AgentCoordinator+MobileSupervisor removed:
+  Both were constructed in main.js with the Fdx object passed as
+  "game", registered as Fdx services nobody ever consumes
+  (getService has no callers for either), never started (no run()
+  callers, no intervals), and their health/metrics paths poll
+  game.getFPS/getBatteryLevel/getTouchResponseTime/
+  getFailedAssetLoads/getLayoutScore/getBatteryThreshold/
+  getBatteryHealth — NONE of which exist on Fdx or
+  SingaporeGame (would throw if ever driven). 851 lines shipped
+  dead. Removed constructions/registrations/imports from main.js
+  and deleted both files (reachable modules 102->100), following
+  the AudioDSP/WantedSystem dead-module pattern; tree-shaking
+  literature (web.dev/webpack) confirms unused-module removal as
+  the startup-cost lever when bundler shaking cannot see
+  constructor side effects. Real adaptation stays in
+  QualityManager + GraphicsUpgrade governor. Audited clean along
+  the way: procedural texture sizes (<=1024x512), autosave
+  cadence (60s), KTX2Loader wiring in GltfHeroVehicles.
+  Regression test: no construction or import remains in main.js.
+  Unit 80/80, integration PASS (incl. version-sync), smoke PASS.
+  APK 44,650,853 B (311 entries, 262 GLBs), SHA-256
+  `7469a1a29567a6bacc947eb592771e5aa9416075477355bb9e58957b2b596003`
 - v4.138 (S297 AudioContext consolidation (4 -> 2 live contexts):
   Research: Chrome Web Audio FAQ ("one AudioContext per page") +
   spec implementation-defined cap (NotSupportedError beyond it).

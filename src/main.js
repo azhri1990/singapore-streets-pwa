@@ -11,8 +11,6 @@
 import { SingaporeGame } from './game/SingaporeGame.js';
 import { Fdx } from './core/Fdx.js';
 import { WebBackend } from './platform/web/WebBackend.js';
-import { AgentCoordinator } from './systems/AgentCoordinator.js';
-import { MobileSupervisor } from './systems/MobileSupervisor.js';
 import { installLogGate } from './core/Log.js';
 
 installLogGate();
@@ -39,13 +37,11 @@ async function initGame() {
     await backend.init();
     await fdx.init();
 
-    // Layer 2: Extensions - initialize agent systems via Fdx
-    const agentCoordinator = new AgentCoordinator(fdx);
-    const mobileSupervisor = new MobileSupervisor(fdx);
-
-    // Register services explicitly
-    fdx.registerService('agentCoordinator', agentCoordinator);
-    fdx.registerService('mobileSupervisor', mobileSupervisor);
+    // v4.139: AgentCoordinator/MobileSupervisor removed — constructed
+    // here with Fdx as "game", never started (no callers, no intervals),
+    // and every game method they poll (getFPS/getBatteryLevel/…) does
+    // not exist on Fdx or SingaporeGame. Both files deleted (851 lines).
+    // Real performance adaptation lives in QualityManager/GraphicsUpgrade.
 
     // Layer 4: Launcher - create game with Fdx dependency injection
     const game = new SingaporeGame(fdx);
