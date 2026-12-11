@@ -104,6 +104,7 @@ export class SingaporeGame {
             this.showWebGLFallback(error);
             return;
         }
+        this.renderer.info.autoReset = false; // v4.96: frame-accumulated stats (reset per presented frame in animate)
         this.renderer.setAnimationLoop(null); // Use requestAnimationFrame instead
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.shadowMap.enabled = true;
@@ -1578,6 +1579,10 @@ export class SingaporeGame {
             }
         }
         try { this.graphicsUpgrade?.updateGovernor?.(this._realDt); } catch (e) { /* ignore */ }
+        // v4.96: reset frame stats AFTER the overlay read above, before this
+        // frame renders — benchmark counts now total the whole frame
+        // (shadow + post internal renders), not just the last pass.
+        try { this.renderer.info.reset(); } catch (e) { /* ignore */ }
 
         // v4.18: fixed 30 Hz simulation (SA mobile speed lock), render on
         // the last consumed step only; a zero-step frame (60-cap slider)
