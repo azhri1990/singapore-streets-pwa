@@ -1539,7 +1539,9 @@ export class SingaporeGame {
                 for (let s = 0; s < steps; s++) {
                     const last = s === steps - 1;
                     if (last) {
-                        const trafficSaved = [];
+                        // v4.64: scratch arrays reused across frames (zero steady-state allocs)
+                        const trafficSaved = this._trafficSavedScratch || (this._trafficSavedScratch = []);
+                        trafficSaved.length = 0;
                         const traffic = this.aiTrafficSystem?.vehicles;
                         if (Array.isArray(traffic)) {
                             for (const e of traffic) {
@@ -1567,7 +1569,8 @@ export class SingaporeGame {
                         }
                         // v4.30: pedestrians too — snapshot logical pos/yaw
                         // (instanced capsules + GLB walkers re-pose from these).
-                        const pedSaved = [];
+                        const pedSaved = this._pedSavedScratch || (this._pedSavedScratch = []);
+                        pedSaved.length = 0;
                         const pedList = this.gtaVI?.peds;
                         if (Array.isArray(pedList)) {
                             for (const ped of pedList) {
@@ -1578,13 +1581,15 @@ export class SingaporeGame {
                                 }
                             }
                         }
-                        const beforePos = pv?.position ? pv.position.clone() : null;
+                        const beforePos = pv?.position
+                            ? (this._interpBeforePos || (this._interpBeforePos = pv.position.clone())).copy(pv.position)
+                            : null;
                         const beforeRotY = pv ? pv.rotation.y : 0;
                         this.animateStep(1 / 30, false);
                         const a = simAlpha(this);
                         let afterPos = null, afterRotY = 0;
                         if (pv && beforePos) {
-                            afterPos = pv.position.clone();
+                            afterPos = (this._interpAfterPos || (this._interpAfterPos = pv.position.clone())).copy(pv.position);
                             afterRotY = pv.rotation.y;
                             pv.position.lerpVectors(beforePos, afterPos, a);
                             pv.rotation.y = interpAngle(beforeRotY, afterRotY, a);

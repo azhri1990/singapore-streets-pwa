@@ -334,16 +334,10 @@ export class StreamedWorldIntegration {
             batchedMesh.addGeometryLOD(lod0Id, lod1Id, 50);
             batchedMesh.addGeometryLOD(lod1Id, lod2Id, 150);
             
-            // Store LOD info for distance-based switching
-            batchedMesh.userData = {
-                lodDistances: [50, 150],
-                geometryIds: [lod0Id, lod1Id, lod2Id],
-                buildingData: group.positions.map((pos, i) => ({
-                    matrix: pos.clone(),
-                    scale: group.scales[i].clone(),
-                    center: new THREE.Vector3().setFromMatrixPosition(pos)
-                }))
-            };
+            // v4.64: userData.buildingData clone block removed — it cloned
+            // every building's matrix/scale/center at chunk-gen time but
+            // was never read (sole reader was the no-op LOD loop deleted
+            // in v4.63). Renderer-evaluated LOD needs no CPU-side copy.
 
             // Add each building as an instance (starts with LOD 0)
             for (let i = 0; i < count; i++) {
