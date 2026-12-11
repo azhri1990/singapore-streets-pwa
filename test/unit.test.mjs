@@ -22,6 +22,7 @@ import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
+import { MissionSystem } from '../src/systems/MissionSystem.js';
 import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.js';
 import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
@@ -696,6 +697,33 @@ test('DrivingHUD writes DOM text only on value change (v4.100)', () => {
     assert.equal(hud.element.style.display, 'none', 'hidden on foot');
   } finally {
     delete globalThis.document;
+  }
+});
+
+test('mission HUD refreshes on 500ms bucket change only (v4.120)', () => {
+  const ms = Object.create(MissionSystem.prototype);
+  let writes = 0;
+  ms.hud = { querySelectorAll: () => [], querySelector: () => null };
+  Object.defineProperty(ms.hud, 'innerHTML', { set() { writes++; }, get() { return ''; } });
+  ms.activeMission = null;
+  ms.missions = [];
+  ms.completed = 0;
+  ms.reputation = 0;
+  ms.game = { player: { position: new THREE.Vector3(), money: 100 } };
+  const origNow = performance.now.bind(performance);
+  let fakeNow = 1000;
+  performance.now = () => fakeNow;
+  try {
+    ms.update();
+    const w1 = writes;
+    assert.ok(w1 >= 1, 'first update renders HUD');
+    ms.update();
+    assert.equal(writes, w1, 'no re-render within same 500ms bucket');
+    fakeNow = 1600;
+    ms.update();
+    assert.ok(writes > w1, 're-renders on bucket change');
+  } finally {
+    performance.now = origNow;
   }
 });
 

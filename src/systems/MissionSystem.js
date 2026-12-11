@@ -101,10 +101,18 @@ export class MissionSystem {
     }
 
     update() {
+        // v4.120: HUD refresh on 500ms bucket CHANGE (~2Hz steady). Was:
+        // renderHUD every step during alternating 500ms windows (~50% duty
+        // cycle of full innerHTML rebuilds + listener rebinds). Also keeps
+        // cash/reputation live when no mission is active.
+        const bucket = Math.floor(performance.now() / 500);
+        if (bucket !== this._lastHudBucket) {
+            this._lastHudBucket = bucket;
+            this.renderHUD();
+        }
         if (!this.activeMission) return;
         if (this.missionMarker) this.missionMarker.rotation.y += 0.03;
         if (this.distanceToTarget() <= 7 && this.hasRequiredVehicle()) this.reachCheckpoint();
-        else if (Math.floor(performance.now() / 500) % 2 === 0) this.renderHUD();
     }
 
     reachCheckpoint() {
