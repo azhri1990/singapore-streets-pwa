@@ -2020,6 +2020,7 @@ export class SingaporeGame {
         
         // Add debug overlay to show FPS
         if (this.fps !== this.lastFps) {
+            this.lastFps = this.fps; // v4.101: was never assigned (DOM write every step)
             const fpsEl = document.getElementById('fps-indicator');
             if (fpsEl) {
                 fpsEl.textContent = `FPS: ${this.fps || 'N/A'}`;

@@ -2364,15 +2364,26 @@ export class GTAVISystems {
             }
             this._lastStars = st;
         } catch (e) { /* ignore */ }
-        this.chip.tier.textContent = this.profile.tierName;
-        this.chip.tier.style.color = ['#7dff8a', '#a5b4fc', '#fde68a', '#fb923c', '#f87171'][this.profile.tierIndex];
-        this.chip.focus.style.width = this.focus + '%';
-        this.chip.focusPct.textContent = Math.round(this.focus) + '%';
-        this.chip.loot.textContent = String(this.lootBag);
+        // v4.101: change-guarded DOM writes (chip refreshes ~6Hz; tier/loot
+        // rarely change, focus quantised to integer % steps)
+        if (!this._chipCache) this._chipCache = {};
+        const setText = (el, key, val) => { if (this._chipCache[key] !== val) { this._chipCache[key] = val; el.textContent = val; } };
+        setText(this.chip.tier, 'tier', this.profile.tierName);
+        if (this._chipCache.tierIdx !== this.profile.tierIndex) {
+            this._chipCache.tierIdx = this.profile.tierIndex;
+            this.chip.tier.style.color = ['#7dff8a', '#a5b4fc', '#fde68a', '#fb923c', '#f87171'][this.profile.tierIndex];
+        }
+        const focusRounded = Math.round(this.focus);
+        if (this._chipCache.focus !== focusRounded) {
+            this._chipCache.focus = focusRounded;
+            this.chip.focus.style.width = focusRounded + '%';
+            this.chip.focusPct.textContent = focusRounded + '%';
+        }
+        setText(this.chip.loot, 'loot', String(this.lootBag));
         if (this.taxiJob) {
             const pos = this._pos();
             const d = Math.round(Math.hypot(pos.x - this.taxiJob.dest.x, pos.z - this.taxiJob.dest.z));
-            this.chip.copscan.textContent = `🚖 ${this.taxiJob.dest.name} ${d}m · ${Math.max(0, Math.ceil(this.taxiJob.remaining))}s`;
+            setText(this.chip.copscan, 'copscan', `🚖 ${this.taxiJob.dest.name} ${d}m · ${Math.max(0, Math.ceil(this.taxiJob.remaining))}s`);
             return;
         }
         if (this.plugins.copScanner && this.plugins.copScannerOn) {
@@ -2382,11 +2393,11 @@ export class GTAVISystems {
             for (const c of cars) {
                 if (c.visible) best = Math.min(best, this._dist2D(pos, c.position));
             }
-            this.chip.copscan.textContent = this._stars() > 0 && best < Infinity
+            setText(this.chip.copscan, 'copscan', this._stars() > 0 && best < Infinity
                 ? `🚓 Patrol ${Math.round(best)} m`
-                : '🚓 Scanner: clear';
+                : '🚓 Scanner: clear');
         } else {
-            this.chip.copscan.textContent = '';
+            setText(this.chip.copscan, 'copscan', '');
         }
     }
 

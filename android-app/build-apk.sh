@@ -33,7 +33,7 @@ aapt2 link -o "$BUILD/base.apk" -I "$ANDROID_JAR" \
   --manifest "$SCRIPT_DIR/AndroidManifest.xml" \
   -A "$BUILD/assets" \
   --min-sdk-version 24 --target-sdk-version 35 \
-  --version-code 400 --version-name "4.100" \
+  --version-code 401 --version-name "4.101" \
   --auto-add-overlay "$BUILD/res.zip"
 
 echo "==> [4/7] Compiling Java wrapper"

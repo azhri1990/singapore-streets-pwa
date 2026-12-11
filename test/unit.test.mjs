@@ -21,6 +21,7 @@ import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
+import { GTAVISystems } from '../src/systems/GTAVISystems.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
@@ -661,6 +662,31 @@ test('DrivingHUD writes DOM text only on value change (v4.100)', () => {
   } finally {
     delete globalThis.document;
   }
+});
+
+test('GTAVI chip writes DOM only on value change (v4.101)', () => {
+  const mkEl = () => {
+    const el = { style: {}, _text: '', writes: 0 };
+    Object.defineProperty(el, 'textContent', {
+      get() { return el._text; },
+      set(v) { el._text = v; el.writes++; },
+    });
+    return el;
+  };
+  const g = Object.create(GTAVISystems.prototype);
+  g.chip = { tier: mkEl(), focus: mkEl(), focusPct: mkEl(), loot: mkEl(), copscan: mkEl() };
+  g.profile = { tierName: 'Rookie', tierIndex: 0 };
+  g.focus = 55.2; g.lootBag = 3; g.taxiJob = null; g.plugins = {};
+  g.game = {};
+  g._updateChip();
+  const tierW = g.chip.tier.writes, lootW = g.chip.loot.writes;
+  g._updateChip();
+  assert.equal(g.chip.tier.writes, tierW, 'tier not rewritten when unchanged');
+  assert.equal(g.chip.loot.writes, lootW, 'loot not rewritten when unchanged');
+  assert.equal(g.chip.focusPct.textContent, '55%');
+  g.focus = 55.6;
+  g._updateChip();
+  assert.equal(g.chip.focusPct.textContent, '56%', 'focus updates on rounded change');
 });
 
 test('update version compare (v4.83 checker)', () => {
