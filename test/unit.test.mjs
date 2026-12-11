@@ -797,6 +797,25 @@ test('_updateWaterAudio only pushes gain changes (v4.124)', () => {
   assert.ok(calls > afterFirst, 'gain change near water pushes again');
 });
 
+test('cutscene line renders speaker/avatar only on line change (v4.125)', () => {
+  const gx = Object.create(GTAExpansionSystem.prototype);
+  let speakerWrites = 0;
+  const speaker = { style: {} };
+  Object.defineProperty(speaker, 'textContent', {
+    get() { return this._t || ''; },
+    set(v) { this._t = v; speakerWrites++; },
+  });
+  gx.cs = { speaker, avatar: { style: {} }, text: { style: {} } };
+  gx._csActive = { lines: [{ s: 'Ah Beng', t: 'hello world' }, { s: 'Narrator', t: 'second line' }], index: 0, chars: 5 };
+  gx._renderCutsceneLine();
+  gx._renderCutsceneLine();
+  assert.equal(speakerWrites, 1, 'speaker written once per line');
+  assert.equal(gx.cs.text.textContent, 'hello', 'typewriter slice rendered');
+  gx._csActive.index = 1;
+  gx._renderCutsceneLine();
+  assert.equal(speakerWrites, 2, 'speaker rewritten on line change');
+});
+
 test('_findAction caches shop entries (v4.123)', () => {
   const gx = Object.create(GTAExpansionSystem.prototype);
   gx._csActive = false;

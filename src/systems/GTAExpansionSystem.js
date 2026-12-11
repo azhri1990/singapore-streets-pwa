@@ -474,11 +474,15 @@ export class GTAExpansionSystem {
     _renderCutsceneLine() {
         const cs = this._csActive;
         const line = cs.lines[cs.index];
-        this.cs.speaker.textContent = line.s;
-        this.cs.speaker.style.color = SPEAKERS[line.s] || '#7dd3fc';
-        const avatarColor = SPEAKERS[line.s] || '#38bdf8';
-        this.cs.avatar.style.background = avatarColor;
-        this.cs.avatar.textContent = (line.s[0] || '?').toUpperCase();
+        // v4.125: speaker/avatar only on line change (was every typewriter step)
+        if (cs._renderedIndex !== cs.index) {
+            cs._renderedIndex = cs.index;
+            this.cs.speaker.textContent = line.s;
+            this.cs.speaker.style.color = SPEAKERS[line.s] || '#7dd3fc';
+            const avatarColor = SPEAKERS[line.s] || '#38bdf8';
+            this.cs.avatar.style.background = avatarColor;
+            this.cs.avatar.textContent = (line.s[0] || '?').toUpperCase();
+        }
         this.cs.text.textContent = line.t.slice(0, Math.floor(cs.chars));
     }
 
@@ -10723,8 +10727,9 @@ export class GTAExpansionSystem {
         if (cs) {
             const line = cs.lines[cs.index];
             if (cs.chars < line.t.length) {
+                const prevShown = Math.floor(cs.chars);
                 cs.chars = Math.min(line.t.length, cs.chars + dt * 42);
-                this._renderCutsceneLine();
+                if (Math.floor(cs.chars) !== prevShown) this._renderCutsceneLine(); // v4.125: text write only on new char
             }
         }
     }
