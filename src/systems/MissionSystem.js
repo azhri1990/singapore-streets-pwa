@@ -31,7 +31,8 @@ export class MissionSystem {
     createHUD() {
         this.hud = document.createElement('div');
         this.hud.id = 'mission-hud';
-        this.hud.style.cssText = 'position:fixed;left:16px;top:130px;z-index:1001;width:min(310px,calc(100vw - 32px));padding:12px;border:1px solid #00d9ff;border-radius:10px;background:rgba(5,15,28,.88);color:#fff;font:12px/1.45 Arial,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);';
+        this._missionsOpen = false; // v4.33: list collapsed by default (SA-mobile minimal HUD)
+        this.hud.style.cssText = 'position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(118px + env(safe-area-inset-top));z-index:1001;width:min(288px,calc(100vw - 24px));padding:10px 12px;border:1px solid rgba(148,197,255,.35);border-radius:8px;background:rgba(8,12,20,.82);color:#fff;font:12px/1.45 Arial,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);';
         document.body.appendChild(this.hud);
         this.renderHUD();
     }
@@ -48,14 +49,17 @@ export class MissionSystem {
         const status = mission
             ? `<strong style="color:#00e5ff">${mission.title}</strong><br><span>${mission.description}</span><br><span style="color:#ffd54a">Checkpoint ${mission.checkpointIndex + 1}/${mission.checkpoints.length}: ${this.distanceToTarget()} m</span>${vehicleHint}`
             : '<strong style="color:#00e5ff">City Campaign</strong><br><span>Visit a glowing start point or choose a mission below.</span>';
-        const actions = mission ? '<button data-action="cancel">Cancel mission</button>' : this.missions.map((item) => `<button data-mission="${item.id}">${item.type}: ${item.title}${this.bestScores[item.id] ? ` · ★ ${this.bestScores[item.id].stars}` : ''}</button>`).join('');
+        const actions = mission ? '<button data-action="cancel">Cancel mission</button>'
+            : `<button data-action="toggle-missions">${this._missionsOpen ? '▾' : '▸'} Missions (${this.missions.length})</button>` + (this._missionsOpen ? this.missions.map((item) => `<button data-mission="${item.id}">${item.type}: ${item.title}${this.bestScores[item.id] ? ` · ★ ${this.bestScores[item.id].stars}` : ''}</button>`).join('') : '');
         this.hud.innerHTML = `${status}<div style="margin:8px 0;color:#a8ffb0">Cash: SGD ${cash} · Reputation: ${this.reputation} · Completed: ${this.completed}</div><div style="display:grid;gap:5px">${actions}</div>`;
         this.hud.querySelectorAll('[data-mission]').forEach((button) => { button.style.cssText = this.buttonStyle(); button.onclick = () => this.start(button.dataset.mission); });
         const cancel = this.hud.querySelector('[data-action="cancel"]');
         if (cancel) { cancel.style.cssText = this.buttonStyle('#5c2430'); cancel.onclick = () => this.cancel(); }
+        const tog = this.hud.querySelector('[data-action="toggle-missions"]');
+        if (tog) { tog.style.cssText = this.buttonStyle('#1d2b3a'); tog.onclick = () => { this._missionsOpen = !this._missionsOpen; this.renderHUD(); }; }
     }
 
-    buttonStyle(background = '#124d63') { return `padding:7px 8px;border:1px solid #30d5ff;border-radius:5px;background:${background};color:#fff;text-align:left;cursor:pointer;font:inherit;`; }
+    buttonStyle(background = '#16222e') { return `padding:7px 8px;border:1px solid rgba(148,197,255,.35);border-radius:5px;background:${background};color:#fff;text-align:left;cursor:pointer;font:inherit;`; }
 
     start(id) {
         const template = this.missions.find((mission) => mission.id === id);

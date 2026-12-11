@@ -4215,6 +4215,21 @@ replacement for the real thing.
   prob=0 + integration PASS.
   APK 44,571,379 B, SHA-256
   `db4c1b8b7b3c0d022ea5b28c674fd2c079de3094ab2c0d83c8c6a8d0018e80a2`
+- v4.33 (S194 HUD declutter: display/design/layout parity;
+  counts otherwise unchanged: 149 missions / 225 venues / 208
+  types / 316 roster, 208/208 GLB): gamedev vault game-ui-ux
+  guidance (anchors/safe areas, event-driven HUD, minimal
+  persistent chrome) + SA-mobile minimal-HUD comparison — the
+  mission panel listed every mission button permanently (the
+  huge left panel in device screenshots). Now collapsed by
+  default behind a "▸ Missions (n)" toggle (status + cash stay
+  visible), safe-area insets on the panel, borders/buttons
+  muted from neon cyan to steel rgba(148,197,255,.35) on dark
+  chrome. Smoke: v433 ALL PASS (executed collapsed/expanded
+  renderHUD) + unit suite 14/14 + sweep v241-v433 excl. v290
+  pass=192 prob=0 + integration PASS.
+  APK 44,571,377 B, SHA-256
+  `fcffceb3a4c3f7f49c1f1dbec1a03e4a4aab99b4bd3f72d09353d5037a9c3da5`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
