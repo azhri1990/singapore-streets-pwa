@@ -1449,15 +1449,23 @@ export class SingaporeGame {
         document.body.appendChild(this.minimap);
 
         this.minimapCtx = this.minimap.getContext('2d');
+        // v4.98: prerender static minimap layer once
+        try {
+            this._minimapStatic = document.createElement('canvas');
+            this._minimapStatic.width = 200; this._minimapStatic.height = 200;
+            const _sctx = this._minimapStatic.getContext('2d');
+            if (_sctx) this._renderMinimapStatic(_sctx);
+        } catch (e) { this._minimapStatic = null; }
     }
 
-    updateMinimap() {
-        const ctx = this.minimapCtx;
+
+    // v4.98: static minimap layer (bg + districts + roads + MRT), rendered
+    // once into an offscreen canvas instead of every sim step.
+    _renderMinimapStatic(sctx) {
         const scale = 0.2;
-        
         // Clear
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-        ctx.fillRect(0, 0, 200, 200);
+        sctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        sctx.fillRect(0, 0, 200, 200);
         
         // Draw districts
         for (const district of SingaporeMapData.districts) {
@@ -1465,29 +1473,46 @@ export class SingaporeGame {
             const y = 100 + district.z * scale;
             const radius = district.radius * scale;
             
-            ctx.beginPath();
-            ctx.arc(x, y, radius, 0, Math.PI * 2);
-            ctx.fillStyle = district.color + '40';
-            ctx.fill();
-            ctx.strokeStyle = district.color;
-            ctx.stroke();
+            sctx.beginPath();
+            sctx.arc(x, y, radius, 0, Math.PI * 2);
+            sctx.fillStyle = district.color + '40';
+            sctx.fill();
+            sctx.strokeStyle = district.color;
+            sctx.stroke();
         }
         
         // Draw roads
-        ctx.strokeStyle = '#808080';
-        ctx.lineWidth = 1;
+        sctx.strokeStyle = '#808080';
+        sctx.lineWidth = 1;
         for (const road of [...SingaporeMapData.expressways, ...SingaporeMapData.majorRoads]) {
-            ctx.beginPath();
+            sctx.beginPath();
             for (let i = 0; i < road.path.length; i++) {
                 const [x, z] = road.path[i];
                 const px = 100 + x * scale;
                 const py = 100 + z * scale;
-                if (i === 0) ctx.moveTo(px, py);
-                else ctx.lineTo(px, py);
+                if (i === 0) sctx.moveTo(px, py);
+                else sctx.lineTo(px, py);
             }
-            ctx.stroke();
+            sctx.stroke();
         }
+        // Draw MRT stations
+        sctx.fillStyle = '#ff0000';
+        for (const station of SingaporeMapData.mrtStations) {
+            const sx = 100 + station.x * scale;
+            const sy = 100 + station.z * scale;
+            sctx.fillRect(sx - 2, sy - 2, 4, 4);
+        }
+    }
+
+    updateMinimap() {
+        const ctx = this.minimapCtx;
+        const scale = 0.2;
         
+        // v4.98: static layer (bg/districts/roads) prerendered once —
+        // per-step cost is one drawImage + dynamic elements only.
+        if (this._minimapStatic) ctx.drawImage(this._minimapStatic, 0, 0);
+        else this._renderMinimapStatic(ctx);
+
         // GPS route to the active mission checkpoint (Definitive-style route line)
         const px = 100 + this.player.position.x * scale;
         const py = 100 + this.player.position.z * scale;
@@ -1531,13 +1556,6 @@ export class SingaporeGame {
         ctx.lineWidth = 2;
         ctx.stroke();
         
-        // Draw MRT stations
-        ctx.fillStyle = '#ff0000';
-        for (const station of SingaporeMapData.mrtStations) {
-            const sx = 100 + station.x * scale;
-            const sy = 100 + station.z * scale;
-            ctx.fillRect(sx - 2, sy - 2, 4, 4);
-        }
     }
 
     animate() {
