@@ -4245,6 +4245,25 @@ replacement for the real thing.
   state: handset on v4.27 — v4.34 installer launched at ship.
   APK 44,571,378 B, SHA-256
   `d3b58fdbd60b69149693c5916e511f4efec33505eb51296010f76f400cdc3e75`
+- v4.35 (S195 professional icon/logo/template + working radar;
+  counts otherwise unchanged: 149 missions / 225 venues / 208
+  types / 316 roster, 208/208 GLB): user directive — latest-top-
+  2026 professional look, amateur tells removed. Icon v3:
+  clean sunset skyline (haze far layer, MBS+Flyer silhouettes,
+  sun glow, Marina water glitter, subtle grain/vignette; stick
+  palms and flat road removed). Logo v3: condensed letterspaced
+  uppercase gradient, hairline rule, no white keyline outline.
+  Loading template gains the SA-style bar + gameplay tip under
+  the logo. REAL BUGFIX: minimap drew to a child canvas nested
+  inside the displayed canvas (never rendered — the black box
+  in device screenshots); now draws on the displayed canvas,
+  circular SA-radar frame, safe-area insets, muted border.
+  Mission chrome muted (#00e5ff/#a8ffb0 -> steel/soft tones,
+  completion card included). Smoke: v435 ALL PASS (executed
+  updateMinimap draw calls) + unit 14/14 + sweep v241-v435
+  excl. v290 pass=194 prob=0 + integration PASS.
+  APK 44,167,478 B, SHA-256
+  `d66a447a2e49dbef3b5422ee5ac845361d75d9395744b8e3250891ef7b2f46be`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

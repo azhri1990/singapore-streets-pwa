@@ -1348,26 +1348,27 @@ export class SingaporeGame {
     createMinimap() {
         this.minimap = document.createElement('canvas');
         this.minimap.id = 'minimap';
+        this.minimap.width = 200;
+        this.minimap.height = 200;
         this.minimap.style.cssText = `
             position: fixed;
-            bottom: 20px;
-            right: 20px;
-            width: 200px;
-            height: 200px;
+            bottom: calc(20px + env(safe-area-inset-bottom));
+            right: calc(20px + env(safe-area-inset-right));
+            width: min(200px, 38vw);
+            height: auto;
+            aspect-ratio: 1;
             background: rgba(0, 0, 0, 0.8);
-            border: 2px solid #00ffff;
-            border-radius: 8px;
+            border: 1px solid rgba(148, 197, 255, 0.45);
+            border-radius: 50%;
             z-index: 1000;
             overflow: hidden;
         `;
-        
-        this.minimapCanvas = document.createElement('canvas');
-        this.minimapCanvas.width = 200;
-        this.minimapCanvas.height = 200;
-        this.minimap.appendChild(this.minimapCanvas);
+        // v4.35: draw on the DISPLAYED canvas itself — the old code drew to
+        // a child canvas nested inside this canvas (never rendered: black box).
+        this.minimapCanvas = this.minimap;
         document.body.appendChild(this.minimap);
-        
-        this.minimapCtx = this.minimapCanvas.getContext('2d');
+
+        this.minimapCtx = this.minimap.getContext('2d');
     }
 
     updateMinimap() {

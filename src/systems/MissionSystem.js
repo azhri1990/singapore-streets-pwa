@@ -47,11 +47,11 @@ export class MissionSystem {
         const vehicleHint = mission?.requiredVehicle && !this.hasRequiredVehicle()
             ? '<br><span style="color:#ffcf6d">Enter the nearby taxi to continue.</span>' : '';
         const status = mission
-            ? `<strong style="color:#00e5ff">${mission.title}</strong><br><span>${mission.description}</span><br><span style="color:#ffd54a">Checkpoint ${mission.checkpointIndex + 1}/${mission.checkpoints.length}: ${this.distanceToTarget()} m</span>${vehicleHint}`
-            : '<strong style="color:#00e5ff">City Campaign</strong><br><span>Visit a glowing start point or choose a mission below.</span>';
+            ? `<strong style="color:#e8f4ff">${mission.title}</strong><br><span>${mission.description}</span><br><span style="color:#ffd54a">Checkpoint ${mission.checkpointIndex + 1}/${mission.checkpoints.length}: ${this.distanceToTarget()} m</span>${vehicleHint}`
+            : '<strong style="color:#e8f4ff">City Campaign</strong><br><span>Visit a glowing start point or choose a mission below.</span>';
         const actions = mission ? '<button data-action="cancel">Cancel mission</button>'
             : `<button data-action="toggle-missions">${this._missionsOpen ? '▾' : '▸'} Missions (${this.missions.length})</button>` + (this._missionsOpen ? this.missions.map((item) => `<button data-mission="${item.id}">${item.type}: ${item.title}${this.bestScores[item.id] ? ` · ★ ${this.bestScores[item.id].stars}` : ''}</button>`).join('') : '');
-        this.hud.innerHTML = `${status}<div style="margin:8px 0;color:#a8ffb0">Cash: SGD ${cash} · Reputation: ${this.reputation} · Completed: ${this.completed}</div><div style="display:grid;gap:5px">${actions}</div>`;
+        this.hud.innerHTML = `${status}<div style="margin:8px 0;color:#cfe3c0">Cash: SGD ${cash} · Reputation: ${this.reputation} · Completed: ${this.completed}</div><div style="display:grid;gap:5px">${actions}</div>`;
         this.hud.querySelectorAll('[data-mission]').forEach((button) => { button.style.cssText = this.buttonStyle(); button.onclick = () => this.start(button.dataset.mission); });
         const cancel = this.hud.querySelector('[data-action="cancel"]');
         if (cancel) { cancel.style.cssText = this.buttonStyle('#5c2430'); cancel.onclick = () => this.cancel(); }
@@ -133,7 +133,7 @@ export class MissionSystem {
     showScoreCard(mission, score, isBest) {
         const card = document.createElement('div');
         card.style.cssText = 'position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6);font-family:Arial,sans-serif;';
-        card.innerHTML = `<section style="width:min(360px,100%);padding:24px;border:1px solid #00e5ff;border-radius:14px;background:#0b1b2c;color:#fff;text-align:center;box-shadow:0 8px 30px #000"><h2 style="margin:0;color:#00e5ff">Mission Complete</h2><h3>${mission.title}</h3><div style="font-size:30px;color:#ffd54a">${'★'.repeat(score.stars)}${'☆'.repeat(3 - score.stars)}</div><p>Time: ${score.seconds}s${isBest ? ' · New best!' : ''}</p><p style="color:#a8ffb0">+SGD ${mission.reward} · +${mission.reputation} reputation</p><button style="padding:9px 18px;border:0;border-radius:6px;background:#00bcd4;color:#05131d;font-weight:bold;cursor:pointer">Continue</button></section>`;
+        card.innerHTML = `<section style="width:min(360px,100%);padding:24px;border:1px solid rgba(148,197,255,.35);border-radius:14px;background:#0b1b2c;color:#fff;text-align:center;box-shadow:0 8px 30px #000"><h2 style="margin:0;color:#e8f4ff">Mission Complete</h2><h3>${mission.title}</h3><div style="font-size:30px;color:#ffd54a">${'★'.repeat(score.stars)}${'☆'.repeat(3 - score.stars)}</div><p>Time: ${score.seconds}s${isBest ? ' · New best!' : ''}</p><p style="color:#cfe3c0">+SGD ${mission.reward} · +${mission.reputation} reputation</p><button style="padding:9px 18px;border:0;border-radius:6px;background:#2b4a67;color:#fff;font-weight:bold;cursor:pointer">Continue</button></section>`;
         card.querySelector('button').onclick = () => card.remove(); document.body.appendChild(card);
     }
 
