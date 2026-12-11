@@ -4575,9 +4575,11 @@ replacement for the real thing.
   backdrop fade-in (opacity 0.35), drop-shadow logo, 18+ rating corner.
   Removed bright cyan/pink cartoon gradient — now warm white/gray like
   GTA SA mobile. _setLoadingProgress() wired to setupGame milestones.
+  Build metadata fix: APK versionCode/versionName bumped 350/4.49 → 359/4.59;
+  SW cache name versioned to v4.59-offline.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
-  `c84fafe72526b36a93f700989e6e07e914527a96ea200e655d579cac2ea3c9f0`
+  `0c56d14fde1104e787e030c3e0b7b510eadb2fb33701735b35220f044261d03e`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
