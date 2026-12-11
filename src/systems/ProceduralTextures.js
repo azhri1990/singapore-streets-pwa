@@ -15,13 +15,27 @@ function mulberry32(seed) {
 }
 
 export class ProceduralTextures {
-    static _make(size, draw, { repeat = [1, 1], seed = 1 } = {}) {
+    static _make(size, draw, { repeat = [1, 1], seed = 1, upscale = 1, detail = null } = {}) {
         const canvas = document.createElement('canvas');
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext('2d');
-        draw(ctx, size, mulberry32(seed));
-        const tex = new THREE.CanvasTexture(canvas);
+        const rng = mulberry32(seed);
+        draw(ctx, size, rng);
+        // v4.47: ground-class textures render at 2x via smoothed upscale +
+        // hi-res speckle detail — close-up texel density without paying
+        // 4x per-pixel fBm generation at boot (load stays fast).
+        let srcCanvas = canvas;
+        if (upscale > 1) {
+            const hi = document.createElement('canvas');
+            hi.width = hi.height = size * upscale;
+            const hctx = hi.getContext('2d');
+            hctx.imageSmoothingEnabled = true;
+            hctx.drawImage(canvas, 0, 0, hi.width, hi.height);
+            if (detail) this._speckle(hctx, hi.width, rng, detail.count, detail.colors, detail.min, detail.max);
+            srcCanvas = hi;
+        }
+        const tex = new THREE.CanvasTexture(srcCanvas);
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
         tex.repeat.set(repeat[0], repeat[1]);
@@ -197,7 +211,7 @@ export class ProceduralTextures {
             }
             ctx.putImageData(img, 0, 0);
             this._speckle(ctx, s, rng, 1600, ['#6d8f3a', '#87a03f', '#4d6d30'], 1, 2);
-        }, { seed });
+        }, { seed, upscale: 2, detail: { count: 2600, colors: ['#6d8f3a', '#87a03f', '#4d6d30'], min: 1, max: 2 } });
     }
 
     // Fractal-noise concrete: grey fBm mottling + expansion joints (tileable).
@@ -225,7 +239,7 @@ export class ProceduralTextures {
                 ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, s); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(s, p); ctx.stroke();
             }
-        }, { seed });
+        }, { seed, upscale: 2, detail: { count: 2600, colors: ['rgba(90,94,100,0.5)', 'rgba(220,224,228,0.5)'], min: 1, max: 2 } });
     }
 
     // Fractal-noise road: fBm asphalt base with the usual markings drawn over.
@@ -262,7 +276,7 @@ export class ProceduralTextures {
                 const y = rng() < 0.72 ? s / 2 - 4 + rng() * 8 : (rng() < 0.5 ? 10 + rng() * 5 : s - 15 + rng() * 5);
                 ctx.fillRect(rng() * s, y, 2, 2);
             }
-        }, { seed });
+        }, { seed, upscale: 2, detail: { count: 2600, colors: ['#3c3f45', '#2a2d31', '#46494f'], min: 1, max: 2 } });
     }
 
     // Fractal-noise sand: warm fBm drift over speckle (tileable).

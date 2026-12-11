@@ -4426,6 +4426,17 @@ replacement for the real thing.
   integration PASS. Install state: handset on v4.45.
   APK 46,051,771 B, SHA-256
   `e3a9f93506486c5d0fddca91ae10015323874d341cd2a02ace337d4d9735f42a`
+- v4.47 (S206 ground texture density 2x; counts otherwise
+  unchanged: 149 missions / 225 venues / 208 types / 316 roster,
+  208/208 GLB): terrain/concrete/road procedural textures now
+  render at effective 1024px via smoothed 2x canvas upscale +
+  hi-res speckle detail pass (2600 specks each) — close-up
+  ground texel density doubles without the 4x per-pixel fBm
+  boot cost (base generation stays 512). Smoke: v447 ALL PASS
+  + unit 16/16 + sweep v241-v447 excl. v290 pass=206 prob=0 +
+  integration PASS. Install state: handset on v4.45.
+  APK 46,051,773 B, SHA-256
+  `b4d46f89ff7eb49e7f31b0a72e20151bbf8402a98f2d12d2e264b8eb9b405cc0`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
