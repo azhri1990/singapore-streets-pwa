@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ThirdPersonCamera } from '../world/SingaporeMap.js';
-import { followDistance, lookLead } from '../core/GameLoop.js';
+import { followDistance, lookLead, remapKey } from '../core/GameLoop.js';
 
 // Reused hot-path temporaries (zero allocation per frame)
 const _ccInput = new THREE.Vector3();
@@ -49,6 +49,7 @@ export class CharacterController {
         this.cameraHeight = 2;
         this.mouseSensitivity = 0.002;
         this.invertY = false; // v4.82: SettingsOverlay Controls toggle (was dead)
+        this.keyRemap = {}; // v4.84: action -> KeyboardEvent.code (SettingsOverlay remap grid)
         
         // Input state
         this.keys = {};
@@ -199,15 +200,15 @@ export class CharacterController {
         // Keyboard
         this.boundKeyDown = (e) => {
             this.keys[e.code] = true;
-            if (e.code === 'Space' && this.onGround && !this.isSwimming) {
+            if (e.code === remapKey(this.keyRemap, 'jump', 'Space') && this.onGround && !this.isSwimming) {
                 this.jump();
             }
-            if (e.code === 'ShiftLeft') this.isRunning = true;
+            if (e.code === remapKey(this.keyRemap, 'sprint', 'ShiftLeft')) this.isRunning = true;
         };
         
         this.boundKeyUp = (e) => {
             this.keys[e.code] = false;
-            if (e.code === 'ShiftLeft') this.isRunning = false;
+            if (e.code === remapKey(this.keyRemap, 'sprint', 'ShiftLeft')) this.isRunning = false;
         };
         
         this.boundMouseMove = (e) => {
@@ -347,10 +348,10 @@ export class CharacterController {
         if (this.externalMoveInput.lengthSq() > 0) {
             input.copy(this.externalMoveInput);
         } else {
-            if (this.keys['KeyW'] || this.keys['ArrowUp']) input.z -= 1;
-            if (this.keys['KeyS'] || this.keys['ArrowDown']) input.z += 1;
-            if (this.keys['KeyA'] || this.keys['ArrowLeft']) input.x -= 1;
-            if (this.keys['KeyD'] || this.keys['ArrowRight']) input.x += 1;
+            if (this.keys[remapKey(this.keyRemap, 'forward', 'KeyW')] || this.keys['ArrowUp']) input.z -= 1;
+            if (this.keys[remapKey(this.keyRemap, 'back', 'KeyS')] || this.keys['ArrowDown']) input.z += 1;
+            if (this.keys[remapKey(this.keyRemap, 'left', 'KeyA')] || this.keys['ArrowLeft']) input.x -= 1;
+            if (this.keys[remapKey(this.keyRemap, 'right', 'KeyD')] || this.keys['ArrowRight']) input.x += 1;
         }
         
         const isRunning = this.externalMoveInput.lengthSq() > 0 ? this.externalRunning : this.isRunning;

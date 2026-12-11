@@ -366,6 +366,9 @@ export class SingaporeGame {
           if (this.player) this.player.invertY = _invY;
           if (this.player?.thirdPersonCamera) this.player.thirdPersonCamera.invertY = _invY;
           if (this.controllerSupport) this.controllerSupport.invertY = _invY; }
+        { const _remap = { ...(this.settingsOverlay.settings?.controls?.keyboardRemap || {}) }; // v4.84: initial remap sync
+          if (this.player) this.player.keyRemap = _remap;
+          if (this.desktopControls) this.desktopControls.keyRemap = _remap; }
         this._setLoadingProgress(80);
         
         // Lazy loaded systems (initialized on first use)

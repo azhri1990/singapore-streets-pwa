@@ -1,10 +1,13 @@
 // Desktop keyboard/mouse controls for Singapore Streets
 // Works alongside MobileGTAControls
 
+import { remapKey } from '../core/GameLoop.js';
+
 export class DesktopControls {
   constructor(game) {
     this.game = game;
     this.keys = {};
+    this.keyRemap = {}; // v4.84: action -> KeyboardEvent.code (SettingsOverlay grid)
     this.mouseDown = false;
     this.isMouseDown = false;
     this.movement = { x: 0, z: 0 };
@@ -37,11 +40,11 @@ export class DesktopControls {
     this.keys[e.code] = true;
     
     // Quick actions
-    if (e.code === 'Space') {
+    if (e.code === remapKey(this.keyRemap, 'jump', 'Space')) {
       e.preventDefault();
       if (this.game.player) this.game.player.jump?.();
     }
-    if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+    if (e.code === remapKey(this.keyRemap, 'forward', 'KeyW') || e.code === 'ArrowUp') {
       this.game.player?.walk?.(0, 1);
     }
   }
@@ -72,13 +75,13 @@ export class DesktopControls {
     this.movement.x = 0;
     this.movement.z = 0;
     
-    if (this.keys['KeyW'] || this.keys['ArrowUp']) this.movement.z -= 1;
-    if (this.keys['KeyS'] || this.keys['ArrowDown']) this.movement.z += 1;
-    if (this.keys['KeyA'] || this.keys['ArrowLeft']) this.movement.x -= 1;
-    if (this.keys['KeyD'] || this.keys['ArrowRight']) this.movement.x += 1;
+    if (this.keys[remapKey(this.keyRemap, 'forward', 'KeyW')] || this.keys['ArrowUp']) this.movement.z -= 1;
+    if (this.keys[remapKey(this.keyRemap, 'back', 'KeyS')] || this.keys['ArrowDown']) this.movement.z += 1;
+    if (this.keys[remapKey(this.keyRemap, 'left', 'KeyA')] || this.keys['ArrowLeft']) this.movement.x -= 1;
+    if (this.keys[remapKey(this.keyRemap, 'right', 'KeyD')] || this.keys['ArrowRight']) this.movement.x += 1;
 
-    // Sprint
-    const isSprinting = this.keys['ShiftLeft'] || this.keys['ShiftRight'];
+    // Sprint (ShiftRight kept as always-on alias)
+    const isSprinting = this.keys[remapKey(this.keyRemap, 'sprint', 'ShiftLeft')] || this.keys['ShiftRight'];
     
     // Normalize diagonal
     const len = Math.hypot(this.movement.x, this.movement.z);

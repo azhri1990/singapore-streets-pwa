@@ -2,7 +2,7 @@
 // Run: npm run test:unit   (node:test; integration suite stays `npm test`)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate } from '../src/core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
 import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager } from '../src/systems/QualityManager.js';
@@ -540,4 +540,12 @@ test('update version compare (v4.83 checker)', () => {
   assert.equal(so.compareVersions('4.83.0', '4.83.0'), 0);
   assert.equal(so.compareVersions('5', '4.99.99'), 1);
   assert.equal(so.compareVersions('4.83', '4.83.0'), 0);
+});
+
+test('remapKey: remapped code wins, fallback otherwise (v4.84)', () => {
+  assert.equal(remapKey({ forward: 'KeyI' }, 'forward', 'KeyW'), 'KeyI');
+  assert.equal(remapKey({}, 'forward', 'KeyW'), 'KeyW');
+  assert.equal(remapKey(null, 'jump', 'Space'), 'Space');
+  assert.equal(remapKey({ jump: '' }, 'jump', 'Space'), 'Space', 'empty string falls back');
+  assert.equal(remapKey({ sprint: 42 }, 'sprint', 'ShiftLeft'), 'ShiftLeft', 'non-string falls back');
 });

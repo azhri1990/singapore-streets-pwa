@@ -46,6 +46,13 @@ export function consumeCullGate(state, x, z, lodScale, moveEps = 3, maxCalls = 3
     return due;
 }
 
+// v4.84: keyboard-remap lookup (SettingsOverlay Controls tab). Pure:
+// returns the remapped KeyboardEvent.code for an action, or fallback.
+export function remapKey(remap, action, fallback) {
+    const v = remap?.[action];
+    return (typeof v === 'string' && v.length > 0) ? v : fallback;
+}
+
 // v4.25: shortest-arc angle interpolation for render-alpha visuals
 // (gta7 GameLoop passes alpha to render; SG applies it to the player
 // vehicle transform between sim steps). Pure, unit-tested.

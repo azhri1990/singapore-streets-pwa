@@ -94,7 +94,9 @@ export class SettingsOverlay {
         if (this.game.player) {
             this.game.player.invertY = !!c.invertY;
             if (this.game.player.thirdPersonCamera) this.game.player.thirdPersonCamera.invertY = !!c.invertY;
+            this.game.player.keyRemap = { ...(c.keyboardRemap || {}) }; // v4.84
         }
+        if (this.game.desktopControls) this.game.desktopControls.keyRemap = { ...(c.keyboardRemap || {}) };
     }
 
     applyTouch() {
@@ -308,10 +310,11 @@ export class SettingsOverlay {
                         <p style="color: #aaa; margin-bottom: 12px;">Click a button to remap. Press Escape to cancel.</p>
                         <div id="ctrl-remap-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px;">
                             ${Object.entries({
-                                'A / Cross': 'action', 'B / Circle': 'exit', 'X / Square': 'attack', 'Y / Triangle': 'mission',
-                                'L1 / LB': 'aim', 'R1 / RB': 'sprint', 'L2 / LT': 'brake', 'R2 / RT': 'throttle',
-                                'L3': 'crouch', 'R3': 'cameraReset', 'Start / Options': 'pause', 'Select / Share': 'menu',
-                                'D-Pad Up': 'chat', 'D-Pad Down': 'radio', 'D-Pad Left': 'customize', 'D-Pad Right': 'property'
+                                'Move Forward': 'forward', 'Move Back': 'back', 'Strafe Left': 'left', 'Strafe Right': 'right',
+                                'Jump': 'jump', 'Sprint': 'sprint'
+                                // v4.84: grid repurposed to keyboard actions with real consumers
+                                // (CharacterController + DesktopControls). Previous gamepad-action
+                                // rows (crouch/aim/chat/...) had zero consumers anywhere.
                             }).map(([label, action]) => `
                                 <button class="remap-btn" data-action="${action}" style="padding: 10px; border: 1px solid #444; border-radius: 6px; background: rgba(255,255,255,0.05); color: #fff; cursor: pointer; touch-action: manipulation; text-align: left;">
                                     <span style="color: #00ffff;">${label}:</span> <span class="remap-value">${c.keyboardRemap[action] || 'default'}</span>
