@@ -175,8 +175,15 @@ export class QualityManager {
     const preset = this.preset;
     const renderer = this.game.renderer;
 
-    // Pixel ratio
-    renderer.setPixelRatio(Math.min(preset.dpr, window.devicePixelRatio));
+    // Pixel ratio. v4.94: capped at 1600px internal width (1920px on
+    // ssao/ultra), mirroring GraphicsUpgradeSystem._applyResScale —
+    // previously the cap only applied inside the governor, so boot and
+    // preset switches ran uncapped (e.g. DPR-lifted 3.25) until it stepped.
+    {
+      const capPx = preset.ssao ? 1920 : 1600;
+      const cap = capPx / (window.innerWidth || 1280);
+      renderer.setPixelRatio(Math.max(0.5, Math.min(preset.dpr, window.devicePixelRatio, cap)));
+    }
 
     // v4.75: keep post-processing buffers matched to the new pixel ratio.
     // Without this, composer RTs kept the previous preset's size until

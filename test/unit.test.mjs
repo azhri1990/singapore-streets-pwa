@@ -561,6 +561,25 @@ test('parseBrightness clamps + defaults (v4.93)', () => {
   assert.equal(qm.game.renderer.toneMappingExposure, 0.8, 'applyBrightness drives exposure');
 });
 
+test('applyPreset caps internal width at 1600px on mobile presets (v4.94)', () => {
+  globalThis.window = { devicePixelRatio: 3.25, innerWidth: 800, innerHeight: 400 };
+  try {
+    let seen = null;
+    const qm = Object.create(QualityManager.prototype);
+    qm.quality = 'high'; qm._onPresetChange = null;
+    qm.preset = { dpr: 3.25, shadows: true, pbr: true, shadowMapSize: 1024, ssao: false, fpsCap: 30 };
+    qm.game = {
+      renderer: { setPixelRatio: (v) => { seen = v; }, shadowMap: {} },
+      scene: { traverse: () => {} },
+      realisticGraphics: { syncComposer: () => {} },
+    };
+    qm.applyPreset();
+    assert.equal(seen, 2, 'min(3.25 dpr, 3.25 device, 1600/800=2 cap) = 2');
+  } finally {
+    delete globalThis.window;
+  }
+});
+
 test('invertY flips camera pitch direction (v4.82)', () => {
   const cam = new ThirdPersonCamera({}, { position: new THREE.Vector3() });
   assert.equal(cam.invertY, false, 'default not inverted');

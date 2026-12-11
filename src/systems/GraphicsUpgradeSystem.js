@@ -415,16 +415,9 @@ export class GraphicsUpgradeSystem {
         this._ensureEnvironment();
         this._applyCanvasGrade();
         // Persisted resolution scale (Graphics app) — applied every boot.
-        try {
-            const scale = parseFloat(localStorage.getItem('sg-res-scale') || '1');
-            if (scale && scale !== 1) {
-                const base = Math.min(window.devicePixelRatio || 1, this.game.qualityManager?.get()?.dpr || 2);
-                r.setPixelRatio(base * scale * (this._autoResScale || 1));
-                // Composer was built before this persisted scale applied —
-                // sync its buffers or the post chain renders at the wrong size.
-                try { this.game.realisticGraphics?.syncComposer?.(); } catch (e) { /* ignore */ }
-            }
-        } catch (e) { /* ignore */ }
+        // v4.94: route through _applyResScale (applies the 1600/1920px
+        // internal-width cap + composer sync; the inline formula was uncapped).
+        this._applyResScale();
     }
 
     // Volumetric fog pass setup — adds screen-space raymarched height fog
