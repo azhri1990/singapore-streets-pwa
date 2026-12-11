@@ -2,7 +2,7 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.53 local build.
+Singapore Streets figures are from the v4.54 local build.
 
 ## Size & code bytes
 
@@ -4515,6 +4515,17 @@ replacement for the real thing.
   v449 PASS.
   APK 44,040,192 B, SHA-256
   `27ae8abe46597377374a8f4ebc6f2280d2fbfb1fd530bfc7ebf472ade2614246`
+- v4.54 (S213 StreamedWorld integration layer: StreamedWorldIntegration
+  bridges chunk streaming to authored buildings/props; counts otherwise
+  unchanged: 149 missions / 225 venues / 208 types / 316 roster,
+  208/208 GLB): StreamedWorldIntegration.js wires chunk ring to existing
+  _registerAuthoredForCull/_registerPropForCull system, replaces fixed
+  AUTHORED_CULL_RADIUS/PROP_CULL_RADIUS with dynamic loadRadius/unloadRadius
+  (chunkSize=200m, load=2, unload=3 → ~1km/~1.4km rings). lodDistance
+  slider still scales effective radius. All tests pass: unit 16/16,
+  integration PASS, smoke v449 PASS.
+  APK 44,040,192 B, SHA-256
+  `778b59defc9532c1bc074e631c320d338bbfa4041b90590444407211fa406923`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
