@@ -144,6 +144,20 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        // v4.118: pause WebView timers/animations with the activity
+        // (JS intervals + rAF pause too; audio suspends via visibilitychange)
+        if (webView != null) webView.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) webView.onResume();
+    }
+
+    @Override
     protected void onDestroy() {
         if (server != null) server.stop();
         if (webView != null) {

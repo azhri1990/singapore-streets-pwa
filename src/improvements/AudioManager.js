@@ -218,7 +218,11 @@ export class AudioManager {
             try {
                 window.addEventListener('pointerdown', resumeAudio);
                 window.addEventListener('keydown', resumeAudio);
-                document.addEventListener('visibilitychange', () => { if (!document.hidden) resumeAudio(); });
+                document.addEventListener('visibilitychange', () => {
+                    // v4.118: suspend when hidden (ambience beds ran forever in background)
+                    if (document.hidden) { try { this.audioContext?.suspend?.(); } catch (e) { /* ignore */ } }
+                    else resumeAudio();
+                });
             } catch (e) { /* ignore */ }
             // v4.85: master gain bus — every destination connect in this
             // class routes through masterGain so setMasterVolume works.
