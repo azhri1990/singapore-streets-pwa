@@ -329,8 +329,7 @@ export class SingaporeGame {
         this.phoneNotifications = new PhoneNotificationMirror(this);
         this.foodSystem = new SingaporeFoodSystem(this);
         this.mrtSystem = new MRTTravelSystem(this);
-        this.settingsOverlay = new SettingsOverlay(this);
-        this.settingsOverlay = new SettingsOverlay(this);
+        this.settingsOverlay = new SettingsOverlay(this); // v4.48: was instantiated twice (duplicate DOM/listeners)
         
         // Lazy loaded systems (initialized on first use)
         this._lazySystems = {
@@ -979,7 +978,8 @@ export class SingaporeGame {
                 this.toggleRadio();
             }
             if (e.code === 'Escape') {
-                this.saveSystem.save();
+                if (this.settingsOverlay && !this.settingsOverlay.isOpen) this.settingsOverlay.open();
+                this.saveSystem?.save();
             }
             if (e.code === 'KeyJ') {
                 this.toggleJobsPanel();
@@ -1463,6 +1463,7 @@ export class SingaporeGame {
     animate() {
         if (this.destroyed) return;
         this.animationFrameId = requestAnimationFrame(() => this.animate());
+        if (this._paused) { this.lastFrameTime = performance.now(); return; }
 
         // FPS cap based on quality preset
         const fpsCap = this.qualityManager?.get()?.fpsCap || 60;
@@ -1610,6 +1611,13 @@ export class SingaporeGame {
     onPerformanceThrottle(factor) {
     }
     
+    // v4.48: real pause (gta7 freeze pattern) — SettingsOverlay already
+    // called game.pause()/resume() behind guards; neither existed, so the
+    // sim ran behind every menu. Frozen presentation stays on screen.
+    pause() { this._paused = true; }
+    resume() { this._paused = false; this.lastFrameTime = performance.now(); this._simAcc = 0; }
+    isPaused() { return !!this._paused; }
+
     // Deterministic step for automated testing/recording
     pump(dt) {
         this.animateStep(dt || 1/60);

@@ -216,7 +216,7 @@ export class QualityManager {
 
   showMenu() {
     let menu = document.getElementById('quality-menu');
-    if (menu) { menu.remove(); return; }
+    if (menu) { menu.remove(); this.game.resume?.(); return; }
 
     menu = document.createElement('div');
     menu.id = 'quality-menu';
@@ -253,7 +253,7 @@ export class QualityManager {
     menu.querySelectorAll('button[data-quality]').forEach(btn => {
       btn.onclick = () => {
         this.setQuality(btn.dataset.quality);
-        menu.remove();
+        menu.remove(); this.game.resume?.();
       };
     });
 
@@ -313,19 +313,20 @@ export class QualityManager {
       this.preset = { ...QualityManager.PRESETS[this.quality] };
       this.applyPreset();
       this.updateIndicator();
-      menu.remove();
+      menu.remove(); this.game.resume?.();
     };
 
     // Close on outside click
     setTimeout(() => {
       document.addEventListener('click', function closeMenu(e) {
         if (!menu.contains(e.target) && e.target.id !== 'quality-toggle') {
-          menu.remove();
+          menu.remove(); this.game.resume?.();
           document.removeEventListener('click', closeMenu);
         }
       });
     }, 0);
 
+    this.game.pause?.();
     document.body.appendChild(menu);
   }
 

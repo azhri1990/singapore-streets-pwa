@@ -4437,6 +4437,20 @@ replacement for the real thing.
   integration PASS. Install state: handset on v4.45.
   APK 46,051,773 B, SHA-256
   `b4d46f89ff7eb49e7f31b0a72e20151bbf8402a98f2d12d2e264b8eb9b405cc0`
+- v4.48 (S207 real pause freeze; counts otherwise unchanged:
+  149 missions / 225 venues / 208 types / 316 roster, 208/208
+  GLB): audit found SettingsOverlay called game.pause()/
+  resume() behind guards — neither existed, so the sim ran
+  behind every menu (gta7 freezes sim in menus). Implemented
+  pause()/resume()/isPaused() (resume re-anchors clock +
+  clears accumulator), animate() honors the gate, quality
+  menu pauses on open and resumes on all close paths, Escape
+  opens settings (and still saves), and a duplicated
+  SettingsOverlay instantiation removed. Smoke: v448 ALL PASS
+  (executed pause/resume) + unit 16/16 + sweep v241-v448
+  excl. v290 pass=207 prob=0 + integration PASS.
+  APK 46,051,769 B, SHA-256
+  `d1d4ab65fa2a44eaa6305adebbefbc7022c8b1f0287e68ae39ee459ec3f92281`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
