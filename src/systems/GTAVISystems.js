@@ -1795,11 +1795,11 @@ export class GTAVISystems {
         const chip = document.createElement('div');
         chip.id = 'gta-vi-profile';
         chip.style.cssText = 'position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));z-index:1002;width:200px;padding:8px 10px;border-radius:10px;background:rgba(5,12,22,.82);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
-        chip.innerHTML = `<div style="font-size:11px;color:#cbd5f5">CRIMINAL PROFILE · <span id="gta-vi-tier" style="font-weight:bold">Hardened</span></div>
+        chip.innerHTML = `<div style="font-size:12px;color:#cbd5f5">CRIMINAL PROFILE · <span id="gta-vi-tier" style="font-weight:bold">Hardened</span></div>
             <div style="font-size:10px;color:#fde68a;margin-top:4px">FOCUS <span id="gta-vi-focus-pct">30%</span></div>
             <div style="height:7px;background:#332e11;border:1px solid #000"><div id="gta-vi-focus" style="height:100%;width:30%;background:#facc15"></div></div>
-            <div style="font-size:11px;margin-top:4px">👜 Loot bag: SGD <span id="gta-vi-loot">0</span></div>
-            <div id="gta-vi-copscan" style="font-size:11px;color:#7dd3fc"></div>`;
+            <div style="font-size:12px;margin-top:4px">👜 Loot bag: SGD <span id="gta-vi-loot">0</span></div>
+            <div id="gta-vi-copscan" style="font-size:12px;color:#7dd3fc"></div>`;
         document.body.appendChild(chip);
         this.chipEl = chip;
         this.chip = {
@@ -1848,7 +1848,7 @@ export class GTAVISystems {
             ['🎯 Missions', 'missions', `Story chain ${this._missionsDone || 0}/149`],
             ['💼 Business', 'business', `Passive income · earned SGD ${Math.floor(this._bizEarnings || 0)}`],
         ];
-        const body = apps.map(([label, key, sub]) => `<button data-app="${key}">${label}<br><span style="color:#a5b4fc;font-size:11px">${sub}</span></button>`).join('')
+        const body = apps.map(([label, key, sub]) => `<button data-app="${key}" style="min-height:48px;padding:10px 12px;text-align:left;width:100%">${label}<br><span style="color:#a5b4fc;font-size:12px">${sub}</span></button>`).join('')
             + `<div style="color:#a8ffb0;margin-top:8px">Wallet: SGD ${Math.floor(this.player?.money || 0)} · Bank: SGD ${this.bank.checking} · Savings: SGD ${this.bank.savings}</div>`;
         const bind = this._panel('📱 SG Phone', body);
         bind('[data-app]', (el) => {

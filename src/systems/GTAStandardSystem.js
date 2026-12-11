@@ -68,11 +68,11 @@ export class GTAStandardSystem {
         hud.style.cssText = 'position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));z-index:1002;width:min(210px,calc(100vw - 28px));padding:10px 12px;border-radius:10px;background:rgba(5,12,22,.82);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
         hud.innerHTML = `
             <div style="text-align:right;font-family:monospace;font-size:22px;color:#7dff8a;text-shadow:0 0 6px #0f0" id="gta-cash">$0000500</div>
-            <div style="text-align:right;font-size:11px;color:#bcd;margin-bottom:6px" id="gta-clock">--:-- SGT</div>
+            <div style="text-align:right;font-size:12px;color:#bcd;margin-bottom:6px" id="gta-clock">--:-- SGT</div>
             <div style="font-size:10px;color:#ffb3b3">HEALTH</div><div style="height:9px;background:#331111;border:1px solid #000;margin-bottom:4px"><div id="gta-health" style="height:100%;width:100%;background:#e33"></div></div>
             <div style="font-size:10px;color:#a9c8ff">ARMOR</div><div style="height:8px;background:#112033;border:1px solid #000;margin-bottom:4px"><div id="gta-armor" style="height:100%;width:0%;background:#39f"></div></div>
             <div style="font-size:10px;color:#ffe9a9">STAMINA</div><div style="height:7px;background:#332e11;border:1px solid #000;margin-bottom:6px"><div id="gta-stamina" style="height:100%;width:100%;background:#fc3"></div></div>
-            <div style="font-size:12px">🌺 Orchids: <span id="gta-orchids">0</span>/20</div>`;
+            <div style="font-size:13px">🌺 Orchids: <span id="gta-orchids">0</span>/20</div>`;
         document.body.appendChild(hud);
         this.hud = hud;
         this.el = {

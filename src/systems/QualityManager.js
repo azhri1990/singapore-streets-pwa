@@ -240,9 +240,9 @@ export class QualityManager {
     const daySec = Math.round((this.game.graphicsUpgrade?._dayLengthMs || 720000) / 1000);
     menu.innerHTML = `
       <div style="font-weight: bold; margin-bottom: 8px;">Graphics Quality</div>
-      <button data-quality="low" style="width:100%; margin:2px 0; padding:6px; background:${this.quality==='low'?'#00ffff':'#333'}; color:black; border:none; border-radius:4px; cursor:pointer">Low</button>
-      <button data-quality="mid" style="width:100%; margin:2px 0; padding:6px; background:${this.quality==='mid'?'#00ffff':'#333'}; color:black; border:none; border-radius:4px; cursor:pointer">Medium</button>
-      <button data-quality="high" style="width:100%; margin:2px 0; padding:6px; background:${this.quality==='high'?'#00ffff':'#333'}; color:black; border:none; border-radius:4px; cursor:pointer">High</button>
+      <button data-quality="low" style="width:100%; margin:2px 0; padding:10px 8px; background:${this.quality==='low'?'#00ffff':'#333'}; color:black; border:none; border-radius:4px; cursor:pointer">Low</button>
+      <button data-quality="mid" style="width:100%; margin:2px 0; padding:10px 8px; background:${this.quality==='mid'?'#00ffff':'#333'}; color:black; border:none; border-radius:4px; cursor:pointer">Medium</button>
+      <button data-quality="high" style="width:100%; margin:2px 0; padding:10px 8px; background:${this.quality==='high'?'#00ffff':'#333'}; color:black; border:none; border-radius:4px; cursor:pointer">High</button>
       <div style="margin:10px 0 4px; font-size:12px;">Brightness</div>
       <input id="quality-brightness" type="range" min="0.5" max="1.5" step="0.05" value="${this.brightness||1}" style="width:100%">
       <div style="margin:10px 0 4px; font-size:12px;">FPS Cap <span id="fps-value">${this.preset.fpsCap}</span></div>
@@ -251,7 +251,7 @@ export class QualityManager {
       <input id="quality-draw" type="range" min="50" max="300" step="10" value="${this.preset.lodDistance||200}" style="width:100%">
       <div style="margin:10px 0 4px; font-size:12px;">Day Length <span id="day-value">${daySec}s</span></div>
       <input id="quality-day" type="range" min="60" max="1800" step="60" value="${daySec}" style="width:100%">
-      <button id="quality-auto-reset" style="width:100%; margin:8px 0 2px; padding:6px; background:#555; color:white; border:none; border-radius:4px; cursor:pointer">Reset to Auto</button>
+      <button id="quality-auto-reset" style="width:100%; margin:8px 0 2px; padding:10px 8px; background:#555; color:white; border:none; border-radius:4px; cursor:pointer">Reset to Auto</button>
       <div style="font-size:11px; margin-top:8px; opacity:0.7;">Auto-detected: ${auto}</div>
     `;
 

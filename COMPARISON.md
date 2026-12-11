@@ -4349,6 +4349,19 @@ replacement for the real thing.
   plain+bundle) + integration PASS.
   APK 44,167,482 B, SHA-256
   `9f94b8170cdaa9a0155872e9eae7f7cb2b657f00ec0f138887556123069a16f9`
+- v4.42 (S202 HUD legibility/touch-target audit; counts
+  otherwise unchanged: 149 missions / 225 venues / 208 types /
+  316 roster, 208/208 GLB): deep-audit vs mobile accessibility
+  guidance (Android 48dp targets, arm's-length text sizing) and
+  SA-mobile HUD layout found sub-target buttons and 11px
+  persistent text. Mission panel 12->13px with 11px button
+  padding, stats clock/orchids 12/13px, profile chip 11->12px,
+  phone app buttons min-height 48px full-width rows, quality
+  menu buttons padding 6->10px. Smoke: v442 ALL PASS + unit
+  suite 16/16 + sweep v241-v442 excl. v290 pass=201 prob=0 +
+  integration PASS. Install state: handset on v4.40.
+  APK 44,167,482 B, SHA-256
+  `a7e4c17b0f771aa0e33a279f4eda545c6e9202570d5f18354c9002cea19473ff`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):
