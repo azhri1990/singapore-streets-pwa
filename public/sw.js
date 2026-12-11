@@ -4,7 +4,7 @@
 // always 404'd (silently caught). Precaching is therefore just the core
 // shell; hashed JS/CSS populate the cache via the runtime cache-first
 // fetch handler below on first online load.
-const CACHE_NAME = 'singapore-streets-v4.139-offline';
+const CACHE_NAME = 'singapore-streets-v4.140-offline';
 const CORE_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {

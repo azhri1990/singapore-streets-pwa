@@ -577,6 +577,11 @@ test('setOverrides: shadows force-off + fpsCap override (v4.81)', () => {
     assert.equal(qm.get().fpsCap, 45, 'fpsCap override persists when unspecified');
     qm.setOverrides({ fpsCap: 999 });
     assert.equal(qm.get().fpsCap, 60, 'fpsCap clamped to 60');
+    assert.equal(qm.get().vsync, true, 'vsync defaults on (v4.140)');
+    qm.setOverrides({ vsync: false });
+    assert.equal(qm.get().vsync, false, 'vsync override off applied (v4.140)');
+    qm.setOverrides({ vsync: true });
+    assert.equal(qm.get().vsync, true, 'vsync override back on');
   } finally {
     delete globalThis.window;
   }
@@ -766,6 +771,14 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(!sg.includes('requestAnimationFrame(() => this.animate())'), 'no per-frame arrow closure');
   const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
+});
+
+test('animate honours vsync override in fpsCap throttle (v4.140)', () => {
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(sg.includes("?.vsync === false"), 'animate reads vsync override');
+  assert.ok(sg.includes('if (!vsyncOff && elapsed < frameInterval) return;'), 'throttle skipped when vsync off');
+  const so = readFileSync(new URL('../src/ui/SettingsOverlay.js', import.meta.url), 'utf8');
+  assert.ok(so.includes('vsync: g.vsync'), 'Settings passes vsync into overrides');
 });
 
 test('dead supervisors not constructed in main.js (v4.139)', () => {

@@ -73,7 +73,7 @@ export class SettingsOverlay {
         if (this.game.setGraphicsQuality) this.game.setGraphicsQuality(g.quality);
         if (this.game.setRenderScale) this.game.setRenderScale(g.renderScale);
         this.game.particleEffects?.setUserEnabled?.(g.particles !== false); // v4.80: was dead toggle
-        this.game.qualityManager?.setOverrides?.({ shadows: g.shadows, fpsCap: g.fpsCap }); // v4.81: were dead toggles
+        this.game.qualityManager?.setOverrides?.({ shadows: g.shadows, fpsCap: g.fpsCap, vsync: g.vsync }); // v4.81: were dead toggles; v4.140: +vsync (was dead)
     }
 
     applySound() {

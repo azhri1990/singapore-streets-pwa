@@ -91,6 +91,7 @@ export class QualityManager {
     this._onPresetChange = null; // Callback for post-preset-apply hooks (e.g., volumetric fog)
     this._shadowsOverride = null; // v4.81: SettingsOverlay shadows force-off (null = preset wins)
     this._fpsCapOverride = null; // v4.81: SettingsOverlay fps cap override (null = preset wins)
+    this._vsyncOverride = null; // v4.140: SettingsOverlay vsync override (null = on)
     const saved = this.loadQuality();
     // v4.24: ?q=low|mid|high|ultra URL override (svrljig-style quick quality
     // switch for weak devices/testing) wins over the persisted choice.
@@ -196,6 +197,9 @@ export class QualityManager {
     // applied; animate() reads get().fpsCap). Always re-derive from tier
     // so clearing the override restores the preset value.
     preset.fpsCap = this._fpsCapOverride != null ? this._fpsCapOverride : (QualityManager.PRESETS[this.quality]?.fpsCap ?? preset.fpsCap);
+    // v4.140: vsync override (animate() reads get().vsync; off = present at
+    // display refresh, sim stays fixed-step). Default on for all tiers.
+    preset.vsync = this._vsyncOverride != null ? this._vsyncOverride : true;
 
     // Shadows. v4.78: snapshot cast/receive flags before disabling so a
     // later shadows-on preset can restore them (previously the traverse
@@ -280,6 +284,7 @@ export class QualityManager {
       const n = Math.round(Number(overrides.fpsCap));
       this._fpsCapOverride = Number.isFinite(n) ? Math.max(30, Math.min(60, n)) : null;
     }
+    if ('vsync' in overrides) this._vsyncOverride = !!overrides.vsync; // v4.140
     this.applyPreset();
   }
 

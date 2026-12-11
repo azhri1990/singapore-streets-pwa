@@ -1574,16 +1574,19 @@ export class SingaporeGame {
         this.animationFrameId = requestAnimationFrame(this._boundAnimate);
         if (this._paused) { this.lastFrameTime = performance.now(); return; }
 
-        // FPS cap based on quality preset
+        // FPS cap based on quality preset. v4.140: vsync off (Settings)
+        // presents at display refresh — rAF is vsync-tied, so the toggle
+        // lifts the fpsCap render throttle; sim stays fixed-step 30 Hz.
         const fpsCap = this.qualityManager?.get()?.fpsCap || 60;
+        const vsyncOff = this.qualityManager?.get()?.vsync === false;
         const frameInterval = 1000 / fpsCap;
 
         const now = performance.now();
         if (!this.lastFrameTime) this.lastFrameTime = now;
         const elapsed = now - this.lastFrameTime;
 
-        // Skip frame if under cap
-        if (elapsed < frameInterval) return;
+        // Skip frame if under cap (vsync on only)
+        if (!vsyncOff && elapsed < frameInterval) return;
         this.lastFrameTime = now - (elapsed % frameInterval);
 
         // v4.95: REAL frame dt — benchmark samples, debug FPS overlay, the
