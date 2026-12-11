@@ -493,3 +493,30 @@ test('particle preset gate: setEnabled hides systems and suppresses triggers (v4
   fx.setEnabled(true);
   assert.equal(fx.enabled, true, 'both gates on -> enabled');
 });
+
+test('setOverrides: shadows force-off + fpsCap override (v4.81)', () => {
+  globalThis.window = { devicePixelRatio: 2, innerWidth: 800, innerHeight: 600 };
+  try {
+    const mesh = { isMesh: true, castShadow: true, receiveShadow: true, material: null };
+    const qm = Object.create(QualityManager.prototype);
+    qm.quality = 'high'; qm._onPresetChange = null;
+    qm.preset = { dpr: 1.5, shadows: true, pbr: true, shadowMapSize: 1024, fpsCap: 30 };
+    qm.game = {
+      renderer: { setPixelRatio: () => {}, shadowMap: {} },
+      scene: { traverse: (cb) => cb(mesh) },
+      realisticGraphics: { syncComposer: () => {} },
+    };
+    qm.applyPreset();
+    assert.equal(mesh.castShadow, true, 'preset shadows on');
+    qm.setOverrides({ shadows: false, fpsCap: 45 });
+    assert.equal(mesh.castShadow, false, 'override forces shadows off');
+    assert.equal(qm.get().fpsCap, 45, 'fpsCap override applied');
+    qm.setOverrides({ shadows: true });
+    assert.equal(mesh.castShadow, true, 'clearing override restores preset shadows');
+    assert.equal(qm.get().fpsCap, 45, 'fpsCap override persists when unspecified');
+    qm.setOverrides({ fpsCap: 999 });
+    assert.equal(qm.get().fpsCap, 60, 'fpsCap clamped to 60');
+  } finally {
+    delete globalThis.window;
+  }
+});

@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.80 local build.
+Singapore Streets figures are from the v4.81 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.80 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.81 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,589,267 B APK (309 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,589,266 B APK (309 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,22 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.81 (S240 settings shadows/fpsCap overrides wired:
+  SettingsOverlay Shadows checkbox + FPS Cap slider saved to
+  sg-graphics but applyGraphics never read them (dead toggles, like
+  particles pre-v4.80). QualityManager.setOverrides() now stores
+  _shadowsOverride (force-off only: persisted default true equals
+  explicit-on, so true clears override and preset wins) and
+  _fpsCapOverride (clamped 30..60, re-derived from tier each apply
+  so clearing restores preset). applyPreset uses effective shadows
+  for enabled+snapshot branches; animate() fpsCap gate reads
+  get().fpsCap so overrides take effect next frame. SettingsOverlay
+  applyGraphics calls setOverrides after setGraphicsQuality.
+  V-Sync toggle remains documented-dead (rAF loop has no vsync knob).
+  Regression test: force-off, fpsCap 45/60 clamp, restore paths.
+  Unit 32/32, integration PASS, smoke PASS.
+  APK 44,589,266 B (309 entries, 262 GLBs), SHA-256
+  `700fbf88b90d4847fdbc2627062de2fdf6cc871ca3fd67e7b1c12a4ed5b8cc38`
 - v4.80 (S239 settings particles toggle wired (preset && user):
   SettingsOverlay gfx-particles checkbox saved to sg-graphics but
   applyGraphics never read it — dead toggle. ParticleEffectsSystem

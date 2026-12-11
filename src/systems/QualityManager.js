@@ -83,6 +83,8 @@ export class QualityManager {
   constructor(game) {
     this.game = game;
     this._onPresetChange = null; // Callback for post-preset-apply hooks (e.g., volumetric fog)
+    this._shadowsOverride = null; // v4.81: SettingsOverlay shadows force-off (null = preset wins)
+    this._fpsCapOverride = null; // v4.81: SettingsOverlay fps cap override (null = preset wins)
     const saved = this.loadQuality();
     // v4.24: ?q=low|mid|high|ultra URL override (svrljig-style quick quality
     // switch for weak devices/testing) wins over the persisted choice.
@@ -177,11 +179,17 @@ export class QualityManager {
     // realisticGraphics does not exist yet.
     try { this.game?.realisticGraphics?.syncComposer?.(); } catch (e) { /* ignore */ }
 
+    // v4.81: fps cap override (SettingsOverlay slider was saved but never
+    // applied; animate() reads get().fpsCap). Always re-derive from tier
+    // so clearing the override restores the preset value.
+    preset.fpsCap = this._fpsCapOverride != null ? this._fpsCapOverride : (QualityManager.PRESETS[this.quality]?.fpsCap ?? preset.fpsCap);
+
     // Shadows. v4.78: snapshot cast/receive flags before disabling so a
     // later shadows-on preset can restore them (previously the traverse
     // disable was permanent — shadows never came back without restart).
-    renderer.shadowMap.enabled = preset.shadows;
-    if (!preset.shadows) {
+    const effectiveShadows = this._shadowsOverride !== null && this._shadowsOverride !== undefined ? this._shadowsOverride : preset.shadows;
+    renderer.shadowMap.enabled = effectiveShadows;
+    if (!effectiveShadows) {
       if (!this._shadowFlags) this._shadowFlags = new Map();
       this.game.scene.traverse(obj => {
         if (obj.isMesh && (obj.castShadow || obj.receiveShadow) && !this._shadowFlags.has(obj)) {
@@ -239,6 +247,18 @@ export class QualityManager {
 
   setPresetChangeCallback(cb) {
     this._onPresetChange = cb;
+  }
+
+  // v4.81: SettingsOverlay overrides. shadows: only force-off is honoured
+  // (persisted default true is indistinguishable from explicit-on, so
+  // true clears the override and the preset wins). fpsCap: clamped 30..60.
+  setOverrides(overrides = {}) {
+    if ('shadows' in overrides) this._shadowsOverride = overrides.shadows === false ? false : null;
+    if ('fpsCap' in overrides) {
+      const n = Math.round(Number(overrides.fpsCap));
+      this._fpsCapOverride = Number.isFinite(n) ? Math.max(30, Math.min(60, n)) : null;
+    }
+    this.applyPreset();
   }
 
   applyBrightness() {
