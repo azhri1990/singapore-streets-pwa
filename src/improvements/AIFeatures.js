@@ -302,14 +302,26 @@ export function honkDecision(distToPlayer, playerSpeed, ahead) {
     return (distToPlayer || 99) < 9 && Math.abs(playerSpeed || 0) < 2 && (ahead || 0) > 0.2;
 }
 
+import { erpRateFor } from '../core/GameLoop.js';
+
+// v4.112: hoisted out of updateVehicleAI (was allocated per vehicle per
+// step: ~1800 objects/s at 60 vehicles x 30Hz)
+const VEHICLE_BEHAVIORS = {
+    'taxi': { aggressive: 0.7, laneChange: 0.8, speedLimit: 1.1 },
+    'bus': { aggressive: 0.3, laneChange: 0.2, speedLimit: 0.9 },
+    'police': { aggressive: 0.9, laneChange: 0.9, speedLimit: 1.3 },
+    'private': { aggressive: 0.5, laneChange: 0.5, speedLimit: 1.0 },
+    'grab': { aggressive: 0.6, laneChange: 0.7, speedLimit: 1.05 }
+};
+
 export class AITrafficSystem {
     constructor() {
         this.vehicles = [];
         this.erpZones = [
-            { name: 'Orchard', active: true, rate: 3.0 },
-            { name: 'CBD', active: true, rate: 2.5 },
-            { name: 'CTE', active: true, rate: 2.0 },
-            { name: 'PIE', active: false, rate: 1.5 }
+            { name: 'Orchard', active: true, rate: 3.0, baseRate: 3.0 },
+            { name: 'CBD', active: true, rate: 2.5, baseRate: 2.5 },
+            { name: 'CTE', active: true, rate: 2.0, baseRate: 2.0 },
+            { name: 'PIE', active: false, rate: 1.5, baseRate: 1.5 }
         ];
     }
 
@@ -328,19 +340,12 @@ export class AITrafficSystem {
         this.erpZones.forEach(zone => {
             // Peak hours: 7-9am, 5-8pm
             zone.active = (hour >= 7 && hour < 9) || (hour >= 17 && hour < 20);
-            zone.rate = zone.active ? zone.rate * 1.5 : zone.rate;
+            zone.rate = erpRateFor(zone.baseRate ?? zone.rate, zone.active); // v4.112: idempotent (was *=1.5 every step -> Infinity)
         });
     }
 
     updateVehicleAI(vehicle, delta, gameState) {
-        // Singapore driving behavior
-        const behaviors = {
-            'taxi': { aggressive: 0.7, laneChange: 0.8, speedLimit: 1.1 },
-            'bus': { aggressive: 0.3, laneChange: 0.2, speedLimit: 0.9 },
-            'police': { aggressive: 0.9, laneChange: 0.9, speedLimit: 1.3 },
-            'private': { aggressive: 0.5, laneChange: 0.5, speedLimit: 1.0 },
-            'grab': { aggressive: 0.6, laneChange: 0.7, speedLimit: 1.05 }
-        };
+        // Singapore driving behavior (v4.112: module-level VEHICLE_BEHAVIORS)
 
         // Vehicles pushed by SingaporeGame are plain objects ({...userData, mesh})
         // without changeLane()/distanceToZone() methods — normalise the type key
@@ -350,7 +355,7 @@ export class AITrafficSystem {
             : rawType.includes('police') ? 'police'
             : rawType.includes('bus') ? 'bus'
             : rawType.includes('grab') ? 'grab' : 'private';
-        const behavior = behaviors[typeKey] || behaviors.private;
+        const behavior = VEHICLE_BEHAVIORS[typeKey] || VEHICLE_BEHAVIORS.private;
 
         // Apply behavior (+ rush-hour flow by time of day, v2.48)
         vehicle.targetSpeed = (vehicle.maxSpeed || 20) * behavior.speedLimit * trafficFlowFactor(gameState?.time);

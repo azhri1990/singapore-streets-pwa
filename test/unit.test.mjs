@@ -2,7 +2,7 @@
 // Run: npm run test:unit   (node:test; integration suite stays `npm test`)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey } from '../src/core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
 import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
@@ -816,6 +816,15 @@ test('remapKey: remapped code wins, fallback otherwise (v4.84)', () => {
   assert.equal(remapKey(null, 'jump', 'Space'), 'Space');
   assert.equal(remapKey({ jump: '' }, 'jump', 'Space'), 'Space', 'empty string falls back');
   assert.equal(remapKey({ sprint: 42 }, 'sprint', 'ShiftLeft'), 'ShiftLeft', 'non-string falls back');
+});
+
+test('erpRateFor is idempotent from base rate (v4.112 regression)', () => {
+  assert.equal(erpRateFor(3.0, true), 4.5, 'peak = base x1.5');
+  assert.equal(erpRateFor(3.0, false), 3.0, 'off-peak = base');
+  let r = 3.0;
+  for (let i = 0; i < 100; i++) r = erpRateFor(3.0, true); // simulate per-step calls with stored base
+  assert.equal(r, 4.5, 'stable across repeated calls (was exploding to Infinity)');
+  assert.equal(erpRateFor(undefined, true), 0, 'non-finite base -> 0');
 });
 
 test('audio volume setters exist, clamp, and drive master gain (v4.85 crash regression)', () => {

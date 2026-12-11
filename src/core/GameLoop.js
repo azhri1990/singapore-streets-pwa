@@ -46,6 +46,14 @@ export function consumeCullGate(state, x, z, lodScale, moveEps = 3, maxCalls = 3
     return due;
 }
 
+// v4.112: ERP toll rate from base rate (idempotent). The previous
+// inline form multiplied rate by 1.5 EVERY sim step during peak
+// hours — exponential explosion to Infinity within seconds.
+export function erpRateFor(baseRate, active) {
+    const b = Number.isFinite(baseRate) ? baseRate : 0;
+    return active ? b * 1.5 : b;
+}
+
 // v4.84: keyboard-remap lookup (SettingsOverlay Controls tab). Pure:
 // returns the remapped KeyboardEvent.code for an action, or fallback.
 export function remapKey(remap, action, fallback) {

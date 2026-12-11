@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.111 local build.
+Singapore Streets figures are from the v4.112 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.111 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.112 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,593,443 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,593,436 B APK (310 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,18 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.112 (S271 ERP rate explosion + per-step behaviors allocation:
+  updateERPRates ran every sim step with zone.rate *= 1.5 during peak
+  hours — exponential explosion to Infinity within seconds (toll rates
+  would become infinite). Now pure erpRateFor(baseRate, active) in
+  GameLoop (idempotent from stored baseRate per zone): peak = base*1.5,
+  off-peak = base, stable across repeated calls. updateVehicleAI also
+  allocated its 5-entry behaviors table (+5 sub-objects) per vehicle
+  per step (~1800 objects/s at 60 vehicles x 30Hz) — hoisted to module
+  const VEHICLE_BEHAVIORS. Regression test: erpRateFor idempotence.
+  Unit 54/54, integration PASS, smoke PASS.
+  APK 44,593,436 B (310 entries, 262 GLBs), SHA-256
+  `4ac9b7d72e66ce705421dc5f341b078fec7bfc8332f1c8c55803f6244475338f`
 - v4.111 (S270 delete dead src/ui/UI.js stub:
   Reachability audit (BFS from src/main.js, same method as the
   integration test): 108 src JS files, 107 reachable — exactly one
