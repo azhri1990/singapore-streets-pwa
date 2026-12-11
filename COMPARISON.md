@@ -4264,6 +4264,18 @@ replacement for the real thing.
   excl. v290 pass=194 prob=0 + integration PASS.
   APK 44,167,478 B, SHA-256
   `d66a447a2e49dbef3b5422ee5ac845361d75d9395744b8e3250891ef7b2f46be`
+- v4.36 (S196 on-device lag fixes; counts otherwise unchanged:
+  149 missions / 225 venues / 208 types / 316 roster, 208/208
+  GLB): device playtest reported lag + silence. Fixes: canvas
+  CSS filter removed (it forced a full-screen compositor pass
+  every presented frame — classic look now from fog/ACES in the
+  3D pass), anisotropy scaled by preset (low2/mid4/high8/
+  ultra16; was flat 16 on every ground texel via the hyper
+  pass), on top of v4.32's post-chain cut + audio resume.
+  Smoke: v436 ALL PASS + unit 14/14 + sweep v241-v436 pass=195
+  prob=0 + integration PASS.
+  APK 44,167,479 B, SHA-256
+  `56772eeb354fd87ffa176647334a2d624661455e58218ad9549412edbab26dcb`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
   unchanged: 149 missions / 225 venues / 208 types / 316 roster,
   208/208 GLB, 142 authored lots, 137 signs, 14 zones, 14 pads):

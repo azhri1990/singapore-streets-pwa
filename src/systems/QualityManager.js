@@ -21,6 +21,7 @@ export class QualityManager {
       ssao: false,
       fog: true,
       fpsCap: 30,
+      aniso: 2,
       lodDistance: 50,
       systems: ['core','world','player'],
       maxDrawCalls: 100
@@ -36,6 +37,7 @@ export class QualityManager {
       ssao: false,
       fog: true,
       fpsCap: 30,
+      aniso: 4,
       lodDistance: 100,
       systems: ['core','world','player','jobs','combat'],
       maxDrawCalls: 250
@@ -54,6 +56,7 @@ export class QualityManager {
       ssao: false,
       fog: true,
       fpsCap: 30,
+      aniso: 8,
       lodDistance: 200,
       systems: 'all',
       maxDrawCalls: 500
@@ -70,6 +73,7 @@ export class QualityManager {
       ssao: true,
       fog: true,
       fpsCap: 60,
+      aniso: 16,
       lodDistance: 200,
       systems: 'all',
       maxDrawCalls: 500

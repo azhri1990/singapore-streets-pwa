@@ -113,19 +113,14 @@ export class GraphicsUpgradeSystem {
         this._applyCanvasGrade();
     }
 
-    // SkyGFX-style PS2 grade (PostFx gain/saturation/contrast multipliers)
-    // approximated with a cheap canvas filter — zero extra WebGL passes.
+    // v4.36: canvas CSS filter REMOVED. It forced a full-screen compositor
+    // filter pass every presented frame (real mobile GPU cost — part of the
+    // on-device lag report). The classic look now comes from fog density/
+    // colour + ACES exposure only, which are already in the 3D pass.
     _applyCanvasGrade() {
         try {
             const c = this.game.renderer?.domElement;
-            if (c) {
-                const base = this.classicLighting
-                    ? 'saturate(1.12) contrast(1.05) sepia(0.06) brightness(1.01)'
-                    : 'saturate(1.02) contrast(1.03) brightness(1.01)'; // v4.29: less cartoonish, more life-like
-                c.style.filter = this._isRaining
-                    ? (base ? base + ' brightness(0.92)' : 'brightness(0.92)')
-                    : base;
-            }
+            if (c && c.style.filter !== 'none') c.style.filter = 'none';
         } catch (e) { /* ignore */ }
     }
 
@@ -207,7 +202,7 @@ export class GraphicsUpgradeSystem {
         // Final word on shadow filtering (RealisticGraphics used to downgrade
         // this to hard PCF after SingaporeGame requested PCFSoft).
         if (r.shadowMap) r.shadowMap.type = THREE.PCFSoftShadowMap;
-        try { this._maxAniso = Math.min(16, r.capabilities.getMaxAnisotropy?.() || 8); } catch (e) { this._maxAniso = 8; }
+        try { this._maxAniso = Math.min(this.game.qualityManager?.get?.()?.aniso || 8, r.capabilities.getMaxAnisotropy?.() || 8); } catch (e) { this._maxAniso = 8; } // v4.36: preset-scaled anisotropy (16x sampling on every ground texel was a lag source)
         // Context-loss recovery: without this, a GPU process restart (phone
         // driver reset, thermal kill) leaves a permanent white screen.
         try {
