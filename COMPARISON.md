@@ -4389,7 +4389,7 @@ replacement for the real thing.
   the same path replaces it with no code change (canplay fade-
   in wired). Smoke: v444 ALL PASS + unit 16/16 + sweep
   v241-v444 excl. v290 pass=203 prob=0 (smoke_v429 icon check
-  pinned to v3 hash) + integration PASS (assets checked 19).
+  pinned to v3 hash) + integration PASS (assets checked 20).
   APK 44,814,710 B, SHA-256
   `b3a3de26cac9ceaf5e4a6b95a9d52f73e7140c312c8e82b6fdc82b96039d29a2`
 - v4.10 (S172 interior-dressing occupancy toggle; counts otherwise
