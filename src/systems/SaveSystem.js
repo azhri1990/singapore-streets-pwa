@@ -13,9 +13,14 @@ export class SaveSystem {
     }
     
     setupAutoSave() {
-        setInterval(() => {
+        this._autoSaveId = setInterval(() => {
             this.save();
         }, this.autoSaveInterval);
+    }
+
+    // v4.102: called from SingaporeGame.destroy() (interval was never cleared)
+    stopAutoSave() {
+        if (this._autoSaveId) { clearInterval(this._autoSaveId); this._autoSaveId = null; }
     }
     
     save() {

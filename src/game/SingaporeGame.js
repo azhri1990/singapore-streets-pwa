@@ -1221,8 +1221,9 @@ export class SingaporeGame {
     }
 
     startAILoops() {
+        this._aiLoopIds = []; // v4.102: tracked for destroy() cleanup
         // AI world events every minute
-        setInterval(async () => {
+        this._aiLoopIds.push(setInterval(async () => {
             if (Math.random() < 0.05) {
                 const event = await this.aiGameMaster.generateWorldEvent({
                     playerLocation: 'Marina Bay',
@@ -1231,9 +1232,9 @@ export class SingaporeGame {
                 });
                 this.showNotification(`🌍 WORLD EVENT: ${event.type.replace('_', ' ').toUpperCase()}`, event.description);
             }
-        }, 60000);
+        }, 60000));
         
-        setInterval(async () => {
+        this._aiLoopIds.push(setInterval(async () => {
             if (Math.random() < 0.1) {
                 const commentary = await this.aiGameMaster.generateRadioCommentary({
                     location: 'Marina Bay',
@@ -1242,7 +1243,7 @@ export class SingaporeGame {
                 const radioEl = document.getElementById('radio-display');
                 if (radioEl) radioEl.textContent = commentary.substring(0, 100) + '...';
             }
-        }, 120000);
+        }, 120000));
     }
 
     toggleJobsPanel() {
@@ -2085,6 +2086,10 @@ export class SingaporeGame {
     destroy() {
         this.destroyed = true;
         if (this.animationFrameId) cancelAnimationFrame(this.animationFrameId);
+        // v4.102: stop long-lived intervals (AI loops + save autosave kept
+        // firing on the destroyed game otherwise)
+        if (this._aiLoopIds) { for (const id of this._aiLoopIds) clearInterval(id); this._aiLoopIds = []; }
+        try { this.saveSystem?.stopAutoSave?.(); } catch (e) { /* ignore */ }
 
         // Remove event listeners
         if (this.boundResize) {

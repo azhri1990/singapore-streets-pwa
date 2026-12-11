@@ -758,6 +758,12 @@ test('save/load hardening: corrupt fields skipped, missing player safe (v4.88)',
     ss2.saveKey = 'test-save';
     ss2.game = {};
     assert.doesNotThrow(() => ss2.save(), 'save with missing player is a no-op, not a throw');
+    // v4.102: autosave interval is tracked and stoppable (destroy cleanup)
+    ss2.autoSaveInterval = 60000;
+    ss2.setupAutoSave();
+    assert.ok(ss2._autoSaveId, 'autosave interval tracked');
+    ss2.stopAutoSave();
+    assert.equal(ss2._autoSaveId, null, 'stopAutoSave clears the interval');
   } finally {
     delete globalThis.localStorage;
   }

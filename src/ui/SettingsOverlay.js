@@ -565,10 +565,13 @@ export class SettingsOverlay {
             btn.onclick = () => this.startRemap(btn.dataset.action, btn);
         });
 
-        // Update gamepad status
+        // Update gamepad status (v4.102: tracked + cleared on rebind —
+        // bindControlsEvents runs again after resetToDefaults UI rebuild,
+        // previously stacking one live poller per rebuild)
+        if (this._gamepadStatusTimer) clearInterval(this._gamepadStatusTimer);
         if (this.game.controllerSupport) {
             const status = this.container.querySelector('#ctrl-gamepad-status');
-            setInterval(() => {
+            this._gamepadStatusTimer = setInterval(() => {
                 if (status) {
                     status.textContent = this.game.controllerSupport.connected ? 'Gamepad Connected' : 'No Gamepad';
                     status.style.color = this.game.controllerSupport.connected ? '#0f0' : '#f44';
