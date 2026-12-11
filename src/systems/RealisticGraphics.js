@@ -765,8 +765,11 @@ export class RealisticGraphics {
                 // Heuristic: buildings are near ground (y ~ height/2) and don't move
                 if (obj.position.y > 100) return; // Too high = probably not a building
 
-                // Create a key from material properties
-                const key = `${mat.uuid}-${mat.color.getHexString()}-${mat.roughness.toFixed(2)}-${mat.metalness.toFixed(2)}`;
+                // Create a key from material properties + geometry identity.
+                // v4.66: BatchedMesh instances share one geometry per batch;
+                // grouping by material alone forced the first mesh's geometry
+                // onto differently-shaped buildings.
+                const key = `${mat.uuid}-${mat.color.getHexString()}-${mat.roughness.toFixed(2)}-${mat.metalness.toFixed(2)}-${obj.geometry?.uuid || 'nogeo'}`;
                 if (!materialGroups.has(key)) {
                     materialGroups.set(key, { material: mat, meshes: [] });
                 }
@@ -781,16 +784,17 @@ export class RealisticGraphics {
             if (meshes.length < 2) continue; // Not worth batching single meshes
 
             try {
-                // Use the first mesh's geometry as reference
-                const refMesh = meshes[0];
-                const geometry = refMesh.geometry;
+                // r187 BatchedMesh(maxInstanceCount, maxVertexCount, maxIndexCount, material).
+                // v4.66 BUGFIX: was `new BatchedMesh(count, geometry, material)` — a
+                // geometry object in the maxVertexCount slot — and setMatrixAt(loopIndex)
+                // without addInstance() threw validateInstanceId. Both were swallowed
+                // by this per-group try/catch, so building batching never ran.
+                const geometry = meshes[0].geometry;
                 const count = meshes.length;
-
-                // Create BatchedMesh
-                // v4.52: Disable sortObjects for opaque materials per three.js r187
-                // BatchedMesh research — sorting costs ~2.4ms/frame, disabling saves
-                // CPU time with minimal visual impact for buildings (low overdraw).
-                const batchedMesh = new THREE.BatchedMesh(count, geometry, material);
+                const vertCount = geometry.attributes.position.count;
+                const idxCount = geometry.index ? geometry.index.count : vertCount * 3;
+                const batchedMesh = new THREE.BatchedMesh(count, vertCount, idxCount, material);
+                const geometryId = batchedMesh.addGeometry(geometry);
                 batchedMesh.name = `BatchedBuildings_${material.id}`;
                 batchedMesh.castShadow = true;
                 batchedMesh.receiveShadow = true;
@@ -798,28 +802,22 @@ export class RealisticGraphics {
                 batchedMesh.sortObjects = false; // Opaque buildings: front-to-back sort not worth CPU cost
                 batchedMesh.perObjectFrustumCulled = true; // Keep per-instance frustum culling
 
-                // Set each instance's matrix
-                const dummy = new THREE.Object3D();
                 for (let i = 0; i < count; i++) {
                     const mesh = meshes[i];
                     mesh.updateWorldMatrix(true, false);
-                    dummy.matrix.copy(mesh.matrixWorld);
-                    dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
-                    batchedMesh.setMatrixAt(i, dummy.matrix);
-                    batchedMesh.setColorAt(i, new THREE.Color(1, 1, 1)); // Default white vertex color
-
-                    // Mark original for removal
+                    const instanceId = batchedMesh.addInstance(geometryId);
+                    batchedMesh.setMatrixAt(instanceId, mesh.matrixWorld);
                     mesh.userData.batched = true;
                     totalBatched++;
                 }
 
                 scene.add(batchedMesh);
 
-                // Remove original meshes
+                // Remove original meshes. Geometry/material intentionally NOT
+                // disposed: shared with other scene meshes, and the batch
+                // copied the vertex data at addGeometry() time.
                 for (const mesh of meshes) {
                     if (mesh.parent) mesh.parent.remove(mesh);
-                    mesh.geometry.dispose?.();
-                    // Don't dispose material — shared with batchedMesh
                 }
 
                 totalDrawCallsSaved += count - 1;

@@ -12,6 +12,7 @@ import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
+import { RealisticGraphics } from '../src/systems/RealisticGraphics.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
   const s = { _simAcc: 0 };
@@ -298,4 +299,33 @@ test('streamed chunk gen: onChunkLoad generates meshes via real r187 BatchedMesh
   }
   assert.ok(sawBatch, 'at least one chunk generated building BatchedMeshes');
   assert.ok(added.length > 0, 'meshes were added to the scene');
+});
+
+test('optimizeStaticBuildings: batches same-geometry meshes via real r187 BatchedMesh API (v4.66 regression)', () => {
+  // Regression: pre-v4.66 code passed (count, geometry, material) to the
+  // BatchedMesh ctor and setMatrixAt(loopIndex) without addInstance() —
+  // both threw in r187 and were swallowed per-group, so nothing batched.
+  const scene = new THREE.Scene();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+  const boxGeo = new THREE.BoxGeometry(2, 4, 2);
+  const planeGeo = new THREE.PlaneGeometry(3, 3);
+  const originals = [];
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.Mesh(boxGeo, mat);
+    m.position.set(i * 10, 2, 0); m.castShadow = true;
+    scene.add(m); originals.push(m);
+  }
+  for (let i = 0; i < 2; i++) {
+    const m = new THREE.Mesh(planeGeo, mat);
+    m.position.set(i * 10, 1.5, 20); m.castShadow = true;
+    scene.add(m); originals.push(m);
+  }
+  scene.updateMatrixWorld(true);
+  const rg = Object.create(RealisticGraphics.prototype);
+  rg.game = { scene, qualityManager: { get: () => ({ postProcessing: true, ssao: true }) } };
+  rg.optimizeStaticBuildings(); // must not throw / warn-skip silently
+  const batches = scene.children.filter(o => (o.name || '').startsWith('BatchedBuildings_'));
+  assert.equal(batches.length, 2, 'one batch per geometry (box group + plane group)');
+  assert.ok(originals.every(m => m.parent === null), 'original meshes removed from scene');
+  assert.ok(originals.every(m => m.userData.batched === true), 'originals marked batched');
 });
