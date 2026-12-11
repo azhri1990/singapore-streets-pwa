@@ -773,6 +773,13 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('context-restored handler avoids blanket material needsUpdate (v4.144)', () => {
+  const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
+  assert.ok(!gu.includes('m.needsUpdate = true'), 'no per-material needsUpdate traverse');
+  assert.ok(gu.includes('r.shadowMap.needsUpdate = true'), 'shadow refresh kept');
+  assert.ok(gu.includes('webglcontextrestored'), 'restore listener present');
+});
+
 test('dvw/dvh canvas + Battery API readout wired (v4.143)', () => {
   const ix = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(ix.includes('width: 100dvw'), 'dvw line present');

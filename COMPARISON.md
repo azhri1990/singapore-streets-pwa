@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.143 local build.
+Singapore Streets figures are from the v4.144 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.143 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.144 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,646,751 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,646,754 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,24 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.144 (S303 context-restore blanket needsUpdate removed:
+  Verified against installed three r187 source: on restore,
+  WebGLRenderer.onContextRestore calls initGLContext() which
+  recreates WebGLProperties/Attributes/Textures/Geometries caches
+  wholesale — buffers, textures and programs re-upload/recompile
+  lazily on next use by design. Our webglcontextrestored handler
+  additionally traversed the ENTIRE scene setting
+  material.needsUpdate = true on every material, forcing all
+  programs to recompile in one frame — a multi-second hitch at
+  exactly the wrong moment (post thermal/driver reset). Removed
+  the traverse; kept shadowMap.needsUpdate (one shadow re-render,
+  required with autoUpdate=false + snapped sun) and kept the 3s
+  forceContextRestore retry (harmless nudge; genuine restores are
+  browser-driven). Regression test: no per-material needsUpdate
+  remains in GraphicsUpgradeSystem; shadow refresh kept.
+  Unit 85/85, integration PASS (incl. version-sync), smoke PASS.
+  APK 44,646,754 B (311 entries, 262 GLBs), SHA-256
+  `84c85b47229a0d1fc18a7101f93ce73e6f36424fcaa913dac9ade98dba6c865a`
 - v4.143 (S302 dvw/dvh canvas + Battery API readout:
   Research: MDN dynamic viewport units + Battery Status API
   (getBattery secure-context-only since Chrome 103; localhost is

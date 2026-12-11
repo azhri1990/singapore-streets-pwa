@@ -413,7 +413,11 @@ export class GraphicsUpgradeSystem {
                     this._ctxLost = false;
                     try {
                         if (r.shadowMap) r.shadowMap.needsUpdate = true;
-                        this.scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.needsUpdate = true; }); });
+                        // v4.144: no blanket material.needsUpdate traverse — three
+                        // r187 initGLContext() recreates properties/attributes/
+                        // textures caches on restore and recompiles lazily per
+                        // draw; forcing every program at once caused a multi-
+                        // second hitch exactly during thermal recovery.
                     } catch (err) { /* ignore */ }
                 });
             }
