@@ -18,6 +18,7 @@ import { SingaporeVehicleFactory, SingaporeVehicleTypes } from '../src/improveme
 import { ParticleEffectsSystem } from '../src/improvements/ParticleEffects.js';
 import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { AudioManager } from '../src/improvements/AudioManager.js';
+import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
@@ -578,6 +579,34 @@ test('audio volume setters exist, clamp, and drive master gain (v4.85 crash regr
   assert.equal(sfxSeen, 0.6, 'sfx bus gain updated');
   am.setVoiceVolume(0.25);
   assert.equal(am.volumes.voice, 0.25);
+});
+
+test('save/load hardening: corrupt fields skipped, missing player safe (v4.88)', () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  try {
+    const ss = Object.create(SaveSystem.prototype);
+    ss.saveKey = 'test-save';
+    ss.game = { player: { position: new THREE.Vector3(1, 2, 3), health: 100, armor: 50, money: 900 } };
+    store.set('test-save', JSON.stringify({
+      player: { position: [null, 'x', NaN], health: 'full', armor: 25, money: 'rich', wantedLevel: 'high' },
+    }));
+    assert.equal(ss.load(), true, 'load survives corrupt fields');
+    assert.deepEqual(ss.game.player.position.toArray(), [1, 2, 3], 'bad position skipped, spawn kept');
+    assert.equal(ss.game.player.health, 100, 'non-numeric health skipped');
+    assert.equal(ss.game.player.armor, 25, 'valid armor restored');
+    assert.equal(ss.game.player.money, 900, 'non-numeric money skipped');
+    const ss2 = Object.create(SaveSystem.prototype);
+    ss2.saveKey = 'test-save';
+    ss2.game = {};
+    assert.doesNotThrow(() => ss2.save(), 'save with missing player is a no-op, not a throw');
+  } finally {
+    delete globalThis.localStorage;
+  }
 });
 
 test('applyTouch calls real MobileGTAControls.updateSettings (v4.87 regression)', () => {

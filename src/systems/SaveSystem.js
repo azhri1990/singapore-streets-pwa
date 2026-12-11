@@ -19,17 +19,22 @@ export class SaveSystem {
     }
     
     save() {
+        try {
+        // v4.88: whole payload build is guarded (previously outside the
+        // try — a missing player threw uncaught in every autosave tick).
+        const pl = this.game.player;
+        if (!pl?.position) return;
         const saveData = {
             timestamp: Date.now(),
             player: {
-                position: this.game.player.position.toArray(),
-                health: this.game.player.health,
-                armor: this.game.player.armor,
-                money: this.game.player.money || 0,
-                tattoos: this.game.player.tattoos || [],
-                currentTattoo: this.game.player.currentTattoo || null,
-                hairStyle: this.game.player.hairStyle || 'bald',
-                hairStyles: this.game.player.hairStyles || ['bald'],
+                position: pl.position.toArray(),
+                health: pl.health,
+                armor: pl.armor,
+                money: pl.money || 0,
+                tattoos: pl.tattoos || [],
+                currentTattoo: pl.currentTattoo || null,
+                hairStyle: pl.hairStyle || 'bald',
+                hairStyles: pl.hairStyles || ['bald'],
                 wantedLevel: this.game.wantedSystem ? this.game.wantedSystem.wantedLevel : 0
             },
             vehicles: this.getVehicleStates(),
@@ -51,7 +56,6 @@ export class SaveSystem {
             }
         };
         
-        try {
             localStorage.setItem(this.saveKey, JSON.stringify(saveData));
             console.log('Game saved');
         } catch (e) {
@@ -66,12 +70,17 @@ export class SaveSystem {
             
             const saveData = JSON.parse(data);
             
-            // Restore player
+            // Restore player (v4.88: validate shapes — corrupt/hand-edited
+            // saves must not poison position/stats with NaN/null)
             if (saveData.player) {
-                this.game.player.position.fromArray(saveData.player.position);
-                this.game.player.health = saveData.player.health;
-                this.game.player.armor = saveData.player.armor;
-                this.game.player.money = saveData.player.money;
+                const p = saveData.player;
+                const finite = (v) => typeof v === 'number' && Number.isFinite(v);
+                if (Array.isArray(p.position) && p.position.length >= 3 && p.position.slice(0, 3).every(finite)) {
+                    this.game.player.position.fromArray(p.position);
+                }
+                if (finite(p.health)) this.game.player.health = p.health;
+                if (finite(p.armor)) this.game.player.armor = p.armor;
+                if (finite(p.money)) this.game.player.money = p.money;
                 if (Array.isArray(saveData.player.tattoos)) this.game.player.tattoos = saveData.player.tattoos;
                 if (saveData.player.currentTattoo) this.game.player.currentTattoo = saveData.player.currentTattoo;
                 if (saveData.player.hairStyle) this.game.player.hairStyle = saveData.player.hairStyle;
@@ -82,7 +91,7 @@ export class SaveSystem {
                 } catch (e) { /* cosmetics are best-effort */ }
                 
                 if (this.game.wantedSystem) {
-                    const lvl = saveData.player.wantedLevel || 0;
+                    const lvl = finite(p.wantedLevel) ? p.wantedLevel : 0;
                     if (typeof this.game.wantedSystem.setWanted === 'function') this.game.wantedSystem.setWanted(lvl);
                     else this.game.wantedSystem.wantedLevel = lvl;
                     this.game.wantedSystem.updateUI?.();
