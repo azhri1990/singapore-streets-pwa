@@ -14,7 +14,7 @@ import { ChunkManager, isBuildingColliderBox } from '../src/systems/ChunkManager
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
 import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/RealisticGraphics.js';
 import { getSharedAudioContext } from '../src/core/SharedAudio.js';
-import { SingaporeVehicleFactory } from '../src/improvements/SingaporeVehicles.js';
+import { SingaporeVehicleFactory, SingaporeVehicleTypes } from '../src/improvements/SingaporeVehicles.js';
 
 test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
   const s = { _simAcc: 0 };
@@ -405,6 +405,15 @@ test('vehicle factory shares geometries across spawns (v4.76 cache)', () => {
   assert.equal(a.children[0].geometry, b.children[0].geometry, 'same-type body geometry shared');
   const c = SingaporeVehicleFactory.createVehicle('sportsCar');
   assert.notEqual(c.children[0].geometry, a.children[0].geometry, 'different dims -> different cached geometry');
+  // v4.77 materials: cabin shared, TailLight deliberately NOT shared
+  // (emissiveIntensity mutated per vehicle for brake lights).
+  assert.equal(a.children[1].material, b.children[1].material, 'cabin material shared');
+  const tailOf = (g) => g.children.find(o => o.name === 'TailLight');
+  assert.ok(tailOf(a) && tailOf(b), 'TailLight meshes exist');
+  assert.notEqual(tailOf(a).material, tailOf(b).material, 'TailLight materials stay per-vehicle');
+  const paints = new Set();
+  for (let i = 0; i < 12; i++) paints.add(SingaporeVehicleFactory.createVehicle('singaporeTaxi').children[0].material);
+  assert.ok(paints.size <= SingaporeVehicleTypes.singaporeTaxi.colors.length, 'body paint cache bounded by type colors');
 });
 
 test('applyPreset syncs composer after pixel-ratio change (v4.75)', () => {

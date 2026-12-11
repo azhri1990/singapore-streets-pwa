@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.76 local build.
+Singapore Streets figures are from the v4.77 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.76 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.77 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,589,265 B APK (309 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,20 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.77 (S236 vehicle factory material caches:
+  Constant-param factory materials now shared via _stdMat cache
+  (cabin, bumper, headlight, window, wheel, indicator base, taxi
+  sign/light, police stripe/red/blue, bus display) and body paint
+  cached by type|color in _bodyMatCache (bounded by spec colors).
+  Mutation audit first: TailLight, ReverseLight, RoofLightL/R and
+  IndicatorL/R materials are mutated per vehicle (brake/reverse/
+  roof-strobe/indicator emissive in ArcadeVehicleController +
+  AIFeatures) — those deliberately remain per-spawn (indicators
+  still clone the shared base per mesh, as before). Regression test
+  extended: cabin shared, TailLight NOT shared, paint cache bounded.
+  Unit 29/29, integration PASS, smoke PASS.
+  APK 44,589,265 B (309 entries, 262 GLBs), SHA-256
+  `805adccf2593c03b0e4282ab6867a8d852bde50fea09092c0e032e6de5cfd19f`
 - v4.76 (S235 vehicle factory geometry cache:
   SingaporeVehicleFactory allocated fresh Box/Cylinder/Plane geometries
   per spawn (14+1+2 sites; verified headless: two taxi spawns had

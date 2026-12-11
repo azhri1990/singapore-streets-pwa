@@ -25,6 +25,18 @@ function _planeGeo(w, h) {
     return g;
 }
 
+// v4.77: shared-material caches for constant-param factory materials.
+// NOT shared (mutated per vehicle by name in ArcadeVehicleController /
+// AIFeatures): TailLight, ReverseLight, RoofLightL/R — those stay
+// per-spawn. Indicators clone the shared base per mesh, as before.
+const _matCache = new Map();
+function _stdMat(key, params) {
+    let m = _matCache.get(key);
+    if (!m) { m = new THREE.MeshStandardMaterial(params); _matCache.set(key, m); }
+    return m;
+}
+const _bodyMatCache = new Map();
+
 // Singapore-specific vehicle configurations
 export const SingaporeVehicleTypes = {
     // Lowrider (slammed cruiser)
@@ -2739,15 +2751,22 @@ export class SingaporeVehicleFactory {
         const bodyH = spec.bodyH || 1.4;
         const bodyGeo = _boxGeo(spec.length, bodyH, spec.width);
         const color = spec.colors[Math.floor(Math.random() * spec.colors.length)];
-        const bodyMat = new THREE.MeshPhysicalMaterial({
-            color,
-            roughness: spec.bodyH ? 0.32 : 0.7,
-            metalness: spec.bodyH ? 0.35 : 0.1,
-            envMapIntensity: spec.bodyH ? 1.5 : 1.0,
-            // Clearcoat car paint (ultra-real sun/sky streaks on bodywork)
-            clearcoat: spec.bodyH ? 1.0 : 0,
-            clearcoatRoughness: 0.12
-        });
+        // v4.77: body paint cached by type+color (params are type-derived
+        // only; never mutated per vehicle — GLB upgrades clone the tint).
+        const bodyMatKey = `${type}|${color}`;
+        let bodyMat = _bodyMatCache.get(bodyMatKey);
+        if (!bodyMat) {
+            bodyMat = new THREE.MeshPhysicalMaterial({
+                color,
+                roughness: spec.bodyH ? 0.32 : 0.7,
+                metalness: spec.bodyH ? 0.35 : 0.1,
+                envMapIntensity: spec.bodyH ? 1.5 : 1.0,
+                // Clearcoat car paint (ultra-real sun/sky streaks on bodywork)
+                clearcoat: spec.bodyH ? 1.0 : 0,
+                clearcoatRoughness: 0.12
+            });
+            _bodyMatCache.set(bodyMatKey, bodyMat);
+        }
         const body = new THREE.Mesh(bodyGeo, bodyMat);
         body.position.y = 0.25 + bodyH / 2;
         body.castShadow = true;
@@ -2757,7 +2776,7 @@ export class SingaporeVehicleFactory {
         // Cabin (upper body) — makes vehicles read as cars, not slabs
         if (!spec.isBus && !spec.bike && !spec.convertible) {
             const cabinGeo = _boxGeo(spec.length * (spec.cabinScale || 0.48), 0.68, spec.width * 0.86);
-            const cabinMat = new THREE.MeshStandardMaterial({
+            const cabinMat = _stdMat('cabin', {
                 color: 0x1f3448,
                 roughness: 0.12,
                 metalness: 0.9,
@@ -2769,7 +2788,7 @@ export class SingaporeVehicleFactory {
             group.add(cabin);
 
             // Bumpers
-            const bumperMat = new THREE.MeshStandardMaterial({ color: 0x222831, roughness: 0.6, metalness: 0.3 });
+            const bumperMat = _stdMat('bumper', { color: 0x222831, roughness: 0.6, metalness: 0.3 });
             const frontBumper = new THREE.Mesh(_boxGeo(0.22, 0.38, spec.width * 0.98), bumperMat);
             frontBumper.position.set(spec.length / 2 + 0.08, 0.5, 0);
             group.add(frontBumper);
@@ -2778,9 +2797,9 @@ export class SingaporeVehicleFactory {
             group.add(rearBumper);
 
             // Headlights (warm emissive) + taillights (red)
-            const headMat = new THREE.MeshStandardMaterial({ color: 0xfff6c9, emissive: 0xffedb0, emissiveIntensity: 1.6 });
+            const headMat = _stdMat('headlight', { color: 0xfff6c9, emissive: 0xffedb0, emissiveIntensity: 1.6 });
             const tailMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0xef4444, emissiveIntensity: 1.8 });
-            const indMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.15 });
+            const indMat = _stdMat('indicator-base', { color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.15 }); // cloned per indicator below
             const revMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xf8fafc, emissiveIntensity: 0.12 });
             for (const side of [-1, 1]) {
                 const hl = new THREE.Mesh(_boxGeo(0.08, 0.26, 0.38), headMat);
@@ -2813,7 +2832,7 @@ export class SingaporeVehicleFactory {
         }
 
         // Windows
-        const windowMat = new THREE.MeshStandardMaterial({ 
+        const windowMat = _stdMat('window', { 
             color: 0x87CEEB, 
             roughness: 0.2, 
             metalness: 0.0,
@@ -2827,7 +2846,7 @@ export class SingaporeVehicleFactory {
         
         // Wheels
         const wheelGeo = _cylGeo(0.35, 0.35, 0.25, 16);
-        const wheelMat = new THREE.MeshStandardMaterial({ 
+        const wheelMat = _stdMat('wheel', { 
             color: 0x111111, 
             roughness: 0.8, 
             metalness: 0.5 
@@ -2853,7 +2872,7 @@ export class SingaporeVehicleFactory {
         if (type === 'singaporeTaxi') {
             // Taxi sign on top
             const signGeo = _boxGeo(1.2, 0.2, 0.1);
-            const signMat = new THREE.MeshStandardMaterial({ 
+            const signMat = _stdMat('taxi-sign', { 
                 color: 0x000000, 
                 roughness: 0.9, 
                 metalness: 0.0 
@@ -2866,7 +2885,7 @@ export class SingaporeVehicleFactory {
             
             // Roof light
             const lightGeo = _boxGeo(1.0, 0.15, 1.0);
-            const lightMat = new THREE.MeshStandardMaterial({ 
+            const lightMat = _stdMat('taxi-light', { 
                 color: 0xFFFF00, 
                 roughness: 0.5, 
                 metalness: 0.0,
@@ -2883,7 +2902,7 @@ export class SingaporeVehicleFactory {
         if (type === 'singaporePolice') {
             // Blue side stripe (SPF livery)
             const stripeGeo = _boxGeo(spec.length * 0.92, 0.32, 0.04);
-            const stripeMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35, metalness: 0.2 });
+            const stripeMat = _stdMat('police-stripe', { color: 0x1d4ed8, roughness: 0.35, metalness: 0.2 });
             for (const side of [-1, 1]) {
                 const stripe = new THREE.Mesh(stripeGeo, stripeMat);
                 stripe.position.set(0, 0.82, side * (spec.width / 2 + 0.02));
@@ -2891,7 +2910,7 @@ export class SingaporeVehicleFactory {
             }
             // Police lights
             const lightGeo = _boxGeo(0.5, 0.1, 0.3);
-            const redLight = new THREE.Mesh(lightGeo, new THREE.MeshStandardMaterial({
+            const redLight = new THREE.Mesh(lightGeo, _stdMat('police-red', {
                 color: 0xFF0000, 
                 roughness: 0.5, 
                 metalness: 0.0,
@@ -2903,7 +2922,7 @@ export class SingaporeVehicleFactory {
             redLight.receiveShadow = true;
             group.add(redLight);
             
-            const blueLight = new THREE.Mesh(lightGeo, new THREE.MeshStandardMaterial({
+            const blueLight = new THREE.Mesh(lightGeo, _stdMat('police-blue', {
                 color: 0x0000FF, 
                 roughness: 0.5, 
                 metalness: 0.0,
@@ -2928,7 +2947,7 @@ export class SingaporeVehicleFactory {
             
             // Bus destination display
             const displayGeo = _boxGeo(1.5, 0.3, 0.1);
-            const displayMat = new THREE.MeshStandardMaterial({
+            const displayMat = _stdMat('bus-display', {
                 color: 0xFF0000, 
                 roughness: 0.9, 
                 metalness: 0.0
