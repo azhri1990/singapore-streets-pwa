@@ -1594,6 +1594,52 @@ test('audio volume setters exist, clamp, and drive master gain (v4.85 crash regr
   assert.equal(am.volumes.voice, 0.25);
 });
 
+test('exit-save on pagehide + visibility hidden, removed on stop (v4.160)', () => {
+  const store = new Map();
+  const prevWindow = globalThis.window, prevDoc = globalThis.document;
+  const winHandlers = {}, docHandlers = {}, removed = [];
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  globalThis.window = {
+    addEventListener: (t, f) => { winHandlers[t] = f; },
+    removeEventListener: (t, f) => { removed.push(['window', t, f]); },
+  };
+  globalThis.document = {
+    hidden: false,
+    addEventListener: (t, f) => { docHandlers[t] = f; },
+    removeEventListener: (t, f) => { removed.push(['document', t, f]); },
+  };
+  try {
+    const ss = Object.create(SaveSystem.prototype);
+    ss.saveKey = 'test-exit-save';
+    ss.game = { player: { position: new THREE.Vector3(7, 8, 9), health: 80, armor: 10, money: 42 } };
+    ss.getVehicleStates = () => []; // save() payload calls this (stub game lacks vehicle registry)
+    ss._setupExitSave();
+    assert.ok(winHandlers.pagehide, 'pagehide listener bound');
+    assert.ok(docHandlers.visibilitychange, 'visibilitychange listener bound');
+    winHandlers.pagehide();
+    assert.ok(store.has('test-exit-save'), 'pagehide persists save synchronously');
+    store.clear();
+    globalThis.document.hidden = true;
+    docHandlers.visibilitychange();
+    assert.ok(store.has('test-exit-save'), 'hidden persists save');
+    store.clear();
+    globalThis.document.hidden = false;
+    docHandlers.visibilitychange();
+    assert.ok(!store.has('test-exit-save'), 'visible does not save');
+    ss.stopAutoSave();
+    assert.ok(removed.some(([w, t, f]) => w === 'window' && t === 'pagehide' && f === ss._boundExitSave), 'pagehide listener removed on stop');
+    assert.ok(removed.some(([w, t, f]) => w === 'document' && t === 'visibilitychange' && f === ss._boundVisSave), 'visibility listener removed on stop');
+  } finally {
+    delete globalThis.localStorage;
+    if (prevWindow === undefined) delete globalThis.window; else globalThis.window = prevWindow;
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
+});
+
 test('save/load hardening: corrupt fields skipped, missing player safe (v4.88)', () => {
   const store = new Map();
   globalThis.localStorage = {

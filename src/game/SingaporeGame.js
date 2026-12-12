@@ -2101,6 +2101,7 @@ export class SingaporeGame {
         // v4.102: stop long-lived intervals (AI loops + save autosave kept
         // firing on the destroyed game otherwise)
         if (this._aiLoopIds) { for (const id of this._aiLoopIds) clearInterval(id); this._aiLoopIds = []; }
+        try { this.saveSystem?.save?.(); } catch (e) { /* ignore */ } // v4.160: final flush on orderly destroy (was lost)
         try { this.saveSystem?.stopAutoSave?.(); } catch (e) { /* ignore */ }
 
         // Remove event listeners

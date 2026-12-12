@@ -10,17 +10,37 @@ export class SaveSystem {
         this.autoSaveInterval = 60000; // 1 minute
         
         this.setupAutoSave();
+        this._setupExitSave(); // v4.160
     }
-    
+
     setupAutoSave() {
         this._autoSaveId = setInterval(() => {
             this.save();
         }, this.autoSaveInterval);
     }
 
+    // v4.160 (Page Lifecycle): persist on hide/pagehide — beforeunload is
+    // unreliable (never fires on iOS Safari; WebView process kills skip
+    // it). visibilitychange->hidden is the earliest reliable signal on
+    // mobile (home-button/tab switch); pagehide covers navigation/close.
+    // localStorage writes are synchronous, so both complete in-handler.
+    _setupExitSave() {
+        this._boundExitSave = () => { try { this.save(); } catch (e) { /* ignore */ } };
+        this._boundVisSave = () => { if (typeof document === 'undefined' || document.hidden) this._boundExitSave(); };
+        try {
+            window.addEventListener('pagehide', this._boundExitSave);
+            document.addEventListener('visibilitychange', this._boundVisSave);
+        } catch (e) { /* headless/no-DOM environments */ }
+    }
+
     // v4.102: called from SingaporeGame.destroy() (interval was never cleared)
+    // v4.160: also removes exit-save listeners.
     stopAutoSave() {
         if (this._autoSaveId) { clearInterval(this._autoSaveId); this._autoSaveId = null; }
+        try {
+            if (this._boundExitSave) window.removeEventListener('pagehide', this._boundExitSave);
+            if (this._boundVisSave) document.removeEventListener('visibilitychange', this._boundVisSave);
+        } catch (e) { /* ignore */ }
     }
     
     save() {
