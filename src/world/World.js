@@ -738,6 +738,12 @@ export class World {
         const spots = [];
         for (let x = -140; x <= 140; x += 28) { spots.push([x, 12, 'z']); spots.push([x, -12, 'z']); }
         for (let z = -140; z <= 140; z += 28) { spots.push([12, z, 'x']); spots.push([-12, z, 'x']); }
+        // v4.190: lamp-head positions for GU pooled PointLights (same grid
+        // the GLB streetlights use, so pools align either path)
+        this.streetlightPositions = spots.map(([x, z, side]) => ({
+            x: side === 'x' ? x - Math.sign(x) * 1.4 : x, y: 6,
+            z: side === 'z' ? z - Math.sign(z) * 1.4 : z,
+        }));
         const poleGeo = new THREE.CylinderGeometry(0.09, 0.15, 6, 6);
         const headGeo = new THREE.SphereGeometry(0.34, 8, 6);
         const poleMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.6, metalness: 0.6 });

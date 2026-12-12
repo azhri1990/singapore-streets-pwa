@@ -8,7 +8,7 @@ import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, con
 import * as THREE from 'three';
 import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
-import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset } from '../src/systems/GraphicsUpgradeSystem.js';
+import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
@@ -1200,6 +1200,22 @@ test('SG loop wires food/RG/weather updates (v4.188 unwired-update audit)', () =
   assert.ok(sg.includes('this.realisticGraphics.update(cappedDelta)'), 'contact-shadow dir updated in loop');
   assert.ok(sg.includes('this._lastWeatherHour'), 'weather hour-gated in loop');
   assert.ok(sg.includes('this.world.update(cappedDelta)'), 'world weather ticked in loop');
+});
+
+test('pooled streetlight selection + wiring (v4.190)', () => {
+  const pos = [
+    { x: 100, y: 6, z: 100 }, { x: 3, y: 6, z: 4 }, { x: -50, y: 6, z: 0 }, { x: 0, y: 6, z: -2 },
+  ];
+  assert.deepEqual(nearestStreetlightIndices(pos, 0, 0, 2), [3, 1], 'nearest two by squared distance');
+  assert.deepEqual(nearestStreetlightIndices(pos, 100, 100, 1), [0], 'exact lamp wins');
+  assert.deepEqual(nearestStreetlightIndices([], 0, 0, 6), [], 'empty positions safe');
+  assert.deepEqual(nearestStreetlightIndices(pos, 0, 0, 0), [], 'zero count safe');
+  const world = readFileSync(new URL('../src/world/World.js', import.meta.url), 'utf8');
+  assert.ok(world.includes('this.streetlightPositions = spots.map'), 'World stores lamp positions');
+  const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
+  assert.ok(gu.includes('_updateStreetlightPool(pp, nightF)'), 'pool updated in GU loop');
+  assert.ok(gu.includes("q === 'high' || q === 'ultra'"), 'preset-gated to High/Ultra');
+  assert.ok(gu.includes('new THREE.PointLight(0xffc978, 0, 22, 1.8)'), 'pooled shadowless point lights');
 });
 
 test('rain unified: GU syncs from World weather, manual override holds (v4.189)', () => {

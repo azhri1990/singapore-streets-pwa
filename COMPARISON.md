@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.189 local build.
+Singapore Streets figures are from the v4.190 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.189 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.190 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,651,110 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,651,107 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,25 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.190 (S350 pooled streetlight PointLights (gta7 pattern):
+  Adopted from the Grand Turbo Anarchy clone's lighting budget
+  (its CLAUDE.md: emissive streetlights + ~6 pooled PointLights
+  hopping to the nearest lamps; never a real light per lamp).
+  World now stores streetlightPositions (lamp-head coords from
+  createStreetLights spots — the GLB streetlights use the same
+  ±12/step-28 grid, so pools align on either path). GU lazily
+  creates 6 shadowless PointLights (0xffc978, dist 22, decay 1.8)
+  on High/Ultra only, reassigns them to the nearest lamps when
+  the player moves >6m (nearestStreetlightIndices helper), and
+  scales intensity by nightF (x26) with visible=false when the
+  preset disables them. Headlights already had real SpotLights
+  (_hlLights, dusk-scaled) — correction to the S349-era claim.
+  Still missing: explosion/fire/smoke/sparks triggers (no
+  vehicle-damage model exists to hang them on). Regression tests:
+  nearest-selection behavioural + wiring/preset guards.
+  Unit 131/131, integration PASS (incl. version-sync), smoke PASS.
+  APK 44,651,107 B (311 entries, 262 GLBs), SHA-256
+  `8f17d8ec8dbdbca6a5fb4f03e67cfc0f847afe8221bdf50475abda50727e55af`
 - v4.189 (S349 rain unified + dry exhaust wired:
   (1) Rain split-brain fixed: GU visuals ran their own
   _weatherTimer rain cycle while World WeatherSystem (read by

@@ -222,6 +222,15 @@ export function birdHeading(tSec, i) {
     const p1 = birdPose((tSec || 0) + 0.12, i);
     return Math.atan2(p1.x - p0.x, p1.z - p0.z);
 }
+// v4.190: nearest-N streetlight indices for the pooled PointLights
+// (gta7 lighting-budget pattern: ~6 real lights hop to nearest lamps).
+export function nearestStreetlightIndices(positions, px, pz, count) {
+    if (!positions?.length) return [];
+    const scored = positions.map((p, i) => ({ i, d: (p.x - px) ** 2 + (p.z - pz) ** 2 }));
+    scored.sort((a, b) => a.d - b.d);
+    return scored.slice(0, Math.max(0, count)).map(s => s.i);
+}
+
 export function birdsVisibleFor(dayF, raining) {
     return !raining && (dayF || 0) > 0.05;
 }
@@ -880,6 +889,39 @@ export class GraphicsUpgradeSystem {
         }
     }
 
+    // v4.190: pooled streetlight PointLights (gta7 lighting-budget pattern):
+    // a fixed pool of 6 shadowless lights hops to the nearest lamp heads;
+    // never one light per streetlight. High/Ultra presets only.
+    _updateStreetlightPool(pp, nightF) {
+        const q = this.game.qualityManager?.quality;
+        const enabled = q === 'high' || q === 'ultra';
+        if (!this._lampPool) {
+            if (!enabled) return;
+            this._lampPool = [];
+            for (let i = 0; i < 6; i++) {
+                const l = new THREE.PointLight(0xffc978, 0, 22, 1.8);
+                this.scene.add(l);
+                this._lampPool.push(l);
+            }
+            this._lampPoolAt = null;
+        }
+        const intensity = enabled ? nightF * 26 : 0;
+        const positions = this.game.world?.streetlightPositions;
+        const moved = !this._lampPoolAt || Math.hypot(pp.x - this._lampPoolAt.x, pp.z - this._lampPoolAt.z) > 6;
+        if (moved && positions?.length) {
+            this._lampPoolAt = { x: pp.x, z: pp.z };
+            const idx = nearestStreetlightIndices(positions, pp.x, pp.z, this._lampPool.length);
+            this._lampPool.forEach((l, i) => {
+                const p = positions[idx[i]];
+                if (p) l.position.set(p.x, p.y, p.z);
+            });
+        }
+        for (const l of this._lampPool) {
+            l.visible = enabled;
+            l.intensity = intensity;
+        }
+    }
+
     _tagWaterTextures() {
         const seen = new Set();
         this.scene.traverse((o) => {
@@ -1197,6 +1239,7 @@ export class GraphicsUpgradeSystem {
             if (this._lampHeadMat) this._lampHeadMat.emissiveIntensity = 0.12 + nightF * 1.9;
             if (this._lampGlowMat) this._lampGlowMat.opacity = nightF * 0.5;
         } catch (e) { /* ignore */ }
+        try { this._updateStreetlightPool(pp, nightF); } catch (e) { /* ignore */ } // v4.190 pooled real lights
         // Dynamic exposure: brighter at noon, moodier at dusk/night/rain
         // (multiplied by the user's Graphics-app brightness).
         try {
