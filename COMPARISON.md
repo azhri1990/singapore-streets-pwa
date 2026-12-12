@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.166 local build.
+Singapore Streets figures are from the v4.167 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.166 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.167 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,646,756 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,646,763 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,22 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.167 (S326 dormant Fdx AssetManager/GameLoop removed:
+  Fdx constructed an AssetManager and a GameLoop instance every
+  boot; assets()/loop() had zero consumers in src/ and GameLoop.
+  start() had zero callers (verified: no competing rAF loop — SG
+  owns the loop; the class was dormant, not double-running).
+  Removed both instances + accessors + imports from Fdx, deleted
+  core/AssetManager.js (73 lines, sole importer was Fdx), and
+  deleted the GameLoop CLASS from core/GameLoop.js (scripted
+  splice keeping all pure helpers — consumeFixedSteps/simAlpha/
+  consumeCullGate/erpRateFor/remapKey etc. are heavily used and
+  unchanged). SceneGraph + service registry (dispose path) are
+  live and untouched. Reachable modules 98->97. Regression test:
+  source guards (no constructions/accessors; helpers kept).
+  Unit 107/107, integration PASS (incl. version-sync), smoke PASS.
+  APK 44,646,763 B (311 entries, 262 GLBs), SHA-256
+  `9f0458b489f981dfa37cbf6c0c0cb911d4dde4d53a45e58b447c91a95bc89b66`
 - v4.166 (S325 dead Fdx Input forwarding layer removed:
   WebBackend._initKeyboard/_initTouch/_initGamepad forwarded every
   key/touch/gamepad event to fdx.input().handleExternalInput() — a

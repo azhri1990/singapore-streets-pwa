@@ -11,19 +11,17 @@
  * - Finite lifecycle (disposal pattern)
  */
 
-import { AssetManager } from './AssetManager.js';
 import { SceneGraph } from './SceneGraph.js';
-import { GameLoop } from './GameLoop.js';
 
 export class Fdx {
     constructor(options = {}) {
         // Backend provider (Web, Android, etc.)
         this._backend = options.backend || null;
         // Core components - all owned by Fdx
-        this._assets = options.assets || new AssetManager(this);
         // v4.166: core/Input.js removed (zero consumers; see WebBackend note)
+        // v4.167: AssetManager + GameLoop instances removed (zero consumers;
+        // GameLoop class deleted, pure helpers in GameLoop.js retained)
         this._scene = options.scene || new SceneGraph(this);
-        this._loop = options.loop || new GameLoop(this);
         this._services = new Map();  // Registered services
         this._disposed = false;
     }
@@ -31,9 +29,7 @@ export class Fdx {
     // Core accessors (typed, explicit ownership)
     backend() { return this._backend; }
     setBackend(backend) { this._backend = backend; return this; }
-    assets() { return this._assets; }
     scene() { return this._scene; }
-    loop() { return this._loop; }
     services() { return this._services; }
     isDisposed() { return this._disposed; }
 

@@ -777,6 +777,17 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('Fdx dormant AssetManager/GameLoop instances removed (v4.167)', () => {
+  const fdx = readFileSync(new URL('../src/core/Fdx.js', import.meta.url), 'utf8');
+  assert.ok(!fdx.includes('new AssetManager(this)'), 'AssetManager not constructed');
+  assert.ok(!fdx.includes('new GameLoop(this)'), 'GameLoop not constructed');
+  assert.ok(!fdx.includes('loop() {'), 'loop accessor removed');
+  assert.ok(!fdx.includes('assets() {'), 'assets accessor removed');
+  const gl = readFileSync(new URL('../src/core/GameLoop.js', import.meta.url), 'utf8');
+  assert.ok(!gl.includes('export class GameLoop'), 'GameLoop class removed');
+  assert.ok(gl.includes('export function consumeFixedSteps'), 'pure helpers kept');
+});
+
 test('WebBackend: live listeners only, dead input forwarding gone (v4.166)', async () => {
   const prevWindow = globalThis.window;
   const bound = [];
