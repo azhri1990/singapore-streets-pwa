@@ -778,6 +778,13 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('dead EventBus removed from SingaporeGame (v4.169)', () => {
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(!sg.includes('new EventBus('), 'EventBus not constructed');
+  assert.ok(!sg.includes('window.eventBus'), 'window.eventBus global gone');
+  assert.ok(!sg.includes("systems/EventBus.js"), 'EventBus import gone');
+});
+
 test('Fdx dead accessors removed, registry/dispose live (v4.168)', () => {
   for (const dead of ['backend', 'setBackend', 'as', 'services', 'getService', 'get']) {
     assert.equal(Fdx.prototype[dead], undefined, dead + ' accessor removed');

@@ -50,7 +50,6 @@ import { PropertySystem } from '../systems/PropertySystem.js';
 import { SingaporeGangSystem } from '../systems/SingaporeGangSystem.js';
 import { SingaporeGovCommsSystem } from '../systems/SingaporeGovCommsSystem.js';
 import { SingaporeJobsSystem } from '../systems/SingaporeJobsSystem.js';
-import { EventBus } from '../systems/EventBus.js';
 import { SingaporeCrimesSystem } from '../systems/SingaporeCrimesSystem.js';
 import { GangAISystem } from '../systems/GangAISystem.js';
 import { SingaporeCultureSystem } from '../systems/SingaporeCultureSystem.js';
@@ -136,7 +135,7 @@ export class SingaporeGame {
         this.audioManager = new AudioManager();
         this.audioManager.setGame(this);
         console.log('[SingaporeGame] AudioManager initialized');
-        this.eventBus = new EventBus(); // v4.146: SpatialHashGrid removed (insert-only, never queried)
+        // v4.169: EventBus removed (zero subscribers/emitters in src/)
         // v4.142: TUNING table removed (assigned here + window.tuning, read nowhere)
         // v4.132: AudioDSP not constructed — its playback APIs
         // (triggerEvent/playAmbienceLayer/updateMusic) have zero callers,
@@ -156,7 +155,6 @@ export class SingaporeGame {
         window.qualityManager = this.qualityManager;
         window.renderer = this.renderer;
         window.scene = this.scene;
-        window.eventBus = this.eventBus;
         window.__game = this; // Debug API for automated testing (Playwright)
         window.__game.pump = (dt) => this.pump(dt);
         // Optional mature-content controls stay disabled by default and are not
