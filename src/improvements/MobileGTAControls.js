@@ -243,13 +243,13 @@ export class MobileGTAControls {
         tiltBtn.textContent = '📐';
         tiltBtn.title = 'Tilt steering';
         tiltBtn.style.cssText = 'position:absolute;left:186px;bottom:8px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:18px;touch-action:none;';
-        tiltBtn.addEventListener('touchstart', (event) => { event.preventDefault(); this._toggleTilt(); }, { passive: false });
+        tiltBtn.addEventListener('pointerdown', (event) => { event.preventDefault(); this._toggleTilt(); }); // v4.152 Pointer Events
         pad.appendChild(tiltBtn);
         const hornBtn = document.createElement('button');
         hornBtn.textContent = '📯';
         hornBtn.title = 'Horn';
         hornBtn.style.cssText = 'position:absolute;left:186px;bottom:72px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:18px;touch-action:none;';
-        hornBtn.addEventListener('touchstart', (event) => {
+        hornBtn.addEventListener('pointerdown', (event) => { // v4.152 Pointer Events
             event.preventDefault();
             try {
                 const v = this.game.player?.currentVehicle;
@@ -412,14 +412,15 @@ export class MobileGTAControls {
         `;
 
         if (onClick) {
-            btn.addEventListener('touchstart', (e) => {
+            // v4.152: Pointer Events tap (parity: fires on down, like touchstart)
+            btn.addEventListener('pointerdown', (e) => {
                 e.preventDefault();
                 onClick();
                 btn.style.background = 'rgba(0, 255, 255, 0.5)';
             });
-            btn.addEventListener('touchend', () => {
-                btn.style.background = 'rgba(0, 0, 0, 0.7)';
-            });
+            const btnRelease = () => { btn.style.background = 'rgba(0, 0, 0, 0.7)'; };
+            btn.addEventListener('pointerup', btnRelease);
+            btn.addEventListener('pointercancel', btnRelease);
         }
 
         return btn;
@@ -446,7 +447,7 @@ export class MobileGTAControls {
             touch-action: manipulation;
         `;
         this.weaponWheel.textContent = '⚔️';
-        this.weaponWheel.addEventListener('touchstart', (e) => {
+        this.weaponWheel.addEventListener('pointerdown', (e) => { // v4.152 Pointer Events
             e.preventDefault();
             this._toggleWeaponWheel();
         });
@@ -505,7 +506,7 @@ export class MobileGTAControls {
             cursor: pointer;
             touch-action: manipulation;
         `;
-        this.settingsButton.addEventListener('touchstart', (e) => {
+        this.settingsButton.addEventListener('pointerdown', (e) => { // v4.152 Pointer Events
             e.preventDefault();
             if (this.game.settingsOverlay) {
                 this.game.settingsOverlay.toggle();
@@ -660,14 +661,14 @@ export class MobileGTAControls {
         `;
         btn.textContent = emoji;
         btn.title = label;
-        btn.addEventListener('touchstart', (e) => {
+        btn.addEventListener('pointerdown', (e) => { // v4.152 Pointer Events
             e.preventDefault();
             onClick();
             btn.style.background = 'rgba(0, 255, 255, 0.5)';
         });
-        btn.addEventListener('touchend', () => {
-            btn.style.background = 'rgba(0, 0, 0, 0.7)';
-        });
+        const aiBtnRelease = () => { btn.style.background = 'rgba(0, 0, 0, 0.7)'; };
+        btn.addEventListener('pointerup', aiBtnRelease);
+        btn.addEventListener('pointercancel', aiBtnRelease);
         return btn;
     }
 

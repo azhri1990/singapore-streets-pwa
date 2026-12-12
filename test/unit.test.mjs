@@ -774,6 +774,36 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('tap buttons via Pointer Events: createButton + remaining sites (v4.152)', () => {
+  const prevDoc = globalThis.document;
+  const mkEl = () => ({
+    style: {}, textContent: '', id: '', listeners: {},
+    addEventListener(t, f) { (this.listeners[t] ??= []).push(f); },
+    setPointerCapture() {}, appendChild() {},
+  });
+  globalThis.document = { createElement: () => mkEl(), body: { appendChild: () => {} } };
+  try {
+    const m = Object.create(MobileGTAControls.prototype);
+    let taps = 0;
+    const btn = m.createButton('⬆️', 'jump', () => { taps++; });
+    const fire = (el, type, props = {}) => (el.listeners[type] || []).forEach(f => f({ preventDefault() {}, ...props }));
+    assert.equal(btn.listeners.touchstart, undefined, 'no legacy touchstart');
+    assert.ok(btn.listeners.pointerdown, 'pointerdown bound');
+    fire(btn, 'pointerdown', { pointerId: 1 });
+    assert.equal(taps, 1, 'tap fires on pointerdown');
+    assert.equal(btn.style.background, 'rgba(0, 255, 255, 0.5)', 'highlight on down');
+    fire(btn, 'pointerup', { pointerId: 1 });
+    assert.equal(btn.style.background, 'rgba(0, 0, 0, 0.7)', 'highlight cleared on up');
+    const src = readFileSync(new URL('../src/improvements/MobileGTAControls.js', import.meta.url), 'utf8');
+    for (const needle of ["tiltBtn.addEventListener('pointerdown'", "hornBtn.addEventListener('pointerdown'", "weaponWheel.addEventListener('pointerdown'", "settingsButton.addEventListener('pointerdown'"]) {
+      assert.ok(src.includes(needle), needle + ' migrated');
+    }
+    assert.equal(src.split("addEventListener('touchstart'").length - 1, 1, 'only setupDrag (layout editor) keeps touchstart');
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
+});
+
 test('driving buttons via Pointer Events: hold/release/cancel (v4.151)', () => {
   const prevDoc = globalThis.document;
   const mkEl = () => ({

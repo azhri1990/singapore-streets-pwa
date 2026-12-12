@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.151 local build.
+Singapore Streets figures are from the v4.152 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.151 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.152 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,646,760 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,646,765 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,23 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.152 (S311 tap buttons to Pointer Events (migration complete):
+  The S310 follow-up: every remaining touchstart tap site in
+  MobileGTAControls migrated to pointerdown (fires on press, same
+  semantics as touchstart): createButton (jump/interact/attack
+  highlight pair), the AI-button helper, tilt toggle, horn, weapon
+  wheel, settings button. Release visuals move to
+  pointerup/pointercancel. The ONLY touchstart left in the file is
+  setupDrag (layout-position editor, document-level mouse+touch
+  shared handlers by design). Mouse/pen/hybrid devices now drive
+  every mobile control through one event model; touch parity
+  preserved (preventDefault retained, touch-action manipulation
+  styles unchanged). Regression test behavioural (createButton
+  tap+highlight via DOM stub) + source guards incl. touchstart
+  count == 1. Unit 93/93, integration PASS (incl. version-sync),
+  smoke PASS.
+  APK 44,646,765 B (311 entries, 262 GLBs), SHA-256
+  `8c69856938245b9632c78a023b448a5034ad6a42551d5e7e5362ec8a8652de07`
 - v4.151 (S310 driving/sprint hold-buttons to Pointer Events:
   Completes the hold-control migration (camera S308, joystick
   S309). The five driving-pad buttons bound five listeners each
