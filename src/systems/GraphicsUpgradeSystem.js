@@ -796,14 +796,17 @@ export class GraphicsUpgradeSystem {
         // Tighter 90m span (was 190m -> 150m -> 120m): sharper texels +
         // fewer casters in the shadow frustum (DE-mobile pulls shadow
         // draw in hard — DF measured dynamic casters only metres from
-        // the player; coral-cruise ships 22-34m extents). 90m span /
-        // 260m far is our SA-mobile equivalent with realistic density.
+        // the player; coral-cruise ships 22-34m extents). 90m span is
+        // our SA-mobile equivalent; near/far fitted below (v4.157).
         sun.shadow.camera.left = -45;
         sun.shadow.camera.right = 45;
         sun.shadow.camera.top = 45;
         sun.shadow.camera.bottom = -45;
-        sun.shadow.camera.near = 20;
-        sun.shadow.camera.far = 260;
+        // v4.157: sun sits 220 units from the snapped centre, so casters in
+        // the ±45 box live ~156-340+ units from the light. far=260 clipped
+        // corner/tall casters (light leaks); near=20 wasted depth range.
+        sun.shadow.camera.near = 50;
+        sun.shadow.camera.far = 400;
         sun.shadow.camera.updateProjectionMatrix();
         sun.shadow.bias = -0.0004;
         sun.shadow.normalBias = 0.03;

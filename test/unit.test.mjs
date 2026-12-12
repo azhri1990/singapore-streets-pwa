@@ -774,6 +774,13 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('shadow camera near/far fitted to caster range (v4.157)', () => {
+  const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
+  assert.ok(gu.includes('sun.shadow.camera.near = 50'), 'near fitted (was 20, wasted range)');
+  assert.ok(gu.includes('sun.shadow.camera.far = 400'), 'far covers corner casters (was 260, clipped)');
+  assert.ok(!gu.includes('sun.shadow.camera.far = 260'), 'old clipping far gone');
+});
+
 test('shadow refresh has 100ms floor for moving casters (v4.156)', () => {
   const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
   assert.ok(gu.includes('nowMs - (this._lastShadowAt || 0) >= 100'), 'time floor present');
