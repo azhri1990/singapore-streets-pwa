@@ -189,7 +189,9 @@ export class AIChatUI {
                 'align-self: flex-start; background: rgba(0, 255, 255, 0.1); color: #00ffff; border: 1px solid rgba(0, 255, 255, 0.3);'
             }
         `;
-        div.innerHTML = text.replace(/\n/g, '<br>');
+        // v4.180: escape user/AI text before <br> conversion (was raw
+        // innerHTML — typed markup executed in page context)
+        div.innerHTML = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
         container.appendChild(div);
         while (container.children.length > 50) container.firstChild?.remove(); // v4.105: bounded chat DOM (was unbounded)
         container.scrollTop = container.scrollHeight;

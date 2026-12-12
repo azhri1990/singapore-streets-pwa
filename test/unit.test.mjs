@@ -34,6 +34,7 @@ import { MissionSystem } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { DisguiseStealthSystem } from '../src/systems/DisguiseStealthSystem.js';
+import { PhoneCallSystem } from '../src/systems/PhoneCallSystem.js';
 import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.js';
 import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
@@ -994,6 +995,49 @@ test('character customization via delegated pointerdown (v4.177)', () => {
     handler({ preventDefault() {}, target: { closest: () => null } });
     assert.deepEqual(calls, [['setGender', 'female'], ['addTattoo', 'dragon'], ['saveCharacter', undefined]], 'data-driven dispatch');
     const src = readFileSync(new URL('../src/systems/CharacterCustomization.js', import.meta.url), 'utf8');
+    assert.ok(!src.includes('onclick="window.game'), 'no inline onclick handlers remain');
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
+});
+
+test('chat messages HTML-escaped before <br> conversion (v4.180)', () => {
+  const prevDoc = globalThis.document;
+  const container = { children: [], scrollTop: 0, scrollHeight: 0, firstChild: null, last: null, appendChild(c) { this.last = c; this.children.push(c); } };
+  globalThis.document = {
+    getElementById: () => container,
+    createElement: () => ({ style: {}, innerHTML: '' }),
+  };
+  try {
+    const ui = Object.create(AIChatUI.prototype);
+    ui.addMessage('user', '<img src=x onerror=alert(1)>\nhello & bye');
+    assert.equal(container.last.innerHTML, '&lt;img src=x onerror=alert(1)&gt;<br>hello &amp; bye', 'markup escaped, newline converted');
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
+});
+
+test('phone UI delegated pointerdown, no inline onclick (v4.180)', () => {
+  const prevDoc = globalThis.document;
+  const mkEl = () => ({
+    style: {}, id: '', listeners: {},
+    addEventListener(t, f) { this.listeners[t] = f; },
+    appendChild() {},
+  });
+  globalThis.document = { createElement: () => mkEl(), body: { appendChild: () => {} } };
+  try {
+    const ph = Object.create(PhoneCallSystem.prototype);
+    const calls = [];
+    ph.answerCall = () => { calls.push('answer'); };
+    ph.declineCall = () => { calls.push('decline'); };
+    ph.handleChoice = (i) => { calls.push(['choice', i]); };
+    ph.setupUI();
+    const fire = (el, dataset) => el.listeners.pointerdown({ preventDefault() {}, target: { closest: () => ({ dataset }) } });
+    fire(ph.ringIndicator, { phoneAction: 'answer' });
+    fire(ph.phoneUI, { phoneAction: 'choice', phoneChoice: '2' });
+    fire(ph.ringIndicator, { phoneAction: 'decline' });
+    assert.deepEqual(calls, ['answer', ['choice', 2], 'decline'], 'delegated dispatch incl. numeric choice index');
+    const src = readFileSync(new URL('../src/systems/PhoneCallSystem.js', import.meta.url), 'utf8');
     assert.ok(!src.includes('onclick="window.game'), 'no inline onclick handlers remain');
   } finally {
     if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;

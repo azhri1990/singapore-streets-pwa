@@ -60,6 +60,17 @@ export class PhoneCallSystem {
             text-align: center;
         `;
         document.body.appendChild(this.ringIndicator);
+        // v4.180: delegated pointerdown (was inline onclick -> window.game.*)
+        const phoneTap = (e) => {
+            const btn = e.target.closest?.('[data-phone-action]');
+            if (!btn) return;
+            e.preventDefault();
+            if (btn.dataset.phoneAction === 'answer') this.answerCall();
+            else if (btn.dataset.phoneAction === 'decline') this.declineCall();
+            else if (btn.dataset.phoneAction === 'choice') this.handleChoice(Number(btn.dataset.phoneChoice));
+        };
+        this.ringIndicator.addEventListener('pointerdown', phoneTap);
+        this.phoneUI.addEventListener('pointerdown', phoneTap);
     }
     
     startCallLoop() {
@@ -86,8 +97,8 @@ export class PhoneCallSystem {
             <div style="font-weight: bold; margin-bottom: 5px;">${caller.name}</div>
             <div style="font-size: 12px; color: #888; margin-bottom: 15px;">${caller.number}</div>
             <div style="display: flex; gap: 10px; justify-content: center;">
-                <button onclick="window.game.phoneSystem.answerCall()" style="padding: 8px 20px; background: #00ff00; color: #000; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Answer</button>
-                <button onclick="window.game.phoneSystem.declineCall()" style="padding: 8px 20px; background: #ff0000; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Decline</button>
+                <button data-phone-action="answer" style="padding: 8px 20px; background: #00ff00; color: #000; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Answer</button>
+                <button data-phone-action="decline" style="padding: 8px 20px; background: #ff0000; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Decline</button>
             </div>
         `;
         
@@ -132,7 +143,7 @@ export class PhoneCallSystem {
             </div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 ${caller.choices.map((choice, i) => `
-                    <button onclick="window.game.phoneSystem.handleChoice(${i})" style="
+                    <button data-phone-action="choice" data-phone-choice="${i}" style="
                         padding: 6px 12px;
                         background: ${choice.color || '#333'};
                         color: #fff;

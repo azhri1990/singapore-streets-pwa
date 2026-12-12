@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.179 local build.
+Singapore Streets figures are from the v4.180 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.179 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.180 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,646,762 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,646,759 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,24 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.180 (S339 chat escaping + phone UI delegation:
+  Two injection-surface fixes. (1) AIChatUI.addMessage set
+  div.innerHTML = text.replace(/\n/g,'<br>') on raw user/AI text —
+  typed markup (e.g. an img onerror payload) executed in page
+  context with full window.game access. Now escape &< > first,
+  then convert newlines (content context; quotes not needed).
+  (2) PhoneCallSystem answer/decline/choice buttons were inline
+  onclick="window.game.phoneSystem.*" — both persistent containers
+  (ringIndicator/phoneUI) now share one delegated pointerdown
+  dispatching on data-phone-action/data-phone-choice. Static
+  caller data interpolation (name/dialogue) left as-is: game-
+  authored constants, not user input. Remaining inline onclick:
+  HawkerFood, MRTTravel, PropertySystem (follow-ups). Regression
+  tests behavioural: escaped chat html; phone dispatch incl.
+  numeric choice index. Unit 121/121, integration PASS (incl.
+  version-sync), smoke PASS.
+  APK 44,646,759 B (311 entries, 262 GLBs), SHA-256
+  `8b89c6b0fe2fd4788909fbb5d969f85f7eb9e1660d606793b20e70e9f4654a7c`
 - v4.179 (S338 SG panels delegated pointerdown; overlay escaped:
   Final inline-onclick follow-ups in SingaporeGame: jobs panel
   (startJob), activities panel (startActivity) and gang panel
