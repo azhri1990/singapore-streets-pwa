@@ -1915,7 +1915,21 @@ export class SingaporeGame {
         if (this.graphicsUpgrade) {
             this.graphicsUpgrade.update(cappedDelta);
         }
-        
+
+        // v4.188: systems whose update() was never called (audit):
+        // RG contact-shadow light direction, World weather (hour-gated:
+        // WeatherSystem re-rolls rain per call), food drain (S346 fix).
+        if (this.realisticGraphics) {
+            this.realisticGraphics.update(cappedDelta);
+        }
+        if (this.world) {
+            const hr = new Date().getHours();
+            if (hr !== this._lastWeatherHour) { this._lastWeatherHour = hr; this.world.update(cappedDelta); }
+        }
+        if (this.foodSystem) {
+            this.foodSystem.update(cappedDelta);
+        }
+
         if (this.combatSystem) {
             this.combatSystem.update(cappedDelta);
         }

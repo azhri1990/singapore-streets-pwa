@@ -1194,6 +1194,14 @@ test('disguise UI uses delegated pointerdown, no inline onclick (v4.176)', () =>
   }
 });
 
+test('SG loop wires food/RG/weather updates (v4.188 unwired-update audit)', () => {
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(sg.includes('this.foodSystem.update(cappedDelta)'), 'food drain called in loop');
+  assert.ok(sg.includes('this.realisticGraphics.update(cappedDelta)'), 'contact-shadow dir updated in loop');
+  assert.ok(sg.includes('this._lastWeatherHour'), 'weather hour-gated in loop');
+  assert.ok(sg.includes('this.world.update(cappedDelta)'), 'world weather ticked in loop');
+});
+
 test('hunger/thirst drain on sim-time, not wall-clock interval (v4.187)', () => {
   const fs2 = Object.create(SingaporeFoodSystem.prototype);
   fs2.hunger = 100;
