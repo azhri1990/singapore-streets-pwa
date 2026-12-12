@@ -568,6 +568,13 @@ export class SmartNationHackingSystem {
       display: none;
     `;
     document.body.appendChild(this.ui);
+    // v4.182: delegated pointerdown (was inline onclick)
+    this.ui.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest?.('[data-hack-id]');
+      if (!btn) return;
+      e.preventDefault();
+      this.attemptHack(btn.dataset.hackId, btn.dataset.hackEid);
+    });
 
     // Hacking indicator
     this.indicator = document.createElement('div');
@@ -998,7 +1005,7 @@ export class SmartNationHackingSystem {
           ${known ? `
             <div style="margin-top: 8px;">
               ${Object.entries(system.effects).map(([eid, effect]) => `
-                <button onclick="window.game.smartNationHacking.attemptHack('${id}', '${eid}')"
+                <button data-hack-id="${id}" data-hack-eid="${eid}"
                         style="display: inline-block; margin: 2px; padding: 4px 8px; background: rgba(0,255,255,0.1); 
                                border: 1px solid #00ffff; color: #00ffff; border-radius: 4px; cursor: pointer; font-size: 10px;">
                   ${effect.name}

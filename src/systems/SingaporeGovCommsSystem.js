@@ -36,6 +36,16 @@ export class SingaporeGovCommsSystem {
             display: none;
         `;
         document.body.appendChild(this.walkieUI);
+        // v4.182: delegated pointerdown (was inline onclick x7)
+        this.walkieUI.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-gov-action]');
+            if (!btn) return;
+            e.preventDefault();
+            const { govAction: action, govValue: value } = btn.dataset;
+            if (action === 'channel') this.setChannel(value);
+            else if (action === 'police') this.sendPoliceMessage(value);
+            else if (action === 'scdf') this.sendSCDFMessage(value);
+        });
         
         // Dispatch log
         this.dispatchLog = document.createElement('div');
@@ -156,15 +166,15 @@ export class SingaporeGovCommsSystem {
                 Call Sign: <span style="color: #ffff00;">${this.walkieTalkie.callSign}</span>
             </div>
             <div style="margin-bottom: 8px;">
-                <button onclick="window.game.govComms.setChannel('CH1')" style="padding: 2px 8px; margin-right: 4px; background: #003300; color: #00ff00; border: 1px solid #00ff00; border-radius: 3px; cursor: pointer;">CH1</button>
-                <button onclick="window.game.govComms.setChannel('CH2')" style="padding: 2px 8px; margin-right: 4px; background: #003300; color: #00ff00; border: 1px solid #00ff00; border-radius: 3px; cursor: pointer;">CH2</button>
-                <button onclick="window.game.govComms.setChannel('CH3')" style="padding: 2px 8px; background: #003300; color: #00ff00; border: 1px solid #00ff00; border-radius: 3px; cursor: pointer;">CH3</button>
+                <button data-gov-action="channel" data-gov-value="CH1" style="padding: 2px 8px; margin-right: 4px; background: #003300; color: #00ff00; border: 1px solid #00ff00; border-radius: 3px; cursor: pointer;">CH1</button>
+                <button data-gov-action="channel" data-gov-value="CH2" style="padding: 2px 8px; margin-right: 4px; background: #003300; color: #00ff00; border: 1px solid #00ff00; border-radius: 3px; cursor: pointer;">CH2</button>
+                <button data-gov-action="channel" data-gov-value="CH3" style="padding: 2px 8px; background: #003300; color: #00ff00; border: 1px solid #00ff00; border-radius: 3px; cursor: pointer;">CH3</button>
             </div>
             <div style="margin-bottom: 8px;">
-                <button onclick="window.game.govComms.sendPoliceMessage('patrol')" style="padding: 4px 8px; margin-right: 4px; background: #000033; color: #00ffff; border: 1px solid #00ffff; border-radius: 3px; cursor: pointer;">Patrol</button>
-                <button onclick="window.game.govComms.sendPoliceMessage('crime')" style="padding: 4px 8px; margin-right: 4px; background: #330000; color: #ff0000; border: 1px solid #ff0000; border-radius: 3px; cursor: pointer;">Crime</button>
-                <button onclick="window.game.govComms.sendPoliceMessage('chase')" style="padding: 4px 8px; margin-right: 4px; background: #330000; color: #ff0000; border: 1px solid #ff0000; border-radius: 3px; cursor: pointer;">Chase</button>
-                <button onclick="window.game.govComms.sendSCDFMessage('medical')" style="padding: 4px 8px; background: #330000; color: #ff8800; border: 1px solid #ff8800; border-radius: 3px; cursor: pointer;">Medical</button>
+                <button data-gov-action="police" data-gov-value="patrol" style="padding: 4px 8px; margin-right: 4px; background: #000033; color: #00ffff; border: 1px solid #00ffff; border-radius: 3px; cursor: pointer;">Patrol</button>
+                <button data-gov-action="police" data-gov-value="crime" style="padding: 4px 8px; margin-right: 4px; background: #330000; color: #ff0000; border: 1px solid #ff0000; border-radius: 3px; cursor: pointer;">Crime</button>
+                <button data-gov-action="police" data-gov-value="chase" style="padding: 4px 8px; margin-right: 4px; background: #330000; color: #ff0000; border: 1px solid #ff0000; border-radius: 3px; cursor: pointer;">Chase</button>
+                <button data-gov-action="scdf" data-gov-value="medical" style="padding: 4px 8px; background: #330000; color: #ff8800; border: 1px solid #ff8800; border-radius: 3px; cursor: pointer;">Medical</button>
             </div>
             <div style="font-size: 10px; color: #888;">
                 Press W to close | 999 Police | 995 Fire/Ambulance

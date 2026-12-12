@@ -80,13 +80,20 @@ export class SingaporeRidesSystem {
         html += '<div style="margin-bottom:10px;color:#aaa;">Select to ride</div>';
 
         for (const ride of this.rides) {
-            html += '<button onclick="window.game.rides.takeRide(window.game.rides.rides.find(r=>r.name===\'' + ride.name + '\'))" style="display:block;width:100%;padding:8px;margin-bottom:5px;background:rgba(255,99,71,0.1);border:1px solid #FF6347;color:#FF6347;border-radius:4px;cursor:pointer;text-align:left;">';
+            html += '<button data-ride-name="' + ride.name + '" style="display:block;width:100%;padding:8px;margin-bottom:5px;background:rgba(255,99,71,0.1);border:1px solid #FF6347;color:#FF6347;border-radius:4px;cursor:pointer;text-align:left;">';
             html += ride.name + ' (' + ride.type + ')';
             html += '</button>';
         }
 
         panel.innerHTML = html;
         document.body.appendChild(panel);
+        // v4.182: delegated pointerdown (was inline onclick with inline find)
+        panel.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-ride-name]');
+            if (!btn) return;
+            e.preventDefault();
+            this.takeRide(this.rides.find(r => r.name === btn.dataset.rideName));
+        });
         return panel;
     }
 

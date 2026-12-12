@@ -38,6 +38,17 @@ export class SpotifyIntegration {
             display: none;
         `;
         document.body.appendChild(this.ui);
+        // v4.182: delegated pointerdown (was inline onclick x4)
+        this.ui.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-spotify-action]');
+            if (!btn) return;
+            e.preventDefault();
+            const action = btn.dataset.spotifyAction;
+            if (action === 'connect') this.connect();
+            else if (action === 'previous') this.previous();
+            else if (action === 'togglePlay') this.togglePlay();
+            else if (action === 'next') this.next();
+        });
     }
     
     loadSpotifySDK() {
@@ -103,7 +114,7 @@ export class SpotifyIntegration {
                     Connect your Spotify account to play music in-game.
                     <br>Requires Spotify Premium.
                 </div>
-                <button onclick="window.game.spotify.connect()" style="
+                <button data-spotify-action="connect" style="
                     padding: 10px 20px;
                     background: #1DB954;
                     color: #fff;
@@ -146,9 +157,9 @@ export class SpotifyIntegration {
                 </div>
             </div>
             <div style="display: flex; gap: 10px; margin-top: 10px; justify-content: center;">
-                <button onclick="window.game.spotify.previous()" style="padding: 5px 15px; background: #333; color: #fff; border: none; border-radius: 4px; cursor: pointer;">⏮</button>
-                <button onclick="window.game.spotify.togglePlay()" style="padding: 5px 20px; background: #1DB954; color: #fff; border: none; border-radius: 4px; cursor: pointer;">${this.isPlaying ? '⏸' : '▶'}</button>
-                <button onclick="window.game.spotify.next()" style="padding: 5px 15px; background: #333; color: #fff; border: none; border-radius: 4px; cursor: pointer;">⏭</button>
+                <button data-spotify-action="previous" style="padding: 5px 15px; background: #333; color: #fff; border: none; border-radius: 4px; cursor: pointer;">⏮</button>
+                <button data-spotify-action="togglePlay" style="padding: 5px 20px; background: #1DB954; color: #fff; border: none; border-radius: 4px; cursor: pointer;">${this.isPlaying ? '⏸' : '▶'}</button>
+                <button data-spotify-action="next" style="padding: 5px 15px; background: #333; color: #fff; border: none; border-radius: 4px; cursor: pointer;">⏭</button>
             </div>
             <div style="margin-top: 10px; text-align: center; font-size: 10px; color: #666;">
                 Spotify Connected • Press S to toggle

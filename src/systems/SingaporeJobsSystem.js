@@ -41,6 +41,12 @@ export class SingaporeJobsSystem {
             display: none;
         `;
         document.body.appendChild(this.ui);
+        // v4.182: delegated pointerdown (was inline onclick)
+        this.ui.addEventListener('pointerdown', (e) => {
+            if (!e.target.closest?.('[data-job-quit]')) return;
+            e.preventDefault();
+            this.quitJob();
+        });
     }
     
     // Start a job
@@ -215,7 +221,7 @@ export class SingaporeJobsSystem {
             <div style="margin-bottom: 4px;">Progress: ${this.jobProgress}/10 tasks</div>
             <div style="margin-bottom: 8px;">Earnings: SGD ${this.earnings.toFixed(2)}</div>
             <div style="display: flex; gap: 8px;">
-                <button onclick="window.game.jobsSystem.quitJob()" style="
+                <button data-job-quit="1" style="
                     background: #ff0000; color: white; border: none;
                     padding: 4px 8px; border-radius: 4px; cursor: pointer;
                 ">Quit Job</button>

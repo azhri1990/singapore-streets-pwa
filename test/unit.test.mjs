@@ -36,6 +36,7 @@ import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { DisguiseStealthSystem } from '../src/systems/DisguiseStealthSystem.js';
 import { PhoneCallSystem } from '../src/systems/PhoneCallSystem.js';
 import { HawkerFoodSystem } from '../src/systems/HawkerFoodSystem.js';
+import { SpotifyIntegration } from '../src/systems/SpotifyIntegration.js';
 import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.js';
 import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
@@ -997,6 +998,37 @@ test('character customization via delegated pointerdown (v4.177)', () => {
     assert.deepEqual(calls, [['setGender', 'female'], ['addTattoo', 'dragon'], ['saveCharacter', undefined]], 'data-driven dispatch');
     const src = readFileSync(new URL('../src/systems/CharacterCustomization.js', import.meta.url), 'utf8');
     assert.ok(!src.includes('onclick="window.game'), 'no inline onclick handlers remain');
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
+});
+
+test('spotify UI delegated pointerdown; batch-2 files clean (v4.182)', () => {
+  const prevDoc = globalThis.document;
+  const mkEl = () => ({
+    style: {}, id: '', listeners: {},
+    addEventListener(t, f) { this.listeners[t] = f; },
+    appendChild() {},
+  });
+  globalThis.document = { createElement: () => mkEl(), body: { appendChild: () => {} } };
+  try {
+    const sp = Object.create(SpotifyIntegration.prototype);
+    const calls = [];
+    sp.connect = () => { calls.push('connect'); };
+    sp.previous = () => { calls.push('previous'); };
+    sp.togglePlay = () => { calls.push('togglePlay'); };
+    sp.next = () => { calls.push('next'); };
+    sp.setupUI();
+    const fire = (action) => sp.ui.listeners.pointerdown({ preventDefault() {}, target: { closest: () => ({ dataset: { spotifyAction: action } }) } });
+    fire('togglePlay');
+    fire('next');
+    fire('bogus');
+    assert.deepEqual(calls, ['togglePlay', 'next'], 'allowlisted dispatch only');
+    for (const f of ['SingaporeJobsSystem.js', 'SingaporeGovCommsSystem.js', 'SingaporeRidesSystem.js', 'SmartNationHackingSystem.js', 'SpotifyIntegration.js']) {
+      const src = readFileSync(new URL('../src/systems/' + f, import.meta.url), 'utf8');
+      assert.ok(!src.includes('onclick="window.game'), f + ' inline onclick gone');
+      assert.ok(src.includes("addEventListener('pointerdown'"), f + ' delegation bound');
+    }
   } finally {
     if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
   }
