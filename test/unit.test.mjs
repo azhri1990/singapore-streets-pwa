@@ -984,9 +984,11 @@ test('character customization via delegated pointerdown (v4.177)', () => {
   try {
     const cc = Object.create(CharacterCustomization.prototype);
     const calls = [];
-    for (const m of ['setGender', 'setSkinTone', 'setHairStyle', 'setHairColor', 'setEyeColor', 'setFaceShape', 'addTattoo', 'saveCharacter']) {
+    for (const m of ['setGender', 'setSkinTone', 'setHairStyle', 'setHairColor', 'setEyeColor', 'setFaceShape', 'addTattoo', 'saveCharacter', 'setHeight', 'setWeight']) {
       cc[m] = (v) => { calls.push([m, v]); };
     }
+    cc.setClothes = (slot, v) => { calls.push(['setClothes', slot + ':' + v]); };
+    cc.setAccessory = (slot, v) => { calls.push(['setAccessory', slot + ':' + v]); };
     cc.setupUI();
     const handler = cc.panel.listeners.pointerdown;
     assert.ok(handler, 'delegated pointerdown bound on panel');
@@ -996,6 +998,13 @@ test('character customization via delegated pointerdown (v4.177)', () => {
     fire({ charAction: 'save' });
     handler({ preventDefault() {}, target: { closest: () => null } });
     assert.deepEqual(calls, [['setGender', 'female'], ['addTattoo', 'dragon'], ['saveCharacter', undefined]], 'data-driven dispatch');
+    // v4.183: change delegation for range/select inputs
+    const changeHandler = cc.panel.listeners.change;
+    assert.ok(changeHandler, 'delegated change bound');
+    changeHandler({ target: { closest: () => ({ dataset: { charChange: 'setHeight' }, value: '170' }) } });
+    changeHandler({ target: { closest: () => ({ dataset: { charChange: 'setClothes', charSlot: 'top' }, value: 'tee' }) } });
+    changeHandler({ target: { closest: () => ({ dataset: { charChange: 'bogus' }, value: 'x' }) } });
+    assert.deepEqual(calls.slice(3), [['setHeight', '170'], ['setClothes', 'top:tee']], 'change dispatch allowlisted');
     const src = readFileSync(new URL('../src/systems/CharacterCustomization.js', import.meta.url), 'utf8');
     assert.ok(!src.includes('onclick="window.game'), 'no inline onclick handlers remain');
   } finally {

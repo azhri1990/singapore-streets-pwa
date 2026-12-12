@@ -150,6 +150,14 @@ export class CharacterCustomization {
                 case 'save': this.saveCharacter(); break;
             }
         });
+        // v4.183: delegated change for range/select inputs (was inline onchange=)
+        this.panel.addEventListener('change', (e) => {
+            const el = e.target.closest?.('[data-char-change]');
+            if (!el) return;
+            const fn = el.dataset.charChange;
+            if (fn === 'setHeight' || fn === 'setWeight') this[fn](el.value);
+            else if (fn === 'setClothes' || fn === 'setAccessory') this[fn](el.dataset.charSlot, el.value);
+        });
     }
     
     openCustomization() {
@@ -175,13 +183,13 @@ export class CharacterCustomization {
         // Height
         html += '<div style="margin-bottom: 15px;">';
         html += `<label style="color: #00ff00;">Height: ${this.character.height}cm</label><br>`;
-        html += `<input type="range" min="${CharacterOptions.height.min}" max="${CharacterOptions.height.max}" value="${this.character.height}" onchange="window.game.charCustom.setHeight(this.value)" style="width: 100%;">`;
+        html += `<input type="range" min="${CharacterOptions.height.min}" max="${CharacterOptions.height.max}" value="${this.character.height}" data-char-change="setHeight" style="width: 100%;">`;
         html += '</div>';
         
         // Weight
         html += '<div style="margin-bottom: 15px;">';
         html += `<label style="color: #00ff00;">Weight: ${this.character.weight}kg</label><br>`;
-        html += `<input type="range" min="${CharacterOptions.weight.min}" max="${CharacterOptions.weight.max}" value="${this.character.weight}" onchange="window.game.charCustom.setWeight(this.value)" style="width: 100%;">`;
+        html += `<input type="range" min="${CharacterOptions.weight.min}" max="${CharacterOptions.weight.max}" value="${this.character.weight}" data-char-change="setWeight" style="width: 100%;">`;
         html += '</div>';
         
         // Skin Tone
@@ -228,17 +236,17 @@ export class CharacterCustomization {
         // Clothes
         html += '<div style="margin-bottom: 15px;">';
         html += '<label style="color: #00ff00;">Clothes:</label><br>';
-        html += '<select onchange="window.game.charCustom.setClothes(\'top\', this.value)" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
+        html += '<select data-char-change="setClothes" data-char-slot="top" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
         for (const item of CharacterOptions.clothes.casual.shirts) {
             html += `<option value="${item}" ${this.character.clothes.top === item ? 'selected' : ''}>${item}</option>`;
         }
         html += '</select>';
-        html += '<select onchange="window.game.charCustom.setClothes(\'bottom\', this.value)" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
+        html += '<select data-char-change="setClothes" data-char-slot="bottom" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
         for (const item of CharacterOptions.clothes.casual.pants) {
             html += `<option value="${item}" ${this.character.clothes.bottom === item ? 'selected' : ''}>${item}</option>`;
         }
         html += '</select>';
-        html += '<select onchange="window.game.charCustom.setClothes(\'shoes\', this.value)" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
+        html += '<select data-char-change="setClothes" data-char-slot="shoes" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
         for (const item of CharacterOptions.clothes.casual.shoes) {
             html += `<option value="${item}" ${this.character.clothes.shoes === item ? 'selected' : ''}>${item}</option>`;
         }
@@ -248,12 +256,12 @@ export class CharacterCustomization {
         // Accessories
         html += '<div style="margin-bottom: 15px;">';
         html += '<label style="color: #00ff00;">Accessories:</label><br>';
-        html += '<select onchange="window.game.charCustom.setAccessory(\'glasses\', this.value)" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
+        html += '<select data-char-change="setAccessory" data-char-slot="glasses" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
         for (const item of CharacterOptions.accessories.glasses) {
             html += `<option value="${item}" ${this.character.accessories.glasses === item ? 'selected' : ''}>Glasses: ${item}</option>`;
         }
         html += '</select>';
-        html += '<select onchange="window.game.charCustom.setAccessory(\'hat\', this.value)" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
+        html += '<select data-char-change="setAccessory" data-char-slot="hat" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
         for (const item of CharacterOptions.accessories.hats) {
             html += `<option value="${item}" ${this.character.accessories.hat === item ? 'selected' : ''}>Hat: ${item}</option>`;
         }
