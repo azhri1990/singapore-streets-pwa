@@ -818,7 +818,7 @@ export class CombatStylesSystem {
       html += `
         <div style="margin-bottom: 12px; padding: 10px; background: ${isActive ? 'rgba(255,102,0,0.2)' : 'rgba(255,255,255,0.05)'}; 
                     border: 1px solid ${isActive ? '#ff6600' : '#444'}; border-radius: 6px; cursor: pointer;"
-             onclick="window.game.combatStyles.setCombatStyle('${id}')">
+             data-combat-style="${id}">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
             <strong style="color: ${isActive ? '#ff6600' : '#fff'};">${style.name}</strong>
             <span style="color: #888;">Level ${level} (${proficiency.toFixed(1)}x)</span>
@@ -839,6 +839,13 @@ export class CombatStylesSystem {
     html += '<div style="text-align: center; margin-top: 15px; color: #888; font-size: 10px;">Press ESC to close</div>';
     menu.innerHTML = html;
     document.body.appendChild(menu);
+    // v4.178: delegated pointerdown (was inline onclick -> window.game.*)
+    menu.addEventListener('pointerdown', (e) => {
+      const card = e.target.closest?.('[data-combat-style]');
+      if (!card) return;
+      e.preventDefault();
+      this.setCombatStyle(card.dataset.combatStyle);
+    });
     
     // ESC to close
     const closeHandler = (e) => {

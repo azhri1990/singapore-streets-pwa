@@ -31,7 +31,7 @@ import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem } from '../src/systems/MissionSystem.js';
-import { CombatStylesSystem } from '../src/systems/CombatStylesSystem.js';
+import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { DisguiseStealthSystem } from '../src/systems/DisguiseStealthSystem.js';
 import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.js';
@@ -918,6 +918,45 @@ test('held keys dropped on blur/hidden (stuck-key fix v4.158)', () => {
   assert.ok(cc.includes('boundVisibility'), 'CharacterController visibility clear');
   const wb = readFileSync(new URL('../src/platform/web/WebBackend.js', import.meta.url), 'utf8');
   assert.ok(!wb.includes('this._initKeyboard()'), 'WebBackend dead keyboard forwarding removed v4.166 (blur-release moot)');
+});
+
+test('combat styles picker via delegated pointerdown (v4.178)', () => {
+  const prevDoc = globalThis.document;
+  const menus = [];
+  globalThis.document = {
+    createElement: () => {
+      const el = {
+        style: {}, id: '', innerHTML: '', listeners: {},
+        addEventListener(t, f) { this.listeners[t] = f; },
+        remove() { this.removed = true; },
+      };
+      menus.push(el);
+      return el;
+    },
+    body: { appendChild: () => {} },
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+  try {
+    const cs = Object.create(CombatStylesSystem.prototype);
+    const ids = Object.keys(CombatStyles);
+    cs.currentStyle = ids[0];
+    cs.styleProficiencies = Object.fromEntries(ids.map(k => [k, 1]));
+    cs.styleXP = Object.fromEntries(ids.map(k => [k, 0]));
+    let chosen = null;
+    cs.setCombatStyle = (id) => { chosen = id; };
+    cs.openStylesMenu();
+    const menu = menus[0];
+    assert.ok(menu.listeners.pointerdown, 'delegated pointerdown bound');
+    assert.ok(!menu.innerHTML.includes('onclick='), 'no inline onclick in generated html');
+    assert.ok(menu.innerHTML.includes('data-combat-style="'), 'cards carry data-combat-style');
+    menu.listeners.pointerdown({ preventDefault() {}, target: { closest: () => ({ dataset: { combatStyle: ids[1] } }) } });
+    assert.equal(chosen, ids[1], 'card tap selects style');
+    menu.listeners.pointerdown({ preventDefault() {}, target: { closest: () => null } });
+    assert.equal(chosen, ids[1], 'non-card tap ignored');
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
 });
 
 test('character customization via delegated pointerdown (v4.177)', () => {
