@@ -105,7 +105,7 @@ export class EnhancedWantedSystem {
     reportCrime(type, pos) {
         if (!this.game.player || this.game.player.state !== 'alive') return;
         
-        const now = Date.now();
+        const now = (this._simNowMs || 0);
         if (!this.perVictim[type] && this.crimeCooldown[type] && now - this.crimeCooldown[type] < 1200) return;
         if (!this.alwaysHeat[type] && !this.isWitnessed(pos)) return;
         
@@ -176,7 +176,7 @@ export class EnhancedWantedSystem {
         this.heat = Math.min(this.maxHeat, this.heat + gain);
         const capStar = Math.min(5, beforeStars + 1);
         if (capStar < 5) this.heat = Math.min(this.heat, this.thresholds[capStar + 1] - 8);
-        this.lastCrime = Date.now();
+        this.lastCrime = (this._simNowMs || 0);
         this.lastSeen = 0;
         if (this.getStars() > beforeStars && this.game.showNotification) {
             this.game.showNotification('🚨 WANTED', `Wanted level: ${this.getStars()} stars`);
@@ -190,7 +190,7 @@ export class EnhancedWantedSystem {
     // SmartNation intrusion-detected callers). Previously threw TypeError.
     addHeat(amount) {
         this.heat = Math.min(this.maxHeat, this.heat + (amount || 0));
-        this.lastCrime = Date.now();
+        this.lastCrime = (this._simNowMs || 0);
         this.updateUI();
     }
 
@@ -210,7 +210,7 @@ export class EnhancedWantedSystem {
     noteGunfire(pos) {
         if (!this.game.player || this.game.player.state !== 'alive') return;
         
-        const now = Date.now();
+        const now = (this._simNowMs || 0);
         if (this.crimeCooldown.gunfire && now - this.crimeCooldown.gunfire < 2500) return;
         
         // Check if anyone nearby heard it
@@ -247,7 +247,7 @@ export class EnhancedWantedSystem {
         if (n === 0) this.peak = 0;
         this.heat = n === 0 ? 0 : this.thresholds[n] + 25;
         if (n > 0) {
-            this.lastCrime = Date.now();
+            this.lastCrime = (this._simNowMs || 0);
             this.lastSeen = 0;
         }
         if (this.game.showNotification) {
@@ -332,6 +332,7 @@ export class EnhancedWantedSystem {
     }
     
     update(delta) {
+        this._simNowMs = (this._simNowMs || 0) + Math.min((delta || 0) * 1000, 250); // v4.174 sim-time (heat cooling was wall-clock)
         if (this.heat <= 0) return;
         
         // Update police units (chase player)
@@ -351,7 +352,7 @@ export class EnhancedWantedSystem {
         }
         
         // Cooling system
-        const now = Date.now();
+        const now = (this._simNowMs || 0);
         const timeSinceCrime = (now - this.lastCrime) / 1000;
         
         if (timeSinceCrime > 20) { // ONE_STAR_HOLD

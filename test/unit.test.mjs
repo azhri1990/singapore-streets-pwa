@@ -917,6 +917,22 @@ test('held keys dropped on blur/hidden (stuck-key fix v4.158)', () => {
   assert.ok(!wb.includes('this._initKeyboard()'), 'WebBackend dead keyboard forwarding removed v4.166 (blur-release moot)');
 });
 
+test('wanted heat cooling gated on sim-time crime age (v4.174)', () => {
+  const ws = Object.create(EnhancedWantedSystem.prototype);
+  ws.heat = 100;
+  ws.lastCrime = 0;
+  ws.lastSeen = 0;
+  ws.policeUnits = [];
+  ws.updateUI = () => {};
+  ws.update(1 / 30);
+  assert.equal(ws.heat, 100, 'no cooling within 20s sim-time of crime (background time excluded)');
+  ws._simNowMs = 21000;
+  ws.update(0.016);
+  assert.ok(ws.heat < 100, 'cooling applies once sim-time exceeds 20s hold');
+  const src = readFileSync(new URL('../src/systems/EnhancedWantedSystem.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes('Date.now()'), 'no wall-clock reads remain in EWS');
+});
+
 test('gameplay timers run on sim-time, not wall clock (v4.173)', () => {
   // GTAVI accumulator: dt-driven, clamped per update like the fixed-step cap.
   const g = Object.create(GTAVISystems.prototype);
