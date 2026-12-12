@@ -40,29 +40,33 @@ export class ControllerSupport {
     }
     
     setupControllerEvents() {
-        // Gamepad connected
-        window.addEventListener('gamepadconnected', (e) => {
+        // v4.159: named handlers (removable in destroy)
+        this._onGamepadConnected = (e) => {
             console.log('Gamepad connected:', e.gamepad.id);
             this.controller = e.gamepad;
             this.connected = true;
             this.detectDualSense(e.gamepad);
             this.showNotification('🎮 CONTROLLER CONNECTED', e.gamepad.id);
-        });
-        
-        // Gamepad disconnected
-        window.addEventListener('gamepaddisconnected', (e) => {
+        };
+        window.addEventListener('gamepadconnected', this._onGamepadConnected);
+
+        this._onGamepadDisconnected = (e) => {
             console.log('Gamepad disconnected:', e.gamepad.id);
             this.controller = null;
             this.connected = false;
             this.isDualSense = false;
             this.hapticActuators = null;
+            // v4.159: zero merged driving input — ActionInput keeps the last
+            // controllerDriving values forever otherwise (stuck throttle).
+            try { this.game?.actionInput?.setControllerDriving?.({ throttle: 0, brake: 0, steer: 0, handbrake: false }); } catch (err) { /* ignore */ }
             this.showNotification('🎮 CONTROLLER DISCONNECTED', 'Switching to touch controls');
-        });
+        };
+        window.addEventListener('gamepaddisconnected', this._onGamepadDisconnected);
     }
     
     setupGamepadAPI() {
-        // Poll for controllers
-        setInterval(() => {
+        // Poll for controllers (v4.159: id stored — cleared in destroy)
+        this._pollTimer = setInterval(() => {
             if (!this.controller) {
                 const gamepads = navigator.getGamepads();
                 for (let i = 0; i < gamepads.length; i++) {
@@ -603,6 +607,16 @@ export class ControllerSupport {
                 this.indicator.style.color = '#666';
             }
         }, 1000);
+    }
+
+    // v4.159: was missing — poll/status intervals + window listeners leaked
+    destroy() {
+        if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null; }
+        if (this._statusTimer) { clearInterval(this._statusTimer); this._statusTimer = null; }
+        if (this._onGamepadConnected) window.removeEventListener('gamepadconnected', this._onGamepadConnected);
+        if (this._onGamepadDisconnected) window.removeEventListener('gamepaddisconnected', this._onGamepadDisconnected);
+        try { this.game?.actionInput?.setControllerDriving?.({ throttle: 0, brake: 0, steer: 0, handbrake: false }); } catch (e) { /* ignore */ }
+        this.indicator?.remove?.();
     }
 }
 

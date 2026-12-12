@@ -23,6 +23,7 @@ import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { CharacterCustomization } from '../src/systems/CharacterCustomization.js';
 import { ActionInput } from '../src/systems/ActionInput.js';
+import { ControllerSupport } from '../src/improvements/ControllerSupport.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
@@ -773,6 +774,36 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(!sg.includes('requestAnimationFrame(() => this.animate())'), 'no per-frame arrow closure');
   const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
+});
+
+test('gamepad disconnect zeroes controller driving + destroy cleans up (v4.159)', () => {
+  const prevWindow = globalThis.window;
+  const added = {}, removed = [];
+  globalThis.window = {
+    addEventListener: (t, f) => { added[t] = f; },
+    removeEventListener: (t, f) => { removed.push([t, f]); },
+  };
+  try {
+    const cs = Object.create(ControllerSupport.prototype);
+    let zeroed = null;
+    cs.game = { actionInput: { setControllerDriving: (v) => { zeroed = v; } } };
+    cs.controller = { index: 0 };
+    cs.showNotification = () => {};
+    cs.setupControllerEvents();
+    assert.ok(added.gamepaddisconnected, 'disconnect handler bound');
+    added.gamepaddisconnected({ gamepad: { id: 'fake-pad' } });
+    assert.equal(cs.controller, null, 'controller cleared on disconnect');
+    assert.deepEqual(zeroed, { throttle: 0, brake: 0, steer: 0, handbrake: false }, 'driving input zeroed (no stuck throttle)');
+    cs._pollTimer = setInterval(() => {}, 100000);
+    cs._statusTimer = setInterval(() => {}, 100000);
+    cs.destroy();
+    assert.equal(cs._pollTimer, null, 'poll timer cleared');
+    assert.equal(cs._statusTimer, null, 'status timer cleared');
+    assert.ok(removed.some(([t, f]) => t === 'gamepaddisconnected' && f === cs._onGamepadDisconnected), 'disconnect listener removed');
+    assert.ok(removed.some(([t, f]) => t === 'gamepadconnected' && f === cs._onGamepadConnected), 'connect listener removed');
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window; else globalThis.window = prevWindow;
+  }
 });
 
 test('held keys dropped on blur/hidden (stuck-key fix v4.158)', () => {
