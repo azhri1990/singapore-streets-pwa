@@ -33,6 +33,7 @@ import { GTAExpansionSystem } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
+import { DisguiseStealthSystem } from '../src/systems/DisguiseStealthSystem.js';
 import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.js';
 import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
@@ -917,6 +918,33 @@ test('held keys dropped on blur/hidden (stuck-key fix v4.158)', () => {
   assert.ok(cc.includes('boundVisibility'), 'CharacterController visibility clear');
   const wb = readFileSync(new URL('../src/platform/web/WebBackend.js', import.meta.url), 'utf8');
   assert.ok(!wb.includes('this._initKeyboard()'), 'WebBackend dead keyboard forwarding removed v4.166 (blur-release moot)');
+});
+
+test('disguise UI uses delegated pointerdown, no inline onclick (v4.176)', () => {
+  const prevDoc = globalThis.document;
+  const mkEl = () => ({
+    style: {}, id: '', textContent: '', listeners: {},
+    addEventListener(t, f) { this.listeners[t] = f; },
+    appendChild() {},
+  });
+  globalThis.document = { createElement: () => mkEl(), body: { appendChild: () => {} } };
+  try {
+    const ds = Object.create(DisguiseStealthSystem.prototype);
+    const calls = [];
+    ds.wearDisguise = (id) => { calls.push(['wear', id]); };
+    ds.startBlending = (id) => { calls.push(['blend', id]); };
+    ds.setupUI();
+    const handler = ds.ui.listeners.pointerdown;
+    assert.ok(handler, 'delegated pointerdown bound on ui container');
+    handler({ preventDefault() {}, target: { closest: () => ({ dataset: { disguiseAction: 'wear', disguiseId: 'cop' } }) } });
+    handler({ preventDefault() {}, target: { closest: () => ({ dataset: { disguiseAction: 'blend', disguiseId: 'hawker' } }) } });
+    handler({ preventDefault() {}, target: { closest: () => null } });
+    assert.deepEqual(calls, [['wear', 'cop'], ['blend', 'hawker']], 'data-driven dispatch, non-button ignored');
+    const src = readFileSync(new URL('../src/systems/DisguiseStealthSystem.js', import.meta.url), 'utf8');
+    assert.ok(!src.includes('onclick="window.game'), 'no inline onclick handlers remain');
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
 });
 
 test('drug expiry + combo decay run on sim-time (v4.175)', () => {

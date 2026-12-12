@@ -397,6 +397,15 @@ export class DisguiseStealthSystem {
       display: none;
     `;
     document.body.appendChild(this.ui);
+    // v4.176: delegated pointer handling (was inline onclick= reaching
+    // window.game.disguiseSystem — CSP-fragile, untestable).
+    this.ui.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest?.('[data-disguise-action]');
+      if (!btn) return;
+      e.preventDefault();
+      if (btn.dataset.disguiseAction === 'wear') this.wearDisguise(btn.dataset.disguiseId);
+      else if (btn.dataset.disguiseAction === 'blend') this.startBlending(btn.dataset.disguiseId);
+    });
 
     // Disguise indicator
     this.indicator = document.createElement('div');
@@ -781,7 +790,7 @@ export class DisguiseStealthSystem {
       if (id === 'civilian') continue;
       const d = SingaporeDisguises[id];
       const has = this.hasDisguiseItem(id);
-      html += `<button onclick="window.game.disguiseSystem.wearDisguise('${id}')" 
+      html += `<button data-disguise-action="wear" data-disguise-id="${id}"
         style="display:block;width:100%;padding:6px;margin:3px 0;background:${has?'rgba(0,255,255,0.1)':'rgba(255,0,0,0.1)'};border:1px solid ${has?'#00ffff':'#ff4444'};color:${has?'#00ffff':'#ff4444'};border-radius:4px;cursor:pointer;font-size:10px;text-align:left;">
         ${d.name} ${has ? '' : '(Acquire first)'}
       </button>`;
@@ -790,7 +799,7 @@ export class DisguiseStealthSystem {
     // Social stealth zones
     html += '<div style="margin-top: 10px;"><strong>Social Stealth Zones:</strong></div>';
     for (const [id, zone] of Object.entries(SocialStealthZones)) {
-      html += `<button onclick="window.game.disguiseSystem.startBlending('${id}')" 
+      html += `<button data-disguise-action="blend" data-disguise-id="${id}"
         style="display:block;width:100%;padding:4px;margin:2px 0;background:rgba(0,255,0,0.1);border:1px solid #00ff00;color:#00ff00;border-radius:4px;cursor:pointer;font-size:10px;text-align:left;">
         ${zone.name} (${Math.round(zone.blendFactor*100)}% blend)
       </button>`;
