@@ -1050,6 +1050,10 @@ export class SingaporeGame {
             }
         };
         window.addEventListener('resize', this.boundResize);
+        // v4.148: game-level long-press/contextmenu suppression (was only
+        // inside CombatSystem.setupControls; ownership belongs here).
+        this.boundContextMenu = (e) => e.preventDefault();
+        window.addEventListener('contextmenu', this.boundContextMenu);
         // v4.141: visualViewport resize covers mobile URL-bar/pinch paths
         // where window resize lags or doesn't fire (MDN visualViewport).
         try { window.visualViewport?.addEventListener('resize', this.boundResize); } catch (e) { /* ignore */ }
@@ -2100,6 +2104,7 @@ export class SingaporeGame {
         try { this.saveSystem?.stopAutoSave?.(); } catch (e) { /* ignore */ }
 
         // Remove event listeners
+        if (this.boundContextMenu) window.removeEventListener('contextmenu', this.boundContextMenu); // v4.148
         if (this.boundResize) {
             window.removeEventListener('resize', this.boundResize);
             try { window.visualViewport?.removeEventListener('resize', this.boundResize); } catch (e) { /* ignore */ } // v4.141

@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.147 local build.
+Singapore Streets figures are from the v4.148 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.147 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.148 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,646,758 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,646,755 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,22 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.148 (S307 game-level contextmenu suppression + no-callout:
+  Research: MDN contextmenu event + mobile touch-controls guidance
+  (long-press surfaces context menu/callout over gameplay controls).
+  Audit: suppression existed only inside CombatSystem.setupControls
+  (always constructed, so it worked — but gameplay-wide behaviour
+  owned by combat is fragile), and -webkit-touch-callout was live
+  (iOS Safari browser play shows callout on long-press independent
+  of contextmenu). Now SingaporeGame binds its own boundContextMenu
+  in setupControls (removed in destroy with the other handlers) and
+  body CSS gains -webkit-touch-callout:none beside the existing
+  user-select/touch-action none rules. CombatSystem listener kept
+  (harmless duplicate preventDefault). Regression test: source
+  guards for bind/unbind + CSS. Unit 89/89, integration PASS
+  (incl. version-sync), smoke PASS.
+  APK 44,646,755 B (311 entries, 262 GLBs), SHA-256
+  `f83c4b03cd03c5e706f9bdb0e67b3d8b07c0edc3180cd56fbccb984adaf70004`
 - v4.147 (S306 e.repeat guards on edge-triggered key handlers:
   Research: MDN KeyboardEvent.repeat (true while a key is held and
   auto-repeating). Audit of all 14 keydown listeners: movement/state

@@ -774,6 +774,14 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('game-level contextmenu suppression + no-callout CSS (v4.148)', () => {
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(sg.includes("window.addEventListener('contextmenu', this.boundContextMenu)"), 'SG contextmenu listener bound');
+  assert.ok(sg.includes("window.removeEventListener('contextmenu', this.boundContextMenu)"), 'SG contextmenu listener removed on destroy');
+  const ix = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(ix.includes('-webkit-touch-callout: none'), 'touch-callout disabled in CSS');
+});
+
 test('edge-triggered key handlers guard e.repeat (v4.147)', () => {
   // Behavioural import of SingaporeGame is impossible under node:test:
   // its module graph reads Vite-injected import.meta.env at load
