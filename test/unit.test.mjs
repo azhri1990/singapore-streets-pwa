@@ -778,6 +778,14 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('boot yields a frame before synchronous game construction (v4.172)', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const yieldIdx = main.indexOf('requestAnimationFrame(resolve)');
+  const ctorIdx = main.indexOf('new SingaporeGame(fdx)');
+  assert.ok(yieldIdx > 0, 'rAF yield present');
+  assert.ok(ctorIdx > yieldIdx, 'yield occurs before game construction');
+});
+
 test('single sg-debug console gate (core/Log.js double-gate removed v4.171)', () => {
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.ok(!main.includes('installLogGate()'), 'no second log gate installed');

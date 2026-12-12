@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.171 local build.
+Singapore Streets figures are from the v4.172 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.171 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.172 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,646,756 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,646,763 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,25 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.172 (S331 boot first-paint yield before game construction:
+  SingaporeGame's constructor is a long synchronous block (world
+  build, ~60 systems, streamed-world init). initGame() awaited
+  backend/fdx init (microtask hops only — no paint), then entered
+  the constructor: the browser never got a frame to paint the
+  index.html loading screen (menu video/poster + progress bar),
+  so cold start showed a frozen first HTML paint (or blank) for
+  the whole construction. initGame is async, so one rAF yield
+  before `new SingaporeGame(fdx)` guarantees the loading screen
+  paints at least one frame (video starts, Ken Burns fallback
+  runs) before the blocking constructor. Progress-bar widths set
+  inside the constructor still batch until it returns — noted,
+  not hidden; full async init refactor remains future work.
+  Also this round: full-src unreachable-module sweep = none
+  (every src file has an importer; reachable graph clean).
+  Regression test: source-order guard (yield before construction).
+  Unit 112/112, integration PASS (incl. version-sync), smoke PASS.
+  APK 44,646,763 B (311 entries, 262 GLBs), SHA-256
+  `2c6c0ccc6db0506f377a5c635c916c980ed718f360e8e47787fe642ef02d2ab3`
 - v4.171 (S330 single console gate (Log.js double-gate removed):
   Two log gates existed with DIFFERENT keys: index.html inline
   (sg-debug, evaluated once at boot, replaces console.log with a

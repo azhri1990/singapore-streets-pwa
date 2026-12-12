@@ -44,6 +44,11 @@ async function initGame() {
     // not exist on Fdx or SingaporeGame. Both files deleted (851 lines).
     // Real performance adaptation lives in QualityManager/GraphicsUpgrade.
 
+    // v4.172: yield one frame so the loading screen (menu video/poster +
+    // progress bar from index.html) actually paints before the long
+    // synchronous SingaporeGame constructor blocks the main thread.
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
     // Layer 4: Launcher - create game with Fdx dependency injection
     const game = new SingaporeGame(fdx);
     window.__gameReady = true;
