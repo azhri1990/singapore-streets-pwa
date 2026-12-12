@@ -33,6 +33,7 @@ import { GTAExpansionSystem } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
+import { SingaporeFoodSystem } from '../src/systems/SingaporeFoodSystem.js';
 import { DisguiseStealthSystem } from '../src/systems/DisguiseStealthSystem.js';
 import { PhoneCallSystem } from '../src/systems/PhoneCallSystem.js';
 import { HawkerFoodSystem } from '../src/systems/HawkerFoodSystem.js';
@@ -1176,6 +1177,25 @@ test('disguise UI uses delegated pointerdown, no inline onclick (v4.176)', () =>
   } finally {
     if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
   }
+});
+
+test('hunger/thirst drain on sim-time, not wall-clock interval (v4.187)', () => {
+  const fs2 = Object.create(SingaporeFoodSystem.prototype);
+  fs2.hunger = 100;
+  fs2.thirst = 100;
+  fs2.game = { player: { health: 50 } };
+  for (let i = 0; i < 30; i++) fs2.update(1);
+  assert.equal(fs2.hunger, 100, 'no drain before 60s sim-time');
+  for (let i = 0; i < 30; i++) fs2.update(1);
+  assert.equal(fs2.hunger, 99, 'hunger -1 per 60s sim-time');
+  assert.equal(fs2.thirst, 98, 'thirst -2 per 60s sim-time');
+  assert.equal(fs2.game.player.health, 50, 'no health drain while fed');
+  fs2.hunger = 10;
+  for (let i = 0; i < 60; i++) fs2.update(1);
+  assert.equal(fs2.game.player.health, 49, 'starving drains health per sim-minute');
+  const src = readFileSync(new URL('../src/systems/SingaporeFoodSystem.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes('startHungerLoop() {') && !src.includes('this.startHungerLoop()'), 'wall-clock hunger interval removed');
+  assert.ok(!src.includes('setInterval'), 'no intervals left in food system');
 });
 
 test('drug expiry + combo decay run on sim-time (v4.175)', () => {

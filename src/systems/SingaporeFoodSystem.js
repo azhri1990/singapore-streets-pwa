@@ -40,7 +40,8 @@ export class SingaporeFoodSystem {
         this.thirst = 100;
         this.lastMeal = Date.now();
         this.setupUI();
-        this.startHungerLoop();
+        // v4.187: hunger drain moved into update(delta) sim-time (was a
+        // 60s wall-clock interval — AFK backgrounding starved the player)
     }
     
     setupUI() {
@@ -71,18 +72,7 @@ export class SingaporeFoodSystem {
         });
     }
     
-    startHungerLoop() {
-        setInterval(() => {
-            this.hunger = Math.max(0, this.hunger - 1);
-            this.thirst = Math.max(0, this.thirst - 2);
-            
-            if (this.hunger < 20) {
-                if (this.game.player) {
-                    this.game.player.health = Math.max(1, this.game.player.health - 1);
-                }
-            }
-        }, 60000); // Every minute
-    }
+    // v4.187: startHungerLoop interval deleted (see update below)
     
     eat(foodName) {
         const food = SingaporeFood[foodName];
@@ -211,7 +201,17 @@ export class SingaporeFoodSystem {
     }
     
     update(delta) {
-        // Update hunger/thirst
+        // v4.187: hunger/thirst drain on sim-time accumulation (was an
+        // empty stub + wall-clock interval — backgrounding starved you).
+        this._hungerAcc = (this._hungerAcc || 0) + Math.min(delta || 0, 1);
+        while (this._hungerAcc >= 60) {
+            this._hungerAcc -= 60;
+            this.hunger = Math.max(0, this.hunger - 1);
+            this.thirst = Math.max(0, this.thirst - 2);
+            if (this.hunger < 20 && this.game.player) {
+                this.game.player.health = Math.max(1, this.game.player.health - 1);
+            }
+        }
     }
 }
 

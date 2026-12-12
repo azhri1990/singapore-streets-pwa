@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.186 local build.
+Singapore Streets figures are from the v4.187 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.186 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.187 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,651,100 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,24 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.187 (S346 hunger/thirst drain on sim-time:
+  Timer-lifecycle audit (all setInterval sites): GTAExpansion
+  minigame timers clear-before-set + central clear block (healthy),
+  SG AI loops + SaveSystem autosave tracked/cleared, Controller-
+  Support poll/status cleared in destroy (S318). One harmful case:
+  SingaporeFoodSystem drained hunger/thirst/health on a 60s
+  WALL-CLOCK interval — backgrounding the app starved the player
+  and drained health to 1 while AFK; its update(delta) was an
+  empty stub. Drain now accumulates sim dt in update(delta)
+  (60 sim-seconds per -1 hunger / -2 thirst / -1 health at <20),
+  interval + startHungerLoop deleted. Left wall-clock by design
+  (audited): rental income, random calls/weather/dispatch ambient
+  loops (singleton-lifetime, no stacking), notification poll
+  (memoized v4.103). Regression test behavioural: no drain before
+  60 sim-seconds, drain after, starving health loss. Unit 127/127,
+  integration PASS (incl. version-sync), smoke PASS.
+  APK 44,651,100 B (311 entries, 262 GLBs), SHA-256
+  `59e40d0091e459bb04ec41ae8ccafdb78936e2d739ca067d24638398df7f7525`
 - v4.186 (S345 all .on* property handlers to addEventListener:
   Last handler-style holdouts converted: SG WebGL-fallback reload,
   AIChatUI close/send/quick-actions (+hover), MobileGTAControls
