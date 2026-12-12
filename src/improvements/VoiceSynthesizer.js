@@ -146,3 +146,6 @@ export class VoiceSynthesizer {
 
 // Create global instance
 export const voiceSynth = new VoiceSynthesizer();
+// v4.187: legacy readers use window.voiceSynth (CombatStyles/Disguise/Phone)
+// — it was never assigned, so those voice lines silently no-opped.
+if (typeof window !== 'undefined') window.voiceSynth = voiceSynth;

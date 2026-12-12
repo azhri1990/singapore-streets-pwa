@@ -384,5 +384,4 @@ export class CharacterCustomization {
 
 // Make globally accessible
 if (typeof window !== 'undefined') {
-    window.CharacterCustomization = CharacterCustomization;
 }

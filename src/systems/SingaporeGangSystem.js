@@ -285,5 +285,4 @@ export class SingaporeGangSystem {
 
 // Make globally accessible
 if (typeof window !== 'undefined') {
-    window.SingaporeGangSystem = SingaporeGangSystem;
 }

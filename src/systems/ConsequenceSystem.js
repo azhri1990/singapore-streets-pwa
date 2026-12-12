@@ -260,5 +260,4 @@ export class ConsequenceSystem {
 
 // Make globally accessible
 if (typeof window !== 'undefined') {
-    window.ConsequenceSystem = ConsequenceSystem;
 }

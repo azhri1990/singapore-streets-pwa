@@ -143,5 +143,4 @@ export class SingaporeAttractionsSystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.SingaporeAttractionsSystem = SingaporeAttractionsSystem;
 }

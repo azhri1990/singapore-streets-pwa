@@ -832,5 +832,4 @@ export class SettingsOverlay {
 
 // Export for global access
 if (typeof window !== 'undefined') {
-    window.SettingsOverlay = SettingsOverlay;
 }

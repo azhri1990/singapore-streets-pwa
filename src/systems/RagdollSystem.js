@@ -82,5 +82,4 @@ export class RagdollSystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.RagdollSystem = RagdollSystem;
 }

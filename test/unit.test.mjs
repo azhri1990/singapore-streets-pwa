@@ -974,6 +974,21 @@ test('combat styles picker via delegated pointerdown (v4.178)', () => {
   }
 });
 
+test('no window.<Class> self-exports remain; voiceSynth wired (v4.187)', () => {
+  const srcDir = new URL('../src/', import.meta.url);
+  const violations = [];
+  for (const rel of readdirSync(srcDir, { recursive: true })) {
+    if (!String(rel).endsWith('.js')) continue;
+    const text = readFileSync(new URL(rel, srcDir), 'utf8');
+    text.split('\n').forEach((line, i) => {
+      if (/window\.[A-Z][A-Za-z0-9]* = /.test(line) && !line.trim().startsWith('//')) violations.push(rel + ':' + (i + 1));
+    });
+  }
+  assert.deepEqual(violations, [], 'class self-export globals gone');
+  const vs = readFileSync(new URL('../src/improvements/VoiceSynthesizer.js', import.meta.url), 'utf8');
+  assert.ok(vs.includes('window.voiceSynth = voiceSynth'), 'voiceSynth global wired for legacy readers');
+});
+
 test('zero .on* property-handler assignments in src (v4.186)', () => {
   const srcDir = new URL('../src/', import.meta.url);
   const violations = [];

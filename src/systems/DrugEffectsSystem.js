@@ -133,5 +133,4 @@ export class DrugEffectsSystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.DrugEffectsSystem = DrugEffectsSystem;
 }

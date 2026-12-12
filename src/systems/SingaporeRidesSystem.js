@@ -115,5 +115,4 @@ export class SingaporeRidesSystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.SingaporeRidesSystem = SingaporeRidesSystem;
 }

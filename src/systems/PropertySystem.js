@@ -275,5 +275,4 @@ export class PropertySystem {
 
 // Make globally accessible
 if (typeof window !== 'undefined') {
-    window.PropertySystem = PropertySystem;
 }

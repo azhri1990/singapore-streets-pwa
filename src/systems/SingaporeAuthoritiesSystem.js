@@ -401,5 +401,4 @@ export class SingaporeAuthoritiesSystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.SingaporeAuthoritiesSystem = SingaporeAuthoritiesSystem;
 }

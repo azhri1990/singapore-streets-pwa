@@ -897,7 +897,4 @@ export class CombatStylesSystem {
 }
 
 if (typeof window !== 'undefined') {
-  window.CombatStylesSystem = CombatStylesSystem;
-  window.CombatStyles = CombatStyles;
-  window.EnvironmentalWeapons = EnvironmentalWeapons;
 }

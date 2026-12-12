@@ -859,7 +859,4 @@ export class DisguiseStealthSystem {
 }
 
 if (typeof window !== 'undefined') {
-  window.DisguiseStealthSystem = DisguiseStealthSystem;
-  window.SingaporeDisguises = SingaporeDisguises;
-  window.SocialStealthZones = SocialStealthZones;
 }

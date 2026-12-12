@@ -197,5 +197,4 @@ export class ChangiAirportSystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.ChangiAirportSystem = ChangiAirportSystem;
 }

@@ -622,5 +622,4 @@ export class ControllerSupport {
 
 // Make globally accessible
 if (typeof window !== 'undefined') {
-    window.ControllerSupport = ControllerSupport;
 }

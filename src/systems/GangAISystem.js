@@ -214,5 +214,4 @@ export class GangAISystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.GangAISystem = GangAISystem;
 }

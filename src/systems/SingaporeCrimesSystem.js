@@ -191,5 +191,4 @@ export class SingaporeCrimesSystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.SingaporeCrimesSystem = SingaporeCrimesSystem;
 }

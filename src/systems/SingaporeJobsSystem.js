@@ -252,5 +252,4 @@ export class SingaporeJobsSystem {
 
 // Make jobs system globally accessible
 if (typeof window !== 'undefined') {
-    window.SingaporeJobsSystem = SingaporeJobsSystem;
 }

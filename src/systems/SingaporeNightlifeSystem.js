@@ -135,5 +135,4 @@ export class SingaporeNightlifeSystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.SingaporeNightlifeSystem = SingaporeNightlifeSystem;
 }

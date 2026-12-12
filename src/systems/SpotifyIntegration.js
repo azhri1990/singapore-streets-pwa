@@ -223,5 +223,4 @@ export class SpotifyIntegration {
 
 // Make globally accessible
 if (typeof window !== 'undefined') {
-    window.SpotifyIntegration = SpotifyIntegration;
 }

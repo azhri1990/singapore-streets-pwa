@@ -203,7 +203,6 @@ export class PhoneNotificationMirror {
 
 // Make globally accessible
 if (typeof window !== 'undefined') {
-    window.PhoneNotificationMirror = PhoneNotificationMirror;
 }
 
 // Add CSS animations (v4.103: DOM-guarded — module must import headless)

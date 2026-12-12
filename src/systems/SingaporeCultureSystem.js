@@ -240,5 +240,4 @@ export class SingaporeCultureSystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.SingaporeCultureSystem = SingaporeCultureSystem;
 }

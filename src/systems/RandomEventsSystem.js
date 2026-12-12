@@ -401,5 +401,4 @@ export class RandomEventsSystem {
 
 // Make globally accessible
 if (typeof window !== 'undefined') {
-    window.RandomEventsSystem = RandomEventsSystem;
 }

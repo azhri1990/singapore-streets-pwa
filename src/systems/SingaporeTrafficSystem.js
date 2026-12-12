@@ -120,5 +120,4 @@ export class SingaporeTrafficSystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.SingaporeTrafficSystem = SingaporeTrafficSystem;
 }

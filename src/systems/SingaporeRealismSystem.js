@@ -547,5 +547,4 @@ export class SingaporeRealismSystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.SingaporeRealismSystem = SingaporeRealismSystem;
 }

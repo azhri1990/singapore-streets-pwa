@@ -267,5 +267,4 @@ export class SingaporeGovCommsSystem {
 
 // Make globally accessible
 if (typeof window !== 'undefined') {
-    window.SingaporeGovCommsSystem = SingaporeGovCommsSystem;
 }

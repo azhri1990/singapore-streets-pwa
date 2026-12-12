@@ -107,5 +107,4 @@ export class HawkerFoodSystem {
 }
 
 if (typeof window !== 'undefined') {
-    window.HawkerFoodSystem = HawkerFoodSystem;
 }

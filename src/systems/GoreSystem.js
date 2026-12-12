@@ -520,5 +520,4 @@ export class GoreSystem {
 
 // Make globally accessible
 if (typeof window !== 'undefined') {
-    window.GoreSystem = GoreSystem;
 }

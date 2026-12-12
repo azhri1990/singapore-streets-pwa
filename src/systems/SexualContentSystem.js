@@ -264,5 +264,4 @@ export class SexualContentSystem {
 
 // Make globally accessible
 if (typeof window !== 'undefined') {
-    window.SexualContentSystem = SexualContentSystem;
 }

@@ -277,5 +277,4 @@ export class PhoneCallSystem {
 
 // Make globally accessible
 if (typeof window !== 'undefined') {
-    window.PhoneCallSystem = PhoneCallSystem;
 }

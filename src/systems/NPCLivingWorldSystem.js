@@ -728,7 +728,4 @@ export class NPCLivingWorldSystem {
 }
 
 if (typeof window !== 'undefined') {
-  window.NPCLivingWorldSystem = NPCLivingWorldSystem;
-  window.NPCTypes = NPCTypes;
-  window.DynamicEvents = DynamicEvents;
 }

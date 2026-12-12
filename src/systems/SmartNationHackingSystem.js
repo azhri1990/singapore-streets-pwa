@@ -1052,6 +1052,4 @@ export class SmartNationHackingSystem {
 }
 
 if (typeof window !== 'undefined') {
-  window.SmartNationHackingSystem = SmartNationHackingSystem;
-  window.HackableSystems = HackableSystems;
 }
