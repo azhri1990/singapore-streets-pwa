@@ -61,7 +61,6 @@ import { ChangiAirportSystem } from '../systems/ChangiAirportSystem.js';
 import { SingaporeAuthoritiesSystem } from '../systems/SingaporeAuthoritiesSystem.js';
 import { SingaporeTrafficSystem } from '../systems/SingaporeTrafficSystem.js';
 import { SingaporeNightlifeSystem } from '../systems/SingaporeNightlifeSystem.js';
-import { SpatialHashGrid } from '../systems/SpatialHashGrid.js';
 import { SingaporeRealismSystem } from '../systems/SingaporeRealismSystem.js';
 import { HawkerFoodSystem } from '../systems/HawkerFoodSystem.js';
 import { SingaporeRidesSystem } from '../systems/SingaporeRidesSystem.js';
@@ -137,8 +136,7 @@ export class SingaporeGame {
         this.audioManager = new AudioManager();
         this.audioManager.setGame(this);
         console.log('[SingaporeGame] AudioManager initialized');
-        this.spatialHash = new SpatialHashGrid(10);
-        this.eventBus = new EventBus();
+        this.eventBus = new EventBus(); // v4.146: SpatialHashGrid removed (insert-only, never queried)
         // v4.142: TUNING table removed (assigned here + window.tuning, read nowhere)
         // v4.132: AudioDSP not constructed — its playback APIs
         // (triggerEvent/playAmbienceLayer/updateMusic) have zero callers,
@@ -250,12 +248,8 @@ export class SingaporeGame {
         this.streamedWorld = createStreamedWorldIntegration(this.scene, this.renderer, this.qualityManager, this);
         this._setLoadingProgress(25);
         
-        // Populate spatial hash grid with buildings
-        if (this.world && this.world.buildings) {
-            for (const building of this.world.buildings) {
-                this.spatialHash.insert(building, building.position.x, building.position.z);
-            }
-        }
+        // v4.146: spatial-hash populate loop removed (grid was never
+        // queried anywhere; real collision uses ChunkManager/SpatialGrid).
         this._setLoadingProgress(35);
         
         // Also populate from streamed world collision grid

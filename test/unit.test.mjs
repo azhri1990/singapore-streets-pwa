@@ -774,6 +774,13 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('dead SpatialHashGrid removed from SingaporeGame (v4.146)', () => {
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(!sg.includes('new SpatialHashGrid('), 'grid not constructed');
+  assert.ok(!sg.includes('spatialHash.insert'), 'populate loop removed');
+  assert.ok(!sg.includes('SpatialHashGrid.js'), 'import removed');
+});
+
 test('loadCharacter guards corrupt storage blob (v4.145)', () => {
   const cc = Object.create(CharacterCustomization.prototype);
   cc.character = { name: 'keep-me' };
