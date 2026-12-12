@@ -920,6 +920,36 @@ test('held keys dropped on blur/hidden (stuck-key fix v4.158)', () => {
   assert.ok(!wb.includes('this._initKeyboard()'), 'WebBackend dead keyboard forwarding removed v4.166 (blur-release moot)');
 });
 
+test('character customization via delegated pointerdown (v4.177)', () => {
+  const prevDoc = globalThis.document;
+  const mkEl = () => ({
+    style: {}, id: '', listeners: {},
+    addEventListener(t, f) { this.listeners[t] = f; },
+    appendChild() {},
+  });
+  globalThis.document = { createElement: () => mkEl(), body: { appendChild: () => {} } };
+  try {
+    const cc = Object.create(CharacterCustomization.prototype);
+    const calls = [];
+    for (const m of ['setGender', 'setSkinTone', 'setHairStyle', 'setHairColor', 'setEyeColor', 'setFaceShape', 'addTattoo', 'saveCharacter']) {
+      cc[m] = (v) => { calls.push([m, v]); };
+    }
+    cc.setupUI();
+    const handler = cc.panel.listeners.pointerdown;
+    assert.ok(handler, 'delegated pointerdown bound on panel');
+    const fire = (dataset) => handler({ preventDefault() {}, target: { closest: () => ({ dataset }) } });
+    fire({ charAction: 'gender', charValue: 'female' });
+    fire({ charAction: 'tattoo', charValue: 'dragon' });
+    fire({ charAction: 'save' });
+    handler({ preventDefault() {}, target: { closest: () => null } });
+    assert.deepEqual(calls, [['setGender', 'female'], ['addTattoo', 'dragon'], ['saveCharacter', undefined]], 'data-driven dispatch');
+    const src = readFileSync(new URL('../src/systems/CharacterCustomization.js', import.meta.url), 'utf8');
+    assert.ok(!src.includes('onclick="window.game'), 'no inline onclick handlers remain');
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
+});
+
 test('disguise UI uses delegated pointerdown, no inline onclick (v4.176)', () => {
   const prevDoc = globalThis.document;
   const mkEl = () => ({

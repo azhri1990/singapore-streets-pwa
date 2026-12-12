@@ -132,6 +132,24 @@ export class CharacterCustomization {
             display: none;
         `;
         document.body.appendChild(this.panel);
+        // v4.177: delegated pointer handling (was inline onclick= reaching
+        // window.game.charCustom.*). Panel persists across innerHTML rewrites.
+        this.panel.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-char-action]');
+            if (!btn) return;
+            e.preventDefault();
+            const { charAction: action, charValue: value } = btn.dataset;
+            switch (action) {
+                case 'gender': this.setGender(value); break;
+                case 'skinTone': this.setSkinTone(value); break;
+                case 'hairStyle': this.setHairStyle(value); break;
+                case 'hairColor': this.setHairColor(value); break;
+                case 'eyeColor': this.setEyeColor(value); break;
+                case 'faceShape': this.setFaceShape(value); break;
+                case 'tattoo': this.addTattoo(value); break;
+                case 'save': this.saveCharacter(); break;
+            }
+        });
     }
     
     openCustomization() {
@@ -150,7 +168,7 @@ export class CharacterCustomization {
         html += '<div style="margin-bottom: 15px;">';
         html += '<label style="color: #00ff00;">Gender:</label><br>';
         for (const g of CharacterOptions.gender) {
-            html += `<button onclick="window.game.charCustom.setGender('${g}')" style="margin: 2px; padding: 4px 8px; background: ${this.character.gender === g ? '#00ffff' : '#333'}; color: ${this.character.gender === g ? '#000' : '#fff'}; border: none; border-radius: 4px; cursor: pointer;">${g}</button>`;
+            html += `<button data-char-action="gender" data-char-value="${g}" style="margin: 2px; padding: 4px 8px; background: ${this.character.gender === g ? '#00ffff' : '#333'}; color: ${this.character.gender === g ? '#000' : '#fff'}; border: none; border-radius: 4px; cursor: pointer;">${g}</button>`;
         }
         html += '</div>';
         
@@ -170,7 +188,7 @@ export class CharacterCustomization {
         html += '<div style="margin-bottom: 15px;">';
         html += '<label style="color: #00ff00;">Skin Tone:</label><br>';
         for (const [tone, color] of Object.entries(CharacterOptions.skinTone)) {
-            html += `<button onclick="window.game.charCustom.setSkinTone('${tone}')" style="margin: 2px; width: 30px; height: 30px; background: #${color.toString(16).padStart(6, '0')}; border: 2px solid ${this.character.skinTone === tone ? '#00ffff' : '#333'}; border-radius: 4px; cursor: pointer;"></button>`;
+            html += `<button data-char-action="skinTone" data-char-value="${tone}" style="margin: 2px; width: 30px; height: 30px; background: #${color.toString(16).padStart(6, '0')}; border: 2px solid ${this.character.skinTone === tone ? '#00ffff' : '#333'}; border-radius: 4px; cursor: pointer;"></button>`;
         }
         html += '</div>';
         
@@ -179,7 +197,7 @@ export class CharacterCustomization {
         html += '<label style="color: #00ff00;">Hair Style:</label><br>';
         const hairStyles = CharacterOptions.hairStyles[this.character.gender] || CharacterOptions.hairStyles.male;
         for (const style of hairStyles) {
-            html += `<button onclick="window.game.charCustom.setHairStyle('${style}')" style="margin: 2px; padding: 4px 8px; background: ${this.character.hairStyle === style ? '#00ffff' : '#333'}; color: ${this.character.hairStyle === style ? '#000' : '#fff'}; border: none; border-radius: 4px; cursor: pointer; font-size: 10px;">${style}</button>`;
+            html += `<button data-char-action="hairStyle" data-char-value="${style}" style="margin: 2px; padding: 4px 8px; background: ${this.character.hairStyle === style ? '#00ffff' : '#333'}; color: ${this.character.hairStyle === style ? '#000' : '#fff'}; border: none; border-radius: 4px; cursor: pointer; font-size: 10px;">${style}</button>`;
         }
         html += '</div>';
         
@@ -187,7 +205,7 @@ export class CharacterCustomization {
         html += '<div style="margin-bottom: 15px;">';
         html += '<label style="color: #00ff00;">Hair Color:</label><br>';
         for (const [color, hex] of Object.entries(CharacterOptions.hairColors)) {
-            html += `<button onclick="window.game.charCustom.setHairColor('${color}')" style="margin: 2px; width: 25px; height: 25px; background: #${hex.toString(16).padStart(6, '0')}; border: 2px solid ${this.character.hairColor === color ? '#00ffff' : '#333'}; border-radius: 4px; cursor: pointer;"></button>`;
+            html += `<button data-char-action="hairColor" data-char-value="${color}" style="margin: 2px; width: 25px; height: 25px; background: #${hex.toString(16).padStart(6, '0')}; border: 2px solid ${this.character.hairColor === color ? '#00ffff' : '#333'}; border-radius: 4px; cursor: pointer;"></button>`;
         }
         html += '</div>';
         
@@ -195,7 +213,7 @@ export class CharacterCustomization {
         html += '<div style="margin-bottom: 15px;">';
         html += '<label style="color: #00ff00;">Eye Color:</label><br>';
         for (const [color, hex] of Object.entries(CharacterOptions.eyeColors)) {
-            html += `<button onclick="window.game.charCustom.setEyeColor('${color}')" style="margin: 2px; width: 25px; height: 25px; background: #${hex.toString(16).padStart(6, '0')}; border: 2px solid ${this.character.eyeColor === color ? '#00ffff' : '#333'}; border-radius: 4px; cursor: pointer;"></button>`;
+            html += `<button data-char-action="eyeColor" data-char-value="${color}" style="margin: 2px; width: 25px; height: 25px; background: #${hex.toString(16).padStart(6, '0')}; border: 2px solid ${this.character.eyeColor === color ? '#00ffff' : '#333'}; border-radius: 4px; cursor: pointer;"></button>`;
         }
         html += '</div>';
         
@@ -203,7 +221,7 @@ export class CharacterCustomization {
         html += '<div style="margin-bottom: 15px;">';
         html += '<label style="color: #00ff00;">Face Shape:</label><br>';
         for (const shape of CharacterOptions.faceShapes) {
-            html += `<button onclick="window.game.charCustom.setFaceShape('${shape}')" style="margin: 2px; padding: 4px 8px; background: ${this.character.faceShape === shape ? '#00ffff' : '#333'}; color: ${this.character.faceShape === shape ? '#000' : '#fff'}; border: none; border-radius: 4px; cursor: pointer; font-size: 10px;">${shape}</button>`;
+            html += `<button data-char-action="faceShape" data-char-value="${shape}" style="margin: 2px; padding: 4px 8px; background: ${this.character.faceShape === shape ? '#00ffff' : '#333'}; color: ${this.character.faceShape === shape ? '#000' : '#fff'}; border: none; border-radius: 4px; cursor: pointer; font-size: 10px;">${shape}</button>`;
         }
         html += '</div>';
         
@@ -246,13 +264,13 @@ export class CharacterCustomization {
         html += '<div style="margin-bottom: 15px;">';
         html += '<label style="color: #00ff00;">Tattoos:</label><br>';
         for (const design of CharacterOptions.tattoos.designs) {
-            html += `<button onclick="window.game.charCustom.addTattoo('${design}')" style="margin: 2px; padding: 4px 8px; background: #333; color: #fff; border: 1px solid #ff00ff; border-radius: 4px; cursor: pointer; font-size: 10px;">${design}</button>`;
+            html += `<button data-char-action="tattoo" data-char-value="${design}" style="margin: 2px; padding: 4px 8px; background: #333; color: #fff; border: 1px solid #ff00ff; border-radius: 4px; cursor: pointer; font-size: 10px;">${design}</button>`;
         }
         html += '</div>';
         
         // Save button
         html += '<div style="margin-top: 20px; text-align: center;">';
-        html += '<button onclick="window.game.charCustom.saveCharacter()" style="padding: 10px 30px; background: linear-gradient(90deg, #00ffff, #ff00ff); color: #000; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Save Character</button>';
+        html += '<button data-char-action="save" style="padding: 10px 30px; background: linear-gradient(90deg, #00ffff, #ff00ff); color: #000; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Save Character</button>';
         html += '</div>';
         
         this.panel.innerHTML = html;
