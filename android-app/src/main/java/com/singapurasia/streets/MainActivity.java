@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         webView = new WebView(this);
+        webView.setBackgroundColor(0xFF040A12); // v4.163: match loading palette (no white cold-start flash)
         // v4.135 (WebView WebGL playbook): render WebView directly to the
         // window surface instead of an offscreen HW layer buffer.
         webView.setLayerType(View.LAYER_TYPE_NONE, null);

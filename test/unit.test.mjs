@@ -1594,6 +1594,11 @@ test('audio volume setters exist, clamp, and drive master gain (v4.85 crash regr
   assert.equal(am.volumes.voice, 0.25);
 });
 
+test('WebView background matches loading palette (v4.163)', () => {
+  const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
+  assert.ok(ma.includes('webView.setBackgroundColor(0xFF040A12)'), 'bg colour set before first paint');
+});
+
 test('WebView file/content access disabled (v4.162)', () => {
   const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
   assert.ok(ma.includes('settings.setAllowFileAccess(false);'), 'file access off');
