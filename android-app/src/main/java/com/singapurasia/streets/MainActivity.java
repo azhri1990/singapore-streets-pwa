@@ -190,7 +190,15 @@ public class MainActivity extends Activity {
         }
 
         int start() throws IOException {
-            socket = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+            // v4.164: stable loopback port so the origin (and therefore the
+            // service-worker CacheStorage + HTTP cache) persists across boots.
+            // Ephemeral ports made every launch a new origin — offline shell
+            // could never hit cache. Fall back to ephemeral if taken.
+            try {
+                socket = new ServerSocket(8765, 50, InetAddress.getByName("127.0.0.1"));
+            } catch (IOException taken) {
+                socket = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+            }
             running = true;
             Thread t = new Thread(() -> {
                 while (running) {

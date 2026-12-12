@@ -1594,6 +1594,13 @@ test('audio volume setters exist, clamp, and drive master gain (v4.85 crash regr
   assert.equal(am.volumes.voice, 0.25);
 });
 
+test('LocalAssetServer binds stable loopback port with fallback (v4.164)', () => {
+  const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
+  assert.ok(ma.includes('new ServerSocket(8765, 50,'), 'fixed port attempted first');
+  assert.ok(ma.includes('catch (IOException taken)'), 'ephemeral fallback on collision');
+  assert.ok(ma.includes('new ServerSocket(0, 50,'), 'fallback binds ephemeral');
+});
+
 test('WebView background matches loading palette (v4.163)', () => {
   const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
   assert.ok(ma.includes('webView.setBackgroundColor(0xFF040A12)'), 'bg colour set before first paint');
