@@ -300,22 +300,22 @@ export class MobileGTAControls {
         `;
         document.body.appendChild(this.cameraArea);
 
-        let lastTouch = null;
-        let camTouchId = null;
-        this.cameraArea.addEventListener('touchstart', (e) => {
-            const t = e.changedTouches[0];
-            if (t && camTouchId === null) { camTouchId = t.identifier; lastTouch = t; }
+        // v4.149: Pointer Events (MDN unified model) — one path for touch/
+        // pen/mouse instead of touch-only; explicit capture keeps drags
+        // alive outside the element; pointercancel replaces touchcancel.
+        let lastPt = null;
+        let camPointerId = null;
+        this.cameraArea.addEventListener('pointerdown', (e) => {
+            if (camPointerId !== null) return;
+            camPointerId = e.pointerId;
+            lastPt = { clientX: e.clientX, clientY: e.clientY };
+            try { this.cameraArea.setPointerCapture(e.pointerId); } catch (err) { /* implicit capture covers touch */ }
         });
 
-        this.cameraArea.addEventListener('touchmove', (e) => {
-            if (!lastTouch || camTouchId === null) return;
-            let touch = null;
-            for (let i = 0; i < e.touches.length; i++) {
-                if (e.touches[i].identifier === camTouchId) { touch = e.touches[i]; break; }
-            }
-            if (!touch) return;
-            const deltaX = touch.clientX - lastTouch.clientX;
-            const deltaY = touch.clientY - lastTouch.clientY;
+        this.cameraArea.addEventListener('pointermove', (e) => {
+            if (!lastPt || e.pointerId !== camPointerId) return;
+            const deltaX = e.clientX - lastPt.clientX;
+            const deltaY = e.clientY - lastPt.clientY;
 
             if (this.game.player) {
                 this._lastCamTouchAt = performance.now();
@@ -324,16 +324,14 @@ export class MobileGTAControls {
                 this.game.player.rotation.x = Math.max(-Math.PI/3, Math.min(Math.PI/3, this.game.player.rotation.x));
             }
 
-            lastTouch = touch;
+            lastPt = { clientX: e.clientX, clientY: e.clientY };
         });
 
         const camEnd = (e) => {
-            for (let i = 0; i < e.changedTouches.length; i++) {
-                if (e.changedTouches[i].identifier === camTouchId) { camTouchId = null; lastTouch = null; }
-            }
+            if (e.pointerId === camPointerId) { camPointerId = null; lastPt = null; }
         };
-        this.cameraArea.addEventListener('touchend', camEnd);
-        this.cameraArea.addEventListener('touchcancel', camEnd);
+        this.cameraArea.addEventListener('pointerup', camEnd);
+        this.cameraArea.addEventListener('pointercancel', camEnd);
     }
 
     createActionButtons() {

@@ -774,6 +774,39 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('camera drag via Pointer Events: math, id filtering, cancel (v4.149)', () => {
+  const prevDoc = globalThis.document;
+  const el = {
+    style: {}, id: '', listeners: {}, captured: null,
+    addEventListener(t, f) { this.listeners[t] = f; },
+    setPointerCapture(id) { this.captured = id; },
+  };
+  globalThis.document = { createElement: () => el, body: { appendChild: () => {} } };
+  try {
+    const m = Object.create(MobileGTAControls.prototype);
+    m.game = { player: { rotation: { x: 0, y: 0 } } };
+    m.createCameraControl();
+    const L = el.listeners;
+    assert.ok(L.pointerdown && L.pointermove && L.pointerup && L.pointercancel, 'pointer handlers bound');
+    assert.equal(L.touchstart, undefined, 'legacy touch handlers gone');
+    L.pointerdown({ pointerId: 7, clientX: 100, clientY: 100 });
+    assert.equal(el.captured, 7, 'explicit capture for drag-out');
+    L.pointermove({ pointerId: 99, clientX: 200, clientY: 200 });
+    assert.equal(m.game.player.rotation.y, 0, 'foreign pointer ignored');
+    L.pointermove({ pointerId: 7, clientX: 130, clientY: 110 });
+    assert.ok(Math.abs(m.game.player.rotation.y - (-0.15)) < 1e-9, 'yaw delta applied');
+    assert.ok(Math.abs(m.game.player.rotation.x - (-0.05)) < 1e-9, 'pitch delta applied');
+    L.pointercancel({ pointerId: 7 });
+    L.pointermove({ pointerId: 7, clientX: 300, clientY: 300 });
+    assert.ok(Math.abs(m.game.player.rotation.y - (-0.15)) < 1e-9, 'no drag after cancel');
+    L.pointerdown({ pointerId: 8, clientX: 0, clientY: 0 });
+    L.pointermove({ pointerId: 8, clientX: 10, clientY: 0 });
+    assert.ok(Math.abs(m.game.player.rotation.y - (-0.20)) < 1e-9, 'new drag after cancel works');
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
+});
+
 test('game-level contextmenu suppression + no-callout CSS (v4.148)', () => {
   const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
   assert.ok(sg.includes("window.addEventListener('contextmenu', this.boundContextMenu)"), 'SG contextmenu listener bound');
