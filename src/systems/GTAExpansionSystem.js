@@ -5292,7 +5292,7 @@ export class GTAExpansionSystem {
     _renderClimbing(msg = '') {
         const p = this.player;
         const st = this._climbState || (this._climbState = { presses: 0, startedAt: 0, tops: 0 });
-        const elapsed = st.startedAt ? Math.max(0, (Date.now() - st.startedAt) / 1000) : 0;
+        const elapsed = st.startedAt ? Math.max(0, ((this._simNowMs || 0) - st.startedAt) / 1000) : 0;
         const body = `<div style="margin-bottom:6px">🧗 Tap <b>CLIMB</b> fast — reach the top (18 grabs) within 6 seconds for SGD 120. Tops: ${st.tops}</div>
             <div style="text-align:center;margin:8px 0">Grabs: <b>${st.presses}/18</b>${st.presses ? ` · <span data-elapsed>${elapsed.toFixed(1)}s</span>` : ''}</div>
             <div style="height:14px;background:#3b0764;border-radius:6px;margin:6px 0"><div data-climbbar style="height:100%;width:${Math.min(100, (st.presses / 18) * 100)}%;background:#f97316;border-radius:6px"></div></div>
@@ -5300,7 +5300,7 @@ export class GTAExpansionSystem {
             <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
         const bind = this._panel('🧗 OnTheRock Climbing SG', body);
         bind('[data-climb]', () => {
-            const now = Date.now();
+            const now = (this._simNowMs || 0);
             if (!st.startedAt || now - st.startedAt > 6000) { st.presses = 0; st.startedAt = now; }
             st.presses++;
             const secs = (now - st.startedAt) / 1000;
@@ -5327,7 +5327,7 @@ export class GTAExpansionSystem {
         const cells = Array.from({ length: 9 }, (_, i) =>
             `<button data-cell="${i}" style="width:56px;height:48px;margin:2px;font-size:20px">${st.running && st.active === i ? '🎯' : '·'}</button>`).join('');
         const status = st.running
-            ? `Hits: ${st.hits} · Misses: ${st.misses} · ends in ${Math.max(0, 20 - Math.floor((Date.now() - st.startedAt) / 1000))}s`
+            ? `Hits: ${st.hits} · Misses: ${st.misses} · ends in ${Math.max(0, 20 - Math.floor(((this._simNowMs || 0) - st.startedAt) / 1000))}s`
             : `Best run payout pending — last hits: ${st.hits}. SGD 10 per hit.`;
         const body = `<div style="margin-bottom:6px">🥽 Aim trainer: tap the 🎯 before it jumps. 20 seconds, SGD 10/hit.</div>
             <div style="text-align:center;margin:6px 0">${status}</div>
@@ -5359,7 +5359,7 @@ export class GTAExpansionSystem {
         if (st.running) {
             this._vrTimer = setInterval(() => {
                 if (!st.running) return;
-                if (Date.now() - st.startedAt > 20000) return finish();
+                if ((this._simNowMs || 0) - st.startedAt > 20000) return finish();
                 moveTarget();
             }, 650);
             if (typeof this._vrTimer === 'object' && this._vrTimer?.unref) this._vrTimer.unref?.();
@@ -5367,13 +5367,13 @@ export class GTAExpansionSystem {
         bind('[data-vrstart]', () => {
             st.running = true;
             st.hits = 0; st.misses = 0;
-            st.startedAt = Date.now();
+            st.startedAt = (this._simNowMs || 0);
             st.active = Math.floor(Math.random() * 9);
             this._renderVR('Run live — zap the targets!');
         });
         bind('[data-cell]', (el) => {
             if (!st.running) return this._renderVR('Press Start first, champ.');
-            if (Date.now() - st.startedAt > 20000) return finish();
+            if ((this._simNowMs || 0) - st.startedAt > 20000) return finish();
             const cell = Number(el.dataset.cell);
             if (cell === st.active) {
                 st.hits++;
@@ -10786,6 +10786,7 @@ export class GTAExpansionSystem {
     }
 
     update(dt = 1 / 60) {
+        this._simNowMs = (this._simNowMs || 0) + Math.min((dt || 0) * 1000, 250); // v4.175 sim-time (minigames)
         if (!this.player) return;
         this._updateCutscene(dt);
         this._updateClimb(dt);

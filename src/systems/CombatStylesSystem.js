@@ -631,7 +631,7 @@ export class CombatStylesSystem {
 
   // Update combo
   updateCombo() {
-    const now = Date.now();
+    const now = (this._simNowMs || 0);
     
     if (now - this.lastHitTime < this.comboWindow) {
       this.comboCount++;
@@ -649,11 +649,12 @@ export class CombatStylesSystem {
 
   // Update flow meter decay
   update(delta) {
+    this._simNowMs = (this._simNowMs || 0) + Math.min((delta || 0) * 1000, 250); // v4.175 sim-time
     // Flow meter decay when not generating
     this.flowMeterEasing *= this.flowMeterEasing;
     
     // Combo decay
-    if (Date.now() - this.comboTimer > this.comboWindow) {
+    if ((this._simNowMs || 0) - this.comboTimer > this.comboWindow) {
       this.comboCount = 0;
     }
 

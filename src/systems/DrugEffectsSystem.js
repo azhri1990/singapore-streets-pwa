@@ -25,7 +25,7 @@ export class DrugEffectsSystem {
         const effect = {
             drug: drugId,
             name: drug.name,
-            startTime: Date.now(),
+            startTime: (this._simNowMs || 0),
             duration: drug.duration * 1000,
             visual: drug.visual,
             active: true
@@ -75,9 +75,10 @@ export class DrugEffectsSystem {
     }
 
     update(delta) {
+        this._simNowMs = (this._simNowMs || 0) + Math.min((delta || 0) * 1000, 250); // v4.175 sim-time
         for (let i = this.activeEffects.length - 1; i >= 0; i--) {
             const effect = this.activeEffects[i];
-            if (Date.now() - effect.startTime > effect.duration) {
+            if ((this._simNowMs || 0) - effect.startTime > effect.duration) {
                 this.removeEffect(effect);
                 this.activeEffects.splice(i, 1);
             }

@@ -31,6 +31,8 @@ import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem } from '../src/systems/MissionSystem.js';
+import { CombatStylesSystem } from '../src/systems/CombatStylesSystem.js';
+import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.js';
 import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
@@ -915,6 +917,38 @@ test('held keys dropped on blur/hidden (stuck-key fix v4.158)', () => {
   assert.ok(cc.includes('boundVisibility'), 'CharacterController visibility clear');
   const wb = readFileSync(new URL('../src/platform/web/WebBackend.js', import.meta.url), 'utf8');
   assert.ok(!wb.includes('this._initKeyboard()'), 'WebBackend dead keyboard forwarding removed v4.166 (blur-release moot)');
+});
+
+test('drug expiry + combo decay run on sim-time (v4.175)', () => {
+  const de = Object.create(DrugEffectsSystem.prototype);
+  de.game = { player: null };
+  de.drugs = { testdrug: { name: 'Test' } };
+  de.activeEffects = [{ drug: 'testdrug', startTime: 0, duration: 1000, active: true }];
+  de.checkWithdrawal = () => {};
+  de._simNowMs = 500;
+  de.update(0.016);
+  assert.equal(de.activeEffects.length, 1, 'effect alive at 500ms sim-time');
+  de._simNowMs = 2000;
+  de.update(0.016);
+  assert.equal(de.activeEffects.length, 0, 'effect expires after duration in sim-time');
+  const cs = Object.create(CombatStylesSystem.prototype);
+  cs.comboWindow = 3000;
+  cs.comboTimer = 0;
+  cs.comboCount = 3;
+  cs.flowMeterEasing = 0.5;
+  cs.updateFlowUI = () => {};
+  cs.updateStyleUI = () => {};
+  cs._simNowMs = 1000;
+  cs.update(0.016);
+  assert.equal(cs.comboCount, 3, 'combo kept inside window (sim-time)');
+  cs._simNowMs = 5000;
+  cs.update(0.016);
+  assert.equal(cs.comboCount, 0, 'combo decays after window in sim-time');
+  const ge = readFileSync(new URL('../src/systems/GTAExpansionSystem.js', import.meta.url), 'utf8');
+  assert.ok(ge.includes('this._simNowMs = (this._simNowMs || 0) + Math.min((dt || 0) * 1000, 250)'), 'GTAExpansion accumulator present');
+  assert.ok(!ge.includes('Date.now() - st.startedAt'), 'minigame timers off wall clock');
+  const ds = readFileSync(new URL('../src/systems/DisguiseStealthSystem.js', import.meta.url), 'utf8');
+  assert.ok(!ds.includes('Date.now()'), 'DisguiseStealth off wall clock');
 });
 
 test('wanted heat cooling gated on sim-time crime age (v4.174)', () => {

@@ -369,7 +369,7 @@ export class DisguiseStealthSystem {
     this.disguiseInventory = [];
     this.unlockedDisguises = ['civilian']; // Start with civilian clothes
     this.suspicionDecayRate = 1; // Per second when not doing suspicious things
-    this.lastSuspicionChange = Date.now();
+    this.lastSuspicionChange = (this._simNowMs || 0);
     this.behaviorViolations = [];
     this.cctvCoverage = new Map(); // Track CCTV exposure
     this.witnesses = new Set(); // NPCs who saw suspicious behavior
@@ -506,8 +506,8 @@ export class DisguiseStealthSystem {
     const finalAmount = amount * multiplier * (1.5 - disguise.quality[this.disguiseQuality]);
 
     this.suspicion = Math.min(this.maxSuspicion, this.suspicion + finalAmount);
-    this.behaviorViolations.push({ reason, amount: finalAmount, time: Date.now() });
-    this.lastSuspicionChange = Date.now();
+    this.behaviorViolations.push({ reason, amount: finalAmount, time: (this._simNowMs || 0) });
+    this.lastSuspicionChange = (this._simNowMs || 0);
 
     // Check for blow
     if (this.suspicion >= 100) {
@@ -576,7 +576,7 @@ export class DisguiseStealthSystem {
 
     this.isBlending = true;
     this.currentBlendZone = zoneType;
-    this.blendStartTime = Date.now();
+    this.blendStartTime = (this._simNowMs || 0);
 
     if (this.game.showNotification) {
       this.game.showNotification('🕵️ BLENDING IN', `${zone.name} - Suspicion reduced ${Math.round(zone.blendFactor * 100)}%`);
@@ -651,7 +651,7 @@ export class DisguiseStealthSystem {
   registerCCTVExposure(cameraId, position) {
     if (!this.currentDisguise) return;
 
-    const now = Date.now();
+    const now = (this._simNowMs || 0);
     const lastExposure = this.cctvCoverage.get(cameraId) || 0;
     
     if (now - lastExposure > 5000) { // 5 second cooldown per camera
@@ -676,7 +676,8 @@ export class DisguiseStealthSystem {
 
   // Update loop
   update(delta) {
-    const now = Date.now();
+    this._simNowMs = (this._simNowMs || 0) + Math.min((delta || 0) * 1000, 250); // v4.175 sim-time
+    const now = this._simNowMs || 0;
 
     // Suspicion decay
     if (this.suspicion > 0 && now - this.lastSuspicionChange > 5000) {
@@ -768,7 +769,7 @@ export class DisguiseStealthSystem {
     // Blend status
     if (this.isBlending) {
       const zone = SocialStealthZones[this.currentBlendZone];
-      const elapsed = Date.now() - this.blendStartTime;
+      const elapsed = (this._simNowMs || 0) - this.blendStartTime;
       const remaining = Math.max(0, zone.duration - elapsed);
       html += `<div style="color: #00ff00; margin-bottom: 10px;">🕵️ Blending: ${zone.name}</div>`;
       html += `<div style="font-size: 10px; color: #888;">Time: ${Math.round(remaining/1000)}s</div>`;

@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.174 local build.
+Singapore Streets figures are from the v4.175 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.174 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.175 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,646,756 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,646,753 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,22 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.175 (S334 sim-time sweep: combat/drugs/disguise/minigames:
+  Completes the S332/S333 wall-clock sweep. CombatStyles combo
+  window + decay, DrugEffects expiry, DisguiseStealth suspicion/
+  CCTV-cooldown/blend timers (7 sites), and GTAExpansion climbing
+  (6s tap window) + VR aim-trainer (20s run) all ran on Date.now()
+  — backgrounding mid-combo/minigame/effect silently expired them.
+  Each system now accumulates _simNowMs in its update(dt) (clamped
+  250ms) exactly like GTAVI/EWS; all gameplay sites converted via
+  count-asserted scripted replacements. Deliberately LEFT on wall
+  clock: GTAExpansion whisky/flea appreciation (idle-investment
+  semantics like business income) and business/daily accrual.
+  Regression tests behavioural: drug expiry + combo decay on
+  sim-time; guards for GTAExpansion accumulator + disguise.
+  Unit 115/115, integration PASS (incl. version-sync), smoke PASS.
+  APK 44,646,753 B (311 entries, 262 GLBs), SHA-256
+  `ffbb028cf9664e1949b1c7a1f26c70ce8d82cf42b7d794366c3402fe88714232`
 - v4.174 (S333 wanted-heat timers on sim-time:
   Follow-through on S332: EnhancedWantedSystem ran its crime/
   cooldown/cooling clocks on Date.now() — specifically the 20s
