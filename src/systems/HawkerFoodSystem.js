@@ -72,13 +72,20 @@ export class HawkerFoodSystem {
         html += '<div style="margin-bottom:10px;color:#aaa;">Press F to close</div>';
 
         for (const [id, food] of Object.entries(this.foodItems)) {
-            html += '<button onclick="window.game.hawkerFood.eat(\'' + id + '\')" style="display:block;width:100%;padding:8px;margin-bottom:5px;background:rgba(255,215,0,0.1);border:1px solid #FFD700;color:#FFD700;border-radius:4px;cursor:pointer;text-align:left;">';
+            html += '<button data-food-id="' + id + '" style="display:block;width:100%;padding:8px;margin-bottom:5px;background:rgba(255,215,0,0.1);border:1px solid #FFD700;color:#FFD700;border-radius:4px;cursor:pointer;text-align:left;">';
             html += food.name + ' - $' + food.price.toFixed(2) + ' (+' + food.health + ' HP, +' + food.stamina + ' STA)';
             html += '</button>';
         }
 
         panel.innerHTML = html;
         document.body.appendChild(panel);
+        // v4.181: delegated pointerdown (was inline onclick)
+        panel.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-food-id]');
+            if (!btn) return;
+            e.preventDefault();
+            this.eat(btn.dataset.foodId);
+        });
         return panel;
     }
 

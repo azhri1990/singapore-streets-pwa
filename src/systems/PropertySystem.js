@@ -125,6 +125,13 @@ export class PropertySystem {
             display: none;
         `;
         document.body.appendChild(this.ui);
+        // v4.181: delegated pointerdown (was inline onclick)
+        this.ui.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-property-key]');
+            if (!btn) return;
+            e.preventDefault();
+            this.buyProperty(btn.dataset.propertyKey);
+        });
     }
     
     openPropertyPanel() {
@@ -162,7 +169,7 @@ export class PropertySystem {
                 <span style="color: #888; font-size: 10px;">${prop.description}</span><br>
                 <span style="color: #00ff00;">Rental: $${prop.rental}/month</span> | 
                 <span style="color: #ffff00;">Locations: ${prop.location.join(', ')}</span><br>
-                <button onclick="window.game.propertySystem.buyProperty('${key}')" style="
+                <button data-property-key="${key}" style="
                     margin-top: 5px; padding: 4px 12px;
                     background: ${canAfford ? '#00ff00' : '#666'};
                     color: ${canAfford ? '#000' : '#888'};

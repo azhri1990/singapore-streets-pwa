@@ -108,13 +108,20 @@ export class SingaporeAttractionsSystem {
         html += '<div style="margin-bottom:10px;color:#aaa;">Select to visit</div>';
 
         for (const attr of this.attractions) {
-            html += '<button onclick="window.game.attractions.visitAttraction(window.game.attractions.attractions.find(a=>a.name===\'' + attr.name + '\'))" style="display:block;width:100%;padding:8px;margin-bottom:5px;background:rgba(255,215,0,0.1);border:1px solid #FFD700;color:#FFD700;border-radius:4px;cursor:pointer;text-align:left;">';
+            html += '<button data-attraction-name="' + attr.name + '" style="display:block;width:100%;padding:8px;margin-bottom:5px;background:rgba(255,215,0,0.1);border:1px solid #FFD700;color:#FFD700;border-radius:4px;cursor:pointer;text-align:left;">';
             html += attr.name + ' (' + attr.type + ') - $' + attr.entry;
             html += '</button>';
         }
 
         panel.innerHTML = html;
         document.body.appendChild(panel);
+        // v4.181: delegated pointerdown (was inline onclick with inline find)
+        panel.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-attraction-name]');
+            if (!btn) return;
+            e.preventDefault();
+            this.visitAttraction(this.attractions.find(a => a.name === btn.dataset.attractionName));
+        });
         return panel;
     }
 

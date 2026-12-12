@@ -62,6 +62,13 @@ export class SingaporeFoodSystem {
             display: none;
         `;
         document.body.appendChild(this.ui);
+        // v4.181: delegated pointerdown (was inline onclick)
+        this.ui.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-food-item]');
+            if (!btn) return;
+            e.preventDefault();
+            this.eat(btn.dataset.foodItem);
+        });
     }
     
     startHungerLoop() {
@@ -184,7 +191,7 @@ export class SingaporeFoodSystem {
             html += `<div style="color: #ffff00; margin: 8px 0 4px; font-weight: bold;">${cat}</div>`;
             for (const item of items) {
                 const food = SingaporeFood[item];
-                html += `<button onclick="window.game.foodSystem.eat('${item}')" style="
+                html += `<button data-food-item="${item}" style="
                     display: block; width: 100%; padding: 6px; margin-bottom: 3px;
                     background: rgba(255, 136, 0, 0.1); border: 1px solid #ff8800;
                     color: #ff8800; border-radius: 4px; cursor: pointer; text-align: left; font-size: 11px;

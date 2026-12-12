@@ -99,6 +99,13 @@ export class MRTTravelSystem {
             display: none;
         `;
         document.body.appendChild(this.ui);
+        // v4.181: delegated pointerdown (was inline onclick)
+        this.ui.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-station]');
+            if (!btn) return;
+            e.preventDefault();
+            this.travelTo(btn.dataset.station);
+        });
     }
     
     openMRT() {
@@ -129,7 +136,7 @@ export class MRTTravelSystem {
             html += `<div style="color: #${line.color.toString(16).padStart(6, '0')}; font-weight: bold; margin: 10px 0 5px;">${line.name}</div>`;
             for (const station of stations) {
                 const fare = this.calculateFare(station);
-                html += `<button onclick="window.game.mrtSystem.travelTo('${station.name}')" style="
+                html += `<button data-station="${station.name}" style="
                     display: block; width: 100%; padding: 6px; margin-bottom: 3px;
                     background: rgba(255, 0, 0, 0.1); border: 1px solid #ff0000;
                     color: #ff0000; border-radius: 4px; cursor: pointer; text-align: left; font-size: 11px;

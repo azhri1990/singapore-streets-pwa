@@ -35,6 +35,7 @@ import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSys
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { DisguiseStealthSystem } from '../src/systems/DisguiseStealthSystem.js';
 import { PhoneCallSystem } from '../src/systems/PhoneCallSystem.js';
+import { HawkerFoodSystem } from '../src/systems/HawkerFoodSystem.js';
 import { PhoneNotificationMirror } from '../src/systems/PhoneNotificationMirror.js';
 import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
@@ -996,6 +997,35 @@ test('character customization via delegated pointerdown (v4.177)', () => {
     assert.deepEqual(calls, [['setGender', 'female'], ['addTattoo', 'dragon'], ['saveCharacter', undefined]], 'data-driven dispatch');
     const src = readFileSync(new URL('../src/systems/CharacterCustomization.js', import.meta.url), 'utf8');
     assert.ok(!src.includes('onclick="window.game'), 'no inline onclick handlers remain');
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
+});
+
+test('hawker panel delegated pointerdown; six systems check (v4.181)', () => {
+  const prevDoc = globalThis.document;
+  const mkEl = () => ({
+    style: {}, id: '', innerHTML: '', listeners: {},
+    addEventListener(t, f) { this.listeners[t] = f; },
+    appendChild() {},
+  });
+  globalThis.document = { createElement: () => mkEl(), body: { appendChild: () => {} } };
+  try {
+    const hf = Object.create(HawkerFoodSystem.prototype);
+    hf.foodItems = { laksa: { name: 'Laksa', price: 4.5, health: 10, stamina: 5 } };
+    let eaten = null;
+    hf.eat = (id) => { eaten = id; };
+    const panel = hf.createHawkerUI();
+    assert.ok(!panel.innerHTML.includes('onclick='), 'no inline onclick in generated html');
+    assert.ok(panel.innerHTML.includes('data-food-id="laksa"'), 'button carries data-food-id');
+    assert.ok(panel.listeners.pointerdown, 'delegated handler bound');
+    panel.listeners.pointerdown({ preventDefault() {}, target: { closest: () => ({ dataset: { foodId: 'laksa' } }) } });
+    assert.equal(eaten, 'laksa', 'tap dispatches eat(id)');
+    for (const f of ['MRTTravelSystem.js', 'PropertySystem.js', 'SingaporeFoodSystem.js', 'RandomEventsSystem.js', 'SingaporeAttractionsSystem.js']) {
+      const src = readFileSync(new URL('../src/systems/' + f, import.meta.url), 'utf8');
+      assert.ok(!src.includes('onclick="window.game'), f + ' inline onclick gone');
+      assert.ok(src.includes("addEventListener('pointerdown'"), f + ' delegation bound');
+    }
   } finally {
     if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
   }

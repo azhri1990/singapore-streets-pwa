@@ -33,6 +33,13 @@ export class RandomEventsSystem {
             display: none;
         `;
         document.body.appendChild(this.ui);
+        // v4.181: delegated pointerdown (was inline onclick)
+        this.ui.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-event-type]');
+            if (!btn) return;
+            e.preventDefault();
+            this.handleChoice(btn.dataset.eventType, Number(btn.dataset.choiceIndex));
+        });
     }
     
     startEventLoop() {
@@ -106,7 +113,7 @@ export class RandomEventsSystem {
             </div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 ${eventData.choices.map((choice, i) => `
-                    <button onclick="window.game.randomEvents.handleChoice('${eventType}', ${i})" style="
+                    <button data-event-type="${eventType}" data-choice-index="${i}" style="
                         padding: 8px 16px;
                         background: ${choice.color || '#333'};
                         color: #fff;
