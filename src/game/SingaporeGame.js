@@ -1619,7 +1619,7 @@ export class SingaporeGame {
         // ~30fps by construction, and ultra auto-degraded toward floor.)
         this._realDt = Math.min(elapsed / 1000, 0.1);
         this._frameSamples = this._frameSamples || [];
-        this._frameSamples.push(Math.min(elapsed, 100));
+        this._frameSamples.push(Math.min(elapsed, 500)); // v4.192: was 100ms clamp hiding hitch severity in p99/worst
         if (this._frameSamples.length > 300) this._frameSamples.shift();
         this._realFpsFrames = (this._realFpsFrames || 0) + 1;
         this._realFpsTime = (this._realFpsTime || 0) + this._realDt;
@@ -2081,13 +2081,19 @@ export class SingaporeGame {
         if (renderFrame) this._renderFrame();
     }
 
-    // Benchmark stats for the phone Graphics app (avg/p95 frame ms over last ~300 frames)
+    // Benchmark stats for the phone Graphics app (avg/p50/p95/p99 + 1% low over last ~300 frames, v4.192)
     getPerfStats() {
         const samples = [...(this._frameSamples || [])].sort((a, b) => a - b);
         const avg = samples.length ? samples.reduce((a, b) => a + b, 0) / samples.length : 0;
-        const p95 = samples.length ? samples[Math.min(samples.length - 1, Math.floor(samples.length * 0.95))] : 0;
+        const at = (q) => samples.length ? samples[Math.min(samples.length - 1, Math.floor(samples.length * q))] : 0;
+        const p50 = at(0.5), p95 = at(0.95), p99 = at(0.99);
+        const worstMs = samples.length ? samples[samples.length - 1] : 0;
+        const hitchCount = samples.filter(s => s > 50).length;
+        const worstN = Math.max(1, Math.floor(samples.length * 0.01));
+        const low1Avg = samples.length ? samples.slice(-worstN).reduce((a, b) => a + b, 0) / worstN : 0;
         let calls = '?', tris = '?', pixelRatio = '?', renderW = '?', renderH = '?', shadowCasters = '?';
-        try { calls = this.renderer.info.render.calls; tris = this.renderer.info.render.triangles; } catch (e) { /* ignore */ }
+        let geometries = '?', textures = '?';
+        try { calls = this.renderer.info.render.calls; tris = this.renderer.info.render.triangles; geometries = this.renderer.info.memory?.geometries ?? '?'; textures = this.renderer.info.memory?.textures ?? '?'; } catch (e) { /* ignore */ }
         try {
             pixelRatio = Math.round(this.renderer.getPixelRatio() * 100) / 100;
             renderW = this.renderer.domElement?.width ?? '?';
@@ -2101,8 +2107,13 @@ export class SingaporeGame {
         return {
             fps: avg > 0 ? Math.round(1000 / avg) : 0,
             avgMs: Math.round(avg * 10) / 10,
+            p50Ms: Math.round(p50 * 10) / 10,
             p95Ms: Math.round(p95 * 10) / 10,
-            calls, tris, pixelRatio, renderW, renderH, shadowCasters,
+            p99Ms: Math.round(p99 * 10) / 10,
+            low1Fps: low1Avg > 0 ? Math.round(1000 / low1Avg) : 0,
+            worstMs: Math.round(worstMs * 10) / 10,
+            hitchCount,
+            calls, tris, geometries, textures, pixelRatio, renderW, renderH, shadowCasters,
             quality: this.qualityManager?.quality || 'unknown',
             fpsCap: this.qualityManager?.get?.()?.fpsCap ?? '?',
             drawDistance: this.qualityManager?.get?.()?.lodDistance ?? '?',

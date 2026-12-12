@@ -245,13 +245,14 @@ export class MobileGTAControls {
         addButton('▼', 'brake', 'right:116px;bottom:8px;width:72px;height:72px;');
         addButton('▲', 'throttle', 'right:26px;bottom:18px;width:80px;height:80px;font-size:24px;');
         addButton('⏹', 'handbrake', 'right:120px;bottom:92px;width:52px;height:52px;font-size:16px;');
-        // Tilt steering toggle (SA mobile tri-mode: buttons / tilt)
+        // Steering-mode cycle button (SA mobile tri-mode: buttons / stick / tilt)
         const tiltBtn = document.createElement('button');
-        tiltBtn.textContent = '📐';
+        tiltBtn.textContent = this._settings?.driveMode === 'tilt' ? '📐' : this._settings?.driveMode === 'stick' ? '🕹️' : '🔘'; // v4.192
         tiltBtn.title = 'Tilt steering';
         tiltBtn.style.cssText = 'position:absolute;left:186px;bottom:8px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:18px;touch-action:none;';
         tiltBtn.addEventListener('pointerdown', (event) => { event.preventDefault(); this._toggleTilt(); }); // v4.152 Pointer Events
         pad.appendChild(tiltBtn);
+        this._tiltBtn = tiltBtn; // v4.192: mode-cycle label sync
         const hornBtn = document.createElement('button');
         hornBtn.textContent = '📯';
         hornBtn.title = 'Horn';
@@ -268,12 +269,16 @@ export class MobileGTAControls {
         this.drivingPad = pad;
     }
 
-    // SA-mobile tri-mode driving: buttons (default) or device tilt steering.
+    // SA-mobile tri-mode driving: buttons (default) / analog stick / device tilt.
+    // v4.192: stick mode added (was buttons/tilt only); button cycles all three.
     _toggleTilt() {
-        const mode = this._settings.driveMode === 'tilt' ? 'buttons' : 'tilt';
+        const cur = this._settings.driveMode;
+        const mode = cur === 'buttons' ? 'stick' : cur === 'stick' ? 'tilt' : 'buttons';
         this._settings.driveMode = mode;
         this.saveSettings();
-        try { this.game.showNotification?.('📐 STEERING', mode === 'tilt' ? 'Tilt steering ON — tilt your phone to steer' : 'Button steering ON'); } catch (e) { /* ignore */ }
+        try { if (this._tiltBtn) this._tiltBtn.textContent = mode === 'tilt' ? '📐' : mode === 'stick' ? '🕹️' : '🔘'; } catch (e) { /* ignore */ }
+        try { this.game.showNotification?.('📐 STEERING', mode === 'tilt' ? 'Tilt steering ON — tilt your phone to steer' : mode === 'stick' ? 'Stick steering ON — drag the left stick' : 'Button steering ON'); } catch (e) { /* ignore */ }
+        if (mode === 'stick') return; // joystick already on-screen; update() feeds analog steer
         if (mode === 'buttons') {
             if (this.drivingButtons) { this.drivingButtons.left = false; this.drivingButtons.right = false; }
             return;
@@ -331,8 +336,10 @@ export class MobileGTAControls {
 
             if (this.game.player) {
                 this._lastCamTouchAt = performance.now();
-                this.game.player.rotation.y -= deltaX * 0.005;
-                this.game.player.rotation.x -= deltaY * 0.005;
+                // v4.192: camera sensitivity setting (SA Mobile/Definitive expose it; was hardcoded 0.005)
+                const camSens = Math.max(0.3, Math.min(3, this._settings?.cameraSensitivity ?? 1));
+                this.game.player.rotation.y -= deltaX * 0.005 * camSens;
+                this.game.player.rotation.x -= deltaY * 0.005 * camSens;
                 this.game.player.rotation.x = Math.max(-Math.PI/3, Math.min(Math.PI/3, this.game.player.rotation.x));
             }
 
@@ -580,10 +587,13 @@ export class MobileGTAControls {
         // GTA mobile layout: on-foot buttons hide while driving
         if (this.actionButtons) this.actionButtons.style.display = driving ? 'none' : 'flex';
         if (driving) {
+            // v4.192: analog stick steering (deadzoned) when driveMode='stick'
+            const stickX = this.joystickInput?.x || 0;
+            const stickSteer = this._settings.driveMode === 'stick' ? (Math.abs(stickX) > 0.12 ? stickX : 0) : null;
             this.game.actionInput?.setTouchDriving({
                 throttle: this.drivingButtons.throttle ? 1 : 0,
                 brake: this.drivingButtons.brake ? 1 : 0,
-                steer: (this.drivingButtons.right ? 1 : 0) - (this.drivingButtons.left ? 1 : 0),
+                steer: stickSteer !== null ? stickSteer : (this.drivingButtons.right ? 1 : 0) - (this.drivingButtons.left ? 1 : 0),
                 handbrake: Boolean(this.drivingButtons.handbrake)
             });
             return;

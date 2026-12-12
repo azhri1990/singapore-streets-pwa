@@ -4,6 +4,27 @@ import * as THREE from 'three';
  * Punching, shooting, weapons
  */
 
+// v4.192: touch auto-aim pick — nearest-to-crosshair target inside range+cone.
+// Entries are plain {x,y,z,ref}; forward is normalised internally. Pure/unit-tested.
+export function pickAutoAimTarget(entries, origin, forward, range, coneCos = 0.906) {
+    if (!entries?.length || !origin || !forward) return null;
+    const fl = Math.hypot(forward.x, forward.y, forward.z);
+    if (!fl) return null;
+    const fx = forward.x / fl, fy = forward.y / fl, fz = forward.z / fl;
+    let best = null, bestCos = -Infinity, bestLen = Infinity;
+    for (const e of entries) {
+        const dx = e.x - origin.x, dy = e.y - origin.y, dz = e.z - origin.z;
+        const len = Math.hypot(dx, dy, dz);
+        if (!len || len > range) continue;
+        const cos = (dx * fx + dy * fy + dz * fz) / len;
+        if (cos < coneCos) continue; // ~25 deg cone around crosshair
+        if (!best || cos > bestCos + 0.02 || (Math.abs(cos - bestCos) <= 0.02 && len < bestLen)) {
+            best = e.ref; bestCos = cos; bestLen = len;
+        }
+    }
+    return best;
+}
+
 export class CombatSystem {
     constructor(game) {
         this.game = game;
@@ -129,9 +150,34 @@ export class CombatSystem {
         // Melee attack
         if (this.currentWeapon === 'fists' || this.currentWeapon === 'bat') {
             this.meleeAttack(weapon);
-        } else {
+        } else if (!this._autoAimAttack(weapon)) {
             this.rangedAttack(weapon);
         }
+    }
+
+    // v4.192: SA-Mobile-style auto-aim (touch only, Settings > Touch toggle,
+    // default ON for fresh touch installs). Snaps facing to crosshair-nearest
+    // target in range/cone and fires; returns false to fall back to raycast.
+    _autoAimAttack(weapon) {
+        try {
+            const mgc = this.game.mobileGTAControls;
+            if (!mgc?.isMobile || mgc._settings?.autoAim !== true) return false;
+            const entries = [];
+            this.game.scene.traverse((obj) => {
+                if (obj.userData?.health && obj !== this.game.player?.mesh && obj.position) {
+                    entries.push({ x: obj.position.x, y: obj.position.y, z: obj.position.z, ref: obj });
+                }
+            });
+            const dir = new THREE.Vector3();
+            this.game.camera.getWorldDirection(dir);
+            const target = pickAutoAimTarget(entries, this.game.camera.position, dir, weapon.range);
+            if (!target) return false;
+            const p = this.game.player;
+            const dx = target.position.x - p.position.x, dz = target.position.z - p.position.z;
+            if ((dx || dz) && p.rotation) p.rotation.y = Math.atan2(-dx, -dz);
+            this.damageTarget(target, weapon.damage);
+            return true;
+        } catch (e) { return false; }
     }
     
     meleeAttack(weapon) {

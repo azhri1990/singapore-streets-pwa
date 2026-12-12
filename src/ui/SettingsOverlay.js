@@ -23,7 +23,7 @@ export class SettingsOverlay {
                 graphics: sanitizeGraphics({ quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true, ...JSON.parse(localStorage.getItem('sg-graphics') || '{}') }),
                 sound: sanitizeSound({ master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false, ...JSON.parse(localStorage.getItem('sg-sound') || '{}') }),
                 controls: { gamepad: true, gamepadDeadzone: 0.15, invertY: false, vibration: true, keyboardRemap: {}, ...JSON.parse(localStorage.getItem('sg-controls') || '{}') },
-                touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7, ...JSON.parse(localStorage.getItem('sg-touch') || '{}') },
+                touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7, cameraSensitivity: 1.0, autoAim: true, ...JSON.parse(localStorage.getItem('sg-touch') || '{}') }, // v4.192
                 updates: { autoCheck: true, lastCheck: 0, channel: 'stable', ...JSON.parse(localStorage.getItem('sg-updates') || '{}') }
             };
         } catch {
@@ -31,7 +31,7 @@ export class SettingsOverlay {
                 graphics: sanitizeGraphics({ quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true }),
                 sound: sanitizeSound({ master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false }),
                 controls: { gamepad: true, gamepadDeadzone: 0.15, invertY: false, vibration: true, keyboardRemap: {} },
-                touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7 },
+                touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7, cameraSensitivity: 1.0, autoAim: true }, // v4.192
                 updates: { autoCheck: true, lastCheck: 0, channel: 'stable' }
             };
         }
@@ -377,6 +377,14 @@ export class SettingsOverlay {
                             <span>Mirror Mode (Left-handed)</span>
                         </label>
                     </div>
+                    <div>
+                        <label style="display: block; margin-bottom: 8px;">Camera Sensitivity <span id="touch-cam-sens-value">${(t.cameraSensitivity ?? 1).toFixed(1)}×</span></label>
+                        <input type="range" id="touch-cam-sens" min="0.3" max="2.5" step="0.1" value="${t.cameraSensitivity ?? 1}" style="width: 100%;">
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                        <input type="checkbox" id="touch-autoaim" ${t.autoAim !== false ? 'checked' : ''} style="width: 20px; height: 20px;">
+                        <span>Auto-Aim (touch combat assist)</span>
+                    </div>
                     <div style="grid-column: 1/-1;">
                         <h3 style="color: #ffaa00; margin: 16px 0 8px;">Position Editor</h3>
                         <p style="color: #aaa; margin-bottom: 12px;">Drag controls to reposition. Tap Save Positions when done.</p>
@@ -651,6 +659,14 @@ export class SettingsOverlay {
         this.container.querySelector('#touch-mirror').addEventListener('change', e => { // v4.186
             update('mirrorMode', e.target.checked);
             if (this.game.mobileGTAControls) this.game.mobileGTAControls.setMirrorMode(e.target.checked);
+        });
+        this.container.querySelector('#touch-cam-sens')?.addEventListener('input', e => { // v4.192
+            const v = parseFloat(e.target.value);
+            updateSoon('cameraSensitivity', v);
+            const el = this.container.querySelector('#touch-cam-sens-value'); if (el) el.textContent = v.toFixed(1) + '×';
+        });
+        this.container.querySelector('#touch-autoaim')?.addEventListener('change', e => { // v4.192
+            update('autoAim', e.target.checked);
         });
 
         // Position editor

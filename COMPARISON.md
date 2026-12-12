@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.191 local build.
+Singapore Streets figures are from the v4.192 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.191 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.192 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,651,101 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,651,107 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,45 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.192 (S352 GTA Mobile controls audit + full-build benchmark:
+  Researched GTA SA Mobile (Original) + Definitive controls
+  (2026 complete guide): left virtual joystick, right-half
+  camera drag, context-sensitive fire/enter/interact button,
+  weapon-wheel tap/hold, buttons/analog/tilt driving schemes,
+  size+position customization, camera/aim sensitivity, auto-aim
+  toggle (guide: worth enabling on touch), Classic (2004) vs
+  Modern (GTA V-like) schemes. Gaps closed in entire-build audit:
+  (1) Camera sensitivity was hardcoded 0.005 — now
+  settings.cameraSensitivity (0.3x-3x clamp) + Touch-tab slider.
+  (2) No auto-aim anywhere — CombatSystem gains
+  pickAutoAimTarget (range + ~25deg cone, nearest-to-crosshair
+  with distance tie-break) + touch-only auto-aim toggle (ON by
+  default on fresh touch installs; desktop unaffected via
+  isMobile gate); snaps facing, fires, falls back to raycast.
+  (3) Driving tri-mode completed: buttons/stick/tilt cycle on
+  the pad button; stick = deadzoned (0.12) analog joystick steer
+  through ActionInput (already clamped -1..1).
+  (4) Benchmark full-build: getPerfStats adds p50/p99, 1% low
+  FPS, worst frame, hitch count (>50ms), geometries/textures;
+  frame-sample clamp 100->500ms (was hiding hitch severity);
+  phone Graphics benchmark panel now displays streamed
+  chunks+pending, authoredColliders and simAlpha (computed
+  since v4.62/v4.72 but never shown) + budget guide (<500 calls
+  low-end / ~700 Epic mobile Tab S6 per GTAExpansion v3.99).
+  Already at parity (audited): left stick + right-half Pointer
+  Events camera drag with capture, contextual on-foot/driving
+  pad swap, Classic/Modern schemes (modern auto-centres camera
+  after 2s idle), size/opacity/drag-position/mirror
+  customization, auto-sprint at stick edge, tilt steering with
+  permission flow. Still missing: single contextual
+  fire/enter/interact button (ours: separate buttons), weapon-
+  wheel tap/hold on touch (desktop Q/E exists), mobile aim
+  button (auto-aim mitigates), gyro camera.
+  Tests: behavioural auto-aim pick (cone/range/behind/empty) +
+  wiring guards. Unit 133/133, integration PASS (version-sync),
+  smoke PASS.
+  APK 44,651,107 B (311 entries, 262 GLBs), SHA-256
+  `4c3b4f618363fcc47139579c3fbbe9641e19ad774fbe1754c61afb058e4fb475`
 - v4.191 (S351 damage particles wired (smoke/fire/sparks/explosion):
   The particle pools were trigger-only with zero callers. Vehicle
   condition (0-100, world-bounds hits -3, repairs via wash/tuning)

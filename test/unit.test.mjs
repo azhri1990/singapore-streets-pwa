@@ -27,6 +27,7 @@ import { ControllerSupport } from '../src/improvements/ControllerSupport.js';
 import { WebBackend } from '../src/platform/web/WebBackend.js';
 import { Fdx } from '../src/core/Fdx.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
+import { pickAutoAimTarget } from '../src/combat/CombatSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem } from '../src/systems/GTAExpansionSystem.js';
@@ -1223,6 +1224,31 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   const src = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
   assert.ok(src.includes('triggerSmoke'), 'damage smoke wired');
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
+});
+
+test('touch auto-aim pick + camera sens + stick steer + benchmark stats (v4.192)', () => {
+  const origin = { x: 0, y: 0, z: 0 }, fwd = { x: 0, y: 0, z: 1 };
+  const E = (x, y, z, ref) => ({ x, y, z, ref });
+  assert.equal(pickAutoAimTarget([E(0, 0, 10, 'a'), E(5.77, 0, 10, 'b')], origin, fwd, 50), 'a', '30deg off-axis excluded by cone');
+  assert.equal(pickAutoAimTarget([E(2, 0, 10, 'a'), E(0.5, 0, 5, 'b')], origin, fwd, 50), 'b', 'nearer in-cone wins within cos tolerance');
+  assert.equal(pickAutoAimTarget([E(0, 0, 60, 'a')], origin, fwd, 50), null, 'out of range excluded');
+  assert.equal(pickAutoAimTarget([E(0, 0, -5, 'a')], origin, fwd, 50), null, 'behind excluded');
+  assert.equal(pickAutoAimTarget([], origin, fwd, 50), null, 'empty safe');
+  assert.equal(pickAutoAimTarget([E(0, 0, 5, 'a')], origin, fwd, 50), 'a', 'straight ahead picked');
+  const mgc = readFileSync(new URL('../src/improvements/MobileGTAControls.js', import.meta.url), 'utf8');
+  assert.ok(mgc.includes('cameraSensitivity'), 'camera sensitivity wired in drag');
+  assert.ok(mgc.includes("driveMode === 'stick'"), 'analog stick steering mode present');
+  assert.ok(mgc.includes('_toggleTilt'), 'mode cycle entry point kept');
+  const cs = readFileSync(new URL('../src/combat/CombatSystem.js', import.meta.url), 'utf8');
+  assert.ok(cs.includes('_autoAimAttack'), 'combat auto-aim path present');
+  const so = readFileSync(new URL('../src/ui/SettingsOverlay.js', import.meta.url), 'utf8');
+  assert.ok(so.includes('touch-cam-sens') && so.includes('touch-autoaim'), 'touch tab exposes sens + auto-aim');
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  for (const k of ['p50Ms', 'p99Ms', 'low1Fps', 'worstMs', 'hitchCount', 'geometries', 'textures']) {
+    assert.ok(sg.includes(k), `perf stats expose ${k}`);
+  }
+  const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(gv.includes('Authored colliders') && gv.includes('Streamed:'), 'benchmark panel shows full-build fields');
 });
 
 test('pooled streetlight selection + wiring (v4.190)', () => {

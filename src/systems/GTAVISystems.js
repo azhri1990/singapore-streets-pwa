@@ -2188,7 +2188,7 @@ export class GTAVISystems {
             let txt = 'No frame samples yet — play a few seconds, then reopen.';
             try {
                 const s = this.game.getPerfStats?.();
-                if (s) txt = `FPS ~${s.fps} (avg ${s.avgMs} ms, p95 ${s.p95Ms} ms over ${s.samples} frames)\nDraw calls: ${s.calls} · Triangles: ${s.tris}\nRender: ${s.renderW}x${s.renderH} @PR ${s.pixelRatio} · Shadow casters: ${s.shadowCasters}\nQuality: ${s.quality} · Cap: ${s.fpsCap}fps · Draw: ${s.drawDistance}m · Auto-res: ${Math.round((s.autoResScale || 1) * 100)}%`;
+                if (s) txt = `FPS ~${s.fps} (avg ${s.avgMs} ms, p50 ${s.p50Ms} · p95 ${s.p95Ms} · p99 ${s.p99Ms} ms over ${s.samples} frames)\n1% low: ${s.low1Fps} fps · Worst: ${s.worstMs} ms · Hitches (>50ms): ${s.hitchCount}\nDraw calls: ${s.calls} · Triangles: ${s.tris}\nRender: ${s.renderW}x${s.renderH} @PR ${s.pixelRatio} · Shadow casters: ${s.shadowCasters}\nGPU mem: ${s.geometries} geometries · ${s.textures} textures\nQuality: ${s.quality} · Cap: ${s.fpsCap}fps · Draw: ${s.drawDistance}m · Auto-res: ${Math.round((s.autoResScale || 1) * 100)}%\nStreamed: ${s.streamedLoaded} chunks (${s.streamedPending} pending) · Authored colliders: ${s.authoredColliders} · Sim alpha: ${s.simAlpha}\nBudget guide: <500 calls low-end / ~700 Epic mobile (Tab S6)`;
             } catch (e) { txt = 'Benchmark unavailable: ' + (e.message || e); }
             this._renderGraphics(txt);
         });
