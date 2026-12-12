@@ -508,33 +508,30 @@ export class MobileGTAControls {
     }
 
     setupTouchEvents() {
-        // GTA SA mobile style: track the joystick touch by identifier and recompute
-        // the stick centre from the live element rect on every move (the old code
-        // captured the centre once at setup, breaking after layout/settings changes).
-        let joystickTouchId = null;
+        // GTA SA mobile style: track the active pointer by id and recompute
+        // the stick centre from the live element rect on every move (the old
+        // code captured the centre once at setup, breaking after layout
+        // changes). v4.150: Pointer Events (unified touch/mouse/pen +
+        // capture) replace the touch-only handlers; math unchanged.
+        let joystickPointerId = null;
         const maxDist = 48;
 
-        const touchById = (list, id) => {
-            for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
-            return null;
-        };
-
-        this.joystick.addEventListener('touchstart', (e) => {
+        this.joystick.addEventListener('pointerdown', (e) => {
             e.preventDefault();
-            const t = e.changedTouches[0];
-            if (t) { joystickTouchId = t.identifier; this.joystickActive = true; }
-        }, { passive: false });
+            if (joystickPointerId !== null) return;
+            joystickPointerId = e.pointerId;
+            this.joystickActive = true;
+            try { this.joystick.setPointerCapture(e.pointerId); } catch (err) { /* implicit capture covers touch */ }
+        });
 
-        this.joystick.addEventListener('touchmove', (e) => {
+        this.joystick.addEventListener('pointermove', (e) => {
             e.preventDefault();
-            if (joystickTouchId === null) return;
-            const touch = touchById(e.touches, joystickTouchId);
-            if (!touch) return;
+            if (e.pointerId !== joystickPointerId) return;
             const rect = this.joystick.getBoundingClientRect();
             const centerX = rect.left + rect.width / 2;
             const centerY = rect.top + rect.height / 2;
-            const dx = touch.clientX - centerX;
-            const dy = touch.clientY - centerY;
+            const dx = e.clientX - centerX;
+            const dy = e.clientY - centerY;
             const dist = Math.sqrt(dx * dx + dy * dy);
             const clampedDist = Math.min(dist, maxDist);
             const angle = Math.atan2(dy, dx);
@@ -543,20 +540,17 @@ export class MobileGTAControls {
             this.joystickKnob.style.transform = `translate(calc(-50% + ${knobX}px), calc(-50% + ${knobY}px))`;
             this.joystickInput.x = knobX / maxDist;
             this.joystickInput.y = knobY / maxDist;
-        }, { passive: false });
+        });
 
-        const endTouch = (e) => {
-            for (let i = 0; i < e.changedTouches.length; i++) {
-                if (e.changedTouches[i].identifier === joystickTouchId) {
-                    joystickTouchId = null;
-                    this.joystickActive = false;
-                    this.joystickInput = { x: 0, y: 0 };
-                    this.joystickKnob.style.transform = 'translate(-50%, -50%)';
-                }
-            }
+        const endPointer = (e) => {
+            if (e.pointerId !== joystickPointerId) return;
+            joystickPointerId = null;
+            this.joystickActive = false;
+            this.joystickInput = { x: 0, y: 0 };
+            this.joystickKnob.style.transform = 'translate(-50%, -50%)';
         };
-        this.joystick.addEventListener('touchend', endTouch);
-        this.joystick.addEventListener('touchcancel', endTouch);
+        this.joystick.addEventListener('pointerup', endPointer);
+        this.joystick.addEventListener('pointercancel', endPointer);
     }
 
     update(delta) {

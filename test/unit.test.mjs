@@ -774,6 +774,36 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('joystick via Pointer Events: deflection math, capture, reset (v4.150)', () => {
+  const el = {
+    style: {}, listeners: {}, captured: null,
+    addEventListener(t, f) { this.listeners[t] = f; },
+    setPointerCapture(id) { this.captured = id; },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 120, height: 120 }),
+  };
+  const m = Object.create(MobileGTAControls.prototype);
+  m.joystick = el;
+  m.joystickKnob = { style: {} };
+  m.joystickActive = false;
+  m.joystickInput = { x: 0, y: 0 };
+  m.setupTouchEvents();
+  const L = el.listeners;
+  assert.ok(L.pointerdown && L.pointermove && L.pointerup && L.pointercancel, 'pointer handlers bound');
+  assert.equal(L.touchstart, undefined, 'legacy touch handlers gone');
+  L.pointerdown({ pointerId: 3, clientX: 60, clientY: 60, preventDefault() {} });
+  assert.equal(m.joystickActive, true, 'active on pointerdown');
+  assert.equal(el.captured, 3, 'capture set');
+  L.pointermove({ pointerId: 9, clientX: 120, clientY: 60, preventDefault() {} });
+  assert.equal(m.joystickInput.x, 0, 'foreign pointer ignored');
+  L.pointermove({ pointerId: 3, clientX: 108, clientY: 60, preventDefault() {} }); // dx=48=maxDist
+  assert.ok(Math.abs(m.joystickInput.x - 1) < 1e-9, 'full right deflection');
+  L.pointermove({ pointerId: 3, clientX: 60, clientY: 12, preventDefault() {} }); // dy=-48
+  assert.ok(Math.abs(m.joystickInput.y - (-1)) < 1e-9, 'full up deflection');
+  L.pointerup({ pointerId: 3 });
+  assert.equal(m.joystickActive, false, 'released on pointerup');
+  assert.deepEqual(m.joystickInput, { x: 0, y: 0 }, 'input reset');
+});
+
 test('camera drag via Pointer Events: math, id filtering, cancel (v4.149)', () => {
   const prevDoc = globalThis.document;
   const el = {
