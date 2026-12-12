@@ -250,6 +250,13 @@ public class MainActivity extends Activity {
                     return;
                 }
                 String mime = mimeFor(assetPath);
+                // v4.165: Vite-hashed bundles are immutable within a build —
+                // long-cache them (now effective: stable origin since v4.164).
+                // Unhashed paths (index.html, /models/*.glb, media) revalidate.
+                boolean immutable = assetPath.matches("assets/.+-[A-Za-z0-9_-]{8,}\\.[^/]+$");
+                String cacheControl = immutable
+                        ? "private, max-age=31536000, immutable"
+                        : "private, max-age=0, must-revalidate";
                 OutputStream out = c.getOutputStream();
                 // v4.73: single-range Range support for media streaming/seek.
                 // Invalid or multi-range requests fall back to the full 200 body.
@@ -279,7 +286,7 @@ public class MainActivity extends Activity {
                             + "Content-Length: " + len + "\r\n"
                             + "Content-Range: bytes " + rangeStart + "-" + rangeEnd + "/" + body.length + "\r\n"
                             + "Accept-Ranges: bytes\r\n"
-                            + "Cache-Control: private, max-age=0, must-revalidate\r\n"
+                            + "Cache-Control: " + cacheControl + "\r\n"
                             + "Connection: close\r\n\r\n";
                     out.write(head.getBytes(StandardCharsets.US_ASCII));
                     out.write(body, (int) rangeStart, len);
@@ -288,7 +295,7 @@ public class MainActivity extends Activity {
                             + "Content-Type: " + mime + "\r\n"
                             + "Content-Length: " + body.length + "\r\n"
                             + "Accept-Ranges: bytes\r\n"
-                            + "Cache-Control: private, max-age=0, must-revalidate\r\n"
+                            + "Cache-Control: " + cacheControl + "\r\n"
                             + "Connection: close\r\n\r\n";
                     out.write(head.getBytes(StandardCharsets.US_ASCII));
                     out.write(body);

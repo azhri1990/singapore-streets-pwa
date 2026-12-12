@@ -1594,6 +1594,19 @@ test('audio volume setters exist, clamp, and drive master gain (v4.85 crash regr
   assert.equal(am.volumes.voice, 0.25);
 });
 
+test('immutable cache rule matches hashed bundles only (v4.165)', () => {
+  const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
+  assert.ok(ma.includes('max-age=31536000, immutable'), 'immutable header present');
+  assert.ok(ma.includes('assets/.+-[A-Za-z0-9_-]{8,}'), 'hashed-assets pattern present');
+  // JS mirror of the Java regex semantics:
+  const re = /^assets\/.+-[A-Za-z0-9_-]{8,}\.[^/]+$/;
+  assert.ok(re.test('assets/index-0DAplPPh.js'), 'hashed js immutable');
+  assert.ok(re.test('assets/basis_transcoder-VXdx5NbI.wasm'), 'hashed wasm immutable');
+  assert.ok(!re.test('assets/plain.js'), 'unhashed js revalidates');
+  assert.ok(!re.test('models/yellow-taxi-lod0.glb'), 'unhashed glb revalidates');
+  assert.ok(!re.test('index.html'), 'entry html revalidates');
+});
+
 test('LocalAssetServer binds stable loopback port with fallback (v4.164)', () => {
   const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
   assert.ok(ma.includes('new ServerSocket(8765, 50,'), 'fixed port attempted first');
