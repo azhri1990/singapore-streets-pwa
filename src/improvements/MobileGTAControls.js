@@ -138,30 +138,37 @@ export class MobileGTAControls {
     }
 
     setupDrag(element, id) {
+        // v4.153: Pointer Events + capture (replaces touch/mouse pairs and
+        // document-level mousemove — capture retargets move/up here).
         let startX, startY, initialLeft, initialBottom;
+        let dragPointerId = null;
         const handleStart = (e) => {
+            if (dragPointerId !== null) return;
             e.preventDefault();
-            const touch = e.touches ? e.touches[0] : e;
-            startX = touch.clientX;
-            startY = touch.clientY;
+            dragPointerId = e.pointerId;
+            startX = e.clientX;
+            startY = e.clientY;
             initialLeft = parseInt(element.style.left) || 30;
             initialBottom = parseInt(element.style.bottom) || 30;
+            try { element.setPointerCapture(e.pointerId); } catch (err) { /* implicit capture covers touch */ }
         };
         const handleMove = (e) => {
-            if (!this._editingPosition) return;
+            if (!this._editingPosition || e.pointerId !== dragPointerId) return;
             e.preventDefault();
-            const touch = e.touches ? e.touches[0] : e;
-            const dx = touch.clientX - startX;
-            const dy = touch.clientY - startY;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
             element.style.left = `${initialLeft + dx}px`;
             element.style.bottom = `${initialBottom - dy}px`;
         };
-        element.addEventListener('touchstart', handleStart, { passive: false });
-        element.addEventListener('touchmove', handleMove, { passive: false });
-        element.addEventListener('touchend', () => { startX = startY = initialLeft = initialBottom = 0; });
-        element.addEventListener('mousedown', handleStart, { passive: false });
-        document.addEventListener('mousemove', handleMove, { passive: false });
-        document.addEventListener('mouseup', () => { startX = startY = initialLeft = initialBottom = 0; });
+        const handleEnd = (e) => {
+            if (e.pointerId !== dragPointerId) return;
+            dragPointerId = null;
+            startX = startY = initialLeft = initialBottom = 0;
+        };
+        element.addEventListener('pointerdown', handleStart);
+        element.addEventListener('pointermove', handleMove);
+        element.addEventListener('pointerup', handleEnd);
+        element.addEventListener('pointercancel', handleEnd);
     }
 
     setupMobileControls() {

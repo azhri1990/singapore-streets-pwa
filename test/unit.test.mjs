@@ -774,6 +774,29 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('setupDrag layout editor via Pointer Events (v4.153)', () => {
+  const el = {
+    style: { left: '30px', bottom: '30px' }, listeners: {}, captured: null,
+    addEventListener(t, f) { this.listeners[t] = f; },
+    setPointerCapture(id) { this.captured = id; },
+  };
+  const m = Object.create(MobileGTAControls.prototype);
+  m._editingPosition = true;
+  m.setupDrag(el, 'joystick');
+  const L = el.listeners;
+  assert.ok(L.pointerdown && L.pointermove && L.pointerup && L.pointercancel, 'pointer handlers bound');
+  L.pointerdown({ pointerId: 5, clientX: 100, clientY: 200, preventDefault() {} });
+  assert.equal(el.captured, 5, 'capture set on drag start');
+  L.pointermove({ pointerId: 6, clientX: 150, clientY: 150, preventDefault() {} });
+  assert.equal(el.style.left, '30px', 'foreign pointer ignored');
+  L.pointermove({ pointerId: 5, clientX: 130, clientY: 170, preventDefault() {} });
+  assert.equal(el.style.left, '60px', 'drag right moves left offset +30');
+  assert.equal(el.style.bottom, '60px', 'drag up moves bottom offset +30 (inverted Y)');
+  m._editingPosition = false;
+  L.pointermove({ pointerId: 5, clientX: 200, clientY: 100, preventDefault() {} });
+  assert.equal(el.style.left, '60px', 'no movement when not editing');
+});
+
 test('tap buttons via Pointer Events: createButton + remaining sites (v4.152)', () => {
   const prevDoc = globalThis.document;
   const mkEl = () => ({
@@ -798,7 +821,7 @@ test('tap buttons via Pointer Events: createButton + remaining sites (v4.152)', 
     for (const needle of ["tiltBtn.addEventListener('pointerdown'", "hornBtn.addEventListener('pointerdown'", "weaponWheel.addEventListener('pointerdown'", "settingsButton.addEventListener('pointerdown'"]) {
       assert.ok(src.includes(needle), needle + ' migrated');
     }
-    assert.equal(src.split("addEventListener('touchstart'").length - 1, 1, 'only setupDrag (layout editor) keeps touchstart');
+    assert.equal(src.split("addEventListener('touchstart'").length - 1, 0, 'no touchstart left (setupDrag migrated v4.153)');
   } finally {
     if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
   }
