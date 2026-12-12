@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.160 local build.
+Singapore Streets figures are from the v4.161 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.160 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.161 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,646,760 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,650,849 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,25 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.161 (S320 WebView debugging gated on FLAG_DEBUGGABLE:
+  Research: Android developer docs prescribe wrapping
+  setWebContentsDebuggingEnabled in a conditional so debugging is
+  on only in development builds; CodeQL/OWASP MASWE-0063 flag
+  unconditional true in production (any adb/USB client can inspect
+  and drive the WebView — saves/settings ride in localStorage).
+  MainActivity called setWebContentsDebuggingEnabled(true)
+  unconditionally. Now gated: debuggable = (flags &
+  FLAG_DEBUGGABLE) != 0 — our release APK (no android:debuggable in
+  manifest) gets debugging OFF; debug builds keep DevTools.
+  Behaviour for players unchanged. Noted follow-up (not this
+  increment): setAllowFileAccess/ContentAccess tightening — no
+  file:// references exist in src/, but unverifiable on device
+  here, so left for a device-confirmed pass. Regression test:
+  source guards (no unconditional true; flag check present).
+  Unit 101/101, integration PASS (incl. version-sync; Java
+  compiles in APK build), smoke PASS.
+  APK 44,650,849 B (311 entries, 262 GLBs), SHA-256
+  `da37e84c98a1a7c34e98f3bec0f81ecff188867e0bbad1c4ae0678ca4fa2269c`
 - v4.160 (S319 exit-save on pagehide/hidden + destroy flush:
   Research: Page Lifecycle API (beforeunload unreliable — never
   fires on iOS Safari, skipped on WebView process kills; pagehide

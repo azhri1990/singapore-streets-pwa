@@ -1594,6 +1594,13 @@ test('audio volume setters exist, clamp, and drive master gain (v4.85 crash regr
   assert.equal(am.volumes.voice, 0.25);
 });
 
+test('WebView debugging gated on FLAG_DEBUGGABLE (v4.161)', () => {
+  const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
+  assert.ok(!ma.includes('setWebContentsDebuggingEnabled(true)'), 'unconditional debugging gone');
+  assert.ok(ma.includes('FLAG_DEBUGGABLE'), 'gated on debuggable flag');
+  assert.ok(ma.includes('setWebContentsDebuggingEnabled(debuggable)'), 'debugging follows build type');
+});
+
 test('exit-save on pagehide + visibility hidden, removed on stop (v4.160)', () => {
   const store = new Map();
   const prevWindow = globalThis.window, prevDoc = globalThis.document;

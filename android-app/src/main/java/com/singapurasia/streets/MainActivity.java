@@ -2,6 +2,7 @@ package com.singapurasia.streets;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.pm.ApplicationInfo;
 import android.content.res.AssetManager;
 import android.os.Bundle;
 import android.view.View;
@@ -51,7 +52,10 @@ public class MainActivity extends Activity {
         // v4.135 (WebView WebGL playbook): render WebView directly to the
         // window surface instead of an offscreen HW layer buffer.
         webView.setLayerType(View.LAYER_TYPE_NONE, null);
-        WebView.setWebContentsDebuggingEnabled(true);
+        // v4.161: DevTools only on debuggable builds (Android docs guidance;
+        // release APKs must not expose the WebView over adb/USB)
+        boolean debuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        WebView.setWebContentsDebuggingEnabled(debuggable);
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
