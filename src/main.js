@@ -11,9 +11,10 @@
 import { SingaporeGame } from './game/SingaporeGame.js';
 import { Fdx } from './core/Fdx.js';
 import { WebBackend } from './platform/web/WebBackend.js';
-import { installLogGate } from './core/Log.js';
 
-installLogGate();
+// v4.171: core/Log.js gate removed — the index.html inline gate
+// (sg-debug, evaluated once at boot) is the single console.log gate;
+// the second gate used different keys and re-read storage per call.
 
 let fdxInstance = null;
 let gameInstance = null;

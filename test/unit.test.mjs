@@ -778,6 +778,14 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('single sg-debug console gate (core/Log.js double-gate removed v4.171)', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.ok(!main.includes('installLogGate()'), 'no second log gate installed');
+  assert.ok(!main.includes("from './core/Log.js'"), 'Log.js import gone');
+  const ix = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(ix.includes("localStorage.getItem('sg-debug')"), 'index inline gate retained as the single mechanism');
+});
+
 test('SceneGraph slimmed to scene holder; no duplicate renderer path (v4.170)', () => {
   const sg = readFileSync(new URL('../src/core/SceneGraph.js', import.meta.url), 'utf8');
   assert.ok(!sg.includes('async initRenderer'), 'initRenderer (duplicate-context landmine) removed');
