@@ -228,7 +228,11 @@ export class SingaporeGame {
     showErrorOverlay(error) {
         const overlay = document.createElement('div');
         overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);color:#ff4444;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10000;font-family:monospace;padding:20px;text-align:center;';
-        overlay.innerHTML = `<h2>Game Initialization Failed</h2><pre style="max-height:300px;overflow:auto;">${error.stack || error}</pre><button onclick="location.reload()" style="margin-top:20px;padding:10px 20px;font-size:16px;background:#ff4444;color:white;border:none;border-radius:4px;cursor:pointer;">Reload</button>`;
+        overlay.innerHTML = `<h2>Game Initialization Failed</h2><pre style="max-height:300px;overflow:auto;"></pre><button style="margin-top:20px;padding:10px 20px;font-size:16px;background:#ff4444;color:white;border:none;border-radius:4px;cursor:pointer;">Reload</button>`;
+        // v4.179: error text via textContent (was innerHTML interpolation);
+        // reload via listener (was inline onclick)
+        overlay.querySelector('pre').textContent = String(error.stack || error);
+        overlay.querySelector('button').addEventListener('click', () => location.reload());
         document.body.appendChild(overlay);
     }
 
@@ -1306,7 +1310,7 @@ export class SingaporeGame {
         };
         
         for (const [key, name] of Object.entries(jobs)) {
-            html += `<button onclick="window.game.jobsSystem.startJob('${key}')" style="
+            html += `<button data-job-id="${key}" style="
                 display: block; width: 100%; padding: 8px; margin-bottom: 5px;
                 background: rgba(0, 255, 0, 0.1); border: 1px solid #00ff00;
                 color: #00ff00; border-radius: 4px; cursor: pointer; text-align: left;
@@ -1315,6 +1319,13 @@ export class SingaporeGame {
         
         this.jobsPanel.innerHTML = html;
         document.body.appendChild(this.jobsPanel);
+        // v4.179: delegated pointerdown (was inline onclick -> window.game.*)
+        this.jobsPanel.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-job-id]');
+            if (!btn) return;
+            e.preventDefault();
+            this.jobsSystem?.startJob(btn.dataset.jobId);
+        });
     }
 
     toggleActivitiesPanel() {
@@ -1363,7 +1374,7 @@ export class SingaporeGame {
         };
         
         for (const [key, name] of Object.entries(activities)) {
-            html += `<button onclick="window.game.jobsSystem.startActivity('${key}')" style="
+            html += `<button data-activity-id="${key}" style="
                 display: block; width: 100%; padding: 8px; margin-bottom: 5px;
                 background: rgba(255, 0, 255, 0.1); border: 1px solid #ff00ff;
                 color: #ff00ff; border-radius: 4px; cursor: pointer; text-align: left;
@@ -1372,6 +1383,13 @@ export class SingaporeGame {
         
         this.activitiesPanel.innerHTML = html;
         document.body.appendChild(this.activitiesPanel);
+        // v4.179: delegated pointerdown (was inline onclick)
+        this.activitiesPanel.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-activity-id]');
+            if (!btn) return;
+            e.preventDefault();
+            this.jobsSystem?.startActivity(btn.dataset.activityId);
+        });
     }
 
     toggleVoice() {
@@ -1425,7 +1443,7 @@ export class SingaporeGame {
         html += '<div style="margin-bottom: 10px; color: #ffff00;">Press B to close</div>';
         
         for (const [key, name] of Object.entries(gangs)) {
-            html += `<button onclick="window.game.gangSystem.showGangUI('${key}')" style="
+            html += `<button data-gang-id="${key}" style="
                 display: block; width: 100%; padding: 8px; margin-bottom: 5px;
                 background: rgba(255, 0, 255, 0.1); border: 1px solid #ff00ff;
                 color: #ff00ff; border-radius: 4px; cursor: pointer; text-align: left;
@@ -1434,6 +1452,13 @@ export class SingaporeGame {
         
         this.gangPanel.innerHTML = html;
         document.body.appendChild(this.gangPanel);
+        // v4.179: delegated pointerdown (was inline onclick)
+        this.gangPanel.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest?.('[data-gang-id]');
+            if (!btn) return;
+            e.preventDefault();
+            this.gangSystem?.showGangUI(btn.dataset.gangId);
+        });
     }
 
     createMinimap() {

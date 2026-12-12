@@ -920,6 +920,17 @@ test('held keys dropped on blur/hidden (stuck-key fix v4.158)', () => {
   assert.ok(!wb.includes('this._initKeyboard()'), 'WebBackend dead keyboard forwarding removed v4.166 (blur-release moot)');
 });
 
+test('SG panels delegated pointerdown; no inline onclick attrs (v4.179)', () => {
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(!sg.includes('onclick="window.game'), 'no window.game inline handlers in SG');
+  assert.ok(!sg.includes('onclick="location.reload()"'), 'error overlay reload not inline');
+  assert.ok(sg.includes("this.jobsPanel.addEventListener('pointerdown'"), 'jobs delegation bound');
+  assert.ok(sg.includes("this.activitiesPanel.addEventListener('pointerdown'"), 'activities delegation bound');
+  assert.ok(sg.includes("this.gangPanel.addEventListener('pointerdown'"), 'gang delegation bound');
+  assert.ok(sg.includes("overlay.querySelector('pre').textContent"), 'error text escaped via textContent');
+  assert.ok(sg.includes("overlay.querySelector('button').addEventListener('click'"), 'reload via listener');
+});
+
 test('combat styles picker via delegated pointerdown (v4.178)', () => {
   const prevDoc = globalThis.document;
   const menus = [];
