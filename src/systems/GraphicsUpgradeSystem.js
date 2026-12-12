@@ -1228,9 +1228,15 @@ export class GraphicsUpgradeSystem {
             }
             if (nightF > 0) this.scene.fog.color.lerp(this._fogNight, Math.min(1, nightF * 1.3));
         }
-        // Weather cycle: dry spells broken by ~25s rain showers (fog thickens, grade dims)
+        // Weather cycle (v4.189 unified): World WeatherSystem is the source
+        // of truth for rain (physics grip reads it too); GU auto-cycle is
+        // only a fallback when World is absent. Phone-app manual overrides
+        // hold for 120 sim-seconds before re-syncing.
         this._weatherTimer -= dt;
-        if (this._weatherTimer <= 0) {
+        const worldRaining = this.game.world?.weather?.isRaining;
+        if (worldRaining !== undefined && worldRaining !== this._isRaining && (this._time || 0) >= (this._weatherManualUntil || 0)) {
+            this.setWeather(worldRaining);
+        } else if (worldRaining === undefined && this._weatherTimer <= 0) {
             this.setWeather(!this._isRaining);
         }
         // Daytime birdsong (v2.46): sparse generative chirps when dry+bright.
@@ -1308,8 +1314,9 @@ export class GraphicsUpgradeSystem {
     // Manual weather control (v2.59, phone Weather app): applies the full
     // weather state change — rain FX, canvas grade, wet surfaces, rain
     // audio — and restarts the auto-cycle timer from now.
-    setWeather(raining) {
+    setWeather(raining, manual = false) {
         this._isRaining = !!raining;
+        if (manual) this._weatherManualUntil = (this._time || 0) + 120; // v4.189: hold override vs World sync
         this._weatherTimer = this._isRaining ? 25 : 70 + Math.random() * 60;
         if (this._isRaining && !this.rainFx) {
             try { this.rainFx = this.game.atmosphere?.createRainEffect?.(0.6); } catch (e) { this.rainFx = null; }

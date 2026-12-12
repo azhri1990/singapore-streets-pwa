@@ -685,7 +685,7 @@ export class GTAVISystems {
         const bind = this._panel('🌦 Weather & Time', body);
         bind('[data-wx]', (el) => {
             const want = el.dataset.wx === 'rain';
-            try { this.game.graphicsUpgrade?.setWeather?.(want); } catch (e) { /* ignore */ }
+            try { this.game.graphicsUpgrade?.setWeather?.(want, true); } catch (e) { /* ignore */ } // v4.189 manual override
             this._renderWeather(want ? 'Rain forced — check the wet roads + thunder audio.' : 'Skies cleared.');
         });
         bind('[data-time]', (el) => {

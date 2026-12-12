@@ -1202,6 +1202,18 @@ test('SG loop wires food/RG/weather updates (v4.188 unwired-update audit)', () =
   assert.ok(sg.includes('this.world.update(cappedDelta)'), 'world weather ticked in loop');
 });
 
+test('rain unified: GU syncs from World weather, manual override holds (v4.189)', () => {
+  const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
+  assert.ok(gu.includes('worldRaining !== undefined'), 'GU reads World weather as source of truth');
+  assert.ok(gu.includes('_weatherManualUntil'), 'manual override window present');
+  assert.ok(gu.includes('setWeather(raining, manual = false)'), 'setWeather accepts manual flag');
+  const gtavi = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(gtavi.includes('setWeather?.(want, true)'), 'phone weather app passes manual=true');
+  const avc = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
+  assert.equal(avc.split('triggerExhaust').length - 1, 2, 'exhaust wired for spray + dry throttle');
+  assert.ok(avc.includes('skidMarks?.addMark'), 'skid emission confirmed live in AVC');
+});
+
 test('hunger/thirst drain on sim-time, not wall-clock interval (v4.187)', () => {
   const fs2 = Object.create(SingaporeFoodSystem.prototype);
   fs2.hunger = 100;

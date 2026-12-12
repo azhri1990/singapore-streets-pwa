@@ -210,6 +210,18 @@ export class ArcadeVehicleController {
                 this.game.particleEffects?.triggerExhaust?.(sprayPos, 3);
             } catch (e) { /* ignore */ }
         }
+        // v4.189: dry-exhaust puffs under throttle (pool was trigger-only
+        // with no dry caller; spray above reuses the same pool when raining)
+        this._exhaustCooldown = (this._exhaustCooldown || 0) - delta;
+        if (!raining && input.throttle > 0.3 && Math.abs(state.speed) > 2 && this._exhaustCooldown <= 0) {
+            this._exhaustCooldown = 0.15;
+            try {
+                const back = this._tmpA.copy(this.velocity).normalize().multiplyScalar(-2.2);
+                const exPos = this._tmpB.copy(vehicle.position).add(back);
+                exPos.y = Math.max(0.3, vehicle.position.y - 0.3);
+                this.game.particleEffects?.triggerExhaust?.(exPos, 3);
+            } catch (e) { /* ignore */ }
+        }
         vehicle.position.y = Math.max(0.5, vehicle.position.y);
         // state.distance now accumulates inside _integrateMotion substeps (v4.23)
         vehicle.userData.speed = state.speed;
