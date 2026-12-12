@@ -87,7 +87,7 @@ export class GTAStandardSystem {
         const prompt = document.createElement('button');
         prompt.id = 'gta-prompt';
         prompt.style.cssText = 'position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:1003;padding:10px 18px;border:1px solid rgba(255,213,74,.55);border-radius:24px;background:rgba(20,16,2,.92);color:#ffe082;font:bold 14px Arial,sans-serif;display:none;cursor:pointer;';
-        prompt.onclick = () => this.interact();
+        prompt.addEventListener('click', () => this.interact()); // v4.186
         document.body.appendChild(prompt);
         this.promptEl = prompt;
 

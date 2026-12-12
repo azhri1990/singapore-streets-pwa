@@ -31,7 +31,7 @@ export class DrivingSettings {
         this.button.textContent = '🚘';
         this.button.title = 'Driving settings';
         this.button.style.cssText = 'position:fixed;top:50px;right:70px;z-index:1001;width:32px;height:32px;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:16px;cursor:pointer;';
-        this.button.onclick = () => this.toggleMenu();
+        this.button.addEventListener('click', () => this.toggleMenu()); // v4.186
         document.body.appendChild(this.button);
     }
 
@@ -49,14 +49,14 @@ export class DrivingSettings {
               <select id="driving-camera" style="float:right"><option value="follow">Follow</option><option value="close">Close</option></select>
             </label>`;
         this.menu.querySelector('#driving-camera').value = this.settings.camera;
-        this.menu.querySelector('#driving-steering').oninput = (event) => {
+        this.menu.querySelector('#driving-steering').addEventListener('input', (event) => { // v4.186
             this.settings.steering = Number(event.target.value);
             this.menu.querySelector('#driving-steering-value').textContent = `${this.settings.steering.toFixed(1)}×`;
             this.commit();
-        };
-        this.menu.querySelector('#driving-assist').onchange = (event) => { this.settings.assist = event.target.checked; this.commit(); };
-        this.menu.querySelector('#driving-haptics').onchange = (event) => { this.settings.haptics = event.target.checked; this.commit(); };
-        this.menu.querySelector('#driving-camera').onchange = (event) => { this.settings.camera = event.target.value; this.commit(); };
+        });
+        this.menu.querySelector('#driving-assist').addEventListener('change', (event) => { this.settings.assist = event.target.checked; this.commit(); });
+        this.menu.querySelector('#driving-haptics').addEventListener('change', (event) => { this.settings.haptics = event.target.checked; this.commit(); });
+        this.menu.querySelector('#driving-camera').addEventListener('change', (event) => { this.settings.camera = event.target.value; this.commit(); });
         document.body.appendChild(this.menu);
     }
 

@@ -99,10 +99,10 @@ export class ControllerSupport {
             console.log('[ControllerSupport] WebHID DualSense acquired:', productName)
             
             // Set up event listeners for HID events
-            this.hidDevice.onconnectedstatechange = async (e) => {
+            this.hidDevice.addEventListener('connectedstatechange', async (e) => { // v4.186
                 console.log('[ControllerSupport] HID device connected state:', e.connected)
                 this.isDualSense = e.connected
-            }
+            });
             
             // Light bar control: HID Report 0x06, Data = RGB (3 bytes)
             this.setLightBarColor = (r, g, b) => {

@@ -722,7 +722,7 @@ export class SmartNationHackingSystem {
     for (let i = 0; i < nodes; i++) {
       const node = document.getElementById(`node-${i}`);
       if (node) {
-        node.onclick = () => {
+        node.addEventListener('click', () => { // v4.186
           if (i === currentNode + 1) {
             // Correct node
             node.style.background = '#00ff00';
@@ -747,7 +747,7 @@ export class SmartNationHackingSystem {
               node.style.background = 'rgba(255,255,255,0.05)';
             }, 300);
           }
-        };
+        });
       }
     }
   }

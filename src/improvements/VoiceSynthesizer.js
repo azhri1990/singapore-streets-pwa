@@ -17,7 +17,7 @@ export class VoiceSynthesizer {
             try { this.loadVoices(); } catch (e) { this.voices = []; }
             try {
                 if ('onvoiceschanged' in this.synth) {
-                    this.synth.onvoiceschanged = () => this.loadVoices();
+                    this.synth.addEventListener('voiceschanged', () => this.loadVoices()); // v4.186
                 }
             } catch (e) { /* ignore */ }
         }

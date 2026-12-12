@@ -2,7 +2,7 @@
 // Run: npm run test:unit   (node:test; integration suite stays `npm test`)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
@@ -749,7 +749,7 @@ test('mission HUD refreshes on 500ms bucket change only (v4.120)', () => {
 test('score card is single-instance (v4.121)', () => {
   const mkCard = () => ({
     style: {}, innerHTML: '', removed: 0,
-    querySelector: () => ({}),
+    querySelector: () => ({ addEventListener: () => {} }), // v4.186: handlers via addEventListener
     remove() { this.removed++; },
   });
   globalThis.document = { createElement: () => mkCard(), body: { appendChild: () => {} } };
@@ -971,6 +971,19 @@ test('combat styles picker via delegated pointerdown (v4.178)', () => {
   } finally {
     if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
   }
+});
+
+test('zero .on* property-handler assignments in src (v4.186)', () => {
+  const srcDir = new URL('../src/', import.meta.url);
+  const violations = [];
+  for (const rel of readdirSync(srcDir, { recursive: true })) {
+    if (!String(rel).endsWith('.js')) continue;
+    const text = readFileSync(new URL(rel, srcDir), 'utf8');
+    text.split('\n').forEach((line, i) => {
+      if (/\.on[a-z]+ = /.test(line) && !line.includes('addEventListener')) violations.push(rel + ':' + (i + 1));
+    });
+  }
+  assert.deepEqual(violations, [], 'property handlers converted to addEventListener everywhere');
 });
 
 test('legacy debug globals removed, __game retained (v4.185)', () => {

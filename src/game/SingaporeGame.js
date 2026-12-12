@@ -218,7 +218,7 @@ export class SingaporeGame {
         overlay.id = 'webgl-fallback';
         overlay.style.cssText = 'position:fixed;inset:0;background:linear-gradient(135deg,#101827,#1d3043);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10001;padding:24px;text-align:center;font-family:Arial,sans-serif;';
         overlay.innerHTML = `<h1 style="color:#00e5ff">Singapore Streets needs 3D graphics</h1><p style="max-width:520px;line-height:1.55">This device or browser could not start WebGL, the technology used to render the city. Try updating your browser, enabling hardware acceleration, closing other graphics-heavy apps, or using a newer device.</p><button style="margin-top:16px;padding:10px 18px;border:0;border-radius:6px;background:#00bcd4;color:#07131c;font-weight:bold;cursor:pointer">Try again</button>`;
-        overlay.querySelector('button').onclick = () => location.reload();
+        overlay.querySelector('button').addEventListener('click', () => location.reload()); // v4.186
         document.body.appendChild(overlay);
         console.warn('[SingaporeGame] WebGL unavailable:', error);
     }

@@ -481,11 +481,11 @@ export class MobileGTAControls {
             b.style.cssText = 'padding:9px 10px;border-radius:8px;border:1px solid #86198f;background:' +
                 (name === combat.currentWeapon ? 'rgba(0,188,212,.55)' : 'rgba(0,0,0,.7)') +
                 ';color:#fff;font:inherit;cursor:pointer;text-align:left;';
-            b.onclick = () => {
+            b.addEventListener('click', () => { // v4.186
                 combat.currentWeapon = name;
                 try { this.game.showNotification?.('🔫 WEAPON', name.toUpperCase()); } catch (e) { /* ignore */ }
                 panel.style.display = 'none';
-            };
+            });
             panel.appendChild(b);
         });
         panel.style.display = 'flex';

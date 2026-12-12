@@ -307,7 +307,7 @@ export class QualityManager {
       min-height: 48px; padding: 0 14px; border-radius: 24px;
       font-size: 13px; font-weight: 700; cursor: pointer;
     `;
-    btn.onclick = () => this.showMenu();
+    btn.addEventListener('click', () => this.showMenu()); // v4.186
     document.body.appendChild(btn);
   }
 
@@ -348,70 +348,70 @@ export class QualityManager {
     `;
 
     menu.querySelectorAll('button[data-quality]').forEach(btn => {
-      btn.onclick = () => {
+      btn.addEventListener('click', () => {
         this.setQuality(btn.dataset.quality);
         menu.remove(); this.game.resume?.();
-      };
+      });
     });
 
     const brightnessInput = menu.querySelector('#quality-brightness');
-    brightnessInput.oninput = (e) => {
+    brightnessInput.addEventListener('input', (e) => { // v4.186
       this.brightness = parseBrightness(e.target.value);
       this.applyBrightness();
       try { localStorage.setItem('sg-brightness', String(this.brightness)); } catch (err) { /* ignore */ } // v4.93 persist
-    };
+    });
 
     const fpsInput = menu.querySelector('#quality-fps');
     const fpsValue = menu.querySelector('#fps-value');
     let _fpsDebounce = null;
-    fpsInput.oninput = (e) => {
+    fpsInput.addEventListener('input', (e) => {
       const val = parseInt(e.target.value);
       fpsValue.textContent = val;
       // v4.92: route through setOverrides (direct preset.fpsCap writes were
       // clobbered by applyPreset re-derive and lost on restart)
       clearTimeout(_fpsDebounce);
       _fpsDebounce = setTimeout(() => this.setOverrides({ fpsCap: val }), 150);
-    };
+    });
 
     // v4.19: Draw Distance slider (SA mobile setting) — live-scales the
     // authored/prop streaming cull radii via preset.lodDistance.
     const drawInput = menu.querySelector('#quality-draw');
     if (drawInput) {
-      drawInput.oninput = (e) => {
+      drawInput.addEventListener('input', (e) => {
         const val = parseInt(e.target.value);
         this.setDrawDistance(val); // v4.92: shared with SettingsOverlay slider
         const dv = menu.querySelector('#draw-value');
         if (dv) dv.textContent = val + 'm';
-      };
+      });
     }
 
     // v4.27: Day Length slider (gta7 options pattern) -> GraphicsUpgrade.setDayLength
     const dayInput = menu.querySelector('#quality-day');
     if (dayInput) {
       let _dayDebounce = null;
-      dayInput.oninput = (e) => {
+      dayInput.addEventListener('input', (e) => {
         const val = parseInt(e.target.value);
         const dv = menu.querySelector('#day-value');
         if (dv) dv.textContent = val + 's';
         clearTimeout(_dayDebounce);
         _dayDebounce = setTimeout(() => this.game.graphicsUpgrade?.setDayLength?.(val), 150); // v4.92 debounce (was per-tick persist)
-      };
+      });
     }
 
     // v4.45: Resolution slider (SA-mobile settings parity) -> persisted render scale
     const resInput = menu.querySelector('#quality-res');
     if (resInput) {
       let _resDebounce = null;
-      resInput.oninput = (e) => {
+      resInput.addEventListener('input', (e) => {
         const val = parseInt(e.target.value);
         const rv = menu.querySelector('#res-value');
         if (rv) rv.textContent = val + '%';
         clearTimeout(_resDebounce);
         _resDebounce = setTimeout(() => this.game.setRenderScale?.(val / 100), 150); // v4.92 debounce (was per-tick composer resize)
-      };
+      });
     }
 
-    menu.querySelector('#quality-auto-reset').onclick = () => {
+    menu.querySelector('#quality-auto-reset').addEventListener('click', () => { // v4.186
       try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem('sg-draw-distance'); localStorage.removeItem('sg-brightness'); } catch(e){}
       this.quality = this.detectQuality();
       this.preset = { ...QualityManager.PRESETS[this.quality] };
@@ -420,7 +420,7 @@ export class QualityManager {
       this.applyPreset();
       this.updateIndicator();
       menu.remove(); this.game.resume?.();
-    };
+    });
 
     // Close on outside click
     setTimeout(() => {

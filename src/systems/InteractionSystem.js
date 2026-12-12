@@ -11,7 +11,7 @@ export class InteractionSystem {
         this.prompt = document.createElement('button');
         this.prompt.id = 'interaction-prompt';
         this.prompt.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:1100;display:none;padding:10px 14px;border:1px solid #00e5ff;border-radius:20px;background:rgba(5,15,28,.9);color:#fff;font:600 13px Arial,sans-serif;box-shadow:0 3px 14px #000;cursor:pointer;';
-        this.prompt.onclick = () => this.interact();
+        this.prompt.addEventListener('click', () => this.interact()); // v4.186
         document.body.appendChild(this.prompt);
     }
 

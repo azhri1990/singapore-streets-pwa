@@ -438,16 +438,16 @@ export class SettingsOverlay {
 
     bindEvents() {
         // Close button
-        this.container.querySelector('#settings-close').onclick = () => this.close();
+        this.container.querySelector('#settings-close').addEventListener('click', () => this.close()); // v4.186
 
         // Tab switching
         this.container.querySelectorAll('.settings-tab').forEach(btn => {
-            btn.onclick = () => this.switchTab(btn.dataset.tab);
+            btn.addEventListener('click', () => this.switchTab(btn.dataset.tab)); // v4.186
         });
 
         // Save/Reset
-        this.container.querySelector('#settings-save').onclick = () => { this.save(); this.close(); };
-        this.container.querySelector('#settings-reset').onclick = () => this.resetToDefaults();
+        this.container.querySelector('#settings-save').addEventListener('click', () => { this.save(); this.close(); }); // v4.186
+        this.container.querySelector('#settings-reset').addEventListener('click', () => this.resetToDefaults()); // v4.186
 
         // Graphics tab
         this.bindGraphicsEvents();
@@ -467,15 +467,15 @@ export class SettingsOverlay {
         let _debounce = null;
         const updateSoon = (key, val) => { clearTimeout(_debounce); _debounce = setTimeout(() => update(key, val), 150); }; // slider ticks: one apply per pause, not per tick
 
-        this.container.querySelector('#gfx-quality').onchange = e => update('quality', e.target.value);
-        this.container.querySelector('#gfx-render').oninput = e => {
+        this.container.querySelector('#gfx-quality').addEventListener('change', e => update('quality', e.target.value)); // v4.186
+        this.container.querySelector('#gfx-render').addEventListener('input', e => { // v4.186
             const v = parseFloat(e.target.value);
             updateSoon('renderScale', v);
             this.container.querySelector('#gfx-render-value').textContent = v.toFixed(2) + '×';
-        };
-        this.container.querySelector('#gfx-shadows').onchange = e => update('shadows', e.target.checked);
-        this.container.querySelector('#gfx-particles').onchange = e => update('particles', e.target.checked);
-        this.container.querySelector('#gfx-vsync').onchange = e => update('vsync', e.target.checked);
+        });
+        this.container.querySelector('#gfx-shadows').addEventListener('change', e => update('shadows', e.target.checked)); // v4.186
+        this.container.querySelector('#gfx-particles').addEventListener('change', e => update('particles', e.target.checked)); // v4.186
+        this.container.querySelector('#gfx-vsync').addEventListener('change', e => update('vsync', e.target.checked)); // v4.186
         // v4.143: Battery Status API readout (secure contexts only since
         // Chrome 103 — localhost/HTTPS fine; absent elsewhere → blank).
         try {
@@ -493,28 +493,28 @@ export class SettingsOverlay {
                 }).catch(() => { /* unsupported */ });
             }
         } catch (e) { /* ignore */ }
-        this.container.querySelector('#gfx-fps').oninput = e => {
+        this.container.querySelector('#gfx-fps').addEventListener('input', e => { // v4.186
             const v = parseInt(e.target.value);
             updateSoon('fpsCap', v);
             this.container.querySelector('#gfx-fps-value').textContent = v;
-        };
+        });
 
         // v4.91: Classic Lighting + Day Length (GU setters existed but had no UI)
-        this.container.querySelector('#gfx-classic').onchange = e => { this.game.graphicsUpgrade?.setClassicLighting?.(e.target.checked); };
+        this.container.querySelector('#gfx-classic').addEventListener('change', e => { this.game.graphicsUpgrade?.setClassicLighting?.(e.target.checked); }); // v4.186
         let _dayDebounce = null;
-        this.container.querySelector('#gfx-daylen').oninput = e => {
+        this.container.querySelector('#gfx-daylen').addEventListener('input', e => { // v4.186
             const v = parseInt(e.target.value);
             this.container.querySelector('#gfx-daylen-value').textContent = v + 's';
             clearTimeout(_dayDebounce);
             _dayDebounce = setTimeout(() => this.game.graphicsUpgrade?.setDayLength?.(v), 150);
-        };
+        });
         let _drawDebounce = null;
-        this.container.querySelector('#gfx-draw').oninput = e => {
+        this.container.querySelector('#gfx-draw').addEventListener('input', e => { // v4.186
             const v = parseInt(e.target.value);
             this.container.querySelector('#gfx-draw-value').textContent = v + 'm';
             clearTimeout(_drawDebounce);
             _drawDebounce = setTimeout(() => this.game.qualityManager?.setDrawDistance?.(v), 150); // v4.92
-        };
+        });
 
         // GPU info
         const canvas = document.createElement('canvas');
@@ -535,17 +535,17 @@ export class SettingsOverlay {
         ['master', 'music', 'sfx', 'voice'].forEach(k => {
             const el = this.container.querySelector(`#snd-${k}`);
             if (el) {
-                el.oninput = e => {
+                el.addEventListener('input', e => { // v4.186
                     const v = parseFloat(e.target.value);
                     updateSoon(k, v);
                     this.container.querySelector(`#snd-${k}-value`).textContent = Math.round(v * 100) + '%';
-                };
+                });
             }
         });
 
-        this.container.querySelector('#snd-test-left').onclick = () => this.playTestTone(-1);
-        this.container.querySelector('#snd-test-right').onclick = () => this.playTestTone(1);
-        this.container.querySelector('#snd-test-both').onclick = () => this.playTestTone(0);
+        this.container.querySelector('#snd-test-left').addEventListener('click', () => this.playTestTone(-1)); // v4.186
+        this.container.querySelector('#snd-test-right').addEventListener('click', () => this.playTestTone(1)); // v4.186
+        this.container.querySelector('#snd-test-both').addEventListener('click', () => this.playTestTone(0)); // v4.186
     }
 
     playTestTone(pan) {
@@ -569,18 +569,18 @@ export class SettingsOverlay {
         let _debounce = null;
         const updateSoon = (key, val) => { clearTimeout(_debounce); _debounce = setTimeout(() => update(key, val), 150); };
 
-        this.container.querySelector('#ctrl-gamepad').onchange = e => update('gamepad', e.target.checked);
-        this.container.querySelector('#ctrl-vibration').onchange = e => update('vibration', e.target.checked);
-        this.container.querySelector('#ctrl-invertY').onchange = e => update('invertY', e.target.checked);
-        this.container.querySelector('#ctrl-deadzone').oninput = e => {
+        this.container.querySelector('#ctrl-gamepad').addEventListener('change', e => update('gamepad', e.target.checked)); // v4.186
+        this.container.querySelector('#ctrl-vibration').addEventListener('change', e => update('vibration', e.target.checked)); // v4.186
+        this.container.querySelector('#ctrl-invertY').addEventListener('change', e => update('invertY', e.target.checked)); // v4.186
+        this.container.querySelector('#ctrl-deadzone').addEventListener('input', e => { // v4.186
             const v = parseFloat(e.target.value);
             updateSoon('gamepadDeadzone', v);
             this.container.querySelector('#ctrl-dz-value').textContent = (v * 100).toFixed(0) + '%';
-        };
+        });
 
         // Remap buttons
         this.container.querySelectorAll('.remap-btn').forEach(btn => {
-            btn.onclick = () => this.startRemap(btn.dataset.action, btn);
+            btn.addEventListener('click', () => this.startRemap(btn.dataset.action, btn)); // v4.186
         });
 
         // Update gamepad status (v4.102: tracked + cleared on rebind —
@@ -628,36 +628,36 @@ export class SettingsOverlay {
         let _debounce = null;
         const updateSoon = (key, val) => { clearTimeout(_debounce); _debounce = setTimeout(() => update(key, val), 150); };
 
-        this.container.querySelector('#touch-joy-size').oninput = e => {
+        this.container.querySelector('#touch-joy-size').addEventListener('input', e => { // v4.186
             const v = parseInt(e.target.value);
             updateSoon('joystickSize', v);
             this.container.querySelector('#touch-joy-size-value').textContent = v + 'px';
-        };
-        this.container.querySelector('#touch-joy-op').oninput = e => {
+        });
+        this.container.querySelector('#touch-joy-op').addEventListener('input', e => { // v4.186
             const v = parseFloat(e.target.value);
             updateSoon('joystickOpacity', v);
             this.container.querySelector('#touch-joy-op-value').textContent = Math.round(v * 100) + '%';
-        };
-        this.container.querySelector('#touch-btn-scale').oninput = e => {
+        });
+        this.container.querySelector('#touch-btn-scale').addEventListener('input', e => { // v4.186
             const v = parseFloat(e.target.value);
             updateSoon('buttonScale', v);
             this.container.querySelector('#touch-btn-scale-value').textContent = v.toFixed(2) + '×';
-        };
-        this.container.querySelector('#touch-btn-op').oninput = e => {
+        });
+        this.container.querySelector('#touch-btn-op').addEventListener('input', e => { // v4.186
             const v = parseFloat(e.target.value);
             updateSoon('buttonOpacity', v);
             this.container.querySelector('#touch-btn-op-value').textContent = Math.round(v * 100) + '%';
-        };
-        this.container.querySelector('#touch-mirror').onchange = e => {
+        });
+        this.container.querySelector('#touch-mirror').addEventListener('change', e => { // v4.186
             update('mirrorMode', e.target.checked);
             if (this.game.mobileGTAControls) this.game.mobileGTAControls.setMirrorMode(e.target.checked);
-        };
+        });
 
         // Position editor
         this.editingPositions = false;
-        this.container.querySelector('#touch-edit-pos').onclick = () => this.enterPositionEdit();
-        this.container.querySelector('#touch-save-pos').onclick = () => this.exitPositionEdit(true);
-        this.container.querySelector('#touch-reset-pos').onclick = () => this.resetTouchPositions();
+        this.container.querySelector('#touch-edit-pos').addEventListener('click', () => this.enterPositionEdit()); // v4.186
+        this.container.querySelector('#touch-save-pos').addEventListener('click', () => this.exitPositionEdit(true)); // v4.186
+        this.container.querySelector('#touch-reset-pos').addEventListener('click', () => this.resetTouchPositions()); // v4.186
     }
 
     enterPositionEdit() {
@@ -705,12 +705,12 @@ export class SettingsOverlay {
         const u = this.settings.updates;
         const update = (key, val) => { u[key] = val; this.save(); };
 
-        this.container.querySelector('#upd-auto').onchange = e => update('autoCheck', e.target.checked);
-        this.container.querySelector('#upd-channel').onchange = e => {
+        this.container.querySelector('#upd-auto').addEventListener('change', e => update('autoCheck', e.target.checked)); // v4.186
+        this.container.querySelector('#upd-channel').addEventListener('change', e => { // v4.186
             update('channel', e.target.value);
             this.container.querySelector('#upd-ch-display').textContent = e.target.value;
-        };
-        this.container.querySelector('#upd-check').onclick = () => this.checkForUpdates();
+        });
+        this.container.querySelector('#upd-check').addEventListener('click', () => this.checkForUpdates()); // v4.186
     }
 
     async checkForUpdates() {

@@ -397,7 +397,7 @@ export class GTAExpansionSystem {
     createDOM() {
         const prompt = document.createElement('button');
         prompt.style.cssText = 'position:fixed;left:50%;bottom:175px;transform:translateX(-50%);z-index:1003;padding:10px 18px;border:2px solid #e879f9;border-radius:24px;background:rgba(22,4,26,.92);color:#f5d0fe;font:bold 14px Arial,sans-serif;display:none;cursor:pointer;';
-        prompt.onclick = () => this.interact();
+        prompt.addEventListener('click', () => this.interact()); // v4.186
         document.body.appendChild(prompt);
         this.promptEl = prompt;
 
@@ -429,7 +429,7 @@ export class GTAExpansionSystem {
         };
         this.cs.box.style.pointerEvents = 'auto';
         this.cs.box.style.cursor = 'pointer';
-        this.cs.box.onclick = () => this._advanceCutscene();
+        this.cs.box.addEventListener('click', () => this._advanceCutscene()); // v4.186
         this._csQueue = [];
         this._csActive = null;
     }
@@ -440,8 +440,8 @@ export class GTAExpansionSystem {
             <button data-close style="background:#3b0764;color:#fff;border:1px solid #e879f9;border-radius:8px;padding:4px 10px;cursor:pointer">Close ✕</button></div>
             <div style="color:#a8ffb0;margin-bottom:8px">Cash: SGD ${Math.floor(this.player?.money || 0)}</div>${bodyHtml}`;
         this.panelEl.style.display = 'block';
-        this.panelEl.querySelector('[data-close]').onclick = () => this._closePanel();
-        const bind = (sel, fn) => this.panelEl.querySelectorAll(sel).forEach(el => el.onclick = () => fn(el));
+        this.panelEl.querySelector('[data-close]').addEventListener('click', () => this._closePanel()); // v4.186
+        const bind = (sel, fn) => this.panelEl.querySelectorAll(sel).forEach(el => el.addEventListener('click', () => fn(el)));
         const btn = 'display:block;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border-radius:8px;border:1px solid #86198f;background:#4a044e;color:#fff;cursor:pointer;font:inherit;';
         this.panelEl.querySelectorAll('button:not([data-close])').forEach(b => b.style.cssText = btn);
         return bind;

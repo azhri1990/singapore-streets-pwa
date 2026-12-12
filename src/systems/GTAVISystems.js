@@ -1817,7 +1817,7 @@ export class GTAVISystems {
         const btn = document.createElement('button');
         btn.textContent = '📱';
         btn.style.cssText = 'position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(230px + env(safe-area-inset-bottom));z-index:1004;width:52px;height:52px;border-radius:50%;border:1px solid rgba(148,197,255,.45);background:linear-gradient(180deg,rgba(52,66,88,.92),rgba(10,14,22,.92));box-shadow:0 4px 14px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.16);color:#fff;font-size:24px;cursor:pointer;';
-        btn.onclick = () => this._togglePhone();
+        btn.addEventListener('click', () => this._togglePhone()); // v4.186
         document.body.appendChild(btn);
         this.phoneBtn = btn;
 
@@ -1851,12 +1851,12 @@ export class GTAVISystems {
             <span><button data-back style="background:#0c2a44;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:4px 10px;cursor:pointer;margin-right:6px">⬅ Apps</button>
             <button data-close style="background:#3b0764;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:4px 10px;cursor:pointer">Close ✕</button></span></div>${bodyHtml}`;
         this.phonePanel.style.display = 'block';
-        this.phonePanel.querySelector('[data-close]').onclick = () => { this.phonePanel.style.display = 'none'; };
-        this.phonePanel.querySelector('[data-back]').onclick = () => this._renderPhoneHome();
+        this.phonePanel.querySelector('[data-close]').addEventListener('click', () => { this.phonePanel.style.display = 'none'; }); // v4.186
+        this.phonePanel.querySelector('[data-back]').addEventListener('click', () => this._renderPhoneHome());
         this.phonePanel.querySelectorAll('button:not([data-close]):not([data-back])').forEach(b => {
             b.style.cssText = 'display:block;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border-radius:8px;border:1px solid #0369a1;background:#082f49;color:#fff;cursor:pointer;font:inherit;';
         });
-        return (sel, fn) => this.phonePanel.querySelectorAll(sel).forEach(el => el.onclick = () => fn(el));
+        return (sel, fn) => this.phonePanel.querySelectorAll(sel).forEach(el => el.addEventListener('click', () => fn(el))); // v4.186
     }
 
     _togglePhone() {
@@ -2337,7 +2337,7 @@ export class GTAVISystems {
             b.dataset[key] = '1';
             b.textContent = label;
             b.style.cssText = style;
-            b.onclick = onclick;
+            b.addEventListener('click', onclick); // v4.186
             panel.appendChild(b);
         };
         if (!panel.querySelector('[data-gta-rob]')) {

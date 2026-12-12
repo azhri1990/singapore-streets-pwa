@@ -52,11 +52,11 @@ export class MissionSystem {
         const actions = mission ? '<button data-action="cancel">Cancel mission</button>'
             : `<button data-action="toggle-missions">${this._missionsOpen ? '▾' : '▸'} Missions (${this.missions.length})</button>` + (this._missionsOpen ? this.missions.map((item) => `<button data-mission="${item.id}">${item.type}: ${item.title}${this.bestScores[item.id] ? ` · ★ ${this.bestScores[item.id].stars}` : ''}</button>`).join('') : '');
         this.hud.innerHTML = `${status}<div style="margin:8px 0;color:#cfe3c0">Cash: SGD ${cash} · Reputation: ${this.reputation} · Completed: ${this.completed}</div><div style="display:grid;gap:5px">${actions}</div>`;
-        this.hud.querySelectorAll('[data-mission]').forEach((button) => { button.style.cssText = this.buttonStyle(); button.onclick = () => this.start(button.dataset.mission); });
+        this.hud.querySelectorAll('[data-mission]').forEach((button) => { button.style.cssText = this.buttonStyle(); button.addEventListener('click', () => this.start(button.dataset.mission)); }); // v4.186
         const cancel = this.hud.querySelector('[data-action="cancel"]');
-        if (cancel) { cancel.style.cssText = this.buttonStyle('#5c2430'); cancel.onclick = () => this.cancel(); }
+        if (cancel) { cancel.style.cssText = this.buttonStyle('#5c2430'); cancel.addEventListener('click', () => this.cancel()); } // v4.186
         const tog = this.hud.querySelector('[data-action="toggle-missions"]');
-        if (tog) { tog.style.cssText = this.buttonStyle('#1d2b3a'); tog.onclick = () => { this._missionsOpen = !this._missionsOpen; this.renderHUD(); }; }
+        if (tog) { tog.style.cssText = this.buttonStyle('#1d2b3a'); tog.addEventListener('click', () => { this._missionsOpen = !this._missionsOpen; this.renderHUD(); }); } // v4.186
     }
 
     buttonStyle(background = '#16222e') { return `padding:11px 10px;border:1px solid rgba(148,197,255,.35);border-radius:5px;background:${background};color:#fff;text-align:left;cursor:pointer;font:inherit;`; }
@@ -149,7 +149,7 @@ export class MissionSystem {
         this._scoreCard = card;
         card.style.cssText = 'position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6);font-family:Arial,sans-serif;';
         card.innerHTML = `<section style="width:min(360px,100%);padding:24px;border:1px solid rgba(148,197,255,.35);border-radius:14px;background:#0b1b2c;color:#fff;text-align:center;box-shadow:0 8px 30px #000"><h2 style="margin:0;color:#e8f4ff">Mission Complete</h2><h3>${mission.title}</h3><div style="font-size:30px;color:#ffd54a">${'★'.repeat(score.stars)}${'☆'.repeat(3 - score.stars)}</div><p>Time: ${score.seconds}s${isBest ? ' · New best!' : ''}</p><p style="color:#cfe3c0">+SGD ${mission.reward} · +${mission.reputation} reputation</p><button style="padding:9px 18px;border:0;border-radius:6px;background:#2b4a67;color:#fff;font-weight:bold;cursor:pointer">Continue</button></section>`;
-        card.querySelector('button').onclick = () => { if (this._scoreCard === card) this._scoreCard = null; card.remove(); }; document.body.appendChild(card);
+        card.querySelector('button').addEventListener('click', () => { if (this._scoreCard === card) this._scoreCard = null; card.remove(); }); document.body.appendChild(card); // v4.186
     }
 
     cancel() { if (!this.activeMission) return; this.activeMission = null; this.removeMarker(); this.renderHUD(); this.game.showNotification?.('MISSION CANCELLED', 'No rewards were earned.'); }

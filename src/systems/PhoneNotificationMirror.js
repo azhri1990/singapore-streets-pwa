@@ -134,10 +134,10 @@ export class PhoneNotificationMirror {
             <div style="font-size: 11px; color: #ccc;">${notif.body}</div>
         `;
         
-        div.onclick = () => {
+        div.addEventListener('click', () => { // v4.186
             div.style.animation = 'slideOutRight 0.3s ease forwards';
             setTimeout(() => div.remove(), 300);
-        };
+        });
         
         this.container.appendChild(div);
         

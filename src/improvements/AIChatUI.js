@@ -80,8 +80,8 @@ export class AIChatUI {
         document.body.appendChild(this.container);
 
         // Event listeners
-        document.getElementById('ai-chat-close').onclick = () => this.toggle();
-        document.getElementById('ai-chat-send').onclick = () => this.sendMessage();
+        document.getElementById('ai-chat-close').addEventListener('click', () => this.toggle()); // v4.186
+        document.getElementById('ai-chat-send').addEventListener('click', () => this.sendMessage());
         document.getElementById('ai-chat-input').addEventListener('keypress', (e) => {
             if (e.key === 'Enter') this.sendMessage();
         });
@@ -113,9 +113,9 @@ export class AIChatUI {
                 color: #00ffff; padding: 4px 8px; border-radius: 3px;
                 font-size: 11px; cursor: pointer; transition: all 0.2s;
             `;
-            btn.onmouseover = () => btn.style.background = 'rgba(0, 255, 255, 0.3)';
-            btn.onmouseout = () => btn.style.background = 'rgba(0, 255, 255, 0.1)';
-            btn.onclick = () => this.quickAction(a.mode, a.prompt);
+            btn.addEventListener('mouseover', () => btn.style.background = 'rgba(0, 255, 255, 0.3)'); // v4.186
+            btn.addEventListener('mouseout', () => btn.style.background = 'rgba(0, 255, 255, 0.1)');
+            btn.addEventListener('click', () => this.quickAction(a.mode, a.prompt));
             quickActions.appendChild(btn);
         });
 
