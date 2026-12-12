@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
             int port = server.start();
             webView.loadUrl("http://127.0.0.1:" + port + "/index.html");
         } catch (IOException e) {
-            webView.loadData("<html><body style='background:#04111a;color:#fff;font-family:sans-serif'>" +
+            webView.loadData("<html><body style='background:#040a12;color:#fff;font-family:sans-serif'>" + // v4.154 theme palette
                     "<h2>Singapore Streets</h2><p>Failed to start local server: " + e.getMessage() + "</p></body></html>",
                     "text/html", "utf-8");
         }

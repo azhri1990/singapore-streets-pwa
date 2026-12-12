@@ -5,8 +5,8 @@
   "start_url": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#04111a",
-  "theme_color": "#00ffff",
+  "background_color": "#040a12",
+  "theme_color": "#040a12",
   "display_override": [
     "fullscreen",
     "standalone",

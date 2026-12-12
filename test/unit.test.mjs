@@ -774,6 +774,18 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('theme palette aligned across meta/manifest/activity (v4.154)', () => {
+  const ix = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(ix.includes('<meta name="theme-color" content="#040a12">'), 'meta theme-color = loading bg');
+  assert.ok(ix.includes('background: #040a12'), 'loading bg anchored');
+  const manifest = JSON.parse(readFileSync(new URL('../public/manifest.json', import.meta.url), 'utf8'));
+  assert.equal(manifest.theme_color, '#040a12', 'manifest theme_color aligned');
+  assert.equal(manifest.background_color, '#040a12', 'manifest background_color aligned');
+  const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
+  assert.ok(ma.includes('background:#040a12'), 'activity error page aligned');
+  assert.ok(!ma.includes('#04111a'), 'stale palette gone from activity');
+});
+
 test('setupDrag layout editor via Pointer Events (v4.153)', () => {
   const el = {
     style: { left: '30px', bottom: '30px' }, listeners: {}, captured: null,
