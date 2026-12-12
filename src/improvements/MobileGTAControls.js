@@ -221,11 +221,16 @@ export class MobileGTAControls {
             button.textContent = label;
             button.style.cssText = 'position:absolute;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:20px;touch-action:none;' + css;
             const set = (active) => { this.drivingButtons[action] = active; button.style.background = active ? 'rgba(0,188,212,.75)' : 'rgba(0,0,0,.72)'; };
-            button.addEventListener('touchstart', (event) => { event.preventDefault(); set(true); }, { passive: false });
-            button.addEventListener('touchend', (event) => { event.preventDefault(); set(false); }, { passive: false });
-            button.addEventListener('touchcancel', () => set(false));
-            button.addEventListener('mousedown', (event) => { event.preventDefault(); set(true); });
-            button.addEventListener('mouseup', () => set(false));
+            // v4.151: Pointer Events replace touch+mouse pairs — capture
+            // also fixes mouse drag-off leaving the button stuck held.
+            button.addEventListener('pointerdown', (event) => {
+                event.preventDefault();
+                set(true);
+                try { button.setPointerCapture(event.pointerId); } catch (err) { /* implicit capture covers touch */ }
+            });
+            const releaseBtn = () => set(false);
+            button.addEventListener('pointerup', releaseBtn);
+            button.addEventListener('pointercancel', releaseBtn);
             pad.appendChild(button);
         };
         addButton('◀', 'left', 'left:26px;bottom:8px;width:68px;height:68px;');
@@ -364,15 +369,17 @@ export class MobileGTAControls {
         });
 
         const sprintBtn = this.createButton('🏃', 'sprint', null, true);
-        sprintBtn.addEventListener('touchstart', () => {
+        sprintBtn.addEventListener('pointerdown', (e) => { // v4.151 Pointer Events
             this._sprintHeld = true;
             sprintBtn.style.background = 'rgba(255, 0, 255, 0.8)';
+            try { sprintBtn.setPointerCapture(e.pointerId); } catch (err) { /* implicit capture covers touch */ }
         });
-        sprintBtn.addEventListener('touchend', () => {
+        const sprintRelease = () => {
             this._sprintHeld = false;
             sprintBtn.style.background = 'rgba(0, 0, 0, 0.7)';
-        });
-        sprintBtn.addEventListener('touchcancel', () => { this._sprintHeld = false; });
+        };
+        sprintBtn.addEventListener('pointerup', sprintRelease);
+        sprintBtn.addEventListener('pointercancel', sprintRelease);
 
         this.actionButtons.appendChild(jumpBtn);
         enterBtn.title = 'Interact';

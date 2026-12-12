@@ -774,6 +774,40 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('driving buttons via Pointer Events: hold/release/cancel (v4.151)', () => {
+  const prevDoc = globalThis.document;
+  const mkEl = () => ({
+    style: {}, textContent: '', children: [], listeners: {},
+    addEventListener(t, f) { (this.listeners[t] ??= []).push(f); },
+    setPointerCapture() {}, appendChild(c) { this.children.push(c); },
+  });
+  globalThis.document = { createElement: () => mkEl(), body: { appendChild: () => {} } };
+  try {
+    const m = Object.create(MobileGTAControls.prototype);
+    m.game = { player: null };
+    m.createDrivingControls();
+    const pad = m.drivingPad;
+    assert.ok(pad, 'driving pad created');
+    const leftBtn = pad.children[0];
+    const fire = (el, type, props = {}) => (el.listeners[type] || []).forEach(f => f({ preventDefault() {}, ...props }));
+    assert.ok(leftBtn.listeners.pointerdown, 'pointerdown bound');
+    assert.equal(leftBtn.listeners.touchstart, undefined, 'legacy touchstart gone');
+    assert.equal(leftBtn.listeners.mousedown, undefined, 'legacy mousedown gone');
+    fire(leftBtn, 'pointerdown', { pointerId: 1 });
+    assert.equal(m.drivingButtons.left, true, 'held on pointerdown');
+    fire(leftBtn, 'pointerup', { pointerId: 1 });
+    assert.equal(m.drivingButtons.left, false, 'released on pointerup');
+    fire(leftBtn, 'pointerdown', { pointerId: 2 });
+    fire(leftBtn, 'pointercancel', { pointerId: 2 });
+    assert.equal(m.drivingButtons.left, false, 'released on pointercancel');
+    const src = readFileSync(new URL('../src/improvements/MobileGTAControls.js', import.meta.url), 'utf8');
+    assert.ok(src.includes("sprintBtn.addEventListener('pointerdown'"), 'sprint migrated');
+    assert.ok(src.includes("sprintBtn.addEventListener('pointercancel', sprintRelease)"), 'sprint cancel release');
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
+});
+
 test('joystick via Pointer Events: deflection math, capture, reset (v4.150)', () => {
   const el = {
     style: {}, listeners: {}, captured: null,
