@@ -778,6 +778,17 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('SceneGraph slimmed to scene holder; no duplicate renderer path (v4.170)', () => {
+  const sg = readFileSync(new URL('../src/core/SceneGraph.js', import.meta.url), 'utf8');
+  assert.ok(!sg.includes('async initRenderer'), 'initRenderer (duplicate-context landmine) removed');
+  assert.ok(!sg.includes('new THREE.WebGLRenderer'), 'SceneGraph creates no renderer');
+  assert.ok(!sg.includes('getRenderer() {'), 'getRenderer removed');
+  assert.ok(sg.includes('get scene()'), 'scene getter kept');
+  const f = new Fdx({});
+  assert.ok(f.scene().scene instanceof THREE.Scene, 'Fdx scene graph exposes live THREE.Scene');
+  assert.equal(f.scene().resize, undefined, 'resize gone (SG owns resize; WebBackend optional-chains)');
+});
+
 test('dead EventBus removed from SingaporeGame (v4.169)', () => {
   const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
   assert.ok(!sg.includes('new EventBus('), 'EventBus not constructed');

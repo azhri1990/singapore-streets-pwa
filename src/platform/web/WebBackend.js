@@ -31,8 +31,8 @@ export class WebBackend {
     }
 
     async _initAsync() {
-        // Initialize WebGL context (handled by SceneGraph)
-        // Setup browser APIs
+        // WebGL renderer/camera are owned by SingaporeGame (SceneGraph is
+        // scene-holder only since v4.170). Setup browser APIs:
         this._setupEventListeners();
         console.log('[WebBackend] initialized');
     }
