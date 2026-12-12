@@ -1037,8 +1037,14 @@ export class GraphicsUpgradeSystem {
                 this.sun.target.position.set(snapX, pp.y, snapZ);
                 this.sun.target.updateMatrixWorld();
             }
-            if (snapKey !== this._lastSnapKey) {
+            // v4.156: snap triggers alone left moving casters' shadows frozen
+            // while the player stands still (azimuth bucket spans ~36s of the
+            // day cycle; AI traffic keeps moving). 100ms floor keeps shadows
+            // tracking at 1/3 the cost of per-frame shadow renders.
+            const nowMs = performance.now();
+            if (snapKey !== this._lastSnapKey || nowMs - (this._lastShadowAt || 0) >= 100) {
                 this._lastSnapKey = snapKey;
+                this._lastShadowAt = nowMs;
                 const r = this.game.renderer;
                 if (r?.shadowMap) r.shadowMap.needsUpdate = true;
             }

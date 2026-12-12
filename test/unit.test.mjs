@@ -774,6 +774,13 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('shadow refresh has 100ms floor for moving casters (v4.156)', () => {
+  const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
+  assert.ok(gu.includes('nowMs - (this._lastShadowAt || 0) >= 100'), 'time floor present');
+  assert.ok(gu.includes('this._lastShadowAt = nowMs'), 'refresh stamp updated');
+  assert.ok(gu.includes('snapKey !== this._lastSnapKey ||'), 'snap trigger retained');
+});
+
 test('theme palette aligned across meta/manifest/activity (v4.154)', () => {
   const ix = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(ix.includes('<meta name="theme-color" content="#040a12">'), 'meta theme-color = loading bg');
