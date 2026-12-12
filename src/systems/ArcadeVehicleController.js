@@ -235,6 +235,18 @@ export class ArcadeVehicleController {
         vehicle.rotation.x += (pitchT - vehicle.rotation.x) * Math.min(1, delta * 6);
         vehicle.rotation.z += (rollT - vehicle.rotation.z) * Math.min(1, delta * 6);
         this.checkBounds(vehicle, state);
+        // v4.191: damage smoke/fire (pools were trigger-only with no
+        // callers; condition drops on bounds impacts, rises via wash/tuning)
+        this._smokeCooldown = (this._smokeCooldown || 0) - delta;
+        if (state.condition < 60 && this._smokeCooldown <= 0) {
+            this._smokeCooldown = 0.18;
+            try {
+                const sp = this._tmpA.copy(vehicle.position);
+                sp.y += 0.9;
+                this.game.particleEffects?.triggerSmoke?.(sp, state.condition < 25 ? 4 : 2);
+                if (state.condition < 25) this.game.particleEffects?.triggerFire?.(sp, 2);
+            } catch (e) { /* ignore */ }
+        }
     }
 
     // Pure motion integration (turn + traction velocity + position),
@@ -302,8 +314,17 @@ export class ArcadeVehicleController {
         if (!outside) return;
         vehicle.position.x = THREE.MathUtils.clamp(vehicle.position.x, -limit, limit);
         vehicle.position.z = THREE.MathUtils.clamp(vehicle.position.z, -limit, limit);
+        if (Math.abs(state.speed) > 5) {
+            try { this.game.particleEffects?.triggerSparks?.(vehicle.position, 8); } catch (e) { /* ignore */ } // v4.191 impact sparks
+        }
         state.speed *= -0.22;
         state.condition = Math.max(0, state.condition - 3);
+        if (state.condition <= 0 && !state._exploded) {
+            state._exploded = true;
+            try { this.game.particleEffects?.triggerExplosion?.(vehicle.position, 30, 3); } catch (e) { /* ignore */ } // v4.191 wreck burst (re-arms on repair)
+        } else if (state.condition > 0) {
+            state._exploded = false;
+        }
         this.game.drivingSettings?.vibrate([20, 35, 20]);
     }
 }

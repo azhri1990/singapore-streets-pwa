@@ -1202,6 +1202,29 @@ test('SG loop wires food/RG/weather updates (v4.188 unwired-update audit)', () =
   assert.ok(sg.includes('this.world.update(cappedDelta)'), 'world weather ticked in loop');
 });
 
+test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
+  const avc = Object.create(ArcadeVehicleController.prototype);
+  const calls = [];
+  avc.game = {
+    particleEffects: {
+      triggerSparks: (p, n) => { calls.push(['sparks', n]); },
+      triggerExplosion: (p, n, r) => { calls.push(['explosion', n, r]); },
+    },
+    drivingSettings: { vibrate: () => {} },
+  };
+  const vehicle = { position: { x: 600, y: 0, z: 0 } };
+  const state = { speed: 20, condition: 2 };
+  avc.checkBounds(vehicle, state);
+  assert.equal(vehicle.position.x, 490, 'clamped to world limit');
+  assert.equal(state.condition, 0, 'condition zeroed by impact');
+  assert.deepEqual(calls, [['sparks', 8], ['explosion', 30, 3]], 'sparks + explosion fired');
+  avc.checkBounds(vehicle, state);
+  assert.equal(calls.length, 2, 'explosion does not re-fire while wrecked');
+  const src = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('triggerSmoke'), 'damage smoke wired');
+  assert.ok(src.includes('triggerFire'), 'damage fire wired');
+});
+
 test('pooled streetlight selection + wiring (v4.190)', () => {
   const pos = [
     { x: 100, y: 6, z: 100 }, { x: 3, y: 6, z: 4 }, { x: -50, y: 6, z: 0 }, { x: 0, y: 6, z: -2 },
