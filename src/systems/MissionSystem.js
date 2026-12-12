@@ -64,7 +64,7 @@ export class MissionSystem {
     start(id) {
         const template = this.missions.find((mission) => mission.id === id);
         if (!template || this.activeMission) return false;
-        this.activeMission = { ...template, checkpointIndex: 0, startedAt: Date.now() };
+        this.activeMission = { ...template, checkpointIndex: 0, startedAt: this._simMs || 0 }; // v4.173 sim-time
         this.createMarker(this.activeMission.checkpoints[0]);
         this.renderHUD();
         this.game.showNotification?.(`🎯 ${template.title}`, `${template.description} Follow the checkpoint markers.`);
@@ -101,6 +101,11 @@ export class MissionSystem {
     }
 
     update() {
+        // v4.173: sim-time accumulator (pauses when hidden; mission scoring
+        // was wall-clock Date.now() incl. background time).
+        const _now = performance.now();
+        this._simMs = (this._simMs || 0) + Math.min(_now - (this._simLast || _now), 250);
+        this._simLast = _now;
         // v4.120: HUD refresh on 500ms bucket CHANGE (~2Hz steady). Was:
         // renderHUD every step during alternating 500ms windows (~50% duty
         // cycle of full innerHTML rebuilds + listener rebinds). Also keeps
@@ -127,7 +132,7 @@ export class MissionSystem {
     complete() {
         const mission = this.activeMission;
         if (!mission) return;
-        const seconds = Math.max(1, Math.round((Date.now() - mission.startedAt) / 1000));
+        const seconds = Math.max(1, Math.round(((this._simMs || 0) - mission.startedAt) / 1000)); // v4.173 sim-time
         const prior = this.bestScores[mission.id];
         const stars = seconds <= 60 ? 3 : seconds <= 120 ? 2 : 1;
         const score = { seconds, stars };

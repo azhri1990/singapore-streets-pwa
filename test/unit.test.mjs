@@ -917,6 +917,30 @@ test('held keys dropped on blur/hidden (stuck-key fix v4.158)', () => {
   assert.ok(!wb.includes('this._initKeyboard()'), 'WebBackend dead keyboard forwarding removed v4.166 (blur-release moot)');
 });
 
+test('gameplay timers run on sim-time, not wall clock (v4.173)', () => {
+  // GTAVI accumulator: dt-driven, clamped per update like the fixed-step cap.
+  const g = Object.create(GTAVISystems.prototype);
+  g.player = null;
+  g.update(1 / 30);
+  assert.ok(Math.abs(g._simNowMs - 1000 / 30) < 0.01, 'GTAVI sim-time advances by dt');
+  g.update(10); // huge dt (tab refocus) clamps to 250ms
+  assert.ok(Math.abs(g._simNowMs - (1000 / 30 + 250)) < 0.01, 'GTAVI sim-time clamps background gap');
+  // MissionSystem accumulator: performance.now deltas, 250ms clamp.
+  const ms = Object.create(MissionSystem.prototype);
+  ms.renderHUD = () => {};
+  ms.activeMission = null;
+  ms._simLast = performance.now() - 100;
+  ms.update();
+  assert.ok(ms._simMs >= 99 && ms._simMs <= 140, 'MissionSystem sim-time tracks elapsed ~100ms, got ' + ms._simMs);
+  const before = ms._simMs;
+  ms._simLast = performance.now() - 10000;
+  ms.update();
+  assert.equal(ms._simMs - before, 250, 'MissionSystem clamps long gap to 250ms');
+  const src = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes('Date.now() > this._missionDeadline'), 'mission deadline off wall clock');
+  assert.ok(!src.includes('Date.now() > d.deadline'), 'delivery deadline off wall clock');
+});
+
 test('shadow camera near/far fitted to caster range (v4.157)', () => {
   const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
   assert.ok(gu.includes('sun.shadow.camera.near = 50'), 'near fitted (was 20, wasted range)');

@@ -883,7 +883,7 @@ export class GTAVISystems {
             : defs[i].special === 'sprints' ? (this._sprintsDone || 0)
             : defs[i].special === 'bizEarn' ? (this._bizEarnings || 0)
             : defs[i].special === 'races' ? ((this._racesDone || 0) + (this._sprintsDone || 0)) : 0;
-        this._missionDeadline = defs[i].timed ? Date.now() + defs[i].timed * 1000 : 0;
+        this._missionDeadline = defs[i].timed ? (this._simNowMs || 0) + defs[i].timed * 1000 : 0;
         this._notify('🎯 MISSION', `${defs[i].name} — ${defs[i].desc} (reward SGD ${defs[i].reward})`);
         return true;
     }
@@ -998,7 +998,7 @@ export class GTAVISystems {
             if ((this._collected?.size || 0) >= 10 && (this._photos?.size || 0) >= 6) this._completeMission();
             return;
         }
-        if (def.timed && this._missionDeadline && Date.now() > this._missionDeadline) {
+        if (def.timed && this._missionDeadline && (this._simNowMs || 0) > this._missionDeadline) {
             this._missionIdx = -1; this._missionStage = 0; this._missionDeadline = 0;
             try { this.game.audioManager?.playFailBuzz?.(); } catch (e) { /* ignore */ }
             this._notify('🎯 MISSION FAILED', `${def.name} — out of time. Restart from the Missions app.`);
@@ -1068,7 +1068,7 @@ export class GTAVISystems {
                                                                             ? `Objective: all 10 Merlions (${this._collected?.size || 0}/10) + full album (${this._photos?.size || 0}/6).`
                                                                             : active.special === 'bizAllMk2'
                                                                                 ? `Objective: all 5 businesses at Mk2 (${this._businessDefs().filter(b => (this._bizLevels?.[b.id] || 1) >= 2).length}/5).`
-                        : `Objective: reach checkpoint ${this._missionStage + 1}/${active.points.length}${active.timed ? ` (${Math.max(0, Math.ceil((this._missionDeadline - Date.now()) / 1000))}s left)` : ''}.`)
+                        : `Objective: reach checkpoint ${this._missionStage + 1}/${active.points.length}${active.timed ? ` (${Math.max(0, Math.ceil((this._missionDeadline - (this._simNowMs || 0)) / 1000))}s left)` : ''}.`)
             : done >= defs.length ? 'All missions complete. Legend status.' : 'No active mission.';
         const body = `${rows}
             <div style="color:#a5b4fc;margin:4px 0">🗿 Merlions found: ${this._collected?.size || 0}/10 — hidden across the island, SGD 100 each. 📸 Photos: ${this._photos?.size || 0}/6 scenic spots.</div>
@@ -1079,11 +1079,11 @@ export class GTAVISystems {
             ${this._race?.active ? `<button data-raceabort="1">🏁 Abandon race (stage ${this._race.stage + 1}/7)</button>` : '<button data-racestart="1">🏁 Start race (be in a vehicle)</button> <button data-racerev="1">🏁 Reverse lap (best ' + this._fmtRaceMs(this._raceBestRevMs || 0) + ')</button>'}
             <div style="color:#a5b4fc;margin:4px 0">⚔️ Rival race: beat the red car around the same loop for +SGD 400.</div>
             ${this._rival?.active && !this._rival.finished ? '<button data-rivalabort="1">⚔️ Quit rival race</button>' : '<button data-rivalstart="1">⚔️ Race the rival (in vehicle)</button> <button data-rivalrev="1">⚔️ Rival reverse lap</button>'}
-            <div style="color:#a5b4fc;margin:4px 0">📦 Delivery contracts done: ${this._deliveriesDone || 0}${this._delivery?.active ? ` · Active: ${this._delivery.from.name} → ${this._delivery.to.name} (${Math.max(0, Math.ceil((this._delivery.deadline - Date.now()) / 1000))}s left, pays SGD ${150 + Math.floor(this._delivery.dist * 0.8)})` : ''}</div>
+            <div style="color:#a5b4fc;margin:4px 0">📦 Delivery contracts done: ${this._deliveriesDone || 0}${this._delivery?.active ? ` · Active: ${this._delivery.from.name} → ${this._delivery.to.name} (${Math.max(0, Math.ceil((this._delivery.deadline - (this._simNowMs || 0)) / 1000))}s left, pays SGD ${150 + Math.floor(this._delivery.dist * 0.8)})` : ''}</div>
             ${this._delivery?.active ? '<button data-delabort="1">📦 Abandon contract</button>' : '<button data-delstart="1">📦 New delivery contract (in vehicle)</button>'}
-            <div style="color:#a5b4fc;margin:4px 0">🚔 Bounties claimed: ${this._bountiesDone || 0}${this._bounty?.active ? ` · Active: ${this._bounty.stage === 0 ? 'get 3+ stars!' : `escape to ${this._bounty.point.name} clean`} (${Math.max(0, Math.ceil((this._bounty.deadline - Date.now()) / 1000))}s, peak ★${this._bounty.peak || 0})` : ''}</div>
+            <div style="color:#a5b4fc;margin:4px 0">🚔 Bounties claimed: ${this._bountiesDone || 0}${this._bounty?.active ? ` · Active: ${this._bounty.stage === 0 ? 'get 3+ stars!' : `escape to ${this._bounty.point.name} clean`} (${Math.max(0, Math.ceil((this._bounty.deadline - (this._simNowMs || 0)) / 1000))}s, peak ★${this._bounty.peak || 0})` : ''}</div>
             ${this._bounty?.active ? '<button data-babort="1">🚔 Abandon bounty</button>' : '<button data-bstart="1">🚔 Take a bounty (3 stars, then escape clean)</button>'}
-            <div style="color:#a5b4fc;margin:4px 0">🏁 Sprints done: ${this._sprintsDone || 0}${this._sprint?.active ? ` · Active: ${this._sprint.from.name} → ${this._sprint.to.name} (${Math.max(0, Math.ceil((this._sprint.deadline - Date.now()) / 1000))}s left, par ${this._fmtRaceMs(this._sprint.parMs)})` : ''}</div>
+            <div style="color:#a5b4fc;margin:4px 0">🏁 Sprints done: ${this._sprintsDone || 0}${this._sprint?.active ? ` · Active: ${this._sprint.from.name} → ${this._sprint.to.name} (${Math.max(0, Math.ceil((this._sprint.deadline - (this._simNowMs || 0)) / 1000))}s left, par ${this._fmtRaceMs(this._sprint.parMs)})` : ''}</div>
             ${this._sprint?.active ? '<button data-sabort="1">🏁 Abandon sprint</button>' : '<button data-sstart="1">🏁 New sprint (in vehicle)</button>'}
             <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
         const bind = this._panel('🎯 Missions', body);
@@ -1210,7 +1210,7 @@ export class GTAVISystems {
         }
         const pts = this._racePoints();
         const points = dir === 'rev' ? [...pts].reverse() : pts;
-        this._race = { active: true, stage: 0, startedAt: Date.now(), dir, points };
+        this._race = { active: true, stage: 0, startedAt: (this._simNowMs || 0), dir, points };
         this._notify('🏁 RACE STARTED', dir === 'rev'
             ? 'Reverse lap! Counter-clockwise loop from Sentosa. Gold < 1:30.'
             : 'Reach the Sentosa start line, then loop the island. Gold < 1:30.');
@@ -1221,7 +1221,7 @@ export class GTAVISystems {
         const r = this._race;
         if (!r?.active) return;
         const p = this.player;
-        if (Date.now() - r.startedAt > 240000) {
+        if ((this._simNowMs || 0) - r.startedAt > 240000) {
             r.active = false;
             try { this.game.audioManager?.playFailBuzz?.(); } catch (e) { /* ignore */ }
             this._notify('🏁 RACE', 'Timed out at 4:00 — the island wins this round.');
@@ -1237,7 +1237,7 @@ export class GTAVISystems {
         if (Math.hypot(pos.x - pt.x, pos.z - pt.z) < 8) {
             r.stage++;
             if (r.stage >= pts.length) {
-                const ms = Date.now() - r.startedAt;
+                const ms = (this._simNowMs || 0) - r.startedAt;
                 r.active = false;
                 const payout = ms < 90000 ? 600 : ms < 150000 ? 350 : 150;
                 const medal = ms < 90000 ? '🥇 GOLD' : ms < 150000 ? '🥈 SILVER' : '🥉 FINISH';
@@ -1326,7 +1326,7 @@ export class GTAVISystems {
         } catch (e) { mesh = null; }
         const fwdPts = this._racePoints();
         const points = dir === 'rev' ? [...fwdPts].reverse() : fwdPts;
-        this._rival = { active: true, stage: 1, mesh, finished: false, startedAt: Date.now(), dir, points };
+        this._rival = { active: true, stage: 1, mesh, finished: false, startedAt: (this._simNowMs || 0), dir, points };
         try { this.game.audioManager?.playStarter?.(); } catch (e) { /* ignore */ }
         if (!this._race?.active) this._startRace(dir);
         this._notify('🏁 RIVAL RACE', dir === 'rev'
@@ -1338,7 +1338,7 @@ export class GTAVISystems {
     _updateRival(dt) {
         const r = this._rival;
         if (!r?.active || r.finished) return;
-        if (Date.now() - r.startedAt > 240000) {
+        if ((this._simNowMs || 0) - r.startedAt > 240000) {
             r.active = false;
             this._removeRivalMesh();
             return;
@@ -1395,7 +1395,7 @@ export class GTAVISystems {
         if (j >= i) j++;
         const from = pts[i], to = pts[j];
         const dist = Math.hypot(to.x - from.x, to.z - from.z);
-        this._delivery = { active: true, stage: 0, from, to, dist, deadline: Date.now() + (dist / 12) * 1000 + 30000 };
+        this._delivery = { active: true, stage: 0, from, to, dist, deadline: (this._simNowMs || 0) + (dist / 12) * 1000 + 30000 };
         this._notify('📦 DELIVERY', `Pick up at ${from.name}, deliver to ${to.name} (SGD ${150 + Math.floor(dist * 0.8)}).`);
         return true;
     }
@@ -1404,7 +1404,7 @@ export class GTAVISystems {
         const d = this._delivery;
         if (!d?.active) return;
         const p = this.player;
-        if (Date.now() > d.deadline) {
+        if ((this._simNowMs || 0) > d.deadline) {
             d.active = false;
             try { this.game.audioManager?.playFailBuzz?.(); } catch (e) { /* ignore */ }
             this._notify('📦 DELIVERY', 'Too slow — the parcel went cold. Contract void.');
@@ -1544,7 +1544,7 @@ export class GTAVISystems {
         if (this._bounty?.active) return false;
         const pts = this._deliveryPoints();
         const pt = pts[Math.floor(Math.random() * pts.length)];
-        this._bounty = { active: true, stage: 0, point: pt, peak: 0, deadline: Date.now() + 180000 };
+        this._bounty = { active: true, stage: 0, point: pt, peak: 0, deadline: (this._simNowMs || 0) + 180000 };
         this._notify('🚔 BOUNTY', `Get 3+ wanted stars, then reach ${pt.name} clean. 180 seconds. Pays SGD 800 + 100/star.`);
         return true;
     }
@@ -1553,7 +1553,7 @@ export class GTAVISystems {
         const b = this._bounty;
         if (!b?.active) return;
         const p = this.player;
-        if (Date.now() > b.deadline) {
+        if ((this._simNowMs || 0) > b.deadline) {
             b.active = false;
             try { this.game.audioManager?.playFailBuzz?.(); } catch (e) { /* ignore */ }
             this._notify('🚔 BOUNTY', 'Time died. The poster stays up.');
@@ -1656,7 +1656,7 @@ export class GTAVISystems {
         const from = pts[i], to = pts[j];
         const dist = Math.hypot(to.x - from.x, to.z - from.z);
         const parMs = (dist / 18) * 1000;
-        this._sprint = { active: true, stage: 0, from, to, dist, parMs, startedAt: Date.now(), deadline: Date.now() + parMs * 1.8 };
+        this._sprint = { active: true, stage: 0, from, to, dist, parMs, startedAt: (this._simNowMs || 0), deadline: (this._simNowMs || 0) + parMs * 1.8 };
         this._notify('🏁 SPRINT', `${from.name} → ${to.name} (${Math.round(dist)} m). Beat par ${this._fmtRaceMs(parMs)} for gold.`);
         return true;
     }
@@ -1665,7 +1665,7 @@ export class GTAVISystems {
         const s = this._sprint;
         if (!s?.active) return;
         const p = this.player;
-        if (Date.now() > s.deadline) {
+        if ((this._simNowMs || 0) > s.deadline) {
             s.active = false;
             try { this.game.audioManager?.playFailBuzz?.(); } catch (e) { /* ignore */ }
             this._notify('🏁 SPRINT', 'Out of time — the route wins this round.');
@@ -1683,7 +1683,7 @@ export class GTAVISystems {
             this._notify('🏁 SPRINT', `Through ${s.from.name} — flat out to ${s.to.name}!`);
             return;
         }
-        const ms = Date.now() - s.startedAt;
+        const ms = (this._simNowMs || 0) - s.startedAt; // v4.173 sim-time
         const ratio = ms / Math.max(1, s.parMs);
         const payout = ratio < 1 ? 500 : ratio < 1.4 ? 300 : 150;
         const medal = ratio < 1 ? '🥇 GOLD' : ratio < 1.4 ? '🥈 SILVER' : '🥉 FINISH';
@@ -2436,6 +2436,7 @@ export class GTAVISystems {
     }
 
     update(dt = 1 / 60) {
+        this._simNowMs = (this._simNowMs || 0) + Math.min((dt || 0) * 1000, 250); // v4.173 sim-time (pauses when hidden; was Date.now())
         if (!this.player) return;
         if (this.focusActive) {
             this.focus = Math.max(0, this.focus - dt * 30);
