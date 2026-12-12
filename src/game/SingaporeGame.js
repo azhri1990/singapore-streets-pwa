@@ -151,11 +151,9 @@ export class SingaporeGame {
         this.particleEffects = new ParticleEffectsSystem(this.scene);
         this.particleEffects.setEnabled(this.qualityManager.get().particles !== false); // v4.79: initial preset gate
         
-        // Make quality accessible globally for UI and debugging
-        window.qualityManager = this.qualityManager;
-        window.renderer = this.renderer;
-        window.scene = this.scene;
-        window.__game = this; // Debug API for automated testing (Playwright)
+        // Debug API for automated testing (Playwright). v4.185:
+        // window.qualityManager/renderer/scene globals removed (zero readers).
+        window.__game = this;
         window.__game.pump = (dt) => this.pump(dt);
         // Optional mature-content controls stay disabled by default and are not
         // exposed during normal play. This keeps the default release family-safe.
@@ -327,7 +325,8 @@ export class SingaporeGame {
         this.behaviorTrees = BehaviorTrees;
         this.behaviorTree = BehaviorTrees.traffic_driving();
         this.behaviorTreeNPC = BehaviorTrees.hawker_cooking();
-        window.game = this; // Global access for debugging
+        // v4.185: window.game global removed (zero readers after inline-handler
+        // sweeps; window.__game below is the documented debug API)
         
         // Add vehicles
         this.createSingaporeVehicles();
@@ -2169,9 +2168,8 @@ export class SingaporeGame {
             }
         }
         
-        // Remove global references
-        delete window.game;
-        delete window.qualityManager;
+        // Remove global references (v4.185: window.game/qualityManager gone)
+        delete window.__game;
     }
 }
 

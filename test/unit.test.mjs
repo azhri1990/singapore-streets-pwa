@@ -973,6 +973,16 @@ test('combat styles picker via delegated pointerdown (v4.178)', () => {
   }
 });
 
+test('legacy debug globals removed, __game retained (v4.185)', () => {
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(!sg.includes('window.game = this'), 'window.game assignment gone');
+  assert.ok(!sg.includes('window.qualityManager ='), 'window.qualityManager gone');
+  assert.ok(!sg.includes('window.renderer ='), 'window.renderer gone');
+  assert.ok(!sg.includes('window.scene ='), 'window.scene gone');
+  assert.ok(sg.includes('window.__game = this'), '__game debug API retained');
+  assert.ok(sg.includes('delete window.__game'), '__game cleaned on destroy');
+});
+
 test('CSP meta + external inline scripts extracted (v4.184)', () => {
   const ix = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(ix.includes('http-equiv="Content-Security-Policy"'), 'CSP meta present');
