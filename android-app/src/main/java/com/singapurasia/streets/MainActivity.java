@@ -94,8 +94,11 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(true);
+        // v4.162: page + all assets are served over http://127.0.0.1 by
+        // LocalAssetServer (no file:// or content:// references anywhere
+        // in src/), so file/content access is unnecessary attack surface.
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setSupportZoom(false);
         setContentView(webView);

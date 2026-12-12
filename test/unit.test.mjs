@@ -1594,6 +1594,14 @@ test('audio volume setters exist, clamp, and drive master gain (v4.85 crash regr
   assert.equal(am.volumes.voice, 0.25);
 });
 
+test('WebView file/content access disabled (v4.162)', () => {
+  const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
+  assert.ok(ma.includes('settings.setAllowFileAccess(false);'), 'file access off');
+  assert.ok(ma.includes('settings.setAllowContentAccess(false);'), 'content access off');
+  assert.ok(!ma.includes('setAllowFileAccess(true)'), 'no permissive file access');
+  assert.ok(!ma.includes('setAllowContentAccess(true)'), 'no permissive content access');
+});
+
 test('WebView debugging gated on FLAG_DEBUGGABLE (v4.161)', () => {
   const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
   assert.ok(!ma.includes('setWebContentsDebuggingEnabled(true)'), 'unconditional debugging gone');
