@@ -1055,6 +1055,7 @@ export class SingaporeGame {
         try { window.visualViewport?.addEventListener('resize', this.boundResize); } catch (e) { /* ignore */ }
         
         this.boundKeyDown = (e) => {
+            if (e.repeat) return; // v4.147: all actions below are edge-triggered toggles (held key machine-gunned them + Escape saves)
             if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.target.matches('input, textarea')) {
                 this.aiChatUI.toggle();
             }

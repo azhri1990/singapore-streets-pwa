@@ -403,7 +403,7 @@ export class GTAStandardSystem {
     /* ---------------- Interactions (E / prompt button) ---------------- */
 
     bindKeys() {
-        this._onKeyDown = (e) => { if (e.code === 'KeyE') this.interact(); };
+        this._onKeyDown = (e) => { if (!e.repeat && e.code === 'KeyE') this.interact(); }; // v4.147
         window.addEventListener('keydown', this._onKeyDown);
     }
 

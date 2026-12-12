@@ -34,6 +34,7 @@ export class CombatSystem {
         window.addEventListener('contextmenu', (e) => e.preventDefault());
         
         window.addEventListener('keydown', (e) => {
+            if (e.repeat) return; // v4.147
             if (e.code === 'KeyQ') this.cycleWeapon(-1);
             if (e.code === 'KeyE') this.cycleWeapon(1);
             if (e.code === 'KeyR') this.reload();

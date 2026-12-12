@@ -774,6 +774,20 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('edge-triggered key handlers guard e.repeat (v4.147)', () => {
+  // Behavioural import of SingaporeGame is impossible under node:test:
+  // its module graph reads Vite-injected import.meta.env at load
+  // (AIFeatures.js) which is undefined outside the Vite build.
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(sg.includes('if (e.repeat) return; // v4.147'), 'SG boundKeyDown guarded');
+  const cs = readFileSync(new URL('../src/combat/CombatSystem.js', import.meta.url), 'utf8');
+  assert.ok(cs.includes('if (e.repeat) return; // v4.147'), 'CombatSystem guarded');
+  const vt = readFileSync(new URL('../src/systems/VehicleTheft.js', import.meta.url), 'utf8');
+  assert.ok(vt.includes('if (e.repeat) return; // v4.147'), 'VehicleTheft guarded');
+  const gs = readFileSync(new URL('../src/systems/GTAStandardSystem.js', import.meta.url), 'utf8');
+  assert.ok(gs.includes('!e.repeat && e.code === \'KeyE\''), 'GTAStandard interact guarded');
+});
+
 test('dead SpatialHashGrid removed from SingaporeGame (v4.146)', () => {
   const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
   assert.ok(!sg.includes('new SpatialHashGrid('), 'grid not constructed');

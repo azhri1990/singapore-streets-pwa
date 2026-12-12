@@ -15,6 +15,7 @@ export class VehicleTheft {
     
     setupControls() {
         window.addEventListener('keydown', (e) => {
+            if (e.repeat) return; // v4.147
             if (e.code === 'KeyE') {
                 if (!this.game.player.isInVehicle) {
                     this.tryStealVehicle();
