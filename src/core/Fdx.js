@@ -5,7 +5,6 @@
  * This is the core runtime that all systems depend on.
  * It provides:
  * - Typed access to core components
- * - Provider escape hatches via as() method
  * - Explicit ownership of resources
  * - No global services
  * - Finite lifecycle (disposal pattern)
@@ -27,16 +26,10 @@ export class Fdx {
     }
 
     // Core accessors (typed, explicit ownership)
-    backend() { return this._backend; }
-    setBackend(backend) { this._backend = backend; return this; }
+    // v4.168: backend()/setBackend()/as()/services() removed (zero
+    // consumers in src/; _backend field retained for init()).
     scene() { return this._scene; }
-    services() { return this._services; }
     isDisposed() { return this._disposed; }
-
-    // Provider escape hatch - like libfdx's as()
-    as(providerName) {
-        return this._backend;
-    }
 
     // Lifecycle methods
     init() {
@@ -67,16 +60,6 @@ export class Fdx {
         return this;
     }
 
-    // Get a registered service
-    getService(name) {
-        if (this._disposed) throw new Error('Cannot access service on disposed Fdx');
-        return this._services.get(name);
-    }
-
-    // Get a service by type (for dependency injection)
-    get(type) {
-        if (this._disposed) throw new Error('Cannot access service on disposed Fdx');
-        // This is a placeholder - actual implementation would map types to services
-        return null;
-    }
+    // v4.168: getService()/get() removed (zero consumers; registry is
+    // write-only disposal bookkeeping via registerService above).
 }

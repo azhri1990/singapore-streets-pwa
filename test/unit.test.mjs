@@ -25,6 +25,7 @@ import { CharacterCustomization } from '../src/systems/CharacterCustomization.js
 import { ActionInput } from '../src/systems/ActionInput.js';
 import { ControllerSupport } from '../src/improvements/ControllerSupport.js';
 import { WebBackend } from '../src/platform/web/WebBackend.js';
+import { Fdx } from '../src/core/Fdx.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
@@ -775,6 +776,23 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(!sg.includes('requestAnimationFrame(() => this.animate())'), 'no per-frame arrow closure');
   const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
+});
+
+test('Fdx dead accessors removed, registry/dispose live (v4.168)', () => {
+  for (const dead of ['backend', 'setBackend', 'as', 'services', 'getService', 'get']) {
+    assert.equal(Fdx.prototype[dead], undefined, dead + ' accessor removed');
+  }
+  assert.equal(typeof Fdx.prototype.scene, 'function', 'scene accessor kept');
+  assert.equal(typeof Fdx.prototype.registerService, 'function', 'registerService kept');
+  const f = Object.create(Fdx.prototype);
+  f._services = new Map();
+  f._disposed = false;
+  let disposed = 0;
+  f.registerService('game', { dispose: () => { disposed++; } });
+  f.dispose();
+  assert.equal(disposed, 1, 'dispose sweeps registered services');
+  assert.equal(f._services.size, 0, 'registry cleared on dispose');
+  assert.throws(() => f.registerService('late', {}), /disposed/, 'register after dispose throws');
 });
 
 test('Fdx dormant AssetManager/GameLoop instances removed (v4.167)', () => {
