@@ -62,6 +62,11 @@ export class WebBackend {
             keys.delete(e.key.toLowerCase());
             this._notifyInput('key', { key: e.key, down: false });
         });
+        // v4.158: focus loss — release held keys downstream too (keyup never arrives)
+        window.addEventListener('blur', () => {
+            for (const k of [...keys]) this._notifyInput('key', { key: k, down: false });
+            keys.clear();
+        });
     }
 
     _initTouch() {

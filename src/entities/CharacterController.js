@@ -214,6 +214,10 @@ export class CharacterController {
             this.keys[e.code] = false;
             if (e.code === remapKey(this.keyRemap, 'sprint', 'ShiftLeft')) this.isRunning = false;
         };
+
+        // v4.158: focus loss / tab hide drops held keys (keyup never arrives)
+        this.boundBlur = () => { this.keys = {}; this.isRunning = false; };
+        this.boundVisibility = () => { if (document.hidden) this.boundBlur(); };
         
         this.boundMouseMove = (e) => {
             if (!this.isPointerLocked) return;
@@ -243,6 +247,8 @@ export class CharacterController {
         
         window.addEventListener('keydown', this.boundKeyDown);
         window.addEventListener('keyup', this.boundKeyUp);
+        window.addEventListener('blur', this.boundBlur); // v4.158
+        document.addEventListener('visibilitychange', this.boundVisibility); // v4.158
         document.addEventListener('mousemove', this.boundMouseMove);
         document.addEventListener('click', this.boundClick);
         document.addEventListener('pointerlockchange', this.boundPointerLockChange);
@@ -528,6 +534,8 @@ export class CharacterController {
         // Remove event listeners
         window.removeEventListener('keydown', this.boundKeyDown);
         window.removeEventListener('keyup', this.boundKeyUp);
+        window.removeEventListener('blur', this.boundBlur); // v4.158
+        document.removeEventListener('visibilitychange', this.boundVisibility); // v4.158
         document.removeEventListener('mousemove', this.boundMouseMove);
         document.removeEventListener('click', this.boundClick);
         document.removeEventListener('pointerlockchange', this.boundPointerLockChange);

@@ -12,6 +12,7 @@ export class DesktopControls {
     this.enabled = this.isDesktop();
     this.boundKeyDown = this.onKeyDown.bind(this);
     this.boundKeyUp = this.onKeyUp.bind(this);
+    this.boundBlur = () => { this.keys = {}; }; // v4.158: focus loss drops held keys (was stuck-key)
     this.init();
   }
 
@@ -24,6 +25,8 @@ export class DesktopControls {
 
     window.addEventListener('keydown', this.boundKeyDown);
     window.addEventListener('keyup', this.boundKeyUp);
+    window.addEventListener('blur', this.boundBlur); // v4.158
+    document.addEventListener('visibilitychange', this._boundVis = () => { if (document.hidden) this.boundBlur(); }); // v4.158
     // v4.117: mouse-look handlers removed — drag rotation of game.camera
     // was overwritten every frame by CharacterController's lookAt (dead
     // path). Desktop look is pointer-lock in CharacterController.
@@ -80,5 +83,7 @@ export class DesktopControls {
   destroy() {
     window.removeEventListener('keydown', this.boundKeyDown);
     window.removeEventListener('keyup', this.boundKeyUp);
+    window.removeEventListener('blur', this.boundBlur); // v4.158
+    if (this._boundVis) document.removeEventListener('visibilitychange', this._boundVis);
   }
 }

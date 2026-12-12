@@ -10,8 +10,11 @@ export class ActionInput {
         this.controllerDriving = { throttle: 0, brake: 0, steer: 0, handbrake: false };
         this.boundKeyDown = (event) => this.onKeyDown(event);
         this.boundKeyUp = (event) => this.keys.delete(event.code);
+        this.boundBlur = () => this.keys.clear(); // v4.158: focus loss drops held keys
         window.addEventListener('keydown', this.boundKeyDown);
         window.addEventListener('keyup', this.boundKeyUp);
+        window.addEventListener('blur', this.boundBlur); // v4.158
+        document.addEventListener('visibilitychange', this._boundVis = () => { if (document.hidden) this.boundBlur(); }); // v4.158
     }
 
     onKeyDown(event) {

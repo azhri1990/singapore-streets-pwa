@@ -22,6 +22,7 @@ import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { CharacterCustomization } from '../src/systems/CharacterCustomization.js';
+import { ActionInput } from '../src/systems/ActionInput.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
@@ -772,6 +773,33 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(!sg.includes('requestAnimationFrame(() => this.animate())'), 'no per-frame arrow closure');
   const ma = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
+});
+
+test('held keys dropped on blur/hidden (stuck-key fix v4.158)', () => {
+  const prevWindow = globalThis.window, prevDoc = globalThis.document;
+  const handlers = {};
+  globalThis.window = { addEventListener: (t, f) => { handlers[t] = f; } };
+  globalThis.document = { hidden: false, addEventListener: (t, f) => { handlers['doc:' + t] = f; } };
+  try {
+    const ai = new ActionInput({});
+    ai.keys.add('KeyW'); ai.keys.add('Space');
+    assert.equal(ai.keys.size, 2, 'keys held');
+    handlers.blur();
+    assert.equal(ai.keys.size, 0, 'blur clears held keys');
+    ai.keys.add('KeyA');
+    globalThis.document.hidden = true;
+    handlers['doc:visibilitychange']();
+    assert.equal(ai.keys.size, 0, 'hidden clears held keys');
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window; else globalThis.window = prevWindow;
+    if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
+  const dc = readFileSync(new URL('../src/controls/DesktopControls.js', import.meta.url), 'utf8');
+  assert.ok(dc.includes('boundBlur'), 'DesktopControls blur clear');
+  const cc = readFileSync(new URL('../src/entities/CharacterController.js', import.meta.url), 'utf8');
+  assert.ok(cc.includes('boundVisibility'), 'CharacterController visibility clear');
+  const wb = readFileSync(new URL('../src/platform/web/WebBackend.js', import.meta.url), 'utf8');
+  assert.ok(wb.includes("window.addEventListener('blur'"), 'WebBackend blur release');
 });
 
 test('shadow camera near/far fitted to caster range (v4.157)', () => {
