@@ -874,11 +874,12 @@ test('driving buttons via Pointer Events: hold/release/cancel (v4.151)', () => {
 });
 
 test('joystick via Pointer Events: deflection math, capture, reset (v4.150)', () => {
+  const rectBox = { left: 0, top: 0, width: 120, height: 120 };
   const el = {
     style: {}, listeners: {}, captured: null,
     addEventListener(t, f) { this.listeners[t] = f; },
     setPointerCapture(id) { this.captured = id; },
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 120, height: 120 }),
+    getBoundingClientRect: () => ({ ...rectBox }),
   };
   const m = Object.create(MobileGTAControls.prototype);
   m.joystick = el;
@@ -898,7 +899,16 @@ test('joystick via Pointer Events: deflection math, capture, reset (v4.150)', ()
   assert.ok(Math.abs(m.joystickInput.x - 1) < 1e-9, 'full right deflection');
   L.pointermove({ pointerId: 3, clientX: 60, clientY: 12, preventDefault() {} }); // dy=-48
   assert.ok(Math.abs(m.joystickInput.y - (-1)) < 1e-9, 'full up deflection');
+  // v4.155: rect cached at pointerdown — mid-drag layout shift must not
+  // change the centre until the next drag.
+  rectBox.left = 200;
+  L.pointermove({ pointerId: 3, clientX: 108, clientY: 60, preventDefault() {} });
+  assert.ok(Math.abs(m.joystickInput.x - 1) < 1e-9, 'cached rect used mid-drag (no forced layout)');
   L.pointerup({ pointerId: 3 });
+  L.pointerdown({ pointerId: 4, clientX: 260, clientY: 60, preventDefault() {} });
+  L.pointermove({ pointerId: 4, clientX: 308, clientY: 60, preventDefault() {} }); // centre now 260
+  assert.ok(Math.abs(m.joystickInput.x - 1) < 1e-9, 'fresh rect picked up on next drag');
+  L.pointerup({ pointerId: 4 });
   assert.equal(m.joystickActive, false, 'released on pointerup');
   assert.deepEqual(m.joystickInput, { x: 0, y: 0 }, 'input reset');
 });

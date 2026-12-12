@@ -529,6 +529,7 @@ export class MobileGTAControls {
         // changes). v4.150: Pointer Events (unified touch/mouse/pen +
         // capture) replace the touch-only handlers; math unchanged.
         let joystickPointerId = null;
+        let joyRect = null; // v4.155: cached per drag (was getBoundingClientRect per move = forced layout)
         const maxDist = 48;
 
         this.joystick.addEventListener('pointerdown', (e) => {
@@ -536,13 +537,14 @@ export class MobileGTAControls {
             if (joystickPointerId !== null) return;
             joystickPointerId = e.pointerId;
             this.joystickActive = true;
+            joyRect = this.joystick.getBoundingClientRect();
             try { this.joystick.setPointerCapture(e.pointerId); } catch (err) { /* implicit capture covers touch */ }
         });
 
         this.joystick.addEventListener('pointermove', (e) => {
             e.preventDefault();
             if (e.pointerId !== joystickPointerId) return;
-            const rect = this.joystick.getBoundingClientRect();
+            const rect = joyRect || this.joystick.getBoundingClientRect();
             const centerX = rect.left + rect.width / 2;
             const centerY = rect.top + rect.height / 2;
             const dx = e.clientX - centerX;
@@ -560,6 +562,7 @@ export class MobileGTAControls {
         const endPointer = (e) => {
             if (e.pointerId !== joystickPointerId) return;
             joystickPointerId = null;
+            joyRect = null; // v4.155
             this.joystickActive = false;
             this.joystickInput = { x: 0, y: 0 };
             this.joystickKnob.style.transform = 'translate(-50%, -50%)';
