@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, landscape, minimum-scale=1.0">
     <meta name="theme-color" content="#040a12"> <!-- v4.154: matches #loading bg (was #1a1a2e) -->
+    <!-- v4.184: CSP (inline scripts extracted to boot/tips/menu-video/pwa.js). wasm-unsafe-eval required by Chromium for KTX2 Basis transcoder; spotify/github hosts are the app's only external services. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://sdk.scdn.co; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.scdn.co; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* https://localhost:* https://api.spotify.com https://accounts.spotify.com https://raw.githubusercontent.com wss://dealer.spotify.com; worker-src 'self' blob:; frame-src 'self' https://sdk.scdn.co; object-src 'none'; base-uri 'self'; form-action 'self'">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/png" href="./icon-192.png">
     <link rel="apple-touch-icon" href="./icon-192.png">
@@ -154,55 +156,7 @@
             border-left: 3px solid #00ffff;
         }
     </style>
-  <script>
-    // Silence chatty console.log in production builds (set localStorage sg-debug=1 to re-enable).
-    // console.warn/error stay live — the boot overlay and APK error mirror rely on them.
-    try { if (!localStorage.getItem('sg-debug')) console.log = function () {}; } catch (e) { console.log = function () {}; }
-    // Boot diagnostics: surface JS/module errors on-screen (visible in the Android APK)
-    window.__bootErrors = [];
-    window.showBootErrors = function () {
-      var d = document.getElementById('boot-errors');
-      if (!d) {
-        d = document.createElement('div');
-        d.id = 'boot-errors';
-        d.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483647;max-width:92vw;max-height:60vh;overflow:auto;background:rgba(0,0,0,.88);color:#fca5a5;font:12px monospace;padding:10px;border:2px solid #f00;white-space:pre-wrap;';
-        (document.body || document.documentElement).appendChild(d); // v4.129: pre-<body> errors must not throw here
-      }
-      if (window.__bootErrors.length > 20) window.__bootErrors.splice(0, window.__bootErrors.length - 20); // v4.129: cap (error loops rebuilt the whole text O(n^2))
-      d.textContent = 'BOOT ERRORS:\n' + window.__bootErrors.join('\n');
-    };
-    window.addEventListener('error', function (e) {
-      var target = e.target && e.target.src ? ' RESOURCE: ' + e.target.src : '';
-      var firstLine = 'Error: ' + (e.message || 'script/resource error') + target + ' ' + (e.filename || '') + ':' + (e.lineno || '');
-      window.__bootSeen = window.__bootSeen || {};
-      if (window.__bootSeen[firstLine]) { window.__bootSeen[firstLine]++; return; }
-      window.__bootSeen[firstLine] = 1;
-      var extra = '';
-      try {
-        var st = e.error && e.error.stack ? String(e.error.stack).split('\n').slice(0, 5).join('\n') : '';
-        if (st) extra = '\n' + st;
-      } catch (err) { /* ignore */ }
-      window.__bootErrors.push(firstLine + extra);
-      window.showBootErrors();
-    }, true);
-    window.addEventListener('unhandledrejection', function (e) {
-      var msg = String((e.reason && e.reason.message) || e.reason);
-      // Chromium-internal WebView rejections (pointer-lock/audio) are non-fatal noise.
-      if (msg.indexOf('report this bug to chromium') !== -1 || msg.indexOf('UnknownError') !== -1) return;
-      window.__bootSeen = window.__bootSeen || {}; // v4.129: dedupe rejections like the error handler (was unbounded)
-      var rkey = 'Rejection: ' + msg;
-      if (window.__bootSeen[rkey]) { window.__bootSeen[rkey]++; return; }
-      window.__bootSeen[rkey] = 1;
-      window.__bootErrors.push('Unhandled rejection: ' + msg);
-      window.showBootErrors();
-    });
-    window.__bootWatchdog = setTimeout(function () {
-      if (!window.__gameReady) {
-        window.__bootErrors.push('Watchdog: game did not finish init within 15s (module failed or hung). Captured errors: ' + window.__bootErrors.length);
-        window.showBootErrors();
-      }
-    }, 15000);
-  </script>
+  <script src="./boot.js"></script>
   <script type="module" crossorigin src="./src/main.js"></script>
 </head>
 <body>
@@ -216,24 +170,8 @@
         <img src="./logo.png" alt="Singapore Streets" style="width:min(640px,88vw);height:auto;display:block;margin:0 auto 40px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.75));position:relative;z-index:1;">
         <div class="loading-bar" style="position:relative;z-index:1;"><div class="loading-progress" id="loading-progress"></div></div>
         <div class="loading-tip" id="loading-tip" style="position:relative;z-index:1;">Night driving pays more, radar icons mark jobs, Pay'n Spray clears wanted heat.</div>
-        <script>
-            var _tipIdx = 0;
-            var _tips = [
-                "Night driving pays more — radar icons mark jobs.",
-                "Pay'n Spray clears your wanted heat.",
-                "Streetlights glow brighter at night — wet roads reflect neon.",
-                "Escape police by breaking line of sight.",
-                "MRT stations connect all major districts.",
-                "Hawker centres restore health and stamina.",
-                "Draw distance slider scales world detail — lower = faster.",
-                "Classic lighting = denser fog, warmer dusk, GTA SA mobile look.",
-                "Shadow pull-in keeps mobile 30 FPS stable.",
-                "Tap and hold to sprint on foot."
-            ];
-            function _cycleTip() { var el=document.getElementById('loading-tip'); if(el){ _tipIdx=(_tipIdx+1)%_tips.length; el.textContent=_tips[_tipIdx]; } }
-            setInterval(_cycleTip, 4000);
-        </script>
-        <script>document.getElementById('menu-bg-video')?.addEventListener('canplay', function(e){ e.target.style.opacity = '.55'; var f = document.getElementById('menu-bg-fallback'); if (f) f.style.display = 'none'; });</script>
+        <script src="./tips.js"></script>
+        <script src="./menu-video.js"></script>
         <div id="age-gate" style="margin: 28px auto; max-width: 320px; text-align: center; font-size: 16px;">
             <p style="color:#ffaa00; margin-bottom:15px; font-weight:bold;">ADULT CONTENT</p>
             <p style="color:#ff9999; margin-bottom:15px;">This simulation contains realistic gore, violence and sexual content.</p>
@@ -252,30 +190,6 @@
     </div>
     
     <!-- PWA Service Worker Registration -->
-    <script>
-        // No service worker on the local APK server (127.0.0.1/localhost): assets are
-        // already local, and a SW cache there can serve stale bundles after updates.
-        if ('serviceWorker' in navigator && location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js')
-                    .then(registration => {
-                        console.log('Service Worker registered:', registration.scope);
-                    })
-                    .catch(error => {
-                        console.error('Service Worker registration failed:', error);
-                    });
-            });
-        }
-        
-        let deferredPrompt;
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-        });
-        
-        window.addEventListener('appinstalled', () => {
-            deferredPrompt = null;
-        });
-    </script>
+    <script src="./pwa.js"></script>
 </body>
 </html>

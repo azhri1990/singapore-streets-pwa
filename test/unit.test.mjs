@@ -796,8 +796,8 @@ test('single sg-debug console gate (core/Log.js double-gate removed v4.171)', ()
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.ok(!main.includes('installLogGate()'), 'no second log gate installed');
   assert.ok(!main.includes("from './core/Log.js'"), 'Log.js import gone');
-  const ix = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(ix.includes("localStorage.getItem('sg-debug')"), 'index inline gate retained as the single mechanism');
+  const boot = readFileSync(new URL('../public/boot.js', import.meta.url), 'utf8');
+  assert.ok(boot.includes("localStorage.getItem('sg-debug')"), 'boot gate retained as the single mechanism (extracted v4.184)');
 });
 
 test('SceneGraph slimmed to scene holder; no duplicate renderer path (v4.170)', () => {
@@ -970,6 +970,19 @@ test('combat styles picker via delegated pointerdown (v4.178)', () => {
     assert.equal(chosen, ids[1], 'non-card tap ignored');
   } finally {
     if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
+  }
+});
+
+test('CSP meta + external inline scripts extracted (v4.184)', () => {
+  const ix = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(ix.includes('http-equiv="Content-Security-Policy"'), 'CSP meta present');
+  assert.ok(ix.includes("script-src 'self' 'wasm-unsafe-eval'"), 'script-src self + wasm');
+  assert.ok(!ix.includes("script-src 'self' 'unsafe-inline'"), 'no unsafe-inline scripts');
+  assert.ok(!/^\s*<script>\s*$/m.test(ix), 'no bare inline script blocks left');
+  for (const [file, marker] of [['boot.js', '__bootErrors'], ['tips.js', '_cycleTip'], ['menu-video.js', 'menu-bg-video'], ['pwa.js', 'serviceWorker']]) {
+    const src = readFileSync(new URL('../public/' + file, import.meta.url), 'utf8');
+    assert.ok(src.includes(marker), file + ' extracted with marker ' + marker);
+    assert.ok(ix.includes('src="./' + file + '"'), file + ' referenced from index');
   }
 });
 
@@ -1598,10 +1611,10 @@ test('SingaporeGame constructs ProgressionSystem exactly once (v4.129)', () => {
 });
 
 test('boot overlay: null-body guard, 20-cap, rejection dedupe (v4.129)', () => {
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const m = html.match(/window\.__bootErrors = \[\];[\s\S]*?<\/script>/);
-  assert.ok(m, 'inline boot script found in index.html');
-  const code = m[0].replace(/<\/script>$/, '');
+  const bootSrc = readFileSync(new URL('../public/boot.js', import.meta.url), 'utf8');
+  const bootIdx = bootSrc.indexOf('window.__bootErrors = []');
+  assert.ok(bootIdx >= 0, 'boot script found in public/boot.js (extracted v4.184)');
+  const code = bootSrc.slice(bootIdx);
   const listeners = {};
   const appendedTo = [];
   const fakeEl = () => ({ style: {}, textContent: '' });
