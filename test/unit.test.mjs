@@ -24,6 +24,7 @@ import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { CharacterCustomization } from '../src/systems/CharacterCustomization.js';
 import { ActionInput } from '../src/systems/ActionInput.js';
 import { ControllerSupport } from '../src/improvements/ControllerSupport.js';
+import { WebBackend } from '../src/platform/web/WebBackend.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
@@ -776,6 +777,26 @@ test('WebView playbook: opaque GL context, pre-bound rAF, LAYER_TYPE_NONE (v4.13
   assert.ok(ma.includes('setLayerType(View.LAYER_TYPE_NONE, null)'), 'WebView layer type NONE');
 });
 
+test('WebBackend: live listeners only, dead input forwarding gone (v4.166)', async () => {
+  const prevWindow = globalThis.window;
+  const bound = [];
+  globalThis.window = { addEventListener: (t) => { bound.push(t); } };
+  try {
+    const wb = new WebBackend(null, {});
+    wb._fdx = { scene: () => ({ resize: () => {} }), dispose: () => {} };
+    await wb.init();
+    assert.ok(bound.includes('resize'), 'resize listener bound');
+    assert.ok(bound.includes('beforeunload'), 'beforeunload listener bound');
+    assert.ok(!bound.includes('keydown') && !bound.includes('touchstart') && !bound.includes('gamepadconnected'), 'dead input forwarding listeners gone');
+    assert.equal(wb._notifyInput, undefined, '_notifyInput removed');
+    const fdx = readFileSync(new URL('../src/core/Fdx.js', import.meta.url), 'utf8');
+    assert.ok(!fdx.includes("from './Input.js'"), 'Fdx Input import removed');
+    assert.ok(!fdx.includes('new Input(this)'), 'Fdx Input construction removed');
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window; else globalThis.window = prevWindow;
+  }
+});
+
 test('gamepad disconnect zeroes controller driving + destroy cleans up (v4.159)', () => {
   const prevWindow = globalThis.window;
   const added = {}, removed = [];
@@ -830,7 +851,7 @@ test('held keys dropped on blur/hidden (stuck-key fix v4.158)', () => {
   const cc = readFileSync(new URL('../src/entities/CharacterController.js', import.meta.url), 'utf8');
   assert.ok(cc.includes('boundVisibility'), 'CharacterController visibility clear');
   const wb = readFileSync(new URL('../src/platform/web/WebBackend.js', import.meta.url), 'utf8');
-  assert.ok(wb.includes("window.addEventListener('blur'"), 'WebBackend blur release');
+  assert.ok(!wb.includes('this._initKeyboard()'), 'WebBackend dead keyboard forwarding removed v4.166 (blur-release moot)');
 });
 
 test('shadow camera near/far fitted to caster range (v4.157)', () => {

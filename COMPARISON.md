@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.165 local build.
+Singapore Streets figures are from the v4.166 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.165 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.166 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,650,850 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,646,756 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,26 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.166 (S325 dead Fdx Input forwarding layer removed:
+  WebBackend._initKeyboard/_initTouch/_initGamepad forwarded every
+  key/touch/gamepad event to fdx.input().handleExternalInput() — a
+  method that never existed on core/Input.js (typeof-guarded no-op,
+  so every event paid a tree-walk + typeof check for nothing), and
+  Input.getState()/mapKey had zero consumers in src/. Worse, the
+  gamepad disconnect path called _disconnectGamepad(), which does
+  not exist anywhere — a latent ReferenceError on pad disconnect.
+  Real input (ActionInput/DesktopControls/CharacterController/
+  MobileGTAControls/ControllerSupport) never used this layer.
+  Removed: WebBackend init methods + _notifyInput + getInput/
+  getInputState (file rewritten slim, resize/beforeunload kept),
+  Fdx Input import/construction/accessor, core/Input.js deleted
+  (reachable 99->98). The v4.158 WebBackend blur-release goes with
+  it (moot once forwarding is gone; other three holders keep
+  theirs). Regression test behavioural: backend binds only
+  resize+beforeunload; v4.158 assertion updated. Unit 106/106,
+  integration PASS (incl. version-sync), smoke PASS.
+  APK 44,646,756 B (311 entries, 262 GLBs), SHA-256
+  `25304382c0774ba339484dc96a680677f6407ee1fe6a40d3a516cc15d04239b0`
 - v4.165 (S324 immutable Cache-Control for hashed bundles:
   Follow-through on S323: with the now-stable origin, HTTP caching
   persists across boots in the APK. LocalAssetServer previously

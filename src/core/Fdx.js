@@ -12,7 +12,6 @@
  */
 
 import { AssetManager } from './AssetManager.js';
-import { Input } from './Input.js';
 import { SceneGraph } from './SceneGraph.js';
 import { GameLoop } from './GameLoop.js';
 
@@ -22,7 +21,7 @@ export class Fdx {
         this._backend = options.backend || null;
         // Core components - all owned by Fdx
         this._assets = options.assets || new AssetManager(this);
-        this._input = options.input || new Input(this);
+        // v4.166: core/Input.js removed (zero consumers; see WebBackend note)
         this._scene = options.scene || new SceneGraph(this);
         this._loop = options.loop || new GameLoop(this);
         this._services = new Map();  // Registered services
@@ -33,7 +32,6 @@ export class Fdx {
     backend() { return this._backend; }
     setBackend(backend) { this._backend = backend; return this; }
     assets() { return this._assets; }
-    input() { return this._input; }
     scene() { return this._scene; }
     loop() { return this._loop; }
     services() { return this._services; }
