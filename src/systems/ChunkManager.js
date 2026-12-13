@@ -253,6 +253,49 @@ export function isBuildingColliderBox(minY, sizeX, sizeY, sizeZ) {
     return minY <= 1.0 && sizeY >= 7 && sizeX >= 4.5 && sizeZ >= 4.5 && sizeX <= 90 && sizeZ <= 90;
 }
 
+// v4.213 GTA7 biome model (world/biome.ts): thresholds + per-biome data.
+// Urbanity = radial falloff from origin + deterministic wobble (pure
+// function of seed,cx,cz). Density roll is the 4th RNG draw so legacy
+// height/width/depth draws stay aligned; both chunk generators share
+// biomeBuildingFor so meshes and colliders can never desync.
+export const BIOME_THRESHOLDS = { urbanCore: 0.78, urban: 0.58, suburb: 0.32 };
+export const BIOMES = {
+    urbanCore: { density: 0.95, heightRange: [40, 95] },
+    urban: { density: 0.8, heightRange: [18, 46] },
+    suburb: { density: 0.5, heightRange: [8, 20] },
+    rural: { density: 0.15, heightRange: [5, 11] },
+};
+export function chunkHashSeed(seed, x, z) {
+    let h = seed + x * 0x9e3779b9 + z * 0xbf58476d;
+    h = (h ^ (h >>> 15)) * 0x21f0aaad;
+    h = (h ^ (h >>> 15)) * 0x735a2d97;
+    return (h ^ (h >>> 15)) >>> 0;
+}
+export function urbanityFor(cx, cz, seed = 42) {
+    const d = Math.hypot(cx * 200 + 100, cz * 200 + 100);
+    let h = (seed * 31 + cx * 374761393 + cz * 668265263) >>> 0;
+    h = ((h ^ (h >>> 13)) * 1274126177) >>> 0;
+    const r = ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+    return Math.max(0, Math.min(1, 1 / (1 + d * 0.004) + (r - 0.5) * 0.18));
+}
+export function biomeForUrbanity(u) {
+    if (u >= BIOME_THRESHOLDS.urbanCore) return 'urbanCore';
+    if (u >= BIOME_THRESHOLDS.urban) return 'urban';
+    if (u >= BIOME_THRESHOLDS.suburb) return 'suburb';
+    return 'rural';
+}
+export function biomeBuildingFor(seed, cx, cz, bi, bj, buildableSize) {
+    const biome = biomeForUrbanity(urbanityFor(cx, cz, seed));
+    const def = BIOMES[biome];
+    const rng = new SeededRNG(chunkHashSeed(seed, cx * 4 + bi, cz * 4 + bj));
+    const h01 = rng.next();
+    const height = def.heightRange[0] + h01 * (def.heightRange[1] - def.heightRange[0]);
+    const width = 8 + rng.next() * (buildableSize - 8);
+    const depth = 8 + rng.next() * (buildableSize - 8);
+    const densityRoll = rng.next();
+    return { biome, height, width, depth, skip: densityRoll > def.density };
+}
+
 /**
  * @typedef {Object} StreamedChunkData
  * @property {Array<{mesh:any,aabb:{minX:number,maxX:number,minZ:number,maxZ:number}}>} buildings
@@ -384,33 +427,33 @@ export class StreamedWorld {
 
                 if (buildableSize <= 0) continue;
 
-                // Deterministic block content from RNG
-                const blockRng = new SeededRNG(this.hashSeed(seed, cx * blocksPerSide + bi, cz * blocksPerSide + bj));
-                
-                // Generate building
-                const buildingHeight = 10 + blockRng.next() * 40; // 10-50m
-                const buildingWidth = 8 + blockRng.next() * (buildableSize - 8);
-                const buildingDepth = 8 + blockRng.next() * (buildableSize - 8);
-                
-                const building = {
-                    x: blockX + (buildableSize - buildingWidth) / 2,
-                    y: buildingHeight / 2,
-                    z: blockZ + (buildableSize - buildingDepth) / 2,
-                    width: buildingWidth,
-                    height: buildingHeight,
-                    depth: buildingDepth,
-                };
+                // v4.213 GTA7 biome generation (shared with mesh gen via biomeBuildingFor)
+                const bb = biomeBuildingFor(seed, cx, cz, bi, bj, buildableSize);
+                if (!bb.skip) {
+                    const buildingHeight = bb.height;
+                    const buildingWidth = bb.width;
+                    const buildingDepth = bb.depth;
 
-                // AABB for collision
-                const aabb = {
-                    minX: building.x - buildingWidth / 2,
-                    maxX: building.x + buildingWidth / 2,
-                    minZ: building.z - buildingDepth / 2,
-                    maxZ: building.z + buildingDepth / 2,
-                };
+                    const building = {
+                        x: blockX + (buildableSize - buildingWidth) / 2,
+                        y: buildingHeight / 2,
+                        z: blockZ + (buildableSize - buildingDepth) / 2,
+                        width: buildingWidth,
+                        height: buildingHeight,
+                        depth: buildingDepth,
+                    };
 
-                buildings.push({ mesh: null, aabb }); // mesh created by render hook
-                colliders.push(aabb);
+                    // AABB for collision
+                    const aabb = {
+                        minX: building.x - buildingWidth / 2,
+                        maxX: building.x + buildingWidth / 2,
+                        minZ: building.z - buildingDepth / 2,
+                        maxZ: building.z + buildingDepth / 2,
+                    };
+
+                    buildings.push({ mesh: null, aabb }); // mesh created by render hook
+                    colliders.push(aabb);
+                }
 
                 // Streetlight at block corner (one per block, no duplicates across chunks)
                 if (bi === 0 && bj === 0) {
@@ -424,11 +467,7 @@ export class StreamedWorld {
 
     /** Deterministic per-chunk seed from world seed + coordinates. */
     hashSeed(seed, cx, cz) {
-        // SplitMix32
-        let h = seed + cx * 0x9e3779b9 + cz * 0xbf58476d;
-        h = (h ^ (h >>> 15)) * 0x21f0aaad;
-        h = (h ^ (h >>> 15)) * 0x735a2d97;
-        return (h ^ (h >>> 15)) >>> 0;
+        return chunkHashSeed(seed, cx, cz); // v4.213 single source (SplitMix32)
     }
 }
 

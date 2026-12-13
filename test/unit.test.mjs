@@ -12,7 +12,7 @@ import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftO
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
-import { ChunkManager, isBuildingColliderBox } from '../src/systems/ChunkManager.js';
+import { ChunkManager, StreamedWorld, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
 import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/RealisticGraphics.js';
 import { getSharedAudioContext } from '../src/core/SharedAudio.js';
@@ -396,7 +396,9 @@ test('streamed update path: budget drain, colliders, teleport unload (v4.70 regr
   assert.equal(integ.loadedChunkCount(), 25, '5x5 ring fully loaded after 13 updates');
   const sw = integ.streamedWorld;
   const cols = sw.colliders;
-  assert.equal(cols.length, 400, '25 chunks x 16 block colliders');
+  let expectCols = 0;
+  for (let cx = -2; cx <= 2; cx++) for (let cz = -2; cz <= 2; cz++) for (let bi = 0; bi < 4; bi++) for (let bj = 0; bj < 4; bj++) if (!biomeBuildingFor(42, cx, cz, bi, bj, 42).skip) expectCols++;
+  assert.equal(cols.length, expectCols, '25 chunks x biome-density block colliders (v4.213)');
   const c = cols[0];
   const r = integ.resolveCollisions(c.minX - 0.5, (c.minZ + c.maxZ) / 2, 1);
   assert.ok(Math.abs(r.x - (c.minX - 1)) < 1e-3, 'circle outside minX face pushed out to face-radius');
@@ -1357,6 +1359,25 @@ test('pooled tracer projectiles (v4.211)', () => {
   assert.equal(g._tracers.filter(t => t.life > 0).length, 0, 'zero-length shot ignored');
   const cs = readFileSync(new URL('../src/combat/CombatSystem.js', import.meta.url), 'utf8');
   assert.ok(cs.includes('spawnTracer?.('), 'ranged attacks spawn tracers');
+});
+
+test('GTA7 biome generation + mesh/collider sync (v4.213)', () => {
+  assert.equal(biomeForUrbanity(0.9), 'urbanCore');
+  assert.equal(biomeForUrbanity(0.78), 'urbanCore', 'core threshold boundary');
+  assert.equal(biomeForUrbanity(0.7), 'urban');
+  assert.equal(biomeForUrbanity(0.4), 'suburb');
+  assert.equal(biomeForUrbanity(0.1), 'rural');
+  assert.ok(urbanityFor(0, 0, 42) > urbanityFor(8, 8, 42), 'centre denser than fringe');
+  const a = biomeBuildingFor(42, 0, 0, 1, 2, 42);
+  assert.deepEqual(a, biomeBuildingFor(42, 0, 0, 1, 2, 42), 'deterministic per block');
+  const def = BIOMES[a.biome];
+  assert.ok(a.height >= def.heightRange[0] && a.height <= def.heightRange[1], `height ${a.height} in ${a.biome} range`);
+  const sw = new StreamedWorld({ chunkSize: 200, seed: 42, loadRadius: 1, unloadRadius: 2 }, {});
+  const data = sw.generateChunk(2, -1);
+  let expect = 0;
+  for (let bi = 0; bi < 4; bi++) for (let bj = 0; bj < 4; bj++) if (!biomeBuildingFor(42, 2, -1, bi, bj, 42).skip) expect++;
+  assert.equal(data.colliders.length, expect, 'colliders sync with shared biome helper');
+  assert.equal(data.buildings.length, expect, 'buildings sync with shared biome helper');
 });
 
 test('vehicle profile radii from mass (v4.211)', () => {

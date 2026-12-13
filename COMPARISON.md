@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.212 local build.
+Singapore Streets figures are from the v4.213 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.212 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.213 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,659,298 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,663,387 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,31 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.213 (S373 GTA7 biome generation for streamed chunks:
+  Ported world/biome.ts model into ChunkManager (pure/Three-free):
+  BIOME_THRESHOLDS verbatim (core .78 / urban .58 / suburb .32),
+  BIOMES table with GTA7 density+heightRange values (urbanCore
+  .95 [40,95], urban .8 [18,46], suburb .5 [8,20], rural .15 [5,11]),
+  urbanityFor = radial falloff + deterministic hash wobble (pure
+  function of seed,cx,cz), biomeForUrbanity classifier.
+  Shared biomeBuildingFor(seed,cx,cz,bi,bj,buildable) now drives BOTH
+  StreamedWorld.generateChunk (colliders) and mesh generation —
+  density roll is the 4th RNG draw so legacy width/depth sequences
+  stay aligned; centre chunks grow 40-95m glass towers, fringe
+  thins to sparse low rural lots. Mesh material by height already
+  mapped glass/concrete/brick compatibly. Existing v4.70 streaming
+  regression updated to biome-aware collider count (177 of 400 lots
+  in the 5x5 ring at seed 42).
+  A* lattice routing assessed and NOT built: authored road network
+  is a single cross (World.createRoads: 300x20 + 20x300 planes), not
+  a lattice — GTA7-style routing would fight the visuals; police
+  keep pursuit+separation+feeler (their R038/R039 remain upstream
+  research items too). WASM remains upstream NO-GO (agreed).
+  Tests: behavioural biome thresholds/determinism/range + collider
+  sync proof. Unit 154/154, integration PASS (incl. version-sync),
+  smoke PASS.
+  APK 44,663,387 B (311 entries, 262 GLBs), SHA-256
+  `bbf1f9c06559f487638f56cf40f7808370a9a8569a7f803877b8715038123da6`
 - v4.212 (S372 drive-by tranche:
   (1) CombatSystem vehicle wrecks: damageTarget on Vehicle_* targets
   now explodes + recycles traffic entries to route start at full

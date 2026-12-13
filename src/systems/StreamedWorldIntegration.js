@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { StreamedWorld } from './ChunkManager.js';
+import { StreamedWorld, biomeBuildingFor } from './ChunkManager.js'; // v4.213 shared biome gen
 import { cullScaleForLod, AUTHORED_CULL_RADIUS, PROP_CULL_RADIUS, _registerAuthoredForCull, _registerPropForCull } from '../improvements/GltfHeroVehicles.js';
 import { buildAuthoredBuildingPlacements } from '../improvements/GltfHeroVehicles.js';
 import { ProceduralTextures } from '../systems/ProceduralTextures.js';
@@ -272,11 +272,12 @@ export class StreamedWorldIntegration {
 
                 if (buildableSize <= 0) continue;
 
-                const blockRng = new SeededRNG(this.hashSeed(this.config.seed, cx * blocksPerSide + bi, cz * blocksPerSide + bj));
-                
-                const buildingHeight = 10 + blockRng.next() * 40;
-                const buildingWidth = 8 + blockRng.next() * (buildableSize - 8);
-                const buildingDepth = 8 + blockRng.next() * (buildableSize - 8);
+                // v4.213 GTA7 biome generation — MUST match ChunkManager colliders
+                const bb = biomeBuildingFor(this.config.seed, cx, cz, bi, bj, buildableSize);
+                if (bb.skip) continue;
+                const buildingHeight = bb.height;
+                const buildingWidth = bb.width;
+                const buildingDepth = bb.depth;
                 
                 const x = blockX + (buildableSize - buildingWidth) / 2;
                 const y = buildingHeight / 2;
