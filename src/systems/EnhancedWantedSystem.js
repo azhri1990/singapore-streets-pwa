@@ -5,13 +5,32 @@ import { disposeOwnedVehicle } from '../improvements/SingaporeVehicles.js'; // v
  * Heat-based with witnessing, escalation, cooling
  */
 
+// v4.196: pure sight/cooling helpers. lastSeen is sim-ms; 0 = never seen.
+export function isSeenRecently(nowMs, lastSeenMs, windowSec = 2) {
+    return (lastSeenMs || 0) > 0 && ((nowMs - lastSeenMs) / 1000) < windowSec;
+}
+
+// True when any police unit is within sight range of (tx,tz). Units may be
+// live {mesh:{position}} entries or plain {x,z} fixtures (tests).
+export function anyPoliceSees(units, tx, tz, range = 60) {
+    if (!units?.length || tx === undefined || tz === undefined) return false;
+    const r2 = range * range;
+    for (const u of units) {
+        const p = u?.mesh?.position || u?.position || u;
+        if (!p || p.x === undefined) continue;
+        const dx = p.x - tx, dz = p.z - tz;
+        if (dx * dx + dz * dz < r2) return true;
+    }
+    return false;
+}
+
 export class EnhancedWantedSystem {
     constructor(game) {
         this.game = game;
         this.heat = 0;
         this.maxHeat = 2900;
         this.lastCrime = -99;
-        this.lastSeen = 0;
+        this.lastSeen = (this._simNowMs || 0); // v4.196 stamp (was =0: seenRecently could never fire)
         this.peak = 0;
         
         // Thresholds for star levels
@@ -133,7 +152,7 @@ export class EnhancedWantedSystem {
             this.heat = Math.min(this.heat, this.thresholds[capStar + 1] - 8);
         }
         
-        this.lastSeen = 0;
+        this.lastSeen = (this._simNowMs || 0); // v4.196 stamp (was =0: seenRecently could never fire)
         
         const after = this.getStars();
         if (after > before) {
@@ -177,7 +196,7 @@ export class EnhancedWantedSystem {
         const capStar = Math.min(5, beforeStars + 1);
         if (capStar < 5) this.heat = Math.min(this.heat, this.thresholds[capStar + 1] - 8);
         this.lastCrime = (this._simNowMs || 0);
-        this.lastSeen = 0;
+        this.lastSeen = (this._simNowMs || 0); // v4.196 stamp (was =0: seenRecently could never fire)
         if (this.getStars() > beforeStars && this.game.showNotification) {
             this.game.showNotification('🚨 WANTED', `Wanted level: ${this.getStars()} stars`);
         }
@@ -230,7 +249,7 @@ export class EnhancedWantedSystem {
         const before = this.getStars();
         this.heat = Math.max(this.heat + 55 * (1 + before * 0.10), this.thresholds[1] + 5);
         this.heat = Math.min(this.maxHeat, this.heat);
-        this.lastSeen = 0;
+        this.lastSeen = (this._simNowMs || 0); // v4.196 stamp (was =0: seenRecently could never fire)
         
         if (this.getStars() > before) {
             if (this.game.showNotification) {
@@ -248,7 +267,7 @@ export class EnhancedWantedSystem {
         this.heat = n === 0 ? 0 : this.thresholds[n] + 25;
         if (n > 0) {
             this.lastCrime = (this._simNowMs || 0);
-            this.lastSeen = 0;
+            this.lastSeen = (this._simNowMs || 0); // v4.196 stamp (was =0: seenRecently could never fire)
         }
         if (this.game.showNotification) {
             this.game.showNotification('🚨 WANTED', `Wanted level: ${n} stars`);
@@ -356,8 +375,13 @@ export class EnhancedWantedSystem {
         const timeSinceCrime = (now - this.lastCrime) / 1000;
         
         if (timeSinceCrime > 20) { // ONE_STAR_HOLD
-            // Check if seen by police
-            const seenRecently = (now - this.lastSeen) / 1000 < 2;
+            // v4.196: stamp sightings every tick — any police unit within
+            // 60m of the player (vehicle or on-foot) has eyes on you.
+            try {
+                const tp = this.game.player?.currentVehicle?.position || this.game.player?.position;
+                if (tp && anyPoliceSees(this.policeUnits, tp.x, tp.z, 60)) this.lastSeen = now;
+            } catch (e) { /* ignore */ }
+            const seenRecently = isSeenRecently(now, this.lastSeen);
             
             if (seenRecently) {
                 // Chase cooling - slower

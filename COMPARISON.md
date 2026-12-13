@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.195 local build.
+Singapore Streets figures are from the v4.196 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.195 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.196 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,651,096 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,651,100 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,26 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.196 (S356 wanted sighting stamp + chase cooling live:
+  Audit: EnhancedWantedSystem.lastSeen was only ever assigned
+  0 (init + all 4 crime paths: reportCrime, commitCrime,
+  noteGunfire, setWanted) and never stamped with sim-time, so
+  seenRecently=(now-lastSeen)<2s in update() cooling was always
+  false by the time cooling starts (>20s after last crime) —
+  the slow chase-cooling branch (0.5 heat/s vs 2/s) was dead.
+  Fixed GTA-style: (1) all crime paths now stamp
+  lastSeen=_simNowMs; (2) update() stamps lastSeen every tick
+  any police unit is within 60m sight range of the player
+  vehicle/on-foot position (anyPoliceSees, supports live
+  {mesh:{position}} units and plain fixtures); (3) cooling
+  branch now uses pure isSeenRecently(now,lastSeen,2s).
+  Effect: heat now cools 4x slower while police have eyes on
+  you, fast when hidden — breaking line of sight matters.
+  Tests: behavioural isSeenRecently windows/sentinel +
+  anyPoliceSees ranges/shapes + guards (no =0 stamps remain).
+  Unit 137/137, integration PASS (incl. version-sync), smoke PASS.
+  APK 44,651,100 B (311 entries, 262 GLBs), SHA-256
+  `356cd08da46a50d360ee2e48a11ac31e4e9b80efed0f0f464406c5a57750c92e`
 - v4.195 (S355 traffic-light phase sync + AI stop-at-red:
   Audit: SingaporeDetails signal heads shared 3 materials
   across all 5 intersections (every lamp always lit, static),

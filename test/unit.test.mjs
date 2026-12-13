@@ -10,7 +10,7 @@ import { ArcadeVehicleController, crashDamage } from '../src/systems/ArcadeVehic
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
-import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
+import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, isBuildingColliderBox } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
@@ -1225,6 +1225,22 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   const src = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
   assert.ok(src.includes('triggerSmoke'), 'damage smoke wired');
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
+});
+
+test('wanted sighting stamp + chase cooling (v4.196)', () => {
+  assert.equal(isSeenRecently(10000, 9000), true, 'seen 1s ago');
+  assert.equal(isSeenRecently(10000, 7000), false, 'seen 3s ago expired');
+  assert.equal(isSeenRecently(10000, 0), false, 'never seen (0 sentinel)');
+  assert.equal(isSeenRecently(10000, 8500, 1), false, 'custom window respected');
+  assert.equal(anyPoliceSees([{ x: 10, z: 0 }], 0, 0), true, 'plain entry in range');
+  assert.equal(anyPoliceSees([{ x: 100, z: 0 }], 0, 0), false, 'plain entry out of range');
+  assert.equal(anyPoliceSees([{ mesh: { position: { x: 0, z: 30 } } }], 0, 0, 60), true, 'live unit shape');
+  assert.equal(anyPoliceSees([], 0, 0), false, 'no units');
+  assert.equal(anyPoliceSees(null, 0, 0), false, 'null units safe');
+  const src = readFileSync(new URL('../src/systems/EnhancedWantedSystem.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes('this.lastSeen = 0'), 'no more zero-stamp sites');
+  assert.ok(src.split('this.lastSeen = (this._simNowMs || 0)').length - 1 >= 4, 'crime paths stamp sightings');
+  assert.ok(src.includes('anyPoliceSees(this.policeUnits'), 'update stamps police sightings per tick');
 });
 
 test('traffic signal phase clock + stop decision + wiring (v4.195)', () => {
