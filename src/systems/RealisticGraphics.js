@@ -313,7 +313,7 @@ export class RealisticGraphics {
         // composer OutputPass) and soft PCF shadows (PCF aliased badly).
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.12;
+        renderer.toneMappingExposure = 1.15; // v4.198 GTA7-exact ACES exposure
         renderer.shadowMap.enabled = quality.shadows;
         renderer.shadowMap.type = THREE.PCFShadowMap // v4.136: PCFSoft removed in r187;
         renderer.shadowMap.autoUpdate = true;

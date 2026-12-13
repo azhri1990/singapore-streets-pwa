@@ -5,11 +5,11 @@ const _UP = new THREE.Vector3(0, 1, 0); // v4.113: shared axis (was allocated pe
 
 // Wet-road handling factors (v2.47) — pure, unit-tested headless.
 export function wetGripFactor(raining) { return raining ? 0.72 : 1; }
-// v4.194: gta7-style crash damage — pure: free bumps below 3 m/s closing
-// speed, then linear damage capped per hit. Unit-tested headless.
+// v4.198 GTA7-exact crash damage (VehicleModel.ts): free at <=12 m/s,
+// 1.0 health per m/s above, capped at 30% of 100 per single hit.
 export function crashDamage(impactSpeed) {
     const s = Math.abs(impactSpeed || 0);
-    return s <= 3 ? 0 : Math.min(34, (s - 3) * 1.6);
+    return Math.min(30, Math.max(0, s - 12) * 1.0);
 }
 // GLB door swing envelope (v2.53): opens 0-0.3s, holds, closes by 1.2s.
 export function doorSwingAngle(t) {

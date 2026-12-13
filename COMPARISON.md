@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.197 local build.
+Singapore Streets figures are from the v4.198 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.197 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.198 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,651,103 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,655,199 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,47 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.198 (S358 REBUILD baseline: controls=SA Mobile, gameplay/graphics=GTA7:
+  User directive: controls/settings follow GTA SA Mobile exactly;
+  graphics/gameplay follow GTA 7 (Grand Turbo Anarchy) exactly.
+  GTA7 source constants adopted verbatim this tranche:
+  GAMEPLAY: (1) crashDamage exact (VehicleModel.ts): free <=12 m/s,
+  x1.0 above, cap 30/hit (was free 3 / x1.6 / cap 34).
+  (2) Heat model exact (main.ts): scale 0-100 (was 2900), stars =
+  ceil(heat/20) via thresholds [0,1,21,41,61,81], maxStars 5 (was 6);
+  grace rule: wanted holds while any police unit sees you (60m
+  stamp from v4.196 retained), cools 11/s only after 4s unseen
+  (heatDecayFor pure helper; replaces 20s hold + 0.5/2 per-s rates);
+  noteGunfire 55->12 rescaled to 0-100; setWanted clamps to maxHeat.
+  Crime table retained as superset (GTA7 slice only defines runover
+  CRIME_HEAT=16); per-crime star-cap (+1) still governs gains.
+  GRAPHICS: (3) qualityPixelRatio tiers exact low1/mid1.5/high2
+  (high preset dpr 1.5->2, flagship lift cap 3.25->2; governor
+  still sheds under load). (4) ACES exposure 1.15 init in
+  GU+RealisticGraphics (GU per-frame day grading retained as delta).
+  PCFSoftShadowMap: constant exists in r187 but WebGLShadowMap has
+  no soft branch (falls back to PCF + warn) — PCFShadowMap kept.
+  CONTROLS/SETTINGS (SA Mobile): (5) steering tri-mode now a real
+  Settings>Touch selector (Buttons/Analog Stick/Tilt) via new
+  MobileGTAControls.setDriveMode() (pad button still cycles; tilt
+  permission flow preserved). (6) Auto-Accelerate driving option
+  (throttle forced unless braking). (7) Invert Camera Y for touch
+  drag. Plus prior SA-Mobile parity: 3 contextual schemes, size/
+  opacity/position/mirror customization, camera sensitivity,
+  auto-aim toggle (v4.192), auto-sprint at stick edge.
+  DELIBERATE DELTAS (documented, next tranches): sim stays 30Hz
+  fixed (GTA7 uses 60Hz loop — SA-Mobile speed lock + device perf
+  retained per standing objective; fps slider still allows 60);
+  post chain retained on High/Ultra (GTA7 has none — realistic-
+  look directive wins); ped flee/run-over reactions, police
+  steering blend (pursuit lead/separation/obstacle probe), and
+  GTA7 single-physics-for-all-cars not yet ported.
+  Tests: GTA7 crash/heat behavioural (updated v4.194 numbers) +
+  tier/exposure/settings guards; wanted fixture stub updated for
+  hold-while-seen UI refresh. Unit 139/139, integration PASS,
+  smoke PASS. NOTE APK size jumped +4,096 B this build.
+  APK 44,655,199 B (311 entries, 262 GLBs), SHA-256
+  `174449906af8d564d5a16aeadc175c82af9396ea64d519e392bb5d12d25257c7`
 - v4.197 (S357 entire-build sweep: crash audio/dust + persistence:
   Full-build audit (tests green at entry: 137 unit/integration/
   smoke) of every documented dead system. Fixed:

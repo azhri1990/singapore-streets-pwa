@@ -271,9 +271,14 @@ export class MobileGTAControls {
 
     // SA-mobile tri-mode driving: buttons (default) / analog stick / device tilt.
     // v4.192: stick mode added (was buttons/tilt only); button cycles all three.
-    _toggleTilt() {
-        const cur = this._settings.driveMode;
-        const mode = cur === 'buttons' ? 'stick' : cur === 'stick' ? 'tilt' : 'buttons';
+    // v4.198: SA-Mobile steering-mode selector — Settings Touch tab calls
+    // setDriveMode(mode); pad button cycles when mode is omitted.
+    setDriveMode(mode) {
+        if (mode === undefined || mode === null) {
+            const cur = this._settings?.driveMode;
+            mode = cur === 'buttons' ? 'stick' : cur === 'stick' ? 'tilt' : 'buttons';
+        }
+        if (mode !== 'stick' && mode !== 'tilt') mode = 'buttons';
         this._settings.driveMode = mode;
         this.saveSettings();
         try { if (this._tiltBtn) this._tiltBtn.textContent = mode === 'tilt' ? '📐' : mode === 'stick' ? '🕹️' : '🔘'; } catch (e) { /* ignore */ }
@@ -290,6 +295,8 @@ export class MobileGTAControls {
             } else enable();
         } catch (e) { enable(); }
     }
+
+    _toggleTilt() { this.setDriveMode(); } // v4.198: pad button cycles buttons -> stick -> tilt
 
     _bindTilt() {
         if (this._tiltBound) return;
@@ -339,7 +346,7 @@ export class MobileGTAControls {
                 // v4.192: camera sensitivity setting (SA Mobile/Definitive expose it; was hardcoded 0.005)
                 const camSens = Math.max(0.3, Math.min(3, this._settings?.cameraSensitivity ?? 1));
                 this.game.player.rotation.y -= deltaX * 0.005 * camSens;
-                this.game.player.rotation.x -= deltaY * 0.005 * camSens;
+                this.game.player.rotation.x -= deltaY * 0.005 * camSens * (this._settings?.invertCamY ? -1 : 1); // v4.198 SA-Mobile invert camera Y
                 this.game.player.rotation.x = Math.max(-Math.PI/3, Math.min(Math.PI/3, this.game.player.rotation.x));
             }
 
@@ -591,7 +598,7 @@ export class MobileGTAControls {
             const stickX = this.joystickInput?.x || 0;
             const stickSteer = this._settings.driveMode === 'stick' ? (Math.abs(stickX) > 0.12 ? stickX : 0) : null;
             this.game.actionInput?.setTouchDriving({
-                throttle: this.drivingButtons.throttle ? 1 : 0,
+                throttle: (this.drivingButtons.throttle || (this._settings?.autoAccelerate && !this.drivingButtons.brake)) ? 1 : 0, // v4.198 SA-Mobile auto-accelerate
                 brake: this.drivingButtons.brake ? 1 : 0,
                 steer: stickSteer !== null ? stickSteer : (this.drivingButtons.right ? 1 : 0) - (this.drivingButtons.left ? 1 : 0),
                 handbrake: Boolean(this.drivingButtons.handbrake)

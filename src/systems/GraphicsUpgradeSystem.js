@@ -419,7 +419,7 @@ export class GraphicsUpgradeSystem {
         const r = this.game.renderer;
         if (!r) return;
         r.toneMapping = THREE.ACESFilmicToneMapping;
-        r.toneMappingExposure = 1.12;
+        r.toneMappingExposure = 1.15; // v4.198 GTA7-exact (per-frame day grading still applies below)
         // Final word on shadow filtering. v4.136: PCFSoftShadowMap was
         // removed in three r187 (WebGLShadowMap falls back to PCFShadowMap
         // with a warning; PCF is soft now) — set PCF explicitly.

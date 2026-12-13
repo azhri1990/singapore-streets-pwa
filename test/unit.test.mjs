@@ -10,7 +10,7 @@ import { ArcadeVehicleController, crashDamage } from '../src/systems/ArcadeVehic
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
-import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees } from '../src/systems/EnhancedWantedSystem.js';
+import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, isBuildingColliderBox } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
@@ -1227,6 +1227,28 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
 });
 
+test('GTA7 heat model + graphics tiers + SA-Mobile settings (v4.198 rebuild)', () => {
+  assert.equal(heatDecayFor(true, 99, 1), 0, 'held while seen (GTA7)');
+  assert.equal(heatDecayFor(false, 3, 1), 0, 'inside 4s grace');
+  assert.equal(heatDecayFor(false, 5, 1), 11, 'decay 11/s after grace');
+  assert.equal(heatDecayFor(false, 5, 0.5), 5.5, 'decay scales with dt');
+  const ew = readFileSync(new URL('../src/systems/EnhancedWantedSystem.js', import.meta.url), 'utf8');
+  assert.ok(ew.includes('this.maxHeat = 100'), 'heat scale 0-100');
+  assert.ok(ew.includes('this.thresholds = [0, 1, 21, 41, 61, 81]'), 'stars = ceil(heat/20) thresholds');
+  assert.ok(ew.includes('this.maxStars = 5'), 'GTA7 five-star cap');
+  const qm = readFileSync(new URL('../src/systems/QualityManager.js', import.meta.url), 'utf8');
+  assert.ok(qm.includes("high: {\n      dpr: 2,"), 'GTA7 high tier DPR cap 2');
+  assert.ok(qm.includes('Math.min(dprNow, 2)'), 'DPR lift capped at GTA7 high tier');
+  const rgSrc = readFileSync(new URL('../src/systems/RealisticGraphics.js', import.meta.url), 'utf8');
+  assert.ok(rgSrc.includes('toneMappingExposure = 1.15'), 'GTA7 ACES exposure 1.15');
+  const mgc = readFileSync(new URL('../src/improvements/MobileGTAControls.js', import.meta.url), 'utf8');
+  assert.ok(mgc.includes('setDriveMode(mode)'), 'SA-Mobile steering selector API');
+  assert.ok(mgc.includes('autoAccelerate'), 'SA-Mobile auto-accelerate wired');
+  assert.ok(mgc.includes('invertCamY'), 'SA-Mobile invert camera Y wired');
+  const so = readFileSync(new URL('../src/ui/SettingsOverlay.js', import.meta.url), 'utf8');
+  assert.ok(so.includes('data-drive-mode') && so.includes('touch-autoacc') && so.includes('touch-invcam'), 'Touch tab exposes tri-mode/auto-acc/invertY');
+});
+
 test('crash sound + dust thresholds, character/progression wiring (v4.197)', () => {
   const avc = Object.create(ArcadeVehicleController.prototype);
   const calls = [];
@@ -1300,10 +1322,11 @@ test('traffic signal phase clock + stop decision + wiring (v4.195)', () => {
 
 test('building crash damage via closing speed (v4.194)', () => {
   assert.equal(crashDamage(0), 0, 'stationary no damage');
-  assert.equal(crashDamage(3), 0, 'free-bump threshold');
-  assert.ok(Math.abs(crashDamage(10) - 11.2) < 1e-9, 'linear above threshold');
-  assert.equal(crashDamage(100), 34, 'per-hit cap');
-  assert.ok(Math.abs(crashDamage(-10) - 11.2) < 1e-9, 'abs closing speed');
+  assert.equal(crashDamage(12), 0, 'GTA7 free threshold <=12 m/s');
+  assert.equal(crashDamage(10), 0, 'below GTA7 free threshold');
+  assert.equal(crashDamage(20), 8, 'GTA7 scale 1.0 above 12');
+  assert.equal(crashDamage(100), 30, 'GTA7 cap 30% per hit');
+  assert.equal(crashDamage(-20), 8, 'abs closing speed');
   const avc = Object.create(ArcadeVehicleController.prototype);
   const calls = [];
   let push = 0.5;
@@ -1316,12 +1339,12 @@ test('building crash damage via closing speed (v4.194)', () => {
   const state = { speed: 20, condition: 50 };
   avc._resolveVehicleCollisions(vehicle, state, 1 / 30); // push .5m @30Hz = 15 m/s closing
   assert.equal(vehicle.position.x, 9.5, 'pushed out of building');
-  assert.ok(Math.abs(state.condition - (50 - 19.2)) < 1e-9, `crashDamage(15)=19.2 applied, got ${state.condition}`);
-  assert.deepEqual(calls, [['sparks', 14]], 'sparks scaled + capped');
+  assert.ok(Math.abs(state.condition - 47) < 1e-9, `GTA7 crashDamage(15)=3 applied, got ${state.condition}`);
+  assert.deepEqual(calls, [['sparks', 3]], 'sparks scaled by GTA7 damage');
   assert.equal(state.speed, 6, 'speed bled to 30% on moderate hit');
   push = 0.01; calls.length = 0;
   avc._resolveVehicleCollisions(vehicle, state, 1 / 30); // 0.3 m/s scrape
-  assert.ok(Math.abs(state.condition - 30.8) < 1e-9 && calls.length === 0, 'wall scrape below threshold is free');
+  assert.ok(Math.abs(state.condition - 47) < 1e-9 && calls.length === 0, 'wall scrape below GTA7 threshold is free');
   const noGrid = Object.create(ArcadeVehicleController.prototype);
   noGrid.game = {};
   noGrid._resolveVehicleCollisions(vehicle, state, 1 / 30); // must not throw
@@ -1812,6 +1835,8 @@ test('per-frame InstancedMesh buffers use DynamicDrawUsage (v4.137)', () => {
 test('wanted police update moves units via scratch vector (v4.134)', () => {
   const ws = Object.create(EnhancedWantedSystem.prototype);
   ws.heat = 100;
+  ws.game = { player: { position: { x: 1000, y: 0, z: 1000 } } }; // v4.198 unseen (far from unit)
+  ws.updateUI = () => {}; // v4.198: cooling refreshes UI while wanted
   ws.lastCrime = Date.now();
   ws.lastSeen = Date.now();
   ws.policeUnits = [{

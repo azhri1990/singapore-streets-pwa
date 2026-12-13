@@ -5,6 +5,13 @@ import { disposeOwnedVehicle } from '../improvements/SingaporeVehicles.js'; // v
  * Heat-based with witnessing, escalation, cooling
  */
 
+// v4.198 GTA7-exact cooling: hold while seen; after 4s unseen grace,
+// decay 11 heat/s (0-100 scale). Pure/unit-tested.
+export function heatDecayFor(seenNow, unseenSec, delta) {
+    if (seenNow) return 0;
+    return unseenSec > 4 ? 11 * (delta || 0) : 0;
+}
+
 // v4.196: pure sight/cooling helpers. lastSeen is sim-ms; 0 = never seen.
 export function isSeenRecently(nowMs, lastSeenMs, windowSec = 2) {
     return (lastSeenMs || 0) > 0 && ((nowMs - lastSeenMs) / 1000) < windowSec;
@@ -28,14 +35,14 @@ export class EnhancedWantedSystem {
     constructor(game) {
         this.game = game;
         this.heat = 0;
-        this.maxHeat = 2900;
+        this.maxHeat = 100; // v4.198 GTA7-exact heat scale (was 2900)
         this.lastCrime = -99;
         this.lastSeen = (this._simNowMs || 0); // v4.196 stamp (was =0: seenRecently could never fire)
         this.peak = 0;
-        
-        // Thresholds for star levels
-        this.thresholds = [0, 138, 366, 698, 1148, 1730, 2450];
-        this.maxStars = 6;
+
+        // Thresholds for star levels: GTA7 starsFromHeat = ceil(heat/20), 0-5
+        this.thresholds = [0, 1, 21, 41, 61, 81];
+        this.maxStars = 5;
         
         // Heat values for crimes
         this.crimeHeat = {
@@ -247,7 +254,7 @@ export class EnhancedWantedSystem {
         this.lastCrime = now;
         
         const before = this.getStars();
-        this.heat = Math.max(this.heat + 55 * (1 + before * 0.10), this.thresholds[1] + 5);
+        this.heat = Math.max(this.heat + 12 * (1 + before * 0.10), this.thresholds[1] + 5); // v4.198 rescaled to 0-100 heat (was 55)
         this.heat = Math.min(this.maxHeat, this.heat);
         this.lastSeen = (this._simNowMs || 0); // v4.196 stamp (was =0: seenRecently could never fire)
         
@@ -264,7 +271,7 @@ export class EnhancedWantedSystem {
     setWanted(n) {
         n = Math.max(0, Math.min(this.maxStars, Math.floor(n)));
         if (n === 0) this.peak = 0;
-        this.heat = n === 0 ? 0 : this.thresholds[n] + 25;
+        this.heat = n === 0 ? 0 : Math.min(this.maxHeat, this.thresholds[n] + 25); // v4.198 clamp to 0-100
         if (n > 0) {
             this.lastCrime = (this._simNowMs || 0);
             this.lastSeen = (this._simNowMs || 0); // v4.196 stamp (was =0: seenRecently could never fire)
@@ -370,33 +377,20 @@ export class EnhancedWantedSystem {
             });
         }
         
-        // Cooling system
+        // Cooling system (v4.198 GTA7-exact): stamp sightings every tick;
+        // wanted HOLDS while seen, cools 11/s after a 4s unseen grace
+        // (measured from last sighting or last crime, whichever newer).
         const now = (this._simNowMs || 0);
-        const timeSinceCrime = (now - this.lastCrime) / 1000;
-        
-        if (timeSinceCrime > 20) { // ONE_STAR_HOLD
-            // v4.196: stamp sightings every tick — any police unit within
-            // 60m of the player (vehicle or on-foot) has eyes on you.
-            try {
-                const tp = this.game.player?.currentVehicle?.position || this.game.player?.position;
-                if (tp && anyPoliceSees(this.policeUnits, tp.x, tp.z, 60)) this.lastSeen = now;
-            } catch (e) { /* ignore */ }
-            const seenRecently = isSeenRecently(now, this.lastSeen);
-            
-            if (seenRecently) {
-                // Chase cooling - slower
-                this.heat = Math.max(0, this.heat - 0.5 * delta);
-            } else {
-                // Normal cooling
-                this.heat = Math.max(0, this.heat - 2 * delta);
-            }
-            
-            this.updateUI();
-            
-            if (this.heat <= 0) {
-                this.clearWanted();
-            }
-        }
+        let seenNow = false;
+        try {
+            const tp = this.game.player?.currentVehicle?.position || this.game.player?.position;
+            if (tp && anyPoliceSees(this.policeUnits, tp.x, tp.z, 60)) { this.lastSeen = now; seenNow = true; }
+        } catch (e) { /* ignore */ }
+        const unseenFor = seenNow ? 0 : (now - Math.max(this.lastSeen || 0, this.lastCrime || 0)) / 1000;
+        const decay = heatDecayFor(seenNow, unseenFor, delta);
+        if (decay > 0) this.heat = Math.max(0, this.heat - decay);
+        this.updateUI();
+        if (this.heat <= 0) this.clearWanted();
     }
     
     getStars() {

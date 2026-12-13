@@ -49,7 +49,7 @@ export class QualityManager {
       maxDrawCalls: 250
     },
     high: {
-      dpr: 1.5,
+      dpr: 2, // v4.198 GTA7-exact quality tiers: low 1 / medium 1.5 / high 2
       shadows: true,
       shadowMapSize: 1024,
       antialias: true,
@@ -106,7 +106,7 @@ export class QualityManager {
     try {
       const dprNow = window.devicePixelRatio || 1;
       if (this.quality === 'high' && dprNow >= 2.5 && (navigator.hardwareConcurrency || 4) >= 6) {
-        this.preset.dpr = Math.min(dprNow, 3.25);
+        this.preset.dpr = Math.min(dprNow, 2); // v4.198 GTA7 high-tier cap is 2 (governor still sheds under load)
       }
     } catch (e) { /* ignore */ }
     this._loadDrawDistance();

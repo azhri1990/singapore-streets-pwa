@@ -23,7 +23,7 @@ export class SettingsOverlay {
                 graphics: sanitizeGraphics({ quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true, ...JSON.parse(localStorage.getItem('sg-graphics') || '{}') }),
                 sound: sanitizeSound({ master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false, ...JSON.parse(localStorage.getItem('sg-sound') || '{}') }),
                 controls: { gamepad: true, gamepadDeadzone: 0.15, invertY: false, vibration: true, keyboardRemap: {}, ...JSON.parse(localStorage.getItem('sg-controls') || '{}') },
-                touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7, cameraSensitivity: 1.0, autoAim: true, ...JSON.parse(localStorage.getItem('sg-touch') || '{}') }, // v4.192
+                touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7, cameraSensitivity: 1.0, autoAim: true, driveMode: 'buttons', autoAccelerate: false, invertCamY: false, ...JSON.parse(localStorage.getItem('sg-touch') || '{}') }, // v4.192/v4.198
                 updates: { autoCheck: true, lastCheck: 0, channel: 'stable', ...JSON.parse(localStorage.getItem('sg-updates') || '{}') }
             };
         } catch {
@@ -31,7 +31,7 @@ export class SettingsOverlay {
                 graphics: sanitizeGraphics({ quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true }),
                 sound: sanitizeSound({ master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false }),
                 controls: { gamepad: true, gamepadDeadzone: 0.15, invertY: false, vibration: true, keyboardRemap: {} },
-                touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7, cameraSensitivity: 1.0, autoAim: true }, // v4.192
+                touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7, cameraSensitivity: 1.0, autoAim: true, driveMode: 'buttons', autoAccelerate: false, invertCamY: false }, // v4.192/v4.198
                 updates: { autoCheck: true, lastCheck: 0, channel: 'stable' }
             };
         }
@@ -386,6 +386,22 @@ export class SettingsOverlay {
                         <span>Auto-Aim (touch combat assist)</span>
                     </div>
                     <div style="grid-column: 1/-1;">
+                        <label style="display: block; margin-bottom: 8px;">Driving Steering Mode (SA Mobile tri-mode)</label>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button data-drive-mode="buttons" style="flex: 1; min-width: 110px; padding: 12px; border: 0; border-radius: 8px; background: ${(t.driveMode || 'buttons') === 'buttons' ? '#0066cc' : '#374151'}; color: #fff; font-weight: bold; cursor: pointer;">🔘 Buttons</button>
+                            <button data-drive-mode="stick" style="flex: 1; min-width: 110px; padding: 12px; border: 0; border-radius: 8px; background: ${t.driveMode === 'stick' ? '#0066cc' : '#374151'}; color: #fff; font-weight: bold; cursor: pointer;">🕹️ Analog Stick</button>
+                            <button data-drive-mode="tilt" style="flex: 1; min-width: 110px; padding: 12px; border: 0; border-radius: 8px; background: ${t.driveMode === 'tilt' ? '#0066cc' : '#374151'}; color: #fff; font-weight: bold; cursor: pointer;">📐 Tilt</button>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                        <input type="checkbox" id="touch-autoacc" ${t.autoAccelerate ? 'checked' : ''} style="width: 20px; height: 20px;">
+                        <span>Auto-Accelerate (driving)</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                        <input type="checkbox" id="touch-invcam" ${t.invertCamY ? 'checked' : ''} style="width: 20px; height: 20px;">
+                        <span>Invert Camera Y</span>
+                    </div>
+                    <div style="grid-column: 1/-1;">
                         <h3 style="color: #ffaa00; margin: 16px 0 8px;">Position Editor</h3>
                         <p style="color: #aaa; margin-bottom: 12px;">Drag controls to reposition. Tap Save Positions when done.</p>
                         <div style="display: flex; gap: 12px; flex-wrap: wrap;">
@@ -668,6 +684,14 @@ export class SettingsOverlay {
         this.container.querySelector('#touch-autoaim')?.addEventListener('change', e => { // v4.192
             update('autoAim', e.target.checked);
         });
+        this.container.querySelectorAll('[data-drive-mode]').forEach(btn => btn.addEventListener('click', () => { // v4.198 SA-Mobile tri-mode
+            const mode = btn.dataset.driveMode;
+            update('driveMode', mode);
+            try { this.game.mobileGTAControls?.setDriveMode?.(mode); } catch (e) { /* ignore */ }
+            this.container.querySelectorAll('[data-drive-mode]').forEach(b => { b.style.background = b.dataset.driveMode === mode ? '#0066cc' : '#374151'; });
+        }));
+        this.container.querySelector('#touch-autoacc')?.addEventListener('change', e => { update('autoAccelerate', e.target.checked); }); // v4.198
+        this.container.querySelector('#touch-invcam')?.addEventListener('change', e => { update('invertCamY', e.target.checked); }); // v4.198
 
         // Position editor
         this.editingPositions = false;
