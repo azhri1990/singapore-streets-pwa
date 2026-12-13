@@ -32,6 +32,19 @@ export const MRTStations = [
     { name: 'Clementi', lines: ['EWL'], x: -150, z: -50 },
     { name: 'Jurong East', lines: ['EWL', 'NSL'], x: -200, z: -100 },
     { name: 'Woodlands', lines: ['NSL', 'TEL'], x: -100, z: -200 },
+    // v4.222 TEL intermediates + interchanges (schematic coords along the line)
+    { name: 'Woodlands South', lines: ['TEL'], x: -97, z: -178 },
+    { name: 'Springleaf', lines: ['TEL'], x: -93, z: -160 },
+    { name: 'Lentor', lines: ['TEL'], x: -88, z: -142 },
+    { name: 'Mayflower', lines: ['TEL'], x: -82, z: -125 },
+    { name: 'Bright Hill', lines: ['TEL'], x: -75, z: -108 },
+    { name: 'Upper Thomson', lines: ['TEL'], x: -68, z: -92 },
+    { name: 'Caldecott', lines: ['CCL', 'TEL'], x: -60, z: -75 },
+    { name: 'Stevens', lines: ['DTL', 'TEL'], x: -54, z: -62 },
+    { name: 'Newton', lines: ['DTL', 'TEL'], x: -48, z: -55 },
+    { name: 'Orchard Boulevard', lines: ['TEL'], x: -44, z: -44 },
+    { name: 'Napier', lines: ['TEL'], x: -34, z: -30 },
+    { name: 'Tanglin', lines: ['TEL'], x: -24, z: -16 },
     { name: 'Yishun', lines: ['NSL'], x: -80, z: -180 },
     { name: 'Sembawang', lines: ['NSL'], x: -100, z: -220 },
     { name: 'Admiralty', lines: ['NSL'], x: -95, z: -210 },
@@ -54,8 +67,11 @@ export const MRTStations = [
     { name: 'Shenton Way', lines: ['TEL'], x: -2, z: 42 },
     { name: 'Marina South', lines: ['TEL'], x: 5, z: 58 },
     { name: 'Gardens by the Bay', lines: ['TEL'], x: 12, z: 72 },
+    { name: 'Katong Park', lines: ['TEL'], x: 34, z: 62 }, // v4.222
+    { name: 'Tanjong Katong', lines: ['TEL'], x: 52, z: 52 }, // v4.222
     { name: 'Tanjong Rhu', lines: ['TEL'], x: 70, z: 45 },
     { name: 'Marine Parade', lines: ['TEL'], x: 110, z: 35 },
+    { name: 'Marine Terrace', lines: ['TEL'], x: 125, z: 31 }, // v4.222
     { name: 'Siglap', lines: ['TEL'], x: 140, z: 28 },
     { name: 'Bayshore', lines: ['TEL'], x: 160, z: 22 },
     // Circle Line Stage 6 — opened 12 Jul 2026, completing the full circle loop

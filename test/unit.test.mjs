@@ -1413,6 +1413,7 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   const loc = await import('../src/world/SingaporeLocations.js');
   assert.ok(loc.SingaporeAreas.punggol.landmarks.some(l => l.includes('Punggol Coast')), 'Punggol Coast landmarks');
   assert.ok(loc.SingaporeHawkerCentres.some(h => h.name === 'Punggol Coast Hawker Centre'), 'Punggol Coast Hawker Centre (Jul 2025) in data');
+  assert.ok(loc.SingaporeAreas.mandai.landmarks.some(l => l.includes('Banyan Tree Mandai')), 'Banyan Tree Mandai resort (Apr 2025) in data');
 });
 
 test('water biome southern sea + classify (v4.215)', () => {
@@ -1497,6 +1498,9 @@ test('SG2026 radio rename + Punggol Coast MRT (v4.208)', async () => {
   assert.ok(sr.includes('61 years of independence'), 'SG61 ticker');
   const mrt = await import('../src/systems/MRTTravelSystem.js');
   assert.ok(mrt.MRTStations.some(s => s.name === 'Punggol Coast' && s.lines.includes('NEL')), 'Punggol Coast NE18 in travel data');
+  const caldecott = mrt.MRTStations.find(s => s.name === 'Caldecott');
+  assert.ok(caldecott && caldecott.lines.includes('CCL') && caldecott.lines.includes('TEL'), 'Caldecott CCL/TEL interchange (v4.222)');
+  assert.ok(mrt.MRTStations.some(s => s.name === 'Katong Park') && mrt.MRTStations.some(s => s.name === 'Marine Terrace'), 'east TEL intermediates (v4.222)');
   assert.ok(mrt.MRTStations.some(s => s.name === 'Punggol'), 'Punggol station present');
 });
 

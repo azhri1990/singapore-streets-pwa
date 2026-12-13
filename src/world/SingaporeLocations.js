@@ -58,7 +58,7 @@ export const SingaporeAreas = {
     'mandai': {
         name: 'Mandai',
         type: 'nature',
-        landmarks: ['Singapore Zoo', 'Night Safari', 'River Wonders', 'Bird Paradise', 'Rainforest Wild Asia'],
+        landmarks: ['Singapore Zoo', 'Night Safari', 'River Wonders', 'Bird Paradise', 'Rainforest Wild Asia', 'Banyan Tree Mandai Rainforest Resort'], // v4.222 resort opened Apr 2025
         traffic: 'moderate',
         erp: false,
         description: 'Mandai wildlife reserve — Rainforest Wild Asia opened Mar 2025'
