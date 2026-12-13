@@ -11,6 +11,10 @@ export function crashDamage(impactSpeed) {
     const s = Math.abs(impactSpeed || 0);
     return Math.min(30, Math.max(0, s - 12) * 1.0);
 }
+// v4.202 GTA7 resolveCarImpulse (Collision.ts): mass-weighted impulse.
+export function resolveCarImpulseFor(vn, ma, mb, e = 0.4) {
+    return (-(1 + e) * vn) / (1 / ma + 1 / mb);
+}
 // v4.201 GTA7 circle/circle car overlap (rSum = CAR_RADIUS*2 = 3.8):
 // normal points traffic->player; null when separated. Pure/unit-tested.
 export function carCarOverlap(px, pz, tx, tz, rSum) {
@@ -396,24 +400,44 @@ export class ArcadeVehicleController {
         try { list = this.game.aiTrafficSystem?.vehicles; } catch (e) { /* ignore */ }
         if (!list?.length) return;
         const ry = vehicle.rotation?.y || 0;
-        const pvx = -Math.sin(ry) * (state.speed || 0), pvz = -Math.cos(ry) * (state.speed || 0);
+        const fx = -Math.sin(ry), fz = -Math.cos(ry);
+        let pvx = fx * (state.speed || 0), pvz = fz * (state.speed || 0);
+        const ma = vehicle.userData?.spec?.mass || 1200;
         for (const tv of list) {
             const tm = tv?.mesh;
             if (!tm?.position || tm === vehicle) continue;
             const ov = carCarOverlap(vehicle.position.x, vehicle.position.z, tm.position.x, tm.position.z, 3.8);
             if (!ov) continue;
-            vehicle.position.x += ov.nx * ov.depth * 0.7;
-            vehicle.position.z += ov.nz * ov.depth * 0.7;
-            tm.position.x -= ov.nx * ov.depth * 0.3;
-            tm.position.z -= ov.nz * ov.depth * 0.3;
-            const relVx = pvx - (tv._vx || 0), relVz = pvz - (tv._vz || 0);
-            const closing = -(relVx * ov.nx + relVz * ov.nz);
-            if (closing > 0) {
-                const dmg = crashDamage(closing);
+            // v4.202 GTA7 mass-biased separation: player share = mb/(ma+mb)
+            const mb = tm.userData?.spec?.mass || tv.spec?.mass || 1200;
+            const fa = mb / (ma + mb);
+            vehicle.position.x += ov.nx * ov.depth * fa;
+            vehicle.position.z += ov.nz * ov.depth * fa;
+            tm.position.x -= ov.nx * ov.depth * (1 - fa);
+            tm.position.z -= ov.nz * ov.depth * (1 - fa);
+            // GTA7 momentum exchange along the normal (restitution 0.4)
+            const vn = (pvx - (tv._vx || 0)) * ov.nx + (pvz - (tv._vz || 0)) * ov.nz;
+            if (vn < 0) {
+                const imp = resolveCarImpulseFor(vn, ma, mb, 0.4);
+                pvx += (imp / ma) * ov.nx; pvz += (imp / ma) * ov.nz;
+                tv._vx = (tv._vx || 0) - (imp / mb) * ov.nx;
+                tv._vz = (tv._vz || 0) - (imp / mb) * ov.nz;
+                state.speed = pvx * fx + pvz * fz; // longitudinal channel (heading model)
+                const dmg = crashDamage(-vn); // both take closing speed as impact
                 if (dmg > 0) {
                     this._applyConditionDamage(vehicle, state, dmg, Math.min(14, Math.round(dmg)));
-                    state.speed = closing > 18 ? state.speed * -0.18 : state.speed * 0.3;
                     try { this.game.drivingSettings?.vibrate([25, 45, 25]); } catch (e) { /* ignore */ }
+                    // traffic damage + wreck/recycle (GTA7 damage->wreck path)
+                    try {
+                        const tu = tm.userData;
+                        tu.health = (tu.health ?? 100) - dmg;
+                        if (tu.health <= 0) {
+                            this.game.particleEffects?.triggerExplosion?.(tm.position, 20, 2.5);
+                            const rp = tv.route?.[0];
+                            if (rp) { tm.position.set(rp.x, 0.5, rp.z); tv.routeIdx = 0; }
+                            tu.health = 100; tv._speed = 0; tv._vx = 0; tv._vz = 0;
+                        }
+                    } catch (e) { /* ignore */ }
                 }
             }
         }

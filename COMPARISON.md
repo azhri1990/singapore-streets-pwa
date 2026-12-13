@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.201 local build.
+Singapore Streets figures are from the v4.202 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.201 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.202 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,655,194 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,655,193 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,30 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.202 (S362 REBUILD tranche 5: 60Hz sim + momentum + direct render:
+  (1) SIM 60Hz GTA7-exact: GameLoop consumeFixedSteps/simAlpha defaults
+  30->60Hz, spiral guard maxSteps 4->5 (GTA7 maxFrame = 5 steps).
+  Render still fpsCap-throttled by preset (SA-Mobile 30 lock on
+  mobile presets; SG consumes 2 sim steps per rendered frame there).
+  AVC 120Hz vehicle substeps now 2 per tick (unchanged cap logic).
+  (2) CAR-CAR MOMENTUM (Collision.ts resolveCarImpulse verbatim,
+  restitution 0.4): mass-biased separation (player share mb/(ma+mb),
+  masses from spec.mass default 1200), impulse exchange along normal
+  (traffic _vx/_vz updated), player longitudinal speed recomputed
+  from post-impulse velocity; both cars take crashDamage(closing);
+  traffic wreck at health<=0 explodes + recycles to route[0] at full
+  health (GTA7 wreck-recycle). Equal-mass 20 m/s head-on -> 6 m/s.
+  (3) GRAPHICS GTA7-exact tiers: postProcessing/ssao OFF on high AND
+  ultra (direct rendering everywhere; GTA7 has no EffectComposer).
+  Volumetric fog follows postProcessing gate -> off all tiers.
+  Contact shadows now come from blob pool (v4.193) + shadow map;
+  GU exp2 fog + classic grade retained (GTA7 linear fog delta).
+  Tests: 60Hz-default accumulator sequences (explicit-30 legacy
+  kept), simAlpha 60Hz, tier guards, impulse exact 16800 + updated
+  head-on separation/speed numbers. Unit 142/142, integration PASS
+  (incl. version-sync), smoke PASS.
+  APK 44,655,193 B (311 entries, 262 GLBs), SHA-256
+  `1e4f4d777987570c439dbd7f7dfec44331ce8c8a4a8ed271704a7e4733be1c67`
 - v4.201 (S361 REBUILD tranche 4: car-car + traffic collision pass:
   GTA7 shared collide pass, lite for our split models:
   (1) Player<->traffic car-car (AVC _resolveCarCar): circle overlap

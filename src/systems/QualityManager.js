@@ -55,11 +55,11 @@ export class QualityManager {
       antialias: true,
       pbr: true,
       particles: true,
-      // v4.50: post chain ON for high preset (TAA, GTAO, contact shadows,
-      // volumetric fog) — user directive: no pixelated/Roblox look.
-      // Dynamic-res governor sheds DPR first to maintain 30 FPS.
-      postProcessing: true,
-      ssao: true,
+      // v4.202 GTA7-exact graphics: direct rendering, NO post chain on any
+      // tier (GTA7 has no EffectComposer). Dynamic-res governor still sheds
+      // DPR first to maintain 30 FPS.
+      postProcessing: false,
+      ssao: false,
       fog: true,
       fpsCap: 30,
       aniso: 8,
@@ -67,7 +67,8 @@ export class QualityManager {
       systems: 'all',
       maxDrawCalls: 500
     },
-    // Desktop-class preset (never auto-selected on mobile): adds SSAO + 4K shadows.
+    // Desktop-class preset (never auto-selected on mobile): 4K shadows.
+    // v4.202: direct-rendered like every GTA7 tier (no post chain).
     ultra: {
       dpr: 2,
       shadows: true,
@@ -75,8 +76,8 @@ export class QualityManager {
       antialias: true,
       pbr: true,
       particles: true,
-      postProcessing: true,
-      ssao: true,
+      postProcessing: false,
+      ssao: false,
       fog: true,
       fpsCap: 60,
       aniso: 16,

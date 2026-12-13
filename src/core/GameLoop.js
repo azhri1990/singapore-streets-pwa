@@ -8,8 +8,8 @@
 // _consumeFixedSteps delegates here). Semantics identical to v4.18:
 // accumulate real elapsed ms (capped 250ms), consume whole steps at
 // stepHz, at most maxSteps per call, backlog dropped at the cap.
-export function consumeFixedSteps(state, elapsedMs, stepHz = 30, maxSteps = 4) {
-    const STEP_MS = 1000 / (stepHz || 30);
+export function consumeFixedSteps(state, elapsedMs, stepHz = 60, maxSteps = 5) { // v4.202 GTA7-exact: 60Hz fixed sim, 5-step spiral guard
+    const STEP_MS = 1000 / (stepHz || 60);
     state._simAcc = Math.min((state._simAcc || 0) + Math.max(0, elapsedMs || 0), 250);
     let steps = 0;
     while (state._simAcc >= STEP_MS && steps < maxSteps) { state._simAcc -= STEP_MS; steps++; }
@@ -20,8 +20,8 @@ export function consumeFixedSteps(state, elapsedMs, stepHz = 30, maxSteps = 4) {
 // v4.23: render-interpolation alpha foundation (gta7 GameLoop passes alpha
 // to render; SG exposes it in benchmark stats — interpolation of entity
 // transforms is future work, the fraction itself is exact today).
-export function simAlpha(state, stepHz = 30) {
-    const STEP_MS = 1000 / (stepHz || 30);
+export function simAlpha(state, stepHz = 60) { // v4.202 GTA7 60Hz step
+    const STEP_MS = 1000 / (stepHz || 60);
     return Math.max(0, Math.min(1, (state?._simAcc || 0) / STEP_MS));
 }
 

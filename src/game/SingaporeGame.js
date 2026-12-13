@@ -2125,7 +2125,7 @@ export class SingaporeGame {
             streamedPending: this.streamedWorld?.streamedWorld?.chunkManager?.pendingCount?.() ?? '?', // v4.62: load-budget queue depth
             authoredColliders: this._authoredColliderCount ?? '?', // v4.72: static authored-building AABBs in grid
             autoResScale: this.graphicsUpgrade?._autoResScale ?? 1,
-            simAlpha: Math.round(Math.max(0, Math.min(1, (this._simAcc || 0) / (1000 / 30))) * 100) / 100, // = GameLoop.simAlpha(this)
+            simAlpha: Math.round(Math.max(0, Math.min(1, (this._simAcc || 0) / (1000 / 60))) * 100) / 100, // v4.202 GTA7 60Hz step = GameLoop.simAlpha(this)
             samples: samples.length,
         };
     }

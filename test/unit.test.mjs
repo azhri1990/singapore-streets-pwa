@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
-import { ArcadeVehicleController, crashDamage, carCarOverlap } from '../src/systems/ArcadeVehicleController.js';
+import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
@@ -47,19 +47,25 @@ import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 import { DesktopControls } from '../src/controls/DesktopControls.js';
 import { CharacterController } from '../src/entities/CharacterController.js';
 
-test('fixed-step accumulator: 30Hz sequences (SA-mobile speed lock)', () => {
+test('fixed-step accumulator: explicit 30Hz sequences + GTA7 60Hz default (v4.202)', () => {
   const s = { _simAcc: 0 };
-  assert.equal(consumeFixedSteps(s, 34), 1);
-  assert.equal(consumeFixedSteps(s, 33), 1, 'remainder carries');
+  assert.equal(consumeFixedSteps(s, 34, 30), 1);
+  assert.equal(consumeFixedSteps(s, 33, 30), 1, 'remainder carries');
   const s2 = { _simAcc: 0 };
-  assert.equal(consumeFixedSteps(s2, 16), 0);
-  assert.equal(consumeFixedSteps(s2, 16), 0);
-  assert.equal(consumeFixedSteps(s2, 16), 1, 'accumulates to a step');
+  assert.equal(consumeFixedSteps(s2, 16, 30), 0);
+  assert.equal(consumeFixedSteps(s2, 16, 30), 0);
+  assert.equal(consumeFixedSteps(s2, 16, 30), 1, 'accumulates to a step');
   const s3 = { _simAcc: 0 };
-  assert.equal(consumeFixedSteps(s3, 101), 3);
+  assert.equal(consumeFixedSteps(s3, 101, 30), 3);
   const s4 = { _simAcc: 0 };
-  assert.equal(consumeFixedSteps(s4, 5000), 4, 'hitch capped at maxSteps');
+  assert.equal(consumeFixedSteps(s4, 5000, 30), 5, 'hitch capped at maxSteps (v4.202 default 5)');
   assert.equal(s4._simAcc, 0, 'backlog dropped (spiral guard)');
+  const sd = { _simAcc: 0 };
+  assert.equal(consumeFixedSteps(sd, 17), 1, 'GTA7 default 60Hz: 17ms = 1 step');
+  assert.equal(consumeFixedSteps(sd, 34), 2, 'GTA7 default 60Hz: 34ms = 2 steps');
+  const sh = { _simAcc: 0 };
+  assert.equal(consumeFixedSteps(sh, 5000), 5, 'GTA7 spiral guard maxSteps=5');
+  assert.equal(sh._simAcc, 0, 'backlog dropped at 60Hz cap');
 });
 
 test('fixed-step accumulator: custom 60Hz step', () => {
@@ -76,12 +82,12 @@ test('quality presets: SA-mobile 30 lock, ultra desktop 60', () => {
   assert.equal(QualityManager.PRESETS.ultra.fpsCap, 60);
   // v4.50: high preset enables postProcessing (TAA, GTAO, contact shadows,
   // volumetric fog) for realistic look; dynamic-res governor sheds DPR to keep 30 FPS.
-  assert.equal(QualityManager.PRESETS.high.postProcessing, true, 'v4.50: high enables post chain for realism');
+  assert.equal(QualityManager.PRESETS.high.postProcessing, false, 'v4.202 GTA7-exact: direct rendering, no post chain');
   assert.equal(QualityManager.PRESETS.low.aniso, 2);
   assert.equal(QualityManager.PRESETS.mid.aniso, 4);
   assert.equal(QualityManager.PRESETS.high.aniso, 8);
   assert.equal(QualityManager.PRESETS.ultra.aniso, 16);
-  assert.equal(QualityManager.PRESETS.ultra.postProcessing, true, 'ultra keeps post chain');
+  assert.equal(QualityManager.PRESETS.ultra.postProcessing, false, 'v4.202 GTA7-exact: ultra also direct');
   assert.equal(QualityManager.PRESETS.high.shadowMapSize, 1024);
   assert.equal(QualityManager.PRESETS.high.pbr, true);
 });
@@ -198,7 +204,8 @@ test('sanitizeSound: volumes clamped 0..1 with per-field defaults', () => {
 
 test('simAlpha: fraction of next 30Hz step accumulated, clamped 0..1', () => {
   assert.equal(simAlpha({ _simAcc: 0 }), 0);
-  assert.ok(Math.abs(simAlpha({ _simAcc: 1000 / 60 }) - 0.5) < 1e-9);
+  assert.ok(Math.abs(simAlpha({ _simAcc: 1000 / 120 }) - 0.5) < 1e-9, 'half of GTA7 60Hz step (v4.202)');
+  assert.ok(Math.abs(simAlpha({ _simAcc: 1000 / 60 }, 30) - 0.5) < 1e-9, 'explicit 30Hz still works');
   assert.equal(simAlpha({ _simAcc: 9999 }), 1);
   assert.equal(simAlpha({}), 0);
 });
@@ -1245,10 +1252,11 @@ test('car-car overlap + player/traffic separation (v4.201 tranche 4)', () => {
   const vehicle = { position: { x: 0, y: 0.5, z: 0 }, rotation: { y: -Math.PI / 2 } }; // forward +x
   const state = { speed: 20, condition: 100 };
   avc._resolveCarCar(vehicle, state); // closing 20 -> GTA7 dmg 8, head-on bleed
-  assert.ok(Math.abs(vehicle.position.x + 0.56) < 1e-9, `player pushed back 70% of depth, got ${vehicle.position.x}`);
-  assert.ok(Math.abs(trafficMesh.position.x - 3.24) < 1e-9, 'traffic pushed 30%');
+  assert.ok(Math.abs(vehicle.position.x + 0.4) < 1e-9, `mass-biased separation (50% equal masses), got ${vehicle.position.x}`);
+  assert.ok(Math.abs(trafficMesh.position.x - 3.4) < 1e-9, 'traffic separation share');
   assert.equal(state.condition, 92, 'crashDamage(20)=8 applied');
-  assert.ok(Math.abs(state.speed + 3.6) < 1e-9, 'head-on speed bounce x-0.18');
+  assert.ok(Math.abs(state.speed - 6) < 1e-9, `GTA7 impulse: 20 -> 6 with e=0.4 equal masses, got ${state.speed}`);
+  assert.ok(Math.abs(resolveCarImpulseFor(-20, 1200, 1200, 0.4) - 16800) < 1e-6, 'resolveCarImpulse exact');
   assert.deepEqual(calls, [['sparks', 8], ['collision', 8], ['dust', 4]], 'crash feedback at car-car site');
   const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
   assert.ok(ai.includes('streamedWorld?.resolveCollisions?.(mesh.position.x'), 'traffic building push-out wired');
