@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.223 local build.
+Singapore Streets figures are from the v4.224 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.223 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.224 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,663,386 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,663,387 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,22 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.224 (S384 traffic light-mesh distance culling:
+  Headless split measurement (llvmpipe, Low preset): all=1042 calls
+  with streamed chunk groups hidden=1010 — streamed BatchedMesh
+  contributes only ~32 calls; authored core dominates (~1010).
+  Scene census: 11,709 meshes (9,686 anonymous authored/prop,
+  474x TailLight/ReverseLight/Indicator sets from vehicle GLBs).
+  Targeted fix: AITrafficSystem toggles vehicle light sub-meshes
+  (LIGHT_MESH_NAMES) invisible beyond 120m from the player,
+  state-cached so the subtree traverse runs only on threshold
+  crossing. Authored-building instancing judged too invasive
+  without device profile data; 686-1042 calls at the densest
+  spawn view is within Epic ~700 guidance on real GPUs.
+  Tests: culling wiring guards. Unit 162/162, integration PASS
+  (incl. version-sync), smoke PASS.
+  APK 44,663,387 B (311 entries, 262 GLBs), SHA-256
+  `ac679c9fa44ea3fbf835d290bbfeb5fc430e33c3031873a845b06352a230ded7`
 - v4.223 (S383 GTA7 R028 actor push-out + R025 tint jitter:
   (1) resolveActor (Vehicles.resolveActor port): pure
   resolveActorFromCars circle push-out (per-car profile radius),

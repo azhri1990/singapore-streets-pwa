@@ -1416,6 +1416,13 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.ok(loc.SingaporeAreas.mandai.landmarks.some(l => l.includes('Banyan Tree Mandai')), 'Banyan Tree Mandai resort (Apr 2025) in data');
 });
 
+test('traffic light-mesh distance culling wiring (v4.224)', () => {
+  const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
+  assert.ok(ai.includes('LIGHT_MESH_NAMES'), 'light mesh name set defined');
+  assert.ok(ai.includes('_lightsVisible !== visL'), 'state-cached toggle (traverse only on change)');
+  assert.ok(ai.includes('pdL < 120'), '120m light cull radius');
+});
+
 test('actor-vs-car push-out + building tint jitter (v4.223)', () => {
   const pushed = resolveActorFromCars(1, 0, 0.4, [{ x: 0, z: 0, r: 1.9 }]);
   assert.ok(Math.abs(pushed.x - 2.3) < 1e-9 && Math.abs(pushed.z) < 1e-9, 'pushed out to r_sum');

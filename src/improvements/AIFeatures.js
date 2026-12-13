@@ -260,6 +260,9 @@ import { erpRateFor } from '../core/GameLoop.js';
 
 // v4.112: hoisted out of updateVehicleAI (was allocated per vehicle per
 // step: ~1800 objects/s at 60 vehicles x 30Hz)
+// v4.224 light sub-mesh distance culling (draw-call census: ~1400 light meshes scene-wide)
+const LIGHT_MESH_NAMES = new Set(['TailLight', 'ReverseLight', 'IndicatorL', 'IndicatorR', 'RoofLightL', 'RoofLightR']);
+
 const VEHICLE_BEHAVIORS = {
     'taxi': { aggressive: 0.7, laneChange: 0.8, speedLimit: 1.1 },
     'bus': { aggressive: 0.3, laneChange: 0.2, speedLimit: 0.9 },
@@ -415,6 +418,16 @@ export class AITrafficSystem {
                             vehicle._honkCd = 4 + Math.random() * 4;
                             gameState.audioManager?.playHorn?.([mesh.position.x, mesh.position.y, mesh.position.z], `horn_${vehicle.physicsId ?? 't'}`);
                         }
+                    }
+                } catch (e) { /* ignore */ }
+                // v4.224 toggle vehicle light sub-meshes by player distance (state-cached)
+                try {
+                    const ppL = gameState?.player?.currentVehicle?.position || gameState?.player?.position;
+                    const pdL = ppL ? Math.hypot(ppL.x - mesh.position.x, ppL.z - mesh.position.z) : 999;
+                    const visL = pdL < 120;
+                    if (vehicle._lightsVisible !== visL) {
+                        vehicle._lightsVisible = visL;
+                        mesh.traverse(o => { if (LIGHT_MESH_NAMES.has(o.name)) o.visible = visL; });
                     }
                 } catch (e) { /* ignore */ }
                 mesh.children.forEach(c => {
