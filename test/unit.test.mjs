@@ -45,7 +45,7 @@ import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 import { DesktopControls } from '../src/controls/DesktopControls.js';
-import { CharacterController } from '../src/entities/CharacterController.js';
+import { CharacterController, resolveActorFromCars } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: explicit 30Hz sequences + GTA7 60Hz default (v4.202)', () => {
   const s = { _simAcc: 0 };
@@ -1414,6 +1414,19 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.ok(loc.SingaporeAreas.punggol.landmarks.some(l => l.includes('Punggol Coast')), 'Punggol Coast landmarks');
   assert.ok(loc.SingaporeHawkerCentres.some(h => h.name === 'Punggol Coast Hawker Centre'), 'Punggol Coast Hawker Centre (Jul 2025) in data');
   assert.ok(loc.SingaporeAreas.mandai.landmarks.some(l => l.includes('Banyan Tree Mandai')), 'Banyan Tree Mandai resort (Apr 2025) in data');
+});
+
+test('actor-vs-car push-out + building tint jitter (v4.223)', () => {
+  const pushed = resolveActorFromCars(1, 0, 0.4, [{ x: 0, z: 0, r: 1.9 }]);
+  assert.ok(Math.abs(pushed.x - 2.3) < 1e-9 && Math.abs(pushed.z) < 1e-9, 'pushed out to r_sum');
+  const free = resolveActorFromCars(10, 0, 0.4, [{ x: 0, z: 0, r: 1.9 }]);
+  assert.equal(free.x, 10, 'untouched when clear');
+  const coinc = resolveActorFromCars(0, 0, 0.4, [{ x: 0, z: 0, r: 1.9 }]);
+  assert.equal(coinc.x, 2.3, 'coincident falls back +x');
+  const bb = biomeBuildingFor(42, 0, 0, 1, 2, 42);
+  assert.ok(bb.tint >= 0.82 && bb.tint <= 1.18, `tint jitter in +-18% band, got ${bb.tint}`);
+  const sw = readFileSync(new URL('../src/systems/StreamedWorldIntegration.js', import.meta.url), 'utf8');
+  assert.ok(sw.includes('setColorAt(instanceId'), 'instance tint applied in batched mesh');
 });
 
 test('water biome southern sea + classify (v4.215)', () => {

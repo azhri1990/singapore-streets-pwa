@@ -1,6 +1,25 @@
 import * as THREE from 'three';
 import { ThirdPersonCamera } from '../world/SingaporeMap.js';
 import { followDistance, lookLead, remapKey } from '../core/GameLoop.js';
+import { radiusForSpec } from '../systems/ArcadeVehicleController.js'; // v4.223 GTA7 resolveActor radii
+
+// v4.223 GTA7 resolveActor (Vehicles.ts): push an on-foot actor's circle
+// out of any car it overlaps (cars static). Pure/unit-tested.
+export function resolveActorFromCars(x, z, radius, cars) {
+    let rx = x, rz = z;
+    for (const c of cars || []) {
+        const dx = rx - c.x, dz = rz - c.z;
+        const rr = radius + (c.r || 1.9);
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= rr * rr) continue;
+        const d = Math.sqrt(d2);
+        if (d < 1e-4) { rx = c.x + rr; continue; }
+        const push = rr - d;
+        rx += (dx / d) * push;
+        rz += (dz / d) * push;
+    }
+    return { x: rx, z: rz };
+}
 
 // Reused hot-path temporaries (zero allocation per frame)
 const _ccInput = new THREE.Vector3();
@@ -395,6 +414,18 @@ export class CharacterController {
         this.position.x += this.velocity.x * delta;
         this.position.y += this.velocity.y * delta;
         this.position.z += this.velocity.z * delta;
+
+        // v4.223 GTA7 resolveActor: on-foot player pushed out of cars
+        try {
+            const cars = [];
+            for (const tv of this.game.aiTrafficSystem?.vehicles || []) {
+                if (tv?.mesh?.position) cars.push({ x: tv.mesh.position.x, z: tv.mesh.position.z, r: radiusForSpec(tv.mesh.userData?.spec || tv.spec) });
+            }
+            if (cars.length) {
+                const pr = resolveActorFromCars(this.position.x, this.position.z, 0.4, cars);
+                this.position.x = pr.x; this.position.z = pr.z;
+            }
+        } catch (e) { /* ignore */ }
         
         // Ground collision (supports platforms / climb tops / water via injected helpers)
         const groundY = typeof this.getGroundHeight === 'function' ? this.getGroundHeight(this.position) : 1;

@@ -288,15 +288,16 @@ export class StreamedWorldIntegration {
                 const material = this.buildingMaterialCache.get(materialKey);
 
                 if (!buildingGroups.has(materialKey)) {
-                    buildingGroups.set(materialKey, { positions: [], scales: [], materialKey });
+                    buildingGroups.set(materialKey, { positions: [], scales: [], materialKey, tints: [] });
                 }
-                
+
                 const group = buildingGroups.get(materialKey);
                 const matrix = new THREE.Matrix4();
                 matrix.makeTranslation(x, y, z);
                 matrix.scale(new THREE.Vector3(buildingWidth, buildingHeight, buildingDepth));
                 group.positions.push(matrix);
                 group.scales.push(new THREE.Vector3(buildingWidth, buildingHeight, buildingDepth));
+                group.tints.push(bb.tint); // v4.223 per-building brightness jitter
                 chunkData.buildingCount++;
             }
         }
@@ -334,9 +335,11 @@ export class StreamedWorldIntegration {
             // from addInstance(geometryId) — setMatrixAt with a raw loop
             // index throws validateInstanceId in r187 (second stacked bug
             // behind the addGeometryLOD one; caught by the regression test).
+            const tintColor = new THREE.Color();
             for (let i = 0; i < count; i++) {
                 const instanceId = batchedMesh.addInstance(lod0Id);
                 batchedMesh.setMatrixAt(instanceId, group.positions[i]);
+                if (group.tints?.[i] !== undefined) batchedMesh.setColorAt(instanceId, tintColor.setScalar(group.tints[i])); // v4.223 jitter
             }
 
             chunkData.buildingBatches.set(materialKey, batchedMesh);

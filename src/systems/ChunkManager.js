@@ -303,7 +303,8 @@ export function biomeBuildingFor(seed, cx, cz, bi, bj, buildableSize) {
     const width = 8 + rng.next() * (buildableSize - 8);
     const depth = 8 + rng.next() * (buildableSize - 8);
     const densityRoll = rng.next();
-    return { biome, height, width, depth, skip: densityRoll > def.density };
+    const tint = 0.82 + rng.next() * 0.36; // v4.223 GTA7 R025 per-building brightness jitter +-18%
+    return { biome, height, width, depth, skip: densityRoll > def.density, tint };
 }
 
 /**
