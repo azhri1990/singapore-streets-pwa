@@ -10,6 +10,7 @@ export class SingaporeDetails {
     }
     
     createTrafficLights() {
+        this.trafficLightHeads = []; // v4.195: per-head lamp materials for SingaporeTrafficSystem phase sync
         const poleMat = new THREE.MeshStandardMaterial({ 
             color: 0x333333, 
             roughness: 0.8, 
@@ -59,7 +60,10 @@ export class SingaporeDetails {
             box.position.set(pos[0] + 8, 5.5, pos[1] + 8);
             this.scene.add(box);
             
-            [redMat, yellowMat, greenMat].forEach((mat, i) => {
+            const lampMats = [redMat.clone(), yellowMat.clone(), greenMat.clone()]; // v4.195: shared mats meant every lamp always lit
+            lampMats[0].emissiveIntensity = 0.05; lampMats[1].emissiveIntensity = 0.05; lampMats[2].emissiveIntensity = 1.6;
+            this.trafficLightHeads.push({ x: pos[0], z: pos[1], index: this.trafficLightHeads.length, red: lampMats[0], yellow: lampMats[1], green: lampMats[2] });
+            lampMats.forEach((mat, i) => {
                 const lightGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.05, 16);
                 const light = new THREE.Mesh(lightGeo, mat);
                 light.rotation.x = Math.PI / 2;

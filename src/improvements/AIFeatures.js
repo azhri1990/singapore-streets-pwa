@@ -376,9 +376,14 @@ export class AITrafficSystem {
             if (dist < 3) {
                 vehicle.routeIdx = ((vehicle.routeIdx || 0) + 1) % vehicle.route.length;
             } else {
-                const speed = Math.min(vehicle.targetSpeed * 0.45, 16);
-                mesh.position.x += (dx / dist) * speed * delta;
-                mesh.position.z += (dz / dist) * speed * delta;
+                // v4.195: hold at red signals (phase clock in SingaporeTrafficSystem)
+                let heldByLight = false;
+                try { heldByLight = !!gameState?.traffic?.shouldStopFor?.(mesh.position); } catch (e) { /* ignore */ }
+                const speed = heldByLight ? 0 : Math.min(vehicle.targetSpeed * 0.45, 16);
+                if (!heldByLight) {
+                    mesh.position.x += (dx / dist) * speed * delta;
+                    mesh.position.z += (dz / dist) * speed * delta;
+                }
                 mesh.rotation.y = Math.atan2(-dz, dx);
                 // Roll the wheels while driving; brake lights glow into turns,
                 // indicators blink while approaching a turn waypoint

@@ -2039,7 +2039,8 @@ export class SingaporeGame {
                 player: this.player,
                 time: new Date().getHours(),
                 weather: this.player.currentWeather,
-                audioManager: this.audioManager
+                audioManager: this.audioManager,
+                traffic: this.singaporeTraffic // v4.195: signal phase for AI stop-at-red
             });
         }
         

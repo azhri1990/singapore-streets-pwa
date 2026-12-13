@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.194 local build.
+Singapore Streets figures are from the v4.195 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.194 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.195 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,651,098 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,651,096 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,29 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.195 (S355 traffic-light phase sync + AI stop-at-red:
+  Audit: SingaporeDetails signal heads shared 3 materials
+  across all 5 intersections (every lamp always lit, static),
+  while SingaporeTrafficSystem.createTrafficLight was never
+  called anywhere (its phase state machine updated an empty
+  list). Implemented single phase clock in
+  SingaporeTrafficSystem: pure trafficPhaseAt (58s cycle
+  green25/yellow3/red25/clearance5, per-head 7s offsets) driving
+  per-head cloned lamp materials in SingaporeDetails
+  (trafficLightHeads[{x,z,index,red,yellow,green}], only active
+  lamp emissive 2.2, rest 0.05), synced at 5Hz from the
+  already-wired singaporeTraffic.update in SG. Legacy orb
+  lights now set emissive as well as color. AI traffic holds
+  at red: SG passes traffic into the AITrafficSystem gameState;
+  shouldStopFor(pos) finds nearest head + phase, pure
+  shouldStopAtLight (red/clearance <14m, yellow <=8m) gates
+  route movement in updateVehicleAI (wheels stop, position
+  held). Player is not forced (visible phases let you judge).
+  Tests: behavioural phase boundaries/wrap/offset + stop
+  decisions + wiring guards. Unit 136/136, integration PASS
+  (incl. version-sync), smoke PASS.
+  APK 44,651,096 B (311 entries, 262 GLBs), SHA-256
+  `9556d07d1778e77fdd445bba3b545b168b0a91eae9ccb06e799b8c02274dd7a0`
 - v4.194 (S354 crash-damage model + vehicle building collision:
   Audit found player vehicle never queried the streamed
   SpatialGrid (resolveCollisions was wired only for on-foot

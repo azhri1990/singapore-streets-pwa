@@ -28,6 +28,7 @@ import { WebBackend } from '../src/platform/web/WebBackend.js';
 import { Fdx } from '../src/core/Fdx.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { pickAutoAimTarget } from '../src/combat/CombatSystem.js';
+import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem } from '../src/systems/GTAExpansionSystem.js';
@@ -1224,6 +1225,29 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   const src = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
   assert.ok(src.includes('triggerSmoke'), 'damage smoke wired');
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
+});
+
+test('traffic signal phase clock + stop decision + wiring (v4.195)', () => {
+  assert.equal(trafficPhaseAt(0), 'green');
+  assert.equal(trafficPhaseAt(24.9), 'green');
+  assert.equal(trafficPhaseAt(25), 'yellow');
+  assert.equal(trafficPhaseAt(28), 'red');
+  assert.equal(trafficPhaseAt(53), 'clearance');
+  assert.equal(trafficPhaseAt(58), 'green', 'cycle wraps');
+  assert.equal(trafficPhaseAt(0, 25), 'yellow', 'offset shifts phase');
+  assert.equal(trafficPhaseAt(-1), 'clearance', 'negative time safe');
+  assert.equal(shouldStopAtLight(10, 'red'), true, 'red within 14m stops');
+  assert.equal(shouldStopAtLight(20, 'red'), false, 'red far away cruises');
+  assert.equal(shouldStopAtLight(0, 'clearance'), true, 'clearance at head stops');
+  assert.equal(shouldStopAtLight(5, 'yellow'), true, 'yellow close stops');
+  assert.equal(shouldStopAtLight(12, 'yellow'), false, 'yellow far proceeds');
+  assert.equal(shouldStopAtLight(2, 'green'), false, 'green never stops');
+  const det = readFileSync(new URL('../src/world/SingaporeDetails.js', import.meta.url), 'utf8');
+  assert.ok(det.includes('trafficLightHeads') && det.includes('lampMats'), 'details expose per-head materials');
+  const sts = readFileSync(new URL('../src/systems/SingaporeTrafficSystem.js', import.meta.url), 'utf8');
+  assert.ok(sts.includes('_syncDetailHeads') && sts.includes('shouldStopFor'), 'traffic system syncs heads + stop query');
+  const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
+  assert.ok(ai.includes('heldByLight'), 'AI traffic holds at red');
 });
 
 test('building crash damage via closing speed (v4.194)', () => {

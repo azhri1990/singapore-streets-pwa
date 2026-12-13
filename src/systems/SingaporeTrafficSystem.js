@@ -4,6 +4,25 @@ import * as THREE from 'three';
  * Realistic Singapore traffic: ERP, traffic lights, lane discipline, COE
  */
 
+// v4.195: shared signal phase clock (58s cycle: green 25 / yellow 3 /
+// red 25 / all-red clearance 5), per-intersection offset. Pure/unit-tested.
+export function trafficPhaseAt(tSec, offset = 0) {
+    const c = ((tSec + offset) % 58 + 58) % 58;
+    if (c < 25) return 'green';
+    if (c < 28) return 'yellow';
+    if (c < 53) return 'red';
+    return 'clearance';
+}
+
+// Stop-line decision for AI (and reusable by player systems): hold on
+// red/clearance within 14m of the head centre; on yellow only when close
+// enough to stop comfortably (<=8m). Green never stops.
+export function shouldStopAtLight(distToHead, phase) {
+    if (phase === 'red' || phase === 'clearance') return distToHead >= 0 && distToHead < 14;
+    if (phase === 'yellow') return distToHead >= 0 && distToHead <= 8;
+    return false;
+}
+
 export class SingaporeTrafficSystem {
     constructor(game) {
         this.game = game;
@@ -12,6 +31,36 @@ export class SingaporeTrafficSystem {
         this.erpGantries = [];
         this.trafficDensity = 1.0;
         this.timeOfDay = 12;
+        this._elapsed = 0; // v4.195 phase clock (sim seconds via update(delta))
+        this._syncT = 0;
+    }
+
+    // v4.195: nearest visible signal head + its phase (AI stop decision).
+    shouldStopFor(pos) {
+        try {
+            const heads = this.game?.singaporeDetails?.trafficLightHeads;
+            if (!heads?.length || !pos) return false;
+            let best = null, bestD = Infinity;
+            heads.forEach((h, i) => {
+                const d = Math.hypot(h.x - pos.x, h.z - pos.z);
+                if (d < bestD) { bestD = d; best = i; }
+            });
+            if (best === null) return false;
+            return shouldStopAtLight(bestD, trafficPhaseAt(this._elapsed || 0, best * 7));
+        } catch (e) { return false; }
+    }
+
+    // v4.195: drive SingaporeDetails lamp materials from the phase clock
+    // (throttled; only emissiveIntensity flips, no per-frame material churn).
+    _syncDetailHeads() {
+        const heads = this.game?.singaporeDetails?.trafficLightHeads;
+        if (!heads?.length) return;
+        heads.forEach((h, i) => {
+            const phase = trafficPhaseAt(this._elapsed || 0, i * 7);
+            h.red.emissiveIntensity = (phase === 'red' || phase === 'clearance') ? 2.2 : 0.05;
+            h.yellow.emissiveIntensity = phase === 'yellow' ? 2.2 : 0.05;
+            h.green.emissiveIntensity = phase === 'green' ? 2.2 : 0.05;
+        });
     }
 
     // Traffic light states
@@ -72,9 +121,10 @@ export class SingaporeTrafficSystem {
             else if (light.state === 'yellow') light.state = 'red';
             else light.state = 'green';
 
-            // Update visual
+            // Update visual (v4.195: emissive too — color alone washed out at night)
             const colors = { green: 0x00FF00, yellow: 0xFFFF00, red: 0xFF0000 };
             light.mesh.material.color.setHex(colors[light.state]);
+            light.mesh.material.emissive?.setHex?.(colors[light.state]);
         }
     }
 
@@ -107,6 +157,9 @@ export class SingaporeTrafficSystem {
     }
 
     update(delta) {
+        this._elapsed = (this._elapsed || 0) + delta; // v4.195
+        this._syncT = (this._syncT || 0) - delta;
+        if (this._syncT <= 0) { this._syncT = 0.2; this._syncDetailHeads(); }
         for (const light of this.trafficLights) {
             this.updateTrafficLight(light, delta);
         }
