@@ -53,8 +53,9 @@ export const SingaporeCurrentState = {
     
     transport: {
         mrt_lines: 6,
-        mrt_stations: 148,
-        rail_network_km: 275,
+        mrt_stations: 146, // v4.226 verified Oct 2026 (Propkaki/LTA, interchanges counted once; 149 after TEL5/DTL3e open 26 Dec 2026)
+        rail_network_km: 271.3, // MRT span 2025 (DOS via Propkaki compilation)
+        mrt_daily_rides: 3490000,
         bus_services: 350,
         electric_buses_2026: '660 e-buses (incl. first large e-double-decker order) deploying from end-2026', // v4.216 LTA
         electric_targets: '50% electric bus fleet by 2030, 100% cleaner-energy by 2040',

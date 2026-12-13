@@ -1412,6 +1412,8 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.current_developments.changi_terminal_5.completion, 2035, 'T5 mid-2030s opening (v4.218)');
   const loc = await import('../src/world/SingaporeLocations.js');
   assert.ok(loc.SingaporeAreas.punggol.landmarks.some(l => l.includes('Punggol Coast')), 'Punggol Coast landmarks');
+  assert.equal(cs.SingaporeCurrentState.transport.mrt_stations, 146, 'Oct 2026 MRT station count (v4.226)');
+  assert.equal(cs.SingaporeCurrentState.transport.rail_network_km, 271.3, 'MRT km 2025 figure');
   assert.ok(loc.SingaporeHawkerCentres.some(h => h.name === 'Punggol Coast Hawker Centre'), 'Punggol Coast Hawker Centre (Jul 2025) in data');
   assert.ok(loc.SingaporeAreas.mandai.landmarks.some(l => l.includes('Banyan Tree Mandai')), 'Banyan Tree Mandai resort (Apr 2025) in data');
 });
