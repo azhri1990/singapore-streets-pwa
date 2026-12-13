@@ -106,6 +106,24 @@ const evalRes = await send('Runtime.evaluate', {
 });
 console.log('INFO:', JSON.stringify(evalRes.result?.result?.value ?? evalRes, null, 1));
 
+if (process.env.QA_DRIVE) {
+  const entered = await send('Runtime.evaluate', {
+    expression: `(() => { const g = window.__game; const p = g?.player; if (!p) return 'no player';
+      let best = null, bd = 1e9;
+      g.scene.traverse(o => { if (String(o.userData?.type||'').startsWith('Vehicle_') && o.position) { const d = o.position.distanceTo(p.position); if (d < bd) { bd = d; best = o; } } });
+      if (!best) return 'no vehicle';
+      p.position.set(best.position.x + 2, best.position.y, best.position.z);
+      p.enterVehicle?.(best);
+      return 'entered ' + best.userData.type;
+    })()`,
+    returnByValue: true,
+  });
+  console.log('DRIVE ENTER:', JSON.stringify(entered.result?.result?.value));
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'KeyW', key: 'w', windowsVirtualKeyCode: 87 });
+  await new Promise(r => setTimeout(r, 6000));
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'KeyW', key: 'w', windowsVirtualKeyCode: 87 });
+}
+
 // Dismiss narrator/intro overlays, let a few more frames land.
 for (let i = 0; i < 2; i++) {
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 150, y: 350, button: 'left', clickCount: 1 });

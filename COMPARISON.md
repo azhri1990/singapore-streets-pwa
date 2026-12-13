@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.237 local build.
+Singapore Streets figures are from the v4.238 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.237 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.238 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,663,390 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,663,392 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,29 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.238 (S398 whole-chat useful inventory (compare+verify before install):
+  Read all 6 user-posted X threads (12 Dec 2026) via agent-reach:
+  (1) self-improving agents list, (2) Claude courses listicle,
+  (3) PageIndex vectorless RAG, (4) OhMyGame AI game studio,
+  (5) Huawei DevEco free DeepSeek/GLM tokens, (6) GPT-6.3 Astra
+  gamegen hype (replies debunk last-mile). Verified every candidate
+  via GitHub API (existence/stars/license/push date) and compared
+  against the local stack; full table in docs/useful-index.md:
+  EvoSkill Apache-2.0/1,364* — patterns adopted (vault-evoskill),
+  framework install deferred (overlaps improve-system). OhMyGame
+  Apache-2.0/6,275* Electron — reference only (vault-ohmygame),
+  cannot run on Termux. PageIndex MIT/41,157* — deferred (LLM-call
+  cost vs ctx_search/grep adequacy; revisit for long-doc synthesis).
+  SkillClaw MIT/2,817* — defer (overlaps vault). AutoSkill top hits
+  NOASSERTION/no license + Penguin unverified — rejected. Huawei
+  free tokens = user-only (account+real-name). Courses/hype posts:
+  no action. Also committed: tools/headless-qa.mjs QA_DRIVE mode
+  (enter-vehicle verified in harness; drive screenshot captured
+  sg-drive-qa.png pre-restart, tmp wiped on server restart).
+  Tests: unit 165/165 (harness is tooling), integration PASS
+  (incl. version-sync), smoke PASS.
+  APK 44,663,392 B (311 entries, 262 GLBs), SHA-256
+  `d0fc91aadb1545db593d66d7228cc8170b19b3443ea4298bd8b881fd80b01e7b`
 - v4.237 (S397 authored sector instancing (draw calls 686 -> 448):
   placeAuthoredBuildings refactored: static buildings bake world
   geometries per 220m sector x material (normalized merge, same
