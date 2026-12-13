@@ -1820,6 +1820,14 @@ export class SingaporeGame {
         } else {
             this.renderer.render(this.scene, this.camera);
         }
+        // v4.220: snapshot totals before next frame's info.reset() — the
+        // benchmark tap otherwise reads 0 between frames (headless-probed).
+        try {
+            this._lastFrameStats = {
+                calls: this.renderer.info.render.calls,
+                tris: this.renderer.info.render.triangles,
+            };
+        } catch (e) { /* ignore */ }
     }
 
     animateStep(delta, renderFrame = true) {
@@ -2097,7 +2105,11 @@ export class SingaporeGame {
         const low1Avg = samples.length ? samples.slice(-worstN).reduce((a, b) => a + b, 0) / worstN : 0;
         let calls = '?', tris = '?', pixelRatio = '?', renderW = '?', renderH = '?', shadowCasters = '?';
         let geometries = '?', textures = '?';
-        try { calls = this.renderer.info.render.calls; tris = this.renderer.info.render.triangles; geometries = this.renderer.info.memory?.geometries ?? '?'; textures = this.renderer.info.memory?.textures ?? '?'; } catch (e) { /* ignore */ }
+        try {
+            calls = this.renderer.info.render.calls; tris = this.renderer.info.render.triangles;
+            if (!calls && this._lastFrameStats) { calls = this._lastFrameStats.calls; tris = this._lastFrameStats.tris; } // v4.220 between-frame reads
+            geometries = this.renderer.info.memory?.geometries ?? '?'; textures = this.renderer.info.memory?.textures ?? '?';
+        } catch (e) { /* ignore */ }
         try {
             pixelRatio = Math.round(this.renderer.getPixelRatio() * 100) / 100;
             renderW = this.renderer.domElement?.width ?? '?';

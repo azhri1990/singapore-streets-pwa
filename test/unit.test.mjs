@@ -1388,6 +1388,12 @@ test('orphaned exports deleted: AIPedestrian + OmnirouteConfigExports (v4.217)',
   assert.ok(omni.includes('OmnirouteConfig'), 'config itself intact');
 });
 
+test('benchmark frame-stats snapshot survives info.reset (v4.220)', () => {
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(sg.includes('_lastFrameStats'), 'snapshot stored in _renderFrame');
+  assert.ok(sg.includes('if (!calls && this._lastFrameStats)'), 'getPerfStats falls back to snapshot between frames');
+});
+
 test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   const cs = await import('../src/systems/SingaporeCurrentState.js');
   assert.ok(String(cs.SingaporeCurrentState.transport.electric_buses_2026).includes('660'), '660 e-bus deployment recorded');
