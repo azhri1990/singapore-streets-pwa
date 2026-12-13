@@ -15,11 +15,12 @@ export const SingaporeCurrentState = {
     },
     
     demographics: {
-        population: 6000000,
-        citizens: 3500000,
-        permanent_residents: 500000,
-        foreign_workers: 1500000,
-        foreign_talent: 500000,
+        // v4.228 Population in Brief 2025 (Jun 2025): total 6.11M = citizens 3.66M + PRs 0.54M + non-residents 1.91M
+        population: 6110000,
+        citizens: 3660000,
+        permanent_residents: 540000,
+        foreign_workers: 1610000,
+        foreign_talent: 300000,
         median_age: 43,
         life_expectancy: 84,
         birth_rate: 0.97,
