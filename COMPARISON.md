@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.202 local build.
+Singapore Streets figures are from the v4.203 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.202 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.203 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,655,193 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,655,200 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,32 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.203 (S363 REBUILD tranche 6 (final): GTA7 ped tumble physics:
+  Shove now GTA7 updateShoved verbatim: fling velocity = car velocity
+  x0.5 with vy pop 2.5, gravity 18, ground friction x0.82/tick,
+  building-grid resolve while sliding, tumble falls to PI/2 at
+  9 rad/s then clambers back over the last 0.5s of the 1.6s timer
+  (pure tumbleFor helper). Render: capsule instances + GLB walkers
+  pitch by tumble and lift by the arc height. Applies to player-car
+  and traffic-car shoves alike. Gib debris remains blood+gore burst
+  (GTA7 pooled debris cubes not ported — documented delta).
+  REBUILD COMPLETE per directive (controls/settings = SA Mobile
+  surface incl. tri-mode steering selector, auto-accelerate, invert
+  Y, sensitivity, auto-aim, customization; gameplay/graphics =
+  GTA7 systems ported: 60Hz fixed sim, crashDamage/heat/crash
+  momentum, police blend, ped flee/shove/gib/tumble, traffic ped
+  braking + impacts, car-car pass, DPR tiers 1/1.5/2, exposure 1.15,
+  direct rendering all tiers). Remaining documented deltas:
+  single-physics architecture (split player/traffic models with
+  shared collision pass instead), GTA7 linear fog (ours exp2+
+  classic smog grade), debris-cube gibs, PCFSoft unavailable in
+  r187 (PCF fallback), player-wreck WASTED ejection, on-device
+  benchmark/screenshot verification pending user tap.
+  Tests: behavioural tumbleFor + shove-constant guards, updated
+  traffic-shove guard. Unit 143/143, integration PASS (incl.
+  version-sync), smoke PASS.
+  APK 44,655,200 B (311 entries, 262 GLBs), SHA-256
+  `f829cc501e5b8271761170eee9dee708f54534779be883b146662aee0e0aa145`
 - v4.202 (S362 REBUILD tranche 5: 60Hz sim + momentum + direct render:
   (1) SIM 60Hz GTA7-exact: GameLoop consumeFixedSteps/simAlpha defaults
   30->60Hz, spiral guard maxSteps 4->5 (GTA7 maxFrame = 5 steps).

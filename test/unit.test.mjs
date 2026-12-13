@@ -30,7 +30,7 @@ import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { pickAutoAimTarget } from '../src/combat/CombatSystem.js';
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
-import { GTAVISystems, pedFleeDir } from '../src/systems/GTAVISystems.js';
+import { GTAVISystems, pedFleeDir, tumbleFor } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSystem.js';
@@ -1234,6 +1234,18 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
 });
 
+test('GTA7 ped shove tumble math (v4.203 tranche 6)', () => {
+  assert.ok(Math.abs(tumbleFor(1.6, 0, 0.1) - 0.9) < 1e-9, 'falls at 9 rad/s');
+  assert.ok(Math.abs(tumbleFor(1.6, 1.5, 0.1) - Math.PI / 2) < 1e-9, 'capped flat pi/2');
+  assert.ok(Math.abs(tumbleFor(0.25, 0, 0.1) - Math.PI / 4) < 1e-9, 'clambers back over last 0.5s');
+  assert.equal(tumbleFor(0, Math.PI / 2, 0.1), 0, 'upright at timer end');
+  const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(gv.includes('ped._vy = 2.5'), 'GTA7 shove pop');
+  assert.ok(gv.includes('- 18 * dt'), 'GTA7 gravity 18');
+  assert.ok(gv.includes('* 0.82'), 'GTA7 ground friction 0.82');
+  assert.ok(gv.includes('ped._tumble = tumbleFor'), 'tumble integrated in shove update');
+});
+
 test('car-car overlap + player/traffic separation (v4.201 tranche 4)', () => {
   assert.equal(carCarOverlap(0, 0, 10, 0, 3.8), null, 'separated = null');
   const ov = carCarOverlap(0, 0, 3, 0, 3.8);
@@ -1261,7 +1273,7 @@ test('car-car overlap + player/traffic separation (v4.201 tranche 4)', () => {
   const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
   assert.ok(ai.includes('streamedWorld?.resolveCollisions?.(mesh.position.x'), 'traffic building push-out wired');
   const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
-  assert.ok(gv.includes('best.vx * 0.15'), 'traffic shove fling wired');
+  assert.ok(gv.includes('best.vx * 0.5'), 'traffic shove fling wired (GTA7 0.5x car velocity)');
 });
 
 test('GTA7 ped braking math for AI traffic (v4.199 tranche 3)', () => {

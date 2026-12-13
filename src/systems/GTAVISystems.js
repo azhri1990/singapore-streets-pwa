@@ -242,6 +242,13 @@ export function pedFleeDir(px, pz, threat) {
     return out;
 }
 
+// v4.203 GTA7 shove tumble (Pedestrians.updateShoved): fall to PI/2 at
+// 9 rad/s during the first stretch, clamber back over the last 0.5s.
+export function tumbleFor(shoveT, prevTumble, dt) {
+    if (shoveT > 0.5) return Math.min(Math.PI / 2, (prevTumble || 0) + dt * 9);
+    return Math.max(0, shoveT / 0.5) * (Math.PI / 2);
+}
+
 export class GTAVISystems {
     constructor(game) {
         this.game = game;
@@ -1778,7 +1785,19 @@ export class GTAVISystems {
                     if (rp) { ped.state.pos.x = rp.x; ped.state.pos.z = rp.z; }
                 }
             } else if (ped._shoveT > 0) {
+                // v4.203 GTA7 updateShoved: gravity pop arc + ground friction + tumble
                 ped._shoveT -= dt;
+                ped._vy = (ped._vy || 0) - 18 * dt;
+                ped._y = Math.max(0, (ped._y || 0) + ped._vy * dt);
+                if (ped._y <= 0) { ped._vy = 0; ped._vx = (ped._vx || 0) * 0.82; ped._vz = (ped._vz || 0) * 0.82; }
+                ped.state.pos.x += (ped._vx || 0) * dt;
+                ped.state.pos.z += (ped._vz || 0) * dt;
+                try {
+                    const rr = this.game.streamedWorld?.resolveCollisions?.(ped.state.pos.x, ped.state.pos.z, 0.35);
+                    if (rr) { ped.state.pos.x = rr.x; ped.state.pos.z = rr.z; }
+                } catch (e) { /* ignore */ }
+                ped._tumble = tumbleFor(ped._shoveT, ped._tumble || 0, dt);
+                if (ped._shoveT <= 0) { ped._tumble = 0; ped._y = 0; ped._vx = 0; ped._vz = 0; }
             } else {
                 const flee = pedFleeDir(ped.state.pos.x, ped.state.pos.z, threat);
                 ped.scared = flee.scared;
@@ -1822,9 +1841,7 @@ export class GTAVISystems {
                     ped.state.dead = true; ped._respawnT = 3.5; ped._shoveT = 0;
                     try { this.game.goreSystem?.createBloodSplatter?.(new THREE.Vector3(ped.state.pos.x, 1, ped.state.pos.z), best.speed, 2); } catch (e) { /* ignore */ }
                 } else if (best && !(ped._shoveT > 0)) {
-                    ped._shoveT = 1.6;
-                    ped.state.pos.x += best.vx * 0.15;
-                    ped.state.pos.z += best.vz * 0.15;
+                    ped._shoveT = 1.6; ped._vx = best.vx * 0.5; ped._vz = best.vz * 0.5; ped._vy = 2.5; ped._y = 0; ped._tumble = 0; // v4.203 GTA7 shove()
                 }
             }
             // v4.199 GTA7 run-over by PLAYER vehicle: gib >=9 m/s, shove >=2 m/s
@@ -1836,9 +1853,7 @@ export class GTAVISystems {
                         try { this.game.goreSystem?.createBloodSplatter?.(new THREE.Vector3(ped.state.pos.x, 1, ped.state.pos.z), threatSpeed, 2); } catch (e) { /* ignore */ }
                         try { this.game.wantedSystem?.commitCrime?.('hit_ped', 1); } catch (e) { /* ignore */ } // GTA7 CRIME_HEAT 16
                     } else if (!(ped._shoveT > 0)) {
-                        ped._shoveT = 1.6; // GTA7 SHOVE_TIME
-                        ped.state.pos.x += threat.vx * 0.15;
-                        ped.state.pos.z += threat.vz * 0.15;
+                        ped._shoveT = 1.6; ped._vx = threat.vx * 0.5; ped._vz = threat.vz * 0.5; ped._vy = 2.5; ped._y = 0; ped._tumble = 0; // v4.203 GTA7 shove()
                     }
                 }
             }
@@ -1850,8 +1865,9 @@ export class GTAVISystems {
             let gltfNear = false;
             if (ped._gltf) {
                 const g = ped._gltf.group;
-                g.position.set(ped.state.pos.x, 0, ped.state.pos.z);
+                g.position.set(ped.state.pos.x, ped._y || 0, ped.state.pos.z); // v4.203 shove arc
                 g.rotation.y = ped.yaw || 0;
+                g.rotation.x = ped._tumble || 0; // v4.203 tumble
                 const s = ped.scaleVal || 1;
                 g.scale.set(s, s, s);
                 gltfNear = pdToPlayer < 400 && !ped.state.dead; // v4.199 gibbed peds hide
@@ -1869,20 +1885,20 @@ export class GTAVISystems {
             // walker carries the ped (zero scale); far peds fall back to
             // the instanced capsule (v4.02) — never both, never neither.
             const capsuleScale = ped.state.dead ? 0 : (ped._gltf && gltfNear) ? 0 : (ped.scaleVal || 1); // v4.199
-            this._pedDummy.rotation.set(0, 0, 0);
+            this._pedDummy.rotation.set(ped._tumble || 0, ped.yaw || 0, 0); // v4.203 tumble (YXZ order set at spawn)
             this._pedDummy.scale.set(capsuleScale, capsuleScale, capsuleScale);
             const tremble = ped.scared ? Math.sin((ped.walkPhase || 0) * 9 + ped.phase) * 0.03 : 0; // v4.199 GTA7 render tremble
-            this._pedDummy.position.set(ped.state.pos.x + tremble, 0.95 + bob, ped.state.pos.z);
+            this._pedDummy.position.set(ped.state.pos.x + tremble, 0.95 + bob + (ped._y || 0), ped.state.pos.z);
             this._pedDummy.updateMatrix();
             this.pedBodies.setMatrixAt(i, this._pedDummy.matrix);
-            this._pedDummy.position.y = 1.82 + bob;
+            this._pedDummy.position.y = 1.82 + bob + (ped._y || 0); // v4.203
             this._pedDummy.updateMatrix();
             this.pedHeads.setMatrixAt(i, this._pedDummy.matrix);
             // Cap on the head (v2.52); zero-scaled for hatless peds and
             // for peds carried by a NEARBY tevy GLB walker (own head).
             if (this.pedHats) {
                 const hatScale = (ped.hasHat && !ped.state.dead && !(ped._gltf && gltfNear)) ? (ped.scaleVal || 1) : 0; // v4.199
-                this._pedDummy.position.set(ped.state.pos.x, 2.04 + bob, ped.state.pos.z);
+                this._pedDummy.position.set(ped.state.pos.x, 2.04 + bob + (ped._y || 0), ped.state.pos.z); // v4.203
                 this._pedDummy.scale.set(hatScale, hatScale, hatScale);
                 this._pedDummy.updateMatrix();
                 this.pedHats.setMatrixAt(i, this._pedDummy.matrix);
