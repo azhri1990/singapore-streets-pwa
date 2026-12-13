@@ -5,6 +5,12 @@ const _UP = new THREE.Vector3(0, 1, 0); // v4.113: shared axis (was allocated pe
 
 // Wet-road handling factors (v2.47) — pure, unit-tested headless.
 export function wetGripFactor(raining) { return raining ? 0.72 : 1; }
+// v4.194: gta7-style crash damage — pure: free bumps below 3 m/s closing
+// speed, then linear damage capped per hit. Unit-tested headless.
+export function crashDamage(impactSpeed) {
+    const s = Math.abs(impactSpeed || 0);
+    return s <= 3 ? 0 : Math.min(34, (s - 3) * 1.6);
+}
 // GLB door swing envelope (v2.53): opens 0-0.3s, holds, closes by 1.2s.
 export function doorSwingAngle(t) {
     if (!(t > 0) || t >= 1.2) return 0;
@@ -199,6 +205,7 @@ export class ArcadeVehicleController {
         // substeps inside the 30 Hz SA-mobile sim tick (max 4 catch-up).
         const subSteps = Math.min(4, Math.max(1, Math.ceil(delta / (1 / 120))));
         for (let si = 0; si < subSteps; si++) this._integrateMotion(vehicle, state, input, settings, spec, raining, delta / subSteps);
+        this._resolveVehicleCollisions(vehicle, state, delta); // v4.194: building push-out + crash damage
         // Wet-road spray mist behind the car at speed (v2.47).
         this._sprayCooldown = (this._sprayCooldown || 0) - delta;
         if (raining && Math.abs(state.speed) > 6 && this._sprayCooldown <= 0) {
@@ -314,17 +321,47 @@ export class ArcadeVehicleController {
         if (!outside) return;
         vehicle.position.x = THREE.MathUtils.clamp(vehicle.position.x, -limit, limit);
         vehicle.position.z = THREE.MathUtils.clamp(vehicle.position.z, -limit, limit);
-        if (Math.abs(state.speed) > 5) {
-            try { this.game.particleEffects?.triggerSparks?.(vehicle.position, 8); } catch (e) { /* ignore */ } // v4.191 impact sparks
-        }
+        const hardHit = Math.abs(state.speed) > 5;
         state.speed *= -0.22;
-        state.condition = Math.max(0, state.condition - 3);
+        this._applyConditionDamage(vehicle, state, 3, hardHit ? 8 : 0); // v4.191 sparks via shared helper
+        this.game.drivingSettings?.vibrate([20, 35, 20]);
+    }
+
+    // v4.194: shared condition damage (bounds hits + building crashes):
+    // sparks scaled by severity, one-shot explosion at 0 (re-arms on repair).
+    _applyConditionDamage(vehicle, state, dmg, sparks = 0) {
+        if (sparks > 0) {
+            try { this.game.particleEffects?.triggerSparks?.(vehicle.position, sparks); } catch (e) { /* ignore */ }
+        }
+        state.condition = Math.max(0, (state.condition ?? 100) - dmg);
         if (state.condition <= 0 && !state._exploded) {
             state._exploded = true;
-            try { this.game.particleEffects?.triggerExplosion?.(vehicle.position, 30, 3); } catch (e) { /* ignore */ } // v4.191 wreck burst (re-arms on repair)
+            try { this.game.particleEffects?.triggerExplosion?.(vehicle.position, 30, 3); } catch (e) { /* ignore */ }
         } else if (state.condition > 0) {
             state._exploded = false;
         }
-        this.game.drivingSettings?.vibrate([20, 35, 20]);
+    }
+
+    // v4.194: player vehicle vs building grid (was missing entirely — the
+    // streamed SpatialGrid only resolved on-foot entities). Circle push-out
+    // via the same resolveCollisions path; push-out distance / dt estimates
+    // closing speed for crashDamage (gta7 collide pattern).
+    _resolveVehicleCollisions(vehicle, state, delta) {
+        const sw = this.game.streamedWorld;
+        if (!sw?.resolveCollisions) return;
+        const px = vehicle.position.x, pz = vehicle.position.z;
+        let r = null;
+        try { r = sw.resolveCollisions(px, pz, 1.6); } catch (e) { /* ignore */ }
+        if (!r) return;
+        const pushed = Math.hypot(r.x - px, r.z - pz);
+        vehicle.position.x = r.x;
+        vehicle.position.z = r.z;
+        if (pushed <= 0.001) return;
+        const impactSpeed = pushed / Math.max(delta || 0, 0.001);
+        const dmg = crashDamage(impactSpeed);
+        if (dmg <= 0) return; // free bump / wall scrape below threshold
+        this._applyConditionDamage(vehicle, state, dmg, Math.min(14, Math.round(dmg)));
+        state.speed = impactSpeed > 18 ? state.speed * -0.18 : state.speed * 0.3;
+        try { this.game.drivingSettings?.vibrate([25, 45, 25]); } catch (e) { /* ignore */ }
     }
 }

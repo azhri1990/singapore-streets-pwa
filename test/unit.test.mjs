@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
-import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
+import { ArcadeVehicleController, crashDamage } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
@@ -1224,6 +1224,35 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   const src = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
   assert.ok(src.includes('triggerSmoke'), 'damage smoke wired');
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
+});
+
+test('building crash damage via closing speed (v4.194)', () => {
+  assert.equal(crashDamage(0), 0, 'stationary no damage');
+  assert.equal(crashDamage(3), 0, 'free-bump threshold');
+  assert.ok(Math.abs(crashDamage(10) - 11.2) < 1e-9, 'linear above threshold');
+  assert.equal(crashDamage(100), 34, 'per-hit cap');
+  assert.ok(Math.abs(crashDamage(-10) - 11.2) < 1e-9, 'abs closing speed');
+  const avc = Object.create(ArcadeVehicleController.prototype);
+  const calls = [];
+  let push = 0.5;
+  avc.game = {
+    streamedWorld: { resolveCollisions: (x, z) => ({ x: x - push, z }) },
+    particleEffects: { triggerSparks: (p, n) => calls.push(['sparks', n]), triggerExplosion: () => calls.push(['boom']) },
+    drivingSettings: { vibrate: () => {} },
+  };
+  const vehicle = { position: { x: 10, y: 0.5, z: 0 } };
+  const state = { speed: 20, condition: 50 };
+  avc._resolveVehicleCollisions(vehicle, state, 1 / 30); // push .5m @30Hz = 15 m/s closing
+  assert.equal(vehicle.position.x, 9.5, 'pushed out of building');
+  assert.ok(Math.abs(state.condition - (50 - 19.2)) < 1e-9, `crashDamage(15)=19.2 applied, got ${state.condition}`);
+  assert.deepEqual(calls, [['sparks', 14]], 'sparks scaled + capped');
+  assert.equal(state.speed, 6, 'speed bled to 30% on moderate hit');
+  push = 0.01; calls.length = 0;
+  avc._resolveVehicleCollisions(vehicle, state, 1 / 30); // 0.3 m/s scrape
+  assert.ok(Math.abs(state.condition - 30.8) < 1e-9 && calls.length === 0, 'wall scrape below threshold is free');
+  const noGrid = Object.create(ArcadeVehicleController.prototype);
+  noGrid.game = {};
+  noGrid._resolveVehicleCollisions(vehicle, state, 1 / 30); // must not throw
 });
 
 test('SA blob shadow state + wiring (v4.193)', () => {
