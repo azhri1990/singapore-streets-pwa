@@ -1433,10 +1433,11 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.gdp, 790000000000, 'nominal GDP 2025 S$790B (v4.227)');
   assert.equal(cs.SingaporeCurrentState.transport.coe_category_a, 128790, 'Dec 2026 Cat A COE');
   assert.equal(cs.SingaporeCurrentState.transport.coe_category_b, 128989, 'Dec 2026 Cat B COE');
-  assert.equal(cs.SingaporeCurrentState.demographics.population, 6110000, 'Jun 2025 total population 6.11M (v4.228)');
-  assert.equal(cs.SingaporeCurrentState.demographics.citizens, 3660000, 'Jun 2025 citizens 3.66M');
+  assert.equal(cs.SingaporeCurrentState.demographics.population, 6210000, 'Jun 2026 total population 6.21M (PIB 2026, v4.234)');
+  assert.equal(cs.SingaporeCurrentState.demographics.citizens, 3660000, 'citizens (Jun 2025 split retained)');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
-  assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.2, 'resident median age 2025');
+  assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
+  assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');
   assert.equal(cs.SingaporeCurrentState.housing.hdb_resale_median, 628000, '2025 HDB resale median (v4.231)');
   assert.ok(loc.SingaporeHawkerCentres.some(h => h.name === 'Punggol Coast Hawker Centre'), 'Punggol Coast Hawker Centre (Jul 2025) in data');
   assert.ok(loc.SingaporeAreas.mandai.landmarks.some(l => l.includes('Banyan Tree Mandai')), 'Banyan Tree Mandai resort (Apr 2025) in data');

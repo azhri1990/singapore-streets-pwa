@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.233 local build.
+Singapore Streets figures are from the v4.234 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.233 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.234 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,663,386 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,663,387 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,19 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.234 (S394 demographics Jun 2026 (PIB 2026):
+  Population in Brief 2026 figures applied: total 6.21M at end-Jun
+  2026 (+1.6% YoY), residents 4.23M, median resident age 43.6,
+  age 65+ share 19.5%, ethnic mix 73.9/13.5/9.0/3.6 (exact sourced
+  values now in data; was 74/13.5/9/3.5 rounded). Citizen/PR split
+  retained at Jun-2025 PIB values (3.66M/0.54M) with foreign-worker
+  residual adjusted to 1.68M so components sum to 6.21M — labelled
+  in code. Headlight SpotLight headless read was timing-inconclusive
+  (0 GU ticks post-enter under llvmpipe); pool proof stands (S393).
+  Tests: population/median/ethnic asserts. Unit 165/165,
+  integration PASS (incl. version-sync), smoke PASS.
+  APK 44,663,387 B (311 entries, 262 GLBs), SHA-256
+  `4c25f14862cfdc702baec3d58c729baac3a69657ee12c97988c56a00fd28760f`
 - v4.233 (S393 pooled streetlights on Mid tier + headless pool proof:
   _updateStreetlightPool gate high/ultra -> enabled on every tier
   except Low (GTA7 lighting budget applies at all tiers; their
