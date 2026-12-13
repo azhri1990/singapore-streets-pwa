@@ -45,7 +45,7 @@ export const SingaporeCurrentState = {
     
     housing: {
         hdb_flats: 1100000,
-        hdb_resale_median: 550000,
+        hdb_resale_median: 628000, // v4.231 median of 2025 resale transactions (HDB-based reporting)
         bto_waiting_time: 3.5, // years
         home_ownership: 0.89,
         new_towns: ['Tengah', 'Punggol', 'Sengkang'],
