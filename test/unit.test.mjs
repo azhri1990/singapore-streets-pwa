@@ -1379,6 +1379,14 @@ test('GTA7 stepVehicle grip-bleed dynamics (v4.214)', () => {
   assert.ok(avc.includes('stepVehicleFor(s,'), 'integrator wired to stepVehicleFor');
 });
 
+test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
+  const cs = await import('../src/systems/SingaporeCurrentState.js');
+  assert.ok(String(cs.SingaporeCurrentState.transport.electric_buses_2026).includes('660'), '660 e-bus deployment recorded');
+  assert.ok(String(cs.SingaporeCurrentState.transport.electric_targets).includes('2030'), '2030 e-fleet target');
+  const loc = await import('../src/world/SingaporeLocations.js');
+  assert.ok(loc.SingaporeAreas.punggol.landmarks.some(l => l.includes('Punggol Coast')), 'Punggol Coast landmarks');
+});
+
 test('water biome southern sea + classify (v4.215)', () => {
   assert.equal(elevationFor(0, 6), 0.2, 'far south below sea level');
   assert.equal(elevationFor(0, 4), 0.45, 'coastal transition');

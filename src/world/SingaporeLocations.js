@@ -126,7 +126,7 @@ export const SingaporeAreas = {
     'punggol': {
         name: 'Punggol',
         type: 'hdb_estate',
-        landmarks: ['Punggol Waterway Park', 'Coney Island'],
+        landmarks: ['Punggol Waterway Park', 'Coney Island', 'Punggol Coast MRT (NE18)', 'Punggol Coast Bus Interchange'], // v4.216 NE18 + interchange opened Dec 2024
         traffic: 'light',
         erp: false,
         description: 'Newest HDB town'

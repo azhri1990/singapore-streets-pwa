@@ -56,6 +56,8 @@ export const SingaporeCurrentState = {
         mrt_stations: 148,
         rail_network_km: 275,
         bus_services: 350,
+        electric_buses_2026: '660 e-buses (incl. first large e-double-decker order) deploying from end-2026', // v4.216 LTA
+        electric_targets: '50% electric bus fleet by 2030, 100% cleaner-energy by 2040',
         taxi_fleet: 12000,
         private_hire: 70000,
         coe_category_a: 90000,
