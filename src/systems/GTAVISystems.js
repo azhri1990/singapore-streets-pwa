@@ -643,6 +643,29 @@ export class GTAVISystems {
         if (d.mesh.instanceColor) d.mesh.instanceColor.needsUpdate = true;
     }
 
+    // v4.207 GTA7 punch(): gib nearest walking ped within 2.6m roughly in
+    // front (dot>0) — same pixel burst as a car hit, raises heat as a kill.
+    punchGib(x, z, dirX, dirZ) {
+        if (!this.peds?.length) return false;
+        let best = -1, bestD2 = 2.6 * 2.6;
+        this.peds.forEach((ped, i) => {
+            if (ped.state.dead) return;
+            const dx = ped.state.pos.x - x, dz = ped.state.pos.z - z;
+            const d2 = dx * dx + dz * dz;
+            if (d2 > bestD2) return;
+            const d = Math.sqrt(d2) || 1e-3;
+            if ((dx / d) * dirX + (dz / d) * dirZ < 0) return; // must be in front
+            bestD2 = d2; best = i;
+        });
+        if (best < 0) return false;
+        const ped = this.peds[best];
+        ped.state.dead = true; ped._respawnT = 3.5; ped._shoveT = 0;
+        try { this.game.goreSystem?.createBloodSplatter?.(new THREE.Vector3(ped.state.pos.x, 1, ped.state.pos.z), 9, 2); } catch (e) { /* ignore */ }
+        this._debrisBurst(ped.state.pos.x, ped.state.pos.z, ped.colorHex || 0xcccccc, dirX * 9, dirZ * 9);
+        try { this.game.wantedSystem?.commitCrime?.('kill_ped', 1); } catch (e) { /* ignore */ }
+        return true;
+    }
+
     _updateSmoke(dt) {
         const veh = this.player?.isInVehicle ? this.player.currentVehicle : null;
         const cond = veh?.userData?.drive?.condition;

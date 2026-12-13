@@ -407,6 +407,11 @@ export class ArcadeVehicleController {
     _resolveCarCar(vehicle, state) {
         let list = null;
         try { list = this.game.aiTrafficSystem?.vehicles; } catch (e) { /* ignore */ }
+        // v4.207 roadblocks join the same collide pass (static, mass from spec)
+        try {
+            const rbs = this.game.wantedSystem?.roadblocks;
+            if (rbs?.length) list = [...(list || []), ...rbs.map(rb => ({ mesh: rb.mesh, _vx: 0, _vz: 0 }))];
+        } catch (e) { /* ignore */ }
         if (!list?.length) return;
         const ry = vehicle.rotation?.y || 0;
         const fx = -Math.sin(ry), fz = -Math.cos(ry);

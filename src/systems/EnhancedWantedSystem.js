@@ -25,6 +25,16 @@ export function safeApproachSpeedFor(gap, decel) {
 export function approachRate(current, target, rate, dt) {
     return (current || 0) + (target - (current || 0)) * (1 - Math.exp(-rate * Math.max(0, dt || 0)));
 }
+// v4.207 roadblock placement (GTA7 police-chase-ai punch-list): line of
+// cruisers 38m ahead of the quarry, nose toward the player. Pure/tested.
+export function roadblockPositions(px, pz, vx, vz) {
+    const sp = Math.hypot(vx || 0, vz || 0);
+    const dx = sp > 0.5 ? vx / sp : 0, dz = sp > 0.5 ? vz / sp : -1;
+    const cx = px + dx * 38, cz = pz + dz * 38;
+    const ry = Math.atan2(dz, -dx); // nose +X convention, facing back at player
+    return [-6, 0, 6].map(lat => ({ x: cx + (-dz) * lat, z: cz + dx * lat, ry }));
+}
+
 export function pursuitSpeedFor(gap, base, max, gain) {
     return Math.min(max, base + Math.max(0, gap) * gain);
 }
@@ -345,6 +355,11 @@ export class EnhancedWantedSystem {
         }
         this.policeUnits = [];
         this.helicopter = null;
+        if (this.roadblocks) { // v4.207 dispose roadblock meshes too (was leaked)
+            this.roadblocks.forEach(rb => {
+                if (rb?.mesh) { disposeOwnedVehicle(rb.mesh); this.game.scene.remove(rb.mesh); }
+            });
+        }
         this.roadblocks = [];
         this.spikes = [];
     }
@@ -389,8 +404,34 @@ export class EnhancedWantedSystem {
         }
     }
     
+    // v4.207: real roadblocks (was a console.log stub): static cruisers
+    // across the player's path ahead, 25s TTL, ram-able via car-car pass.
     setupRoadblocks() {
-        console.log('Roadblocks set up!');
+        try {
+            if (this.roadblocks?.length) return;
+            const pl = this.game?.player;
+            const tp = pl?.currentVehicle?.position || pl?.position;
+            if (!tp) return;
+            let vx = 0, vz = 0;
+            if (pl?.isInVehicle && pl.currentVehicle) {
+                const sp = pl.currentVehicle.userData?.speed || 0;
+                const ry = pl.currentVehicle.rotation?.y || 0;
+                vx = -Math.sin(ry) * sp; vz = -Math.cos(ry) * sp;
+            } else if (pl?.velocity) { vx = pl.velocity.x || 0; vz = pl.velocity.z || 0; }
+            const spots = roadblockPositions(tp.x, tp.z, vx, vz);
+            this.roadblocks = [];
+            for (const s of spots) {
+                const car = this.game.createVehicle ? this.game.createVehicle('singaporePolice') : null;
+                if (!car) continue;
+                car.position.set(s.x, 0.5, s.z);
+                car.rotation.y = s.ry;
+                this.game.scene.add(car);
+                this.roadblocks.push({ mesh: car, ttl: 25 });
+            }
+            if (this.roadblocks.length && this.game.showNotification) {
+                this.game.showNotification('🚧 ROADBLOCK', 'Roadblock ahead — scatter or slow!');
+            }
+        } catch (e) { /* ignore */ }
     }
     
     spawnArmy() {
@@ -471,6 +512,18 @@ export class EnhancedWantedSystem {
             }
         }
         
+        // v4.207 roadblock TTL decay (sim-time)
+        if (this.roadblocks?.length) {
+            for (let i = this.roadblocks.length - 1; i >= 0; i--) {
+                const rb = this.roadblocks[i];
+                rb.ttl -= delta;
+                if (rb.ttl <= 0) {
+                    if (rb.mesh) { disposeOwnedVehicle(rb.mesh); this.game.scene.remove(rb.mesh); }
+                    this.roadblocks.splice(i, 1);
+                }
+            }
+        }
+
         // Cooling system (v4.198 GTA7-exact): stamp sightings every tick;
         // wanted HOLDS while seen, cools 11/s after a 4s unseen grace
         // (measured from last sighting or last crime, whichever newer).

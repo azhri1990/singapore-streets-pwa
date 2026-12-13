@@ -193,6 +193,12 @@ export class CombatSystem {
                 }
             }
         });
+        // v4.207 GTA7 punch-gib for instanced crowd peds (no per-ped health node)
+        try {
+            const dir = new THREE.Vector3();
+            this.game.camera?.getWorldDirection?.(dir);
+            this.game.gtaVI?.punchGib?.(playerPos.x, playerPos.z, dir.x, dir.z);
+        } catch (e) { /* ignore */ }
     }
     
     rangedAttack(weapon) {

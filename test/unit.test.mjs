@@ -10,7 +10,7 @@ import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseF
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
-import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel } from '../src/systems/EnhancedWantedSystem.js';
+import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, isBuildingColliderBox } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
@@ -1312,6 +1312,35 @@ test('car-car overlap + player/traffic separation (v4.201 tranche 4)', () => {
   assert.ok(ai.includes('streamedWorld?.resolveCollisions?.(mesh.position.x'), 'traffic building push-out wired');
   const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
   assert.ok(gv.includes('best.vx * 0.5'), 'traffic shove fling wired (GTA7 0.5x car velocity)');
+});
+
+test('roadblock placement + punch-gib (v4.207)', () => {
+  const spots = roadblockPositions(0, 0, 10, 0);
+  assert.equal(spots.length, 3, 'three-cruiser line');
+  assert.ok(Math.abs(spots[1].x - 38) < 1e-9 && Math.abs(spots[1].z) < 1e-9, 'centre 38m ahead');
+  assert.ok(Math.abs(spots[0].z + 6) < 1e-9 && Math.abs(spots[2].z - 6) < 1e-9, 'lateral +-6m');
+  assert.ok(Math.abs(spots[1].ry - Math.PI) < 1e-9, 'nose facing back at player');
+  const still = roadblockPositions(5, 5, 0, 0);
+  assert.ok(Math.abs(still[1].x - 5) < 1e-9 && Math.abs(still[1].z + 33) < 1e-9, 'stationary fallback ahead -z');
+  const g = Object.create(GTAVISystems.prototype);
+  const bursts = [];
+  g._debrisBurst = (x, z, c, vx, vz) => bursts.push([x, z, c, vx, vz]);
+  g.game = { goreSystem: { createBloodSplatter: () => {} }, wantedSystem: { commitCrime: (t) => bursts.push(['crime', t]) } };
+  g.peds = [
+    { state: { pos: { x: 2, z: 0 }, dead: false }, colorHex: 0xff0000 },
+    { state: { pos: { x: -2, z: 0 }, dead: false }, colorHex: 0x00ff00 },
+    { state: { pos: { x: 9, z: 0 }, dead: false }, colorHex: 0x0000ff },
+  ];
+  assert.equal(g.punchGib(0, 0, 1, 0), true, 'front ped gibbed');
+  assert.equal(g.peds[0].state.dead, true, 'front ped dead');
+  assert.equal(g.peds[1].state.dead, false, 'behind ped untouched');
+  assert.equal(g.peds[2].state.dead, false, 'out-of-range ped untouched');
+  assert.ok(bursts.some(b => b[0] === 'crime'), 'kill heat committed');
+  assert.equal(g.punchGib(0, 0, -1, 0), true, 'reverse punch gibs the other ped');
+  const cs = readFileSync(new URL('../src/combat/CombatSystem.js', import.meta.url), 'utf8');
+  assert.ok(cs.includes('punchGib?.('), 'melee wired to punch-gib');
+  const avc = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
+  assert.ok(avc.includes('wantedSystem?.roadblocks'), 'roadblocks join car-car pass');
 });
 
 test('IDM car-following + police flanking + missing expressways (v4.206)', () => {

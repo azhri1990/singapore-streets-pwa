@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.206 local build.
+Singapore Streets figures are from the v4.207 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.206 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.207 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,655,201 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,659,291 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,32 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.207 (S367 deep-wide tranche 8: roadblocks + punch-gib:
+  ROADBLOCKS (was console.log stub): pure roadblockPositions
+  (38m ahead, +-6m lateral, nose-to-player ry) + setupRoadblocks
+  spawns 3 static singaporePolice cruisers at >=4 stars (existing
+  reportCrime trigger), 25s sim-time TTL in update(), meshes
+  disposed on expiry AND on clearCops (leak fixed). Roadblocks join
+  the AVC car-car pass as static mass bodies — ramming one costs
+  crashDamage(closing) like any car.
+  PUNCH-GIB (GTA7 Pedestrians.punch): GTAVISystems.punchGib finds
+  nearest living ped within 2.6m in front (dot>0), gibs it (dead
+  3.5s hidden, blood splatter, debris burst along punch dir) and
+  commits kill_ped heat; CombatSystem.meleeAttack now calls it with
+  the camera direction after the scene-health traverse (instanced
+  crowd peds have no per-ped health node, so they were unpunchable).
+  Headless screenshot status: game boots + sims under SwiftShader
+  via raw CDP (getPerfStats live: 300 samples, 25 chunks, 198
+  colliders), but three shader programs fail VALIDATE_STATUS on
+  SwiftShader Vulkan (white canvas) — agent screenshots remain
+  blocked by the software rasterizer; on-device shots still the
+  source of truth. Media gen probed dead (Invalid credential /
+  Permission.Declined).
+  Tests: behavioural roadblock placement + punch-gib front/range/
+  behind + wiring guards. Unit 147/147, integration PASS
+  (incl. version-sync), smoke PASS.
+  APK 44,659,291 B (311 entries, 262 GLBs), SHA-256
+  `b222f9a417fcd374b7997ce95e46d3e5404a955dd8f828bbefe929b33e4fdc28`
 - v4.206 (S366 deep-wide tranche 7: IDM traffic + police flanking + 2026 roads:
   Research: F1 Singapore GP 2026 ran 9-11 Oct (first Sprint weekend,
   GPSS 2-11 Oct); NDP 2026 (9 Aug, SG61) returned to National Stadium
