@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.226 local build.
+Singapore Streets figures are from the v4.227 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.226 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.227 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,663,386 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,663,387 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,17 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.227 (S387 economy figures verified Dec 2026:
+  SingaporeCurrentState corrected from primary-source research:
+  nominal GDP S$790B (2025, DOS; was stale S$500B), COE premiums
+  from the actual 9 Dec 2026 bidding exercise (LTA results via
+  LBRD/TOC reports): Cat A S$128,790 (eased), Cat B S$128,989
+  (back above Cat A), Open S$128,889. Population left at rounded
+  6.0M (no cleaner sourced figure found in snippets).
+  Tests: GDP + COE asserts. Unit 163/163, integration PASS
+  (incl. version-sync), smoke PASS.
+  APK 44,663,387 B (311 entries, 262 GLBs), SHA-256
+  `bf7debbf22b8d1bda7b1fb647f03263421b0dfe00629d720aa4b1283d28b2b4c`
 - v4.226 (S386 MRT network stats verified + merge measurement:
   SingaporeCurrentState transport corrected from research:
   146 MRT stations (Oct 2026, Propkaki/LTA compilation, interchanges

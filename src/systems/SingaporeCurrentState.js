@@ -32,7 +32,7 @@ export const SingaporeCurrentState = {
     },
     
     economy: {
-        gdp: 500000000000, // SGD
+        gdp: 790000000000, // SGD nominal 2025 (DOS via research, v4.227; was stale 500B)
         gdp_growth: 2.5,
         unemployment: 2.0,
         inflation: 2.5,
@@ -61,8 +61,8 @@ export const SingaporeCurrentState = {
         electric_targets: '50% electric bus fleet by 2030, 100% cleaner-energy by 2040',
         taxi_fleet: 12000,
         private_hire: 70000,
-        coe_category_a: 90000,
-        coe_category_b: 110000,
+        coe_category_a: 128790, // v4.227: 9 Dec 2026 exercise (LTA results)
+        coe_category_b: 128989, // v4.227: Cat B back above Cat A
         erp_gantries: 33,
         erp_note: '33 operational gantries charge until 31 Dec 2026; all 95 removed/modified by Jun 2027',
         erp2_transition: '2027-01-01',
