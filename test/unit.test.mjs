@@ -1392,6 +1392,7 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   const cs = await import('../src/systems/SingaporeCurrentState.js');
   assert.ok(String(cs.SingaporeCurrentState.transport.electric_buses_2026).includes('660'), '660 e-bus deployment recorded');
   assert.ok(String(cs.SingaporeCurrentState.transport.electric_targets).includes('2030'), '2030 e-fleet target');
+  assert.equal(cs.SingaporeCurrentState.current_developments.changi_terminal_5.completion, 2035, 'T5 mid-2030s opening (v4.218)');
   const loc = await import('../src/world/SingaporeLocations.js');
   assert.ok(loc.SingaporeAreas.punggol.landmarks.some(l => l.includes('Punggol Coast')), 'Punggol Coast landmarks');
 });

@@ -95,8 +95,8 @@ export const SingaporeCurrentState = {
             name: 'Changi Airport Terminal 5',
             type: 'airport',
             status: 'under_construction',
-            description: 'New terminal to handle 50 million passengers',
-            completion: 2030
+            description: 'New terminal to handle 50 million passengers — groundbreaking May 2025, opening mid-2030s (v4.218 corrected from 2030)',
+            completion: 2035
         },
         'cross_island_line': {
             name: 'Cross Island Line',
