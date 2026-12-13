@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor } from '../src/systems/GraphicsUpgradeSystem.js';
-import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial } from '../src/improvements/GltfHeroVehicles.js';
+import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, StreamedWorld, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -1443,6 +1443,20 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.inflation, 0.9, 'CPI full-year 2025 (v4.235)');
   assert.ok(loc.SingaporeHawkerCentres.some(h => h.name === 'Punggol Coast Hawker Centre'), 'Punggol Coast Hawker Centre (Jul 2025) in data');
   assert.ok(loc.SingaporeAreas.mandai.landmarks.some(l => l.includes('Banyan Tree Mandai')), 'Banyan Tree Mandai resort (Apr 2025) in data');
+});
+
+test('authored sector keys + per-entry cull radius (v4.237)', () => {
+  assert.equal(authoredSectorKey(0, 0), '0:0');
+  assert.equal(authoredSectorKey(219, -1), '0:-1');
+  assert.equal(authoredSectorKey(220, 220), '1:1');
+  const far = { visible: true };
+  _registerAuthoredForCull(far, 10000, 10000, 0.5);
+  cullAuthoredByDistance(9000, 10000, 300); // dist 1000 > 150 scaled
+  assert.equal(far.visible, false, 'sector-mul entry culled beyond scaled radius');
+  const near = { visible: false };
+  _registerAuthoredForCull(near, 9100, 10000, 2);
+  cullAuthoredByDistance(9000, 10000, 300); // dist 100 <= 600 scaled
+  assert.equal(near.visible, true, 'wide sector entry visible within scaled radius');
 });
 
 test('authored building merge by material (v4.225)', () => {

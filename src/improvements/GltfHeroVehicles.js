@@ -1604,8 +1604,12 @@ export async function placeGlassTower(renderer, scene) {
 // 300m from the player (per-frame toggle from SingaporeGame.animateStep).
 export const AUTHORED_CULL_RADIUS = 300;
 const _authoredCullList = [];
-export function _registerAuthoredForCull(obj, x, z) {
-    if (obj) _authoredCullList.push({ obj, x, z });
+export function _registerAuthoredForCull(obj, x, z, rMul = 1) { // v4.237 per-entry radius (sector groups)
+    if (obj) _authoredCullList.push({ obj, x, z, rMul: rMul || 1 });
+}
+export const AUTHORED_SECTOR_SIZE = 220;
+export function authoredSectorKey(x, z) {
+    return `${Math.floor(x / AUTHORED_SECTOR_SIZE)}:${Math.floor(z / AUTHORED_SECTOR_SIZE)}`;
 }
 // v4.19: SA-mobile Draw Distance scaling — preset lodDistance (slider,
 // persisted) scales both cull radii; 200m baseline = shipped v4.01/v4.03 radii.
@@ -1615,15 +1619,16 @@ export function cullScaleForLod(lodDistance) {
 }
 export function cullAuthoredByDistance(px, pz, radius = AUTHORED_CULL_RADIUS) {
     let vis = 0;
-    const r2 = radius * radius;
-    const r2Hyst = r2 * 1.3225; // (1.15x)^2 — v4.63 squared distance, no sqrt
     for (const e of _authoredCullList) {
         const dx = e.x - px, dz = e.z - pz;
         const d2 = dx * dx + dz * dz;
+        // v4.237: per-entry radius multiplier (sector groups cover an area)
+        const rr = radius * (e.rMul || 1);
+        const r2e = rr * rr;
         // v4.37: hysteresis (gta7 ChunkManager pattern) — visible entries
         // stay until 1.15x radius, hidden ones appear at radius: no thrash
         // flicker when oscillating across the boundary.
-        const v = e.obj.visible ? d2 <= r2Hyst : d2 <= r2;
+        const v = e.obj.visible ? d2 <= r2e * 1.3225 : d2 <= r2e;
         if (e.obj.visible !== v) e.obj.visible = v;
         if (v) vis++;
     }
@@ -2071,28 +2076,77 @@ export function mergeCloneByMaterial(root) {
 export async function placeAuthoredBuildings(renderer, scene) {
     if (!renderer || !scene) return 0;
     let placed = 0;
+    // v4.237 sector instancing: static buildings bake world geometries into
+    // per-sector per-material merged meshes (authored census dominated by
+    // ~941 clone meshes). Animated spinner landmarks keep clone path.
+    const sectorAccum = new Map(); // sectorKey -> Map(matUuid -> {material, geos})
+    const addToSector = (geo, material, wx, wz) => {
+        const sk = authoredSectorKey(wx, wz);
+        if (!sectorAccum.has(sk)) sectorAccum.set(sk, new Map());
+        const groups = sectorAccum.get(sk);
+        const key = material?.uuid || 'm';
+        if (!groups.has(key)) groups.set(key, { material, geos: [] });
+        groups.get(key).geos.push(geo);
+    };
+    const placeClone = (clone, p, spinnerSet) => {
+        clone.traverse((o) => {
+            if (o.isMesh) {
+                o.castShadow = true;
+                o.receiveShadow = true;
+                o.matrixAutoUpdate = false;
+                o.updateMatrix();
+            }
+        });
+        scene.add(clone);
+        _registerAuthoredForCull(clone, p.x, p.z); // v4.01 draw-call cull
+        if (spinnerSet) _landmarkSpinnerSets.push(spinnerSet);
+    };
     for (const p of buildAuthoredBuildingPlacements()) {
         try {
             const gltf = await loadModel(renderer, p.slug, 2);
             const clone = gltf.scene.clone(true);
-            clone.traverse((o) => {
-                if (o.isMesh) {
-                    o.castShadow = true;
-                    o.receiveShadow = true;
-                    o.matrixAutoUpdate = false;
-                    o.updateMatrix();
-                }
-            });
             clone.position.set(p.x, 0, p.z);
             clone.rotation.y = p.ry;
             let spinnerSet = null;
             try { spinnerSet = findSpinnerNodes(clone, p.slug); } catch (e) { /* static landmark is fine */ }
-            if (!spinnerSet) { try { mergeCloneByMaterial(clone); } catch (e) { /* keep originals */ } } // v4.225 animated landmarks keep parts
-            scene.add(clone);
-            _registerAuthoredForCull(clone, p.x, p.z); // v4.01 draw-call cull
-            if (spinnerSet) _landmarkSpinnerSets.push(spinnerSet);
+            if (spinnerSet) { placeClone(clone, p, spinnerSet); placed++; continue; }
+            clone.updateMatrixWorld(true);
+            const tempGeos = [];
+            let skipped = false;
+            clone.traverse((o) => {
+                if (!o.isMesh) return;
+                if (o.isInstancedMesh || o.isSkinnedMesh || (o.geometry?.morphAttributes && (o.geometry.morphAttributes.position?.length || o.geometry.morphAttributes.normal?.length))) { skipped = true; return; }
+                const g = o.geometry.clone();
+                g.applyMatrix4(o.matrixWorld); // bake to world space
+                tempGeos.push({ geo: g, material: o.material });
+            });
+            if (skipped || !tempGeos.length) { placeClone(clone, p, null); placed++; continue; }
+            for (const t of tempGeos) addToSector(t.geo, t.material, p.x, p.z);
             placed++;
         } catch (e) { /* one building failing must not stop the rest */ }
+    }
+    for (const [sk, groups] of sectorAccum.entries()) {
+        const [sx, sz] = sk.split(':').map(Number);
+        const cx = sx * AUTHORED_SECTOR_SIZE + AUTHORED_SECTOR_SIZE / 2;
+        const cz = sz * AUTHORED_SECTOR_SIZE + AUTHORED_SECTOR_SIZE / 2;
+        const group = new THREE.Group();
+        group.name = 'AuthoredSector_' + sk;
+        for (const { material, geos } of groups.values()) {
+            if (!geos.length) continue;
+            let norm = geos.map((g) => g.index ? g.toNonIndexed() : g);
+            const common = new Set(Object.keys(norm[0].attributes));
+            for (const g of norm) for (const k of Object.keys(g.attributes)) if (!common.has(k)) common.delete(k);
+            for (const g of norm) for (const k of Object.keys(g.attributes)) if (!common.has(k)) g.deleteAttribute(k);
+            const merged = norm.length === 1 ? norm[0] : mergeGeometries(norm, false);
+            const parts = merged ? [merged] : norm;
+            for (const geo of parts) {
+                const m = new THREE.Mesh(geo, material);
+                m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
+                group.add(m);
+            }
+        }
+        scene.add(group);
+        _registerAuthoredForCull(group, cx, cz, 1.4); // sector centre + half-diag margin
     }
     return placed;
 }

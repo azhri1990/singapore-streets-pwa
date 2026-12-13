@@ -112,6 +112,10 @@ for (let i = 0; i < 2; i++) {
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 150, y: 350, button: 'left', clickCount: 1 });
   await new Promise(r => setTimeout(r, 1500));
 }
+if (process.env.QA_TELEPORT) {
+  await send('Runtime.evaluate', { expression: `(() => { const g = window.__game; try { g.player.position.set(0, 1, 40); g.player.rotation.y = 0; g.graphicsUpgrade?.setTimeOfDay?.(21.5); } catch(e){} return 'teleported'; })()`, returnByValue: true });
+  await new Promise(r => setTimeout(r, 20000));
+}
 const shot = await send('Page.captureScreenshot', { format: 'png', timeout: 90000 });
 if (shot.result?.data) {
   await writeFile(OUT, Buffer.from(shot.result.data, 'base64'));
