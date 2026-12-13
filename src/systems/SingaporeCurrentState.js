@@ -21,9 +21,9 @@ export const SingaporeCurrentState = {
         permanent_residents: 540000,
         foreign_workers: 1610000,
         foreign_talent: 300000,
-        median_age: 43,
+        median_age: 43.2, // v4.229 resident median age 2025 (PIB)
         life_expectancy: 84,
-        birth_rate: 0.97,
+        birth_rate: 0.87, // v4.229 resident TFR 2025 (was 0.97 = 2024)
         ethnic_composition: {
             chinese: 0.74,
             malay: 0.135,
