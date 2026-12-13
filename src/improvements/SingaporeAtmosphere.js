@@ -33,7 +33,7 @@ export class SingaporeAtmosphere {
     createHumidityHaze() {
         // Fog for tropical humidity — light haze only (0.0035 keeps the skyline visible;
         // the old 0.02 density fogged out everything beyond ~50m)
-        this.scene.fog = new THREE.FogExp2(0xd7ecf7, 0.0035);
+        this.scene.fog = new THREE.Fog(0xd7ecf7, 140, 550); // v4.204 GTA7 linear fog (GU drives range per frame)
     }
     
     createRainEffect(rainIntensity = 0.3) {

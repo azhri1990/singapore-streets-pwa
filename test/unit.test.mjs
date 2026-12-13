@@ -8,7 +8,7 @@ import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, con
 import * as THREE from 'three';
 import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
-import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState } from '../src/systems/GraphicsUpgradeSystem.js';
+import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
@@ -30,7 +30,7 @@ import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { pickAutoAimTarget } from '../src/combat/CombatSystem.js';
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
-import { GTAVISystems, pedFleeDir, tumbleFor } from '../src/systems/GTAVISystems.js';
+import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSystem.js';
@@ -1232,6 +1232,28 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   const src = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
   assert.ok(src.includes('triggerSmoke'), 'damage smoke wired');
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
+});
+
+test('GTA7 linear fog + debris cubes + wreck eject (v4.204 final deltas)', () => {
+  const clear = linearFogRangeFor('high', false, false);
+  assert.equal(clear.far, 650, 'modern far 650');
+  assert.ok(Math.abs(clear.near - 650 * (0.18 / 0.7)) < 1e-9, 'GTA7 near/far ratio 0.18/0.7');
+  assert.equal(linearFogRangeFor('high', true, false).far, 260, 'classic smog far 260');
+  assert.ok(Math.abs(linearFogRangeFor('high', false, true).far - 357.5) < 1e-9, 'rain pulls far wall in');
+  assert.ok(Math.abs(linearFogRangeFor('low', false, false).far - 650 / 1.35) < 1e-9, 'low preset denser');
+  const p = { x: 0, y: 0.6, z: 0, vx: 2, vy: 10, vz: 0, rx: 0, rz: 0, spinX: 4, spinZ: -2, life: 2.6 };
+  debrisStep(p, 0.1);
+  assert.ok(Math.abs(p.vy - 8) < 1e-9 && Math.abs(p.y - 1.4) < 1e-9, 'gravity 20 arc');
+  const q = { x: 0, y: 0.05, z: 0, vx: 1, vy: -10, vz: 0, rx: 0, rz: 0, spinX: 0, spinZ: 0, life: 1 };
+  debrisStep(q, 0.016);
+  assert.equal(q.y, 0.1, 'ground clamp');
+  assert.ok(q.vy > 4.5, `fast fall bounces once (vy=${q.vy})`);
+  const avcSrc = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
+  assert.ok(avcSrc.includes('exitVehicle?.()') && avcSrc.includes('takeDamage?.(60)'), 'wreck ejects + damages player');
+  const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(gv.includes('_debrisBurst'), 'gib debris burst wired');
+  const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
+  assert.ok(gu.includes('_applyFogRange'), 'GU drives linear fog range');
 });
 
 test('GTA7 ped shove tumble math (v4.203 tranche 6)', () => {

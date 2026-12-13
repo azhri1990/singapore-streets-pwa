@@ -360,6 +360,15 @@ export class ArcadeVehicleController {
         if (state.condition <= 0 && !state._exploded) {
             state._exploded = true;
             try { this.game.particleEffects?.triggerExplosion?.(vehicle.position, 30, 3); } catch (e) { /* ignore */ }
+            // v4.204 GTA7 wreck: player car worn out -> eject + heavy damage
+            // (existing CharacterController death/respawn flow takes it from here)
+            try {
+                const pl = this.game.player;
+                if (pl?.isInVehicle && pl.currentVehicle === vehicle) {
+                    pl.exitVehicle?.();
+                    pl.takeDamage?.(60);
+                }
+            } catch (e) { /* ignore */ }
         } else if (state.condition > 0) {
             state._exploded = false;
         }

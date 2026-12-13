@@ -181,6 +181,16 @@ export function fogDensityFactorFor(quality) {
     return quality === 'low' ? 1.35 : quality === 'mid' ? 1.15 : 1;
 }
 
+// v4.204 GTA7-exact linear fog range (Scene.ts: Fog(color, extent*0.18,
+// extent*0.7) — near/far ratio 0.18/0.7 preserved). Far base replaces the
+// old FogExp2 densities (0.0022 clear / 0.0065 classic) at matching
+// visibility; rain and weak presets pull the far wall in. Pure/tested.
+export function linearFogRangeFor(quality, classic = false, raining = false) {
+    const baseFar = classic ? 260 : 650;
+    const far = (baseFar * (raining ? 0.55 : 1)) / fogDensityFactorFor(quality);
+    return { near: far * (0.18 / 0.7), far };
+}
+
 // v4.109: cloud drift offset — triangle wave in [-450, 450] instead of a
 // sawtooth that teleported the whole cloud field 900m at every wrap
 // (~409s). Pure, unit-tested. nowMs is performance.now().
@@ -304,10 +314,22 @@ export class GraphicsUpgradeSystem {
 
     // Definitive-style Classic Lighting: denser coloured fog + warmer grade
     // (PS2-era palettes) vs modern flat look. Persisted to localStorage.
+    // v4.204: apply GTA7 linear fog range (falls back to legacy density if
+    // some other system installed an Exp2 fog object).
+    _applyFogRange() {
+        const fog = this.scene.fog;
+        if (!fog) return;
+        const fr = linearFogRangeFor(this.game.qualityManager?.quality, this.classicLighting, this._isRaining);
+        if (fog.isFog) { fog.near = fr.near; fog.far = fr.far; }
+        else if (fog.density !== undefined) {
+            fog.density = (this.classicLighting ? 0.0065 : 0.0022) * (this._isRaining ? 1.7 : 1) * fogDensityFactorFor(this.game.qualityManager?.quality);
+        }
+    }
+
     setClassicLighting(on) {
         this.classicLighting = !!on;
         try { localStorage.setItem('sg-classic-lighting', on ? '1' : '0'); } catch (e) { /* ignore */ }
-        if (this.scene.fog) this.scene.fog.density = on ? 0.0065 : 0.0022;
+        this._applyFogRange(); // v4.204 GTA7 linear fog
         this._applyCanvasGrade();
     }
 
@@ -1331,7 +1353,7 @@ export class GraphicsUpgradeSystem {
             }
         }
         if (this.scene.fog) {
-            this.scene.fog.density = (this.classicLighting ? 0.0065 : 0.0022) * (this._isRaining ? 1.7 : 1) * fogDensityFactorFor(this.game.qualityManager?.quality);
+            this._applyFogRange(); // v4.204 GTA7 linear fog range (near/far)
             if (this.classicLighting) {
                 // Classic PS2-style fog: bluish noon -> amber haze at low sun
                 this._fogClassicNoon = this._fogClassicNoon || new THREE.Color(0xa8c8e0);

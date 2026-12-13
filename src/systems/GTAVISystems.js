@@ -242,6 +242,21 @@ export function pedFleeDir(px, pz, threat) {
     return out;
 }
 
+// v4.204 GTA7 Debris piece step: gravity 20, bounce once (vy*-0.45 when
+// fast), ground friction when settled, spin, life decay. Pure/unit-tested.
+export function debrisStep(p, dt) {
+    p.vy -= 20 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    if (p.y < 0.1) {
+        p.y = 0.1;
+        if (Math.abs(p.vy) > 1.2) { p.vy *= -0.45; }
+        else { p.vy = 0; p.vx *= 0.7; p.vz *= 0.7; }
+    }
+    p.rx += p.spinX * dt; p.rz += p.spinZ * dt;
+    p.life -= dt;
+    return p;
+}
+
 // v4.203 GTA7 shove tumble (Pedestrians.updateShoved): fall to PI/2 at
 // 9 rad/s during the first stretch, clamber back over the last 0.5s.
 export function tumbleFor(shoveT, prevTumble, dt) {
@@ -529,6 +544,7 @@ export class GTAVISystems {
             this.peds.push(ped);
             this.pedStates.push(ped.state);
             col.setHex(isCop ? 0x1d4ed8 : shirtColors[i % shirtColors.length]);
+            ped.colorHex = col.getHex(); // v4.204 debris gib palette
             this.pedBodies.setColorAt(i, col);
             // Per-instance skin tones (material color is white, instance
             // color carries the tone — varied crowd at close range).
@@ -569,6 +585,62 @@ export class GTAVISystems {
         ctx.fillRect(0, 0, 64, 64);
         this._smokeTex = new THREE.CanvasTexture(c);
         return this._smokeTex;
+    }
+
+    // v4.204 GTA7 Debris (lite): pooled instanced cubes flung on gibs —
+    // gravity/bounce/spin/fade via debrisStep; 120 cap, 12 per burst.
+    _ensureDebris() {
+        if (this._debris) return this._debris;
+        try {
+            const geo = new THREE.BoxGeometry(1, 1, 1);
+            const mat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+            const mesh = new THREE.InstancedMesh(geo, mat, 120);
+            mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            mesh.frustumCulled = false;
+            this.scene.add(mesh);
+            this._debris = { mesh, pieces: [], dummy: new THREE.Object3D() };
+            this._debrisColor = new THREE.Color();
+        } catch (e) { this._debris = null; }
+        return this._debris;
+    }
+
+    _debrisBurst(x, z, colorHex, vx, vz) {
+        const d = this._ensureDebris();
+        if (!d) return;
+        for (let k = 0; k < 12 && d.pieces.length < 120; k++) {
+            const r = Math.random;
+            const colPick = r() < 0.25 ? 0xd8b48a : r() < 0.4 ? 0x2a2a2a : colorHex; // GTA7 skin/dark/shirt palette
+            d.pieces.push({
+                x, y: 0.6, z,
+                vx: vx * 0.3 + (r() - 0.5) * 5, vy: 3 + r() * 5, vz: vz * 0.3 + (r() - 0.5) * 5,
+                rx: 0, rz: 0, spinX: (r() - 0.5) * 12, spinZ: (r() - 0.5) * 12,
+                life: 2.6, size: 0.14 + r() * 0.2, color: colPick,
+            });
+        }
+    }
+
+    _updateDebris(dt) {
+        const d = this._debris;
+        if (!d) return;
+        const dummy = d.dummy;
+        let n = 0;
+        for (let i = d.pieces.length - 1; i >= 0; i--) {
+            const p = d.pieces[i];
+            debrisStep(p, dt);
+            if (p.life <= 0) { d.pieces.splice(i, 1); continue; }
+            const s = p.size * Math.min(1, p.life / 0.5);
+            dummy.position.set(p.x, p.y, p.z);
+            dummy.rotation.set(p.rx, 0, p.rz);
+            dummy.scale.setScalar(Math.max(0.001, s));
+            dummy.updateMatrix();
+            d.mesh.setMatrixAt(n, dummy.matrix);
+            this._debrisColor.setHex(p.color);
+            d.mesh.setColorAt(n, this._debrisColor);
+            n++;
+        }
+        d.mesh.count = n;
+        d.mesh.instanceMatrix.needsUpdate = true;
+        if (d.mesh.instanceColor) d.mesh.instanceColor.needsUpdate = true;
     }
 
     _updateSmoke(dt) {
@@ -1840,6 +1912,7 @@ export class GTAVISystems {
                 if (best && best.speed >= 9) {
                     ped.state.dead = true; ped._respawnT = 3.5; ped._shoveT = 0;
                     try { this.game.goreSystem?.createBloodSplatter?.(new THREE.Vector3(ped.state.pos.x, 1, ped.state.pos.z), best.speed, 2); } catch (e) { /* ignore */ }
+                    this._debrisBurst(ped.state.pos.x, ped.state.pos.z, ped.colorHex || 0xcccccc, best.vx, best.vz); // v4.204
                 } else if (best && !(ped._shoveT > 0)) {
                     ped._shoveT = 1.6; ped._vx = best.vx * 0.5; ped._vz = best.vz * 0.5; ped._vy = 2.5; ped._y = 0; ped._tumble = 0; // v4.203 GTA7 shove()
                 }
@@ -1851,6 +1924,7 @@ export class GTAVISystems {
                     if (threatSpeed >= 9) {
                         ped.state.dead = true; ped._respawnT = 3.5; ped._shoveT = 0;
                         try { this.game.goreSystem?.createBloodSplatter?.(new THREE.Vector3(ped.state.pos.x, 1, ped.state.pos.z), threatSpeed, 2); } catch (e) { /* ignore */ }
+                        this._debrisBurst(ped.state.pos.x, ped.state.pos.z, ped.colorHex || 0xcccccc, threat.vx, threat.vz); // v4.204
                         try { this.game.wantedSystem?.commitCrime?.('hit_ped', 1); } catch (e) { /* ignore */ } // GTA7 CRIME_HEAT 16
                     } else if (!(ped._shoveT > 0)) {
                         ped._shoveT = 1.6; ped._vx = threat.vx * 0.5; ped._vz = threat.vz * 0.5; ped._vy = 2.5; ped._y = 0; ped._tumble = 0; // v4.203 GTA7 shove()
@@ -1921,6 +1995,7 @@ export class GTAVISystems {
             }
             this._pedDummy.rotation.set(0, 0, 0);
         });
+        this._updateDebris(dt); // v4.204 debris cubes
         this.pedBodies.instanceMatrix.needsUpdate = true;
         this.pedHeads.instanceMatrix.needsUpdate = true;
         if (this.pedArms) this.pedArms.instanceMatrix.needsUpdate = true;

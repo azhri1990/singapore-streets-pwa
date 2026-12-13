@@ -553,7 +553,7 @@ export class RealisticGraphics {
         scene.background = new THREE.Color(0x87CEEB);
 
         // Fog for depth — will be overridden by GraphicsUpgradeSystem
-        scene.fog = new THREE.FogExp2(0x87CEEB, 0.005);
+        scene.fog = new THREE.Fog(0x87CEEB, 140, 550); // v4.204 GTA7 linear fog (GU overrides range)
     }
 
     // Create PBR material for buildings
