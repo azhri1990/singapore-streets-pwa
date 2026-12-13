@@ -8,7 +8,7 @@ import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, con
 import * as THREE from 'three';
 import { ArcadeVehicleController } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
-import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices } from '../src/systems/GraphicsUpgradeSystem.js';
+import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
@@ -1224,6 +1224,21 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   const src = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
   assert.ok(src.includes('triggerSmoke'), 'damage smoke wired');
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
+});
+
+test('SA blob shadow state + wiring (v4.193)', () => {
+  const on = blobShadowState(0, true, 1), off = blobShadowState(0, false, 1);
+  assert.ok(off.opacity > on.opacity * 1.8, 'stronger when real shadows off (Low preset grounding)');
+  assert.ok(Math.abs(on.opacity - 0.22) < 1e-9, 'base opacity with shadow map on');
+  const air = blobShadowState(4, false, 1);
+  assert.ok(air.opacity < off.opacity * 0.5, 'fades with height above ground');
+  assert.ok(air.scaleMul > off.scaleMul, 'swells with height');
+  assert.ok(blobShadowState(0, false, 0).opacity < off.opacity, 'dims at night');
+  assert.equal(blobShadowState(-3, false, 1).opacity, off.opacity, 'negative height clamped');
+  const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
+  assert.ok(gu.includes('_updateBlobShadows(pp, dayF)'), 'blob pool updated in GU loop');
+  assert.ok(gu.includes('aiTrafficSystem?.vehicles'), 'traffic vehicles grounded');
+  assert.ok(gu.includes('InstancedMesh'), 'single-draw instanced blobs');
 });
 
 test('touch auto-aim pick + camera sens + stick steer + benchmark stats (v4.192)', () => {

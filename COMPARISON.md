@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.192 local build.
+Singapore Streets figures are from the v4.193 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.192 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.193 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,651,107 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,651,104 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,41 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.193 (S353 SA Mobile reverse-engineering audit + blob shadows:
+  Black-box/architecture RE of GTA SA Mobile from public sources
+  (no proprietary code/assets used): (a) SA Mobile Original
+  (2013, War Drum/Grove Street) is still the RenderWare engine —
+  mobile DFFs differ slightly from PC but PC DFFs load on mobile;
+  textures ship as PVRTC/ETC1 TXD-mobile containers
+  (.txt/.toc/.dat/.tmb), content delivered as two OBBs extracted
+  to Android/data/com.rockstargames.gtasa/files; mobile added
+  resolution + shadow/lighting options over the original, dual
+  analog sticks, 3 control schemes, contextual buttons.
+  (b) SA is data-driven: IMG v2 archives hold DFF/TXD/COL/IFP;
+  IDE (model defs incl. LOD distance + 2dFX flags: corona, blob
+  shadow, lights, particles) + binary IPL placements, COL
+  collision, nodes.dat traffic paths, text tuning (handling,
+  particle.cfg, timecycle hourly lighting palettes).
+  (c) SA Definitive mobile (Netflix) is a different beast: the
+  Unreal-based Definitive remaster, not the RenderWare port.
+  Mapping to our build: KTX2/Basis runtime-transcoded textures
+  ≈ PVRTC/ETC1 TXD-mobile; GLB+LOD0-on-proximity ≈ DFF+IDE LOD;
+  authored AABB SpatialGrid ≈ COL; lane grids ≈ nodes.dat;
+  GU dayF palettes+classic grade ≈ timecycle; sun sprite+sky
+  halo+pooled PointLights ≈ 2dFX corona/lights; 30Hz fixed sim
+  + fps-cap presets ≈ mobile frame limiter. Gap found: SA blob
+  shadows (IDE Shadow flag) had no equivalent — our contact
+  shadows exist only in the High composer chain and Low preset
+  (shadows off) left vehicles/peds floating.
+  Implemented: GU instanced blob-shadow pool (80 cap, 120m cull,
+  heading-aligned ellipses, canvas radial texture, 1 draw call)
+  grounding player on foot, current vehicle and all AI traffic;
+  blobShadowState: opacity 0.45 shadows-off vs 0.22 on,
+  height-faded/swollen airborne, night-dimmed.
+  Tests: behavioural blob-state + wiring guards. Unit 134/134,
+  integration PASS (incl. version-sync), smoke PASS.
+  APK 44,651,104 B (311 entries, 262 GLBs), SHA-256
+  `382a42f174920d523eef576991cf0c62cf983d1b0562ec6dd725428190c8c2c8`
 - v4.192 (S352 GTA Mobile controls audit + full-build benchmark:
   Researched GTA SA Mobile (Original) + Definitive controls
   (2026 complete guide): left virtual joystick, right-half

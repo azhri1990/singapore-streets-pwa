@@ -231,6 +231,20 @@ export function nearestStreetlightIndices(positions, px, pz, count) {
     return scored.slice(0, Math.max(0, count)).map(s => s.i);
 }
 
+// v4.193: SA 2dFX-style blob shadow state (per-model Shadow flag in IDE):
+// stronger when the real shadow map is off (Low preset), fading + swelling
+// as the actor leaves the ground. Pure/unit-tested.
+export function blobShadowState(height, shadowsEnabled, dayF = 1) {
+    const h = Math.max(0, height || 0);
+    const base = shadowsEnabled ? 0.22 : 0.45;
+    const dayMul = 0.35 + 0.65 * Math.max(0, Math.min(1, dayF));
+    const heightFade = Math.max(0.25, 1 - h * 0.15);
+    return {
+        opacity: base * dayMul * heightFade,
+        scaleMul: 1 + Math.min(h, 6) * 0.08,
+    };
+}
+
 export function birdsVisibleFor(dayF, raining) {
     return !raining && (dayF || 0) > 0.05;
 }
@@ -922,6 +936,62 @@ export class GraphicsUpgradeSystem {
         }
     }
 
+    // v4.193: SA-style blob shadows (2dFX per-model Shadow flag, RE'd from
+    // SA Mobile): one InstancedMesh of soft dark ellipses grounds the
+    // player, their vehicle and AI traffic — crucial on Low where the
+    // shadow map is off and vehicles/peds visually float.
+    _updateBlobShadows(pp, dayF) {
+        if (!this._blobShadows) {
+            if (typeof document === 'undefined') return;
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = 128;
+            const c2d = cv.getContext('2d');
+            const grd = c2d.createRadialGradient(64, 64, 4, 64, 64, 62);
+            grd.addColorStop(0, 'rgba(0,0,0,0.85)');
+            grd.addColorStop(0.6, 'rgba(0,0,0,0.45)');
+            grd.addColorStop(1, 'rgba(0,0,0,0)');
+            c2d.fillStyle = grd;
+            c2d.fillRect(0, 0, 128, 128);
+            const tex = new THREE.CanvasTexture(cv);
+            const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.4 });
+            this._blobShadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, 80);
+            this._blobShadows.name = 'BlobShadows';
+            this._blobShadows.frustumCulled = false;
+            this._blobShadows.renderOrder = 2;
+            this.scene.add(this._blobShadows);
+            this._blobDummy = new THREE.Object3D();
+            this._blobQY = new THREE.Quaternion();
+            this._blobQX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+            this._blobY = new THREE.Vector3(0, 1, 0);
+        }
+        const shadowsEnabled = !!this.game.renderer?.shadowMap?.enabled;
+        this._blobShadows.material.opacity = blobShadowState(0, shadowsEnabled, dayF).opacity;
+        const dummy = this._blobDummy, qY = this._blobQY, Y = this._blobY;
+        let n = 0;
+        const place = (obj, width, len, groundLift = 0) => {
+            if (!obj?.position || n >= 80) return;
+            const dx = obj.position.x - pp.x, dz = obj.position.z - pp.z;
+            if (dx * dx + dz * dz > 14400) return; // 120m cull
+            const h = Math.max(0, (obj.position.y || 0) - groundLift);
+            const { scaleMul } = blobShadowState(h, shadowsEnabled, dayF);
+            qY.setFromAxisAngle(Y, obj.rotation?.y || 0);
+            dummy.quaternion.multiplyQuaternions(qY, this._blobQX);
+            dummy.position.set(obj.position.x, 0.04, obj.position.z);
+            dummy.scale.set(width * scaleMul, len * scaleMul, 1);
+            dummy.updateMatrix();
+            this._blobShadows.setMatrixAt(n++, dummy.matrix);
+        };
+        const player = this.game.player;
+        const veh = player?.isInVehicle ? player.currentVehicle : null;
+        if (veh) place(veh, 2.3, 4.7, 0.5);
+        else if (player) place(player.mesh || player, 0.95, 0.95, 0);
+        for (const v of this.game.aiTrafficSystem?.vehicles || []) {
+            if (v?.mesh && v.mesh !== veh) place(v.mesh, 2.3, 4.7, 0.5);
+        }
+        this._blobShadows.count = n;
+        this._blobShadows.instanceMatrix.needsUpdate = true;
+    }
+
     _tagWaterTextures() {
         const seen = new Set();
         this.scene.traverse((o) => {
@@ -1240,6 +1310,7 @@ export class GraphicsUpgradeSystem {
             if (this._lampGlowMat) this._lampGlowMat.opacity = nightF * 0.5;
         } catch (e) { /* ignore */ }
         try { this._updateStreetlightPool(pp, nightF); } catch (e) { /* ignore */ } // v4.190 pooled real lights
+        try { this._updateBlobShadows(pp, dayF); } catch (e) { /* ignore */ } // v4.193 SA 2dFX blob shadows
         // Dynamic exposure: brighter at noon, moodier at dusk/night/rain
         // (multiplied by the user's Graphics-app brightness).
         try {
