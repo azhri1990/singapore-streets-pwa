@@ -5,6 +5,33 @@ import { disposeOwnedVehicle } from '../improvements/SingaporeVehicles.js'; // v
  * Heat-based with witnessing, escalation, cooling
  */
 
+// v4.199 GTA7 drivePolice helpers (Vehicles.ts/math.ts verbatim formulas):
+// pursuit w=1.0 toward lead point, separation w=1.7 within 14m (inv-sq).
+export function pursuitSpeedFor(gap, base, max, gain) {
+    return Math.min(max, base + Math.max(0, gap) * gain);
+}
+export function leadTimeFor(gap, pursuerSpeed, targetSpeed, maxLead) {
+    return Math.min(maxLead, gap / Math.max(1e-3, pursuerSpeed + targetSpeed));
+}
+export function policeSteerDir(px, pz, tx, tz, tvx, tvz, lead, others) {
+    let dx = tx + tvx * lead - px;
+    let dz = tz + tvz * lead - pz;
+    const pl = Math.hypot(dx, dz) || 1e-3;
+    dx = (dx / pl) * 1.0; dz = (dz / pl) * 1.0;
+    let sx = 0, sz = 0;
+    for (const o of others || []) {
+        const op = o?.mesh?.position || o?.position || o;
+        if (!op || op.x === undefined) continue;
+        const ax = px - op.x, az = pz - op.z;
+        const d = Math.hypot(ax, az);
+        if (d > 1e-3 && d < 14) { sx += ax / (d * d); sz += az / (d * d); }
+    }
+    const sl = Math.hypot(sx, sz);
+    if (sl > 1e-3) { dx += (sx / sl) * 1.7; dz += (sz / sl) * 1.7; }
+    const cl = Math.hypot(dx, dz) || 1e-3;
+    return { x: dx / cl, z: dz / cl };
+}
+
 // v4.198 GTA7-exact cooling: hold while seen; after 4s unseen grace,
 // decay 11 heat/s (0-100 scale). Pure/unit-tested.
 export function heatDecayFor(seenNow, unseenSec, delta) {
@@ -46,7 +73,7 @@ export class EnhancedWantedSystem {
         
         // Heat values for crimes
         this.crimeHeat = {
-            hit_ped: 20,
+            hit_ped: 16, // v4.199 GTA7 CRIME_HEAT per run-over
             kill_ped: 70,
             jack: 58,
             shoot_car: 18,
@@ -361,20 +388,57 @@ export class EnhancedWantedSystem {
         this._simNowMs = (this._simNowMs || 0) + Math.min((delta || 0) * 1000, 250); // v4.174 sim-time (heat cooling was wall-clock)
         if (this.heat <= 0) return;
         
-        // Update police units (chase player)
+        // Update police units (v4.199 GTA7 drivePolice blend: pursuit lead +
+        // separation + obstacle feeler; 150m leash re-summons at 72m)
         if (this.policeUnits) {
-            this.policeUnits.forEach(unit => {
-                if (!unit.mesh || !unit.target) return;
-                
-                const dir = (this._dirScratch ||= new THREE.Vector3()) // v4.134 scratch (was alloc/unit/step)
-                    .subVectors(unit.target.position, unit.mesh.position)
-                    .normalize();
-                
-                unit.mesh.position.addScaledVector(dir, unit.speed * delta);
-                // v4.49: police nose is +X (factory/GLB-wrapper convention);
-                // lookAt points +Z at the target, driving the car sideways.
-                unit.mesh.rotation.y = Math.atan2(-dir.z, dir.x);
-            });
+            const sw = this.game?.streamedWorld;
+            const tp0 = this.game?.player?.currentVehicle?.position || this.game?.player?.position || null;
+            let tvx = 0, tvz = 0;
+            try {
+                const pl = this.game?.player;
+                if (pl?.isInVehicle && pl.currentVehicle) {
+                    const sp = pl.currentVehicle.userData?.speed || 0;
+                    const ry = pl.currentVehicle.rotation?.y || 0;
+                    tvx = -Math.sin(ry) * sp; tvz = -Math.cos(ry) * sp;
+                } else if (pl?.velocity) { tvx = pl.velocity.x || 0; tvz = pl.velocity.z || 0; }
+            } catch (e) { /* ignore */ }
+            for (const unit of this.policeUnits) {
+                if (!unit.mesh || !unit.target || !tp0) continue;
+                const mp = unit.mesh.position;
+                let dx = tp0.x - mp.x, dz = tp0.z - mp.z;
+                let gap = Math.hypot(dx, dz) || 1e-3;
+                if (gap > 150) {
+                    const ang = Math.random() * Math.PI * 2;
+                    mp.x = tp0.x + Math.cos(ang) * 72; mp.z = tp0.z + Math.sin(ang) * 72;
+                    unit._vx = 0; unit._vz = 0;
+                    dx = tp0.x - mp.x; dz = tp0.z - mp.z; gap = Math.hypot(dx, dz) || 1e-3;
+                }
+                const base = unit.speed || 32;
+                const chaseSpeed = pursuitSpeedFor(gap, base, base + 18, 0.6);
+                const lead = leadTimeFor(gap, chaseSpeed, Math.hypot(tvx, tvz), 1.2);
+                const dir = policeSteerDir(mp.x, mp.z, tp0.x, tp0.z, tvx, tvz, lead, this.policeUnits.filter(u => u !== unit));
+                let dirX = dir.x, dirZ = dir.z;
+                try { // obstacle feeler: veer along push-out normal (GTA7 AVOID_W 3.0)
+                    const sp = Math.hypot(unit._vx || 0, unit._vz || 0);
+                    const hx = sp > 0.5 ? unit._vx / sp : dx / gap;
+                    const hz = sp > 0.5 ? unit._vz / sp : dz / gap;
+                    const feeler = 8.9 + sp * 0.25; // CAR_RADIUS 1.9 + 7
+                    const fx = mp.x + hx * feeler, fz = mp.z + hz * feeler;
+                    const probe = sw?.resolveCollisions?.(fx, fz, 1.9);
+                    if (probe) {
+                        const nx = probe.x - fx, nz = probe.z - fz;
+                        const nl = Math.hypot(nx, nz);
+                        if (nl > 1e-3) { dirX += (nx / nl) * 3.0; dirZ += (nz / nl) * 3.0; }
+                    }
+                } catch (e) { /* ignore */ }
+                const cl = Math.hypot(dirX, dirZ) || 1e-3;
+                unit._vx = THREE.MathUtils.damp(unit._vx || 0, (dirX / cl) * chaseSpeed, 5, delta);
+                unit._vz = THREE.MathUtils.damp(unit._vz || 0, (dirZ / cl) * chaseSpeed, 5, delta);
+                mp.x += unit._vx * delta;
+                mp.z += unit._vz * delta;
+                // v4.49 convention: police nose is +X (heading from velocity)
+                if (Math.hypot(unit._vx, unit._vz) > 0.5) unit.mesh.rotation.y = Math.atan2(-unit._vz, unit._vx);
+            }
         }
         
         // Cooling system (v4.198 GTA7-exact): stamp sightings every tick;

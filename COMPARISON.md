@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.198 local build.
+Singapore Streets figures are from the v4.199 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.198 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.199 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,655,199 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,655,191 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,33 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.199 (S359 REBUILD tranche 2: GTA7 police blend + ped life-cycle:
+  POLICE (Vehicles.ts drivePolice ported into EnhancedWantedSystem
+  update, replacing straight-line chase): pursuit aims at lead point
+  (leadTimeFor exact: min(1.2, gap/(pursuer+target speed))), chase
+  speed pursuitSpeedFor exact (base + gap*0.6, ceiling adapted to
+  per-unit base+18 since our fleet tops ~35 m/s vs GTA7 82),
+  separation w1.7 inv-sq within 14m, obstacle feeler (8.9+sp*0.25,
+  CAR_RADIUS 1.9, weight 3.0) via streamedWorld.resolveCollisions,
+  velocity damp lambda 5, heading from velocity (nose +X convention
+  retained; smoke guard updated to new atan2 form), 150m leash
+  re-summons at 72m (GTA7 POLICE_LEASH/SPAWN_DIST). Target velocity
+  derived from player vehicle speed+heading or on-foot velocity.
+  PEDESTRIANS (Pedestrians.ts ported into GTAVISystems peds): pure
+  pedFleeDir exact thresholds (proximity bolt <5.5m; vector dodge
+  >8 m/s threat within 18m, 3.6m corridor) at FLEE_SPEED 5 with
+  render tremble; shove >=2 m/s (1.6s knocked, fling along car
+  velocity); gib >=9 m/s (dead flag, instances+GLB hidden, blood
+  splatter via goreSystem, respawn elsewhere after GIB_TIME 3.5s).
+  Player-vehicle run-overs commit hit_ped heat, rescaled to exact
+  GTA7 CRIME_HEAT 16 (constructor table). Traffic-car impacts and
+  full tumble/gib physics remain deltas (capsule/GLB walkers have
+  no per-limb tumble; shove is slide+pause).
+  Tests: behavioural pursuit/lead/separation/flee-dodge vectors +
+  updated v4.134 blend-step numbers (0.4328/1.1179) + guards.
+  Unit 140/140, integration PASS (incl. version-sync), smoke PASS.
+  APK 44,655,191 B (311 entries, 262 GLBs), SHA-256
+  `3b937c4362aec1373b5fc63221f1b3ff7bf5514d495c9c686b37d2cb623b57fc`
 - v4.198 (S358 REBUILD baseline: controls=SA Mobile, gameplay/graphics=GTA7:
   User directive: controls/settings follow GTA SA Mobile exactly;
   graphics/gameplay follow GTA 7 (Grand Turbo Anarchy) exactly.

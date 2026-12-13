@@ -213,6 +213,35 @@ const COLLECTIBLE_DEFS = [
             { id: 'woodlands', name: 'Woodlands Checkpoint', x: -200, z: -200 },
         ];
 
+// v4.199 GTA7 ped panic (Pedestrians.ts verbatim thresholds): proximity
+// bolt within 5.5m, or sideways dodge when a fast threat (>8 m/s) bears
+// down within 18m along a 3.6m-wide corridor. Pure/unit-tested.
+export function pedFleeDir(px, pz, threat) {
+    const out = { scared: false, fx: 0, fz: 0 };
+    if (!threat) return out;
+    const dx = px - threat.x, dz = pz - threat.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 5.5) {
+        out.scared = true;
+        out.fx = dist > 1e-3 ? dx / dist : 1;
+        out.fz = dist > 1e-3 ? dz / dist : 0;
+        return out;
+    }
+    const ts = Math.hypot(threat.vx || 0, threat.vz || 0);
+    if (ts > 8 && dist < 18) {
+        const tnx = threat.vx / ts, tnz = threat.vz / ts;
+        const ahead = dx * tnx + dz * tnz;
+        const lateral = dx * tnz - dz * tnx;
+        if (ahead > 0 && Math.abs(lateral) < 3.6) {
+            out.scared = true;
+            const side = lateral >= 0 ? 1 : -1;
+            out.fx = tnz * side;
+            out.fz = -tnx * side;
+        }
+    }
+    return out;
+}
+
 export class GTAVISystems {
     constructor(game) {
         this.game = game;
@@ -1715,6 +1744,17 @@ export class GTAVISystems {
         const playerPos = this._pos();
         const stars = this._stars();
         const t = performance.now() / 280;
+        // v4.199 GTA7 threat: player on foot OR driving (pos + velocity)
+        let threat = { x: playerPos.x, z: playerPos.z, vx: 0, vz: 0 };
+        try {
+            const pl = this.player;
+            if (pl?.isInVehicle && pl.currentVehicle) {
+                const sp = pl.currentVehicle.userData?.speed || 0;
+                const ry = pl.currentVehicle.rotation?.y || 0;
+                threat.vx = -Math.sin(ry) * sp; threat.vz = -Math.cos(ry) * sp;
+            } else if (pl?.velocity) { threat.vx = pl.velocity.x || 0; threat.vz = pl.velocity.z || 0; }
+        } catch (e) { /* ignore */ }
+        const threatSpeed = Math.hypot(threat.vx, threat.vz);
         this.peds.forEach((ped, i) => {
             // S5: kick off tevy walker upgrade once per ped. (v2.44: cap
             // 6 -> 12. v2.45: ALL peds gated 120 m/70 m. v2.58: 220/110.
@@ -1729,20 +1769,56 @@ export class GTAVISystems {
                     if (h) { ped._gltf = h; this.scene.add(h.group); }
                 }).catch(() => {});
             }
-            const target = ped.route[ped.idx];
-            const dx = target.x - ped.state.pos.x;
-            const dz = target.z - ped.state.pos.z;
-            const dist = Math.hypot(dx, dz);
-            if (dist < 1.4) {
-                ped.idx = (ped.idx + 1) % ped.route.length;
+            // v4.199 GTA7 ped life-cycle: gibbed (dead 3.5s) / shoved (1.6s) / flee / route walk
+            if (ped.state.dead) {
+                ped._respawnT = (ped._respawnT || 3.5) - dt;
+                if (ped._respawnT <= 0) {
+                    ped.state.dead = false; ped._respawnT = 0;
+                    const rp = ped.route[Math.floor(Math.random() * ped.route.length)] || ped.route[0];
+                    if (rp) { ped.state.pos.x = rp.x; ped.state.pos.z = rp.z; }
+                }
+            } else if (ped._shoveT > 0) {
+                ped._shoveT -= dt;
             } else {
-                let sp = ped.speed;
-                const pd = Math.hypot(playerPos.x - ped.state.pos.x, playerPos.z - ped.state.pos.z);
-                if (stars > 0 && pd < 16) sp *= 1.9; // panic hurry near police action
-                ped.state.pos.x += (dx / dist) * sp * dt;
-                ped.state.pos.z += (dz / dist) * sp * dt;
-                ped.yaw = Math.atan2(dx, dz);
-                ped.walkPhase = (ped.walkPhase || 0) + sp * dt * 2.4;
+                const flee = pedFleeDir(ped.state.pos.x, ped.state.pos.z, threat);
+                ped.scared = flee.scared;
+                if (flee.scared) {
+                    ped.state.pos.x += flee.fx * 5 * dt; // GTA7 FLEE_SPEED
+                    ped.state.pos.z += flee.fz * 5 * dt;
+                    ped.yaw = Math.atan2(flee.fx, flee.fz);
+                    ped.walkPhase = (ped.walkPhase || 0) + 5 * dt * 2.4;
+                } else {
+                    const target = ped.route[ped.idx];
+                    const dx = target.x - ped.state.pos.x;
+                    const dz = target.z - ped.state.pos.z;
+                    const dist = Math.hypot(dx, dz);
+                    if (dist < 1.4) {
+                        ped.idx = (ped.idx + 1) % ped.route.length;
+                    } else {
+                        let sp = ped.speed;
+                        const pd = Math.hypot(playerPos.x - ped.state.pos.x, playerPos.z - ped.state.pos.z);
+                        if (stars > 0 && pd < 16) sp *= 1.9; // panic hurry near police action
+                        ped.state.pos.x += (dx / dist) * sp * dt;
+                        ped.state.pos.z += (dz / dist) * sp * dt;
+                        ped.yaw = Math.atan2(dx, dz);
+                        ped.walkPhase = (ped.walkPhase || 0) + sp * dt * 2.4;
+                    }
+                }
+            }
+            // v4.199 GTA7 run-over by PLAYER vehicle: gib >=9 m/s, shove >=2 m/s
+            if (!ped.state.dead && threatSpeed >= 2 && this.player?.isInVehicle) {
+                const vd = Math.hypot(playerPos.x - ped.state.pos.x, playerPos.z - ped.state.pos.z);
+                if (vd < 1.9) {
+                    if (threatSpeed >= 9) {
+                        ped.state.dead = true; ped._respawnT = 3.5; ped._shoveT = 0;
+                        try { this.game.goreSystem?.createBloodSplatter?.(new THREE.Vector3(ped.state.pos.x, 1, ped.state.pos.z), threatSpeed, 2); } catch (e) { /* ignore */ }
+                        try { this.game.wantedSystem?.commitCrime?.('hit_ped', 1); } catch (e) { /* ignore */ } // GTA7 CRIME_HEAT 16
+                    } else if (!(ped._shoveT > 0)) {
+                        ped._shoveT = 1.6; // GTA7 SHOVE_TIME
+                        ped.state.pos.x += threat.vx * 0.15;
+                        ped.state.pos.z += threat.vz * 0.15;
+                    }
+                }
             }
             // S5: drive the tevy walker (if attached) from the same state;
             // its capsule instances are zero-scaled below.
@@ -1756,7 +1832,7 @@ export class GTAVISystems {
                 g.rotation.y = ped.yaw || 0;
                 const s = ped.scaleVal || 1;
                 g.scale.set(s, s, s);
-                gltfNear = pdToPlayer < 400;
+                gltfNear = pdToPlayer < 400 && !ped.state.dead; // v4.199 gibbed peds hide
                 g.visible = gltfNear;
                 if (ped._gltf.walkAction) {
                     ped._gltf.walkAction.timeScale = THREE.MathUtils.clamp((ped.speed || 1.4) * 0.75, 0.6, 1.8);
@@ -1770,10 +1846,11 @@ export class GTAVISystems {
             // Hide the capsule/head/arm instances while a NEARBY tevy
             // walker carries the ped (zero scale); far peds fall back to
             // the instanced capsule (v4.02) — never both, never neither.
-            const capsuleScale = (ped._gltf && gltfNear) ? 0 : (ped.scaleVal || 1);
+            const capsuleScale = ped.state.dead ? 0 : (ped._gltf && gltfNear) ? 0 : (ped.scaleVal || 1); // v4.199
             this._pedDummy.rotation.set(0, 0, 0);
             this._pedDummy.scale.set(capsuleScale, capsuleScale, capsuleScale);
-            this._pedDummy.position.set(ped.state.pos.x, 0.95 + bob, ped.state.pos.z);
+            const tremble = ped.scared ? Math.sin((ped.walkPhase || 0) * 9 + ped.phase) * 0.03 : 0; // v4.199 GTA7 render tremble
+            this._pedDummy.position.set(ped.state.pos.x + tremble, 0.95 + bob, ped.state.pos.z);
             this._pedDummy.updateMatrix();
             this.pedBodies.setMatrixAt(i, this._pedDummy.matrix);
             this._pedDummy.position.y = 1.82 + bob;
@@ -1782,7 +1859,7 @@ export class GTAVISystems {
             // Cap on the head (v2.52); zero-scaled for hatless peds and
             // for peds carried by a NEARBY tevy GLB walker (own head).
             if (this.pedHats) {
-                const hatScale = (ped.hasHat && !(ped._gltf && gltfNear)) ? (ped.scaleVal || 1) : 0;
+                const hatScale = (ped.hasHat && !ped.state.dead && !(ped._gltf && gltfNear)) ? (ped.scaleVal || 1) : 0; // v4.199
                 this._pedDummy.position.set(ped.state.pos.x, 2.04 + bob, ped.state.pos.z);
                 this._pedDummy.scale.set(hatScale, hatScale, hatScale);
                 this._pedDummy.updateMatrix();

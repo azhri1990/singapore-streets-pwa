@@ -10,7 +10,7 @@ import { ArcadeVehicleController, crashDamage } from '../src/systems/ArcadeVehic
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
-import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor } from '../src/systems/EnhancedWantedSystem.js';
+import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, isBuildingColliderBox } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
@@ -30,7 +30,7 @@ import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { pickAutoAimTarget } from '../src/combat/CombatSystem.js';
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
-import { GTAVISystems } from '../src/systems/GTAVISystems.js';
+import { GTAVISystems, pedFleeDir } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSystem.js';
@@ -1227,6 +1227,33 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
 });
 
+test('GTA7 police blend + ped flee/run-over (v4.199 rebuild)', () => {
+  assert.equal(pursuitSpeedFor(0, 32, 82, 0.6), 32, 'base at zero gap');
+  assert.equal(pursuitSpeedFor(100, 32, 82, 0.6), 82, 'rubber-band capped at max');
+  assert.ok(Math.abs(leadTimeFor(60, 30, 10, 1.2) - 1.2) < 1e-9, 'lead capped 1.2s');
+  assert.ok(Math.abs(leadTimeFor(10, 30, 10, 1.2) - 0.25) < 1e-9, 'lead = gap/closing');
+  const straight = policeSteerDir(0, 0, 10, 0, 0, 0, 0, []);
+  assert.ok(Math.abs(straight.x - 1) < 1e-9 && Math.abs(straight.z) < 1e-9, 'pure pursuit east');
+  const led = policeSteerDir(0, 10, 10, 0, 0, -10, 1.0, []); // target at (10,-10) predicted
+  assert.ok(led.z < -0.6, 'aims at predicted point, not current pos');
+  const sep = policeSteerDir(0, 0, 10, 0, 0, 0, 0, [{ mesh: { position: { x: 5, z: 0 } } }]);
+  assert.ok(sep.x < 0.72, `separation pushes away from cruiser ahead (x=${sep.x})`);
+  const prox = pedFleeDir(3, 0, { x: 0, z: 0, vx: 0, vz: 0 });
+  assert.ok(prox.scared && Math.abs(prox.fx - 1) < 1e-9, 'proximity bolt within 5.5m');
+  const dodge = pedFleeDir(10, 2, { x: 0, z: 0, vx: 20, vz: 0 });
+  assert.ok(dodge.scared && Math.abs(dodge.fz - 1) < 1e-9 && Math.abs(dodge.fx) < 1e-9, 'vector dodge further to its own side (+z)');
+  const calm = pedFleeDir(30, 30, { x: 0, z: 0, vx: 0, vz: 0 });
+  assert.equal(calm.scared, false, 'far + slow = calm');
+  const behind = pedFleeDir(-10, 1, { x: 0, z: 0, vx: 20, vz: 0 });
+  assert.equal(behind.scared, false, 'behind fast threat = calm');
+  const ew = readFileSync(new URL('../src/systems/EnhancedWantedSystem.js', import.meta.url), 'utf8');
+  assert.ok(ew.includes('hit_ped: 16'), 'GTA7 CRIME_HEAT 16');
+  assert.ok(ew.includes('gap > 150'), 'GTA7 leash 150m');
+  const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(gv.includes("commitCrime?.('hit_ped'"), 'player run-over raises heat');
+  assert.ok(gv.includes('_respawnT = 3.5'), 'GTA7 GIB_TIME respawn');
+});
+
 test('GTA7 heat model + graphics tiers + SA-Mobile settings (v4.198 rebuild)', () => {
   assert.equal(heatDecayFor(true, 99, 1), 0, 'held while seen (GTA7)');
   assert.equal(heatDecayFor(false, 3, 1), 0, 'inside 4s grace');
@@ -1835,7 +1862,7 @@ test('per-frame InstancedMesh buffers use DynamicDrawUsage (v4.137)', () => {
 test('wanted police update moves units via scratch vector (v4.134)', () => {
   const ws = Object.create(EnhancedWantedSystem.prototype);
   ws.heat = 100;
-  ws.game = { player: { position: { x: 1000, y: 0, z: 1000 } } }; // v4.198 unseen (far from unit)
+  ws.game = { player: { position: { x: 10, y: 0, z: 0 } } }; // v4.199 chase target 10m ahead
   ws.updateUI = () => {}; // v4.198: cooling refreshes UI while wanted
   ws.lastCrime = Date.now();
   ws.lastSeen = Date.now();
@@ -1845,12 +1872,10 @@ test('wanted police update moves units via scratch vector (v4.134)', () => {
     speed: 5,
   }];
   ws.update(0.1);
-  assert.ok(Math.abs(ws.policeUnits[0].mesh.position.x - 0.5) < 1e-9, 'unit moved toward target');
-  assert.ok(ws._dirScratch instanceof THREE.Vector3, 'scratch vector created');
-  const scratch = ws._dirScratch;
+  assert.ok(Math.abs(ws.policeUnits[0].mesh.position.x - 0.4328) < 0.01, `GTA7 blended chase step 1 (damp 5, speed 11), got ${ws.policeUnits[0].mesh.position.x}`);
   ws.update(0.1);
-  assert.equal(ws._dirScratch, scratch, 'scratch reused across steps');
-  assert.ok(Math.abs(ws.policeUnits[0].mesh.position.x - 1.0) < 1e-9, 'second step advances again');
+  assert.ok(Math.abs(ws.policeUnits[0].mesh.position.x - 1.1179) < 0.01, `second blended step (gap-shrunk speed), got ${ws.policeUnits[0].mesh.position.x}`);
+  assert.ok(Math.abs(ws.policeUnits[0]._vx) > 0, 'velocity state carried (damp blend)');
 });
 
 test('per-step scratch vectors + dead WantedSystem removed (v4.134)', () => {
