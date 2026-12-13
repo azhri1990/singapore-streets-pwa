@@ -11,6 +11,9 @@ export function crashDamage(impactSpeed) {
     const s = Math.abs(impactSpeed || 0);
     return Math.min(30, Math.max(0, s - 12) * 1.0);
 }
+// v4.210 unflip mod: car is rolled if its world-up Y component collapses.
+export function isOverturnedUp(upY) { return upY < 0.15; }
+
 // v4.202 GTA7 resolveCarImpulse (Collision.ts): mass-weighted impulse.
 export function resolveCarImpulseFor(vn, ma, mb, e = 0.4) {
     return (-(1 + e) * vn) / (1 / ma + 1 / mb);
@@ -176,6 +179,19 @@ export class ArcadeVehicleController {
         }
         if (state._doorT > 0) state._doorT = Math.max(0, state._doorT - delta);
         this._skidCooldown -= delta;
+        // v4.210 unflip mod: rolled + nearly stopped for 1.2s -> right the car
+        try {
+            this._tmpC.set(0, 1, 0).applyQuaternion(vehicle.quaternion);
+            if (isOverturnedUp(this._tmpC.y) && Math.abs(state.speed) < 1.5) {
+                this._flipT = (this._flipT || 0) + delta;
+                if (this._flipT > 1.2) {
+                    vehicle.rotation.x = 0; vehicle.rotation.z = 0;
+                    vehicle.position.y = Math.max(vehicle.position.y, 0.5) + 0.6;
+                    state.speed = 0; this._flipT = 0;
+                    try { this.game.showNotification?.('🔧 UNFLIP', 'Car righted.'); } catch (e) { /* ignore */ }
+                }
+            } else this._flipT = 0;
+        } catch (e) { this._flipT = 0; }
         this._collisionSndCd = (this._collisionSndCd || 0) - delta; // v4.197 crash-sound rate limit (sim-time)
         // Skid marks (v2.50): fade aging + lay marks every ~0.45 m of slide.
         try { this.game.particleEffects?.skidMarks?.update?.(delta); } catch (e) { /* ignore */ }

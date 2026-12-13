@@ -3,6 +3,7 @@ import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
 import { placeInteriorDressing, placePropAt, placeExteriorDressing, CAMPFIRE_SPOTS, setInteriorDressingVisible } from '../improvements/GltfHeroVehicles.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
 import { distToRects, waterGainFor, campfireGainFor, caveGainFor, dungeonGainFor } from '../improvements/AudioManager.js';
+import { encodeModCode, decodeModCode } from './GTAVISystems.js'; // v4.210 mod-code sharing
 
 /**
  * GTAExpansionSystem — closes the remaining GTA gaps:
@@ -10429,6 +10430,20 @@ export class GTAExpansionSystem {
             vehicle.add(glow);
         }
         glow.visible = t.nitro >= 1;
+        // v4.210 paint finish mods: matte / chrome / iridescent over body panels
+        const paint = t.paint || 0;
+        vehicle.traverse((o) => {
+            if (o.isMesh && o.geometry?.type === 'BoxGeometry' && o.geometry.parameters?.width > 1.4 && o.geometry?.parameters?.height >= 1 && o.name !== 'TuningGlow' && o.material?.isMeshStandardMaterial) {
+                const m = o.material;
+                if (m.userData._origFinish === undefined) m.userData._origFinish = { r: m.roughness, mt: m.metalness, ir: m.iridescence || 0 };
+                const o0 = m.userData._origFinish;
+                if (paint === 1) { m.roughness = 0.95; m.metalness = 0.05; m.iridescence = 0; }
+                else if (paint === 2) { m.roughness = 0.12; m.metalness = 1.0; m.iridescence = 0; }
+                else if (paint === 3) { m.roughness = 0.3; m.metalness = 0.1; m.iridescence = 1.0; if ('iridescenceIOR' in m) m.iridescenceIOR = 1.6; }
+                else { m.roughness = o0.r; m.metalness = o0.mt; m.iridescence = o0.ir; }
+                m.needsUpdate = true;
+            }
+        });
     }
 
     _respray(vehicle, colorHex) {
@@ -10454,6 +10469,10 @@ export class GTAExpansionSystem {
             <button data-up="armor">🛡️ Armor Lv${t.armor}/3 — SGD ${400 * (t.armor + 1)} (full repair${t.armor >= 3 ? ' · MAX' : ''})</button>
             <button data-up="nitro">🔥 Nitro Lv${t.nitro}/3 — SGD ${350 * (t.nitro + 1)} (hold N to boost${t.nitro >= 3 ? ' · MAX' : ''})</button>
             <button data-respray="1">🎨 Respray — SGD 80</button>
+            <button data-paint="1">🖌️ Paint finish: ${['Stock', 'Matte', 'Chrome', 'Iridescent'][(t.paint || 0)]} — SGD ${200 * ((t.paint || 0) + 1)}${(t.paint || 0) >= 3 ? ' · MAX' : ''}</button>
+            <textarea data-modcode placeholder="Mod code (SGMOD1....) — export yours or paste a friend's build" style="width:100%;height:54px;background:#0b1220;color:#7dd3fc;border:1px solid #334155;border-radius:8px;margin-top:6px"></textarea>
+            <button data-modexport="1">📤 Export mod code</button>
+            <button data-modimport="1">📥 Import mod code</button>
             <button data-register="1">📋 Register vehicle (clear standard tracker)</button>
             <div style="color:#cbd5f5;margin-top:6px">Nitro charges: ${v.userData.drive.nitroCharges || 0} · Condition: ${Math.round(v.userData.drive.condition || 100)}%<br>Engine ≥Lv2 adds spoiler · Nitro adds underglow.</div>`;
         const bind = this._panel('🔧 SG Tuning Garage', rows);
@@ -10478,6 +10497,33 @@ export class GTAExpansionSystem {
             if (!this._pay(80)) return;
             this._respray(v);
             this._notify('🎨 RESPRAY', 'Fresh coat applied. (-SGD 80)');
+            this._save(); this.openTuning();
+        });
+        bind('[data-paint]', () => { // v4.210 paint finish upgrades
+            const cur = t.paint || 0;
+            if (cur >= 3) { this._notify('🖌️ PAINT', 'Already iridescent.'); return; }
+            if (!this._pay(200 * (cur + 1))) return;
+            t.paint = cur + 1;
+            this._applyTuningVisuals(v);
+            this._notify('🖌️ PAINT', `Finish: ${['Stock', 'Matte', 'Chrome', 'Iridescent'][t.paint]}. (-SGD ${200 * (cur + 1)})`);
+            this._save(); this.openTuning();
+        });
+        bind('[data-modexport]', () => { // v4.210 share this build as a code
+            const code = encodeModCode({ engine: t.engine, grip: t.grip, armor: t.armor, nitro: t.nitro, paint: t.paint || 0 });
+            const ta = this.phonePanel.querySelector('[data-modcode]');
+            if (ta) ta.value = code;
+        });
+        bind('[data-modimport]', () => {
+            const ta = this.phonePanel.querySelector('[data-modcode]');
+            const data = decodeModCode(ta ? ta.value : '');
+            if (!data) { this._notify('📥 MOD CODE', 'Invalid code — paste a full SGMOD1 code.'); return; }
+            Object.assign(t, data);
+            const spec = v.userData.spec = v.userData.spec || { ...base };
+            spec.maxSpeed = (base.maxSpeed || 26) + t.engine * 4;
+            spec.accel = (base.accel || 9) + t.engine * 2;
+            spec.grip = (base.grip || 5) + t.grip * 1.2;
+            this._applyTuningVisuals(v);
+            this._notify('📥 MOD CODE', 'Build applied (engine/grip/paint).');
             this._save(); this.openTuning();
         });
         bind('[data-register]', () => {

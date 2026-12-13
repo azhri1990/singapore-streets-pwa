@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
-import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor } from '../src/systems/ArcadeVehicleController.js';
+import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
@@ -30,7 +30,7 @@ import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { pickAutoAimTarget } from '../src/combat/CombatSystem.js';
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
-import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep } from '../src/systems/GTAVISystems.js';
+import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSystem.js';
@@ -1312,6 +1312,37 @@ test('car-car overlap + player/traffic separation (v4.201 tranche 4)', () => {
   assert.ok(ai.includes('streamedWorld?.resolveCollisions?.(mesh.position.x'), 'traffic building push-out wired');
   const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
   assert.ok(gv.includes('best.vx * 0.5'), 'traffic shove fling wired (GTA7 0.5x car velocity)');
+});
+
+test('MODs: mod codes, studio reward, unflip, paint/studio wiring (v4.210)', () => {
+  const code = encodeModCode({ engine: 3, grip: 2, armor: 1, nitro: 2, paint: 3 });
+  assert.ok(code.startsWith('SGMOD1.'), 'code prefix');
+  assert.deepEqual(decodeModCode(code), { engine: 3, grip: 2, armor: 1, nitro: 2, paint: 3 }, 'roundtrip');
+  assert.deepEqual(decodeModCode(encodeModCode({ engine: 99, grip: -4 })), { engine: 5, grip: 0, armor: 0, nitro: 0, paint: 0 }, 'clamped to maxima');
+  assert.equal(decodeModCode('garbage'), null, 'invalid rejected');
+  assert.equal(decodeModCode('SGMOD1.notbase64!!'), null, 'corrupt rejected');
+  assert.equal(studioRewardFor(0), 300, 'base reward');
+  assert.equal(studioRewardFor(1000), 2300, 'distance-scaled reward');
+  assert.equal(isOverturnedUp(1), false, 'upright');
+  assert.equal(isOverturnedUp(0), true, 'on its side');
+  assert.equal(isOverturnedUp(-1), true, 'roof down');
+  const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(gv.includes("k === 'studio'") && gv.includes('_renderStudio'), 'Mission Studio app wired');
+  const exp = readFileSync(new URL('../src/systems/GTAExpansionSystem.js', import.meta.url), 'utf8');
+  assert.ok(exp.includes('data-paint') && exp.includes('data-modimport'), 'paint + mod-code UI wired');
+  const avc = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
+  assert.ok(avc.includes('_flipT'), 'unflip timer wired');
+});
+
+test('CRL Phase 1 + JRL construction data (v4.209)', async () => {
+  const loc = await import('../src/world/SingaporeLocations.js');
+  const crl = loc.SingaporeMRTLines.CRL;
+  assert.ok(crl && crl.stations.length === 12, 'CRL1 twelve stations');
+  assert.equal(crl.stations[0], 'Aviation Park');
+  assert.equal(crl.stations[11], 'Bright Hill');
+  assert.ok(crl.stations.includes('Tampines North') && crl.stations.includes('Tavistock'), 'CRL1 mid stations');
+  const jrl = loc.SingaporeMRTLines.JRL;
+  assert.ok(jrl.stations.includes('Choa Chu Kang') && jrl.stations.includes('Jurong Pier'), 'JRL anchors present');
 });
 
 test('SG2026 radio rename + Punggol Coast MRT (v4.208)', async () => {

@@ -3,6 +3,7 @@ import { SingaporeVehicleFactory, disposeOwnedVehicle } from '../improvements/Si
 import { tryUpgradePedestrian } from '../improvements/GltfHeroVehicles.js';
 import { footstepSurfaceFor } from '../improvements/AudioManager.js';
 import { getSharedAudioContext } from '../core/SharedAudio.js'; // v4.138 radio on shared context
+import { MRTStations } from './MRTTravelSystem.js'; // v4.210 Mission Studio destinations
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -240,6 +241,23 @@ export function pedFleeDir(px, pz, threat) {
         }
     }
     return out;
+}
+
+// v4.210 mod-code sharing (MTA resource-sharing lite): tuning build <-> code.
+export function encodeModCode(data) {
+    try { return 'SGMOD1.' + btoa(unescape(encodeURIComponent(JSON.stringify(data)))); } catch (e) { return ''; }
+}
+export function decodeModCode(str) {
+    try {
+        const s = String(str || '').trim();
+        if (!s.startsWith('SGMOD1.')) return null;
+        const obj = JSON.parse(decodeURIComponent(escape(atob(s.slice(7)))));
+        const num = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
+        return { engine: num(obj.engine, 5), grip: num(obj.grip, 5), armor: num(obj.armor, 3), nitro: num(obj.nitro, 3), paint: num(obj.paint, 3) };
+    } catch (e) { return null; }
+}
+export function studioRewardFor(dist) {
+    return Math.round((300 + Math.max(0, dist || 0) * 2) / 10) * 10;
 }
 
 // v4.204 GTA7 Debris piece step: gravity 20, bounce once (vy*-0.45 when
@@ -1151,6 +1169,88 @@ export class GTAVISystems {
                 this._notify('🎯 MISSION', `${def.name} — checkpoint ${this._missionStage}/${def.points.length} reached.`);
             }
         }
+    }
+
+    // v4.210 Mission Studio (DYOM-lite): player-authored go-to jobs at MRT
+    // stations, persisted locally, paid + XP on arrival, gold beacon marker.
+    _studioList() {
+        try { const l = JSON.parse(localStorage.getItem('sg-user-missions') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+    }
+    _studioSave(list) {
+        try { localStorage.setItem('sg-user-missions', JSON.stringify((list || []).slice(0, 20))); } catch (e) { /* ignore */ }
+    }
+    _studioMarkerAt(x, z) {
+        this._studioClearMarker();
+        try {
+            const m = new THREE.Mesh(
+                new THREE.CylinderGeometry(2, 2, 16, 20, 1, true),
+                new THREE.MeshBasicMaterial({ color: 0xffd23e, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+            m.position.set(x, 8, z);
+            this.scene.add(m);
+            this._studioMarker = m;
+        } catch (e) { /* ignore */ }
+    }
+    _studioClearMarker() {
+        if (this._studioMarker) {
+            try { this.scene.remove(this._studioMarker); this._studioMarker.geometry.dispose(); this._studioMarker.material.dispose(); } catch (e) { /* ignore */ }
+            this._studioMarker = null;
+        }
+    }
+    _studioStart(idx) {
+        const list = this._studioList();
+        const m = list[idx];
+        if (!m || m.done) { this._renderStudio('Pick an unfinished job.'); return; }
+        this._studioActive = { ...m, idx };
+        this._studioMarkerAt(m.x, m.z);
+        this._notify('🎬 CUSTOM JOB', `${m.name} → ${m.to} (SGD ${m.reward}). Follow the beacon!`);
+        this._renderStudio(`Active: ${m.name} → ${m.to}.`);
+    }
+    _updateUserMissions(dt) {
+        const a = this._studioActive;
+        if (!a) return;
+        if (this._studioMarker) this._studioMarker.rotation.y += dt * 1.5;
+        const pp = this._pos();
+        if (Math.hypot(pp.x - a.x, pp.z - a.z) < 10) {
+            const list = this._studioList();
+            if (list[a.idx] && !list[a.idx].done) { list[a.idx].done = true; this._studioSave(list); }
+            if (this.player) this.player.money = (this.player.money || 0) + a.reward;
+            try { this.game.audioManager?.playMissionComplete?.(); } catch (e) { /* ignore */ }
+            try { this.game.progression?.gainExperience?.(Math.max(10, Math.round(a.reward / 10))); } catch (e) { /* ignore */ }
+            try { this.profile?.add?.(4, `completed custom job ${a.name}`); } catch (e) { /* ignore */ }
+            this._notify('🎬 CUSTOM JOB DONE', `${a.name} — +SGD ${a.reward}.`);
+            this._studioActive = null;
+            this._studioClearMarker();
+        }
+    }
+    _renderStudio(msg = '') {
+        const list = this._studioList();
+        const idx = this._studioIdx || 0;
+        const spot = MRTStations[idx % MRTStations.length];
+        const pp = this._pos();
+        const dist = Math.round(Math.hypot(spot.x - pp.x, spot.z - pp.z));
+        const reward = studioRewardFor(dist);
+        const rows = list.map((m, i) => `<div style="margin:4px 0">${i + 1}. <b>${m.name}</b> → ${m.to} · SGD ${m.reward} ${m.done ? '✅' : ''} <button data-studio-start="${i}">▶ Start</button> <button data-studio-del="${i}">🗑</button></div>`).join('') || '<div>No custom jobs yet — make one!</div>';
+        const body = `<input id="studio-name" placeholder="Job name (optional)" maxlength="40" style="width:100%;padding:10px;margin-bottom:6px;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px">
+            <button data-studio-cycle="1">📍 Destination: ${spot.name} (${dist}m · SGD ${reward}) — tap to change</button>
+            <button data-studio-create="1">🎬 Publish job — SGD 250</button>
+            <div style="margin-top:8px">${rows}</div>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🎬 Mission Studio', body);
+        bind('[data-studio-cycle]', () => { this._studioIdx = (idx + 1) % MRTStations.length; this._renderStudio(); });
+        bind('[data-studio-create]', () => {
+            if (!this._payWallet(250)) { this._renderStudio('Need SGD 250 to publish a job.'); return; }
+            const nameEl = this.phonePanel.querySelector('#studio-name');
+            const name = ((nameEl && nameEl.value) || '').trim().slice(0, 40) || `Custom Job ${list.length + 1}`;
+            list.push({ name, to: spot.name, x: spot.x, z: spot.z, reward, done: false });
+            this._studioSave(list);
+            this._renderStudio(`Published “${name}” → ${spot.name}. Start it when ready.`);
+        });
+        bind('[data-studio-start]', (el) => { this._studioStart(parseInt(el.dataset.studioStart, 10)); });
+        bind('[data-studio-del]', (el) => {
+            list.splice(parseInt(el.dataset.studioDel, 10), 1);
+            this._studioSave(list);
+            this._renderStudio('Job deleted.');
+        });
     }
 
     _renderMissions(msg = '') {
@@ -2094,6 +2194,7 @@ export class GTAVISystems {
             ['☁️ Cloud Save', 'cloud', 'Export / import save code'],
             ['🏋️ Fitness', 'fitness', 'Profile, Focus, strengths'],
             ['🎯 Missions', 'missions', `Story chain ${this._missionsDone || 0}/149`],
+            ['🎬 Mission Studio', 'studio', 'Create & run your own jobs (DYOM-style)'],
             ['💼 Business', 'business', `Passive income · earned SGD ${Math.floor(this._bizEarnings || 0)}`],
         ];
         const body = apps.map(([label, key, sub]) => `<button data-app="${key}" style="min-height:48px;padding:10px 12px;text-align:left;width:100%">${label}<br><span style="color:#a5b4fc;font-size:12px">${sub}</span></button>`).join('')
@@ -2115,6 +2216,7 @@ export class GTAVISystems {
             else if (k === 'cloud') this._renderCloudSave();
             else if (k === 'fitness') this._renderFitness();
             else if (k === 'missions') this._renderMissions();
+            else if (k === 'studio') this._renderStudio();
             else if (k === 'business') this._renderBusiness();
         });
     }
@@ -2671,6 +2773,7 @@ export class GTAVISystems {
         this._updatePet(dt);
         this._updateFootsteps(dt);
         this._updateMission(dt);
+        this._updateUserMissions(dt); // v4.210 Mission Studio active job
         this._updateCollectibles(dt);
         this._updateRace(dt);
         this._updatePhotoSpots(dt);
