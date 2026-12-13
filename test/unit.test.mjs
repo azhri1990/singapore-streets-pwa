@@ -1234,6 +1234,22 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
 });
 
+test('Singapore 2026 content: TEL5/DTL3e/CCL6, Mandai, Oceanarium, radio, ERP2.0 (v4.205)', async () => {
+  const loc = await import('../src/world/SingaporeLocations.js');
+  const tel = loc.SingaporeMRTLines.TEL;
+  assert.ok(tel && tel.stations.includes('Bedok South') && tel.stations.includes('Sungei Bedok'), 'TEL Stage 5 stations in data');
+  assert.ok(loc.SingaporeMRTLines.DTL.stations.includes('Xilin'), 'DTL3e Xilin');
+  assert.ok(loc.SingaporeMRTLines.CCL.stations.includes('Keppel'), 'CCL Stage 6 loop closure');
+  assert.ok(loc.SingaporeAreas.mandai.landmarks.includes('Rainforest Wild Asia'), 'Mandai wildlife area');
+  assert.ok(!loc.SingaporeAreas.jurong.landmarks.some(l => l.includes('Bird Park')), 'closed Jurong Bird Park removed');
+  assert.ok(loc.SingaporeAreas.sentosa.landmarks.some(l => l.includes('Oceanarium')), 'Singapore Oceanarium (2025 reopening)');
+  assert.ok(!loc.SingaporeAreas.sentosa.landmarks.includes('S.E.A. Aquarium'), 'pre-2025 aquarium name gone');
+  assert.ok(loc.SingaporeRadioStations['933']?.name.includes('YES'), 'real SG radio lineup');
+  assert.ok(!loc.SingaporeRadioStations['988'], 'fabricated 988 entry removed');
+  const det = readFileSync(new URL('../src/world/SingaporeDetails.js', import.meta.url), 'utf8');
+  assert.ok(det.includes('rsuMat'), 'ERP 2.0 RSU boxes on retained gantry');
+});
+
 test('GTA7 linear fog + debris cubes + wreck eject (v4.204 final deltas)', () => {
   const clear = linearFogRangeFor('high', false, false);
   assert.equal(clear.far, 650, 'modern far 650');

@@ -164,6 +164,20 @@ export class SingaporeDetails {
         unit.receiveShadow = true;
         unit.position.set(0, 5, -15);
         this.scene.add(unit);
+
+        // v4.205 ERP 2.0 transition (from Oct 2026): retained gantry frames
+        // carry roadside units (RSUs) for satellite charging — grey antenna
+        // boxes under the beam with a status LED each.
+        const rsuMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.6, metalness: 0.3 });
+        const ledMat = new THREE.MeshStandardMaterial({ color: 0x22ff88, emissive: 0x22ff88, emissiveIntensity: 1.2, roughness: 0.4 });
+        for (const rx of [-4.5, 0, 4.5]) {
+            const rsu = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 0.3), rsuMat);
+            rsu.position.set(rx, 4.45, -15);
+            this.scene.add(rsu);
+            const led = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.05), ledMat);
+            led.position.set(rx, 4.45, -14.82);
+            this.scene.add(led);
+        }
     }
     
     createHDBVoidDeck() {

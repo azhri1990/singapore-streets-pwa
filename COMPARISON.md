@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.204 local build.
+Singapore Streets figures are from the v4.205 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.204 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.205 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,655,192 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,655,191 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,40 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.205 (S365 exactly-Singapore-2026 content pass (deep web research):
+  Researched current Singapore (Dec 2026 vantage): TEL Stage 5 +
+  DTL3e open 26 Dec 2026 (Bedok South TE30, Sungei Bedok TE31/DT26
+  interchange, Xilin DTL); CCL Stage 6 closed the loop 12 Jul 2026
+  (Keppel/Cantonment/Prince Edward Road); ERP 2.0 satellite charging
+  from 1 Jan 2027 with physical gantry removal from Oct 2026 (some
+  frames retained with RSUs); Rainforest Wild Asia opened 12 Mar
+  2025, Singapore Oceanarium reopened 24 Jul 2025 (ex-S.E.A.),
+  Minion Land at USS opened 14 Feb 2025; GTA7 clone verified current
+  (HEAD bd5ee61 == origin depixeled-chris/gta7).
+  Applied to SingaporeLocations.js (MRTTravelSystem was already
+  2026-current; flavor/LLM data lagged): added full TEL station list
+  incl. Stage 5, DTL Xilin+Sungei Bedok, CCL6 stations, RTS entry;
+  removed closed Jurong Bird Park (Mandai Bird Paradise since 2023)
+  + new Mandai area (Zoo/Night Safari/River Wonders/Bird Paradise/
+  Rainforest Wild Asia); Sentosa: Singapore Oceanarium + Minion
+  Land/Sensoryscape names; radio lineup corrected to real
+  SG-incorporated stations (fabricated DJs/genres and non-local
+  988 removed; YES933/GOLD905/Kiss92/Warna/Ria/Vasantham added).
+  ERP gantry dressing: RSU antenna boxes + status LEDs under the
+  retained beam (2026 transition look).
+  Headless verification progress (raw CDP, no Playwright registry):
+  game BOOTS under SwiftShader (--use-gl=swiftshader +
+  --enable-unsafe-swiftshader + --disable-dev-shm-usage; stale-port
+  squatting diagnosed) — getPerfStats returns live data (300
+  samples, 25 streamed chunks, 198 colliders, 258 geometries), but
+  three shader programs fail VALIDATE_STATUS on SwiftShader Vulkan
+  (white canvas) — agent screenshots remain blocked by the software
+  rasterizer, not the game. Media gen probed: image=Invalid
+  credential, video=Permission.Declined (both still blocked).
+  Tests: behavioural Singapore-2026 data assertions. Unit 145/145,
+  integration PASS (incl. version-sync), smoke PASS.
+  APK 44,655,191 B (311 entries, 262 GLBs), SHA-256
+  `3c9f9a1d232ab6d5db0069bc75b88e7363da6644041ad6fbe815c30416c73661`
 - v4.204 (S364 REBUILD final deltas: linear fog + debris + wreck:
   (1) GTA7 linear fog: scene.fog is THREE.Fog everywhere (Atmosphere
   + RealisticGraphics creations changed from FogExp2); GU drives

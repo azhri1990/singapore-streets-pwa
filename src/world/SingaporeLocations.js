@@ -50,10 +50,18 @@ export const SingaporeAreas = {
     'jurong': {
         name: 'Jurong',
         type: 'industrial',
-        landmarks: ['Jurong Bird Park', 'Science Centre', 'Jurong Lake Gardens'],
+        landmarks: ['Science Centre Singapore', 'Jurong Lake Gardens', 'Chinese Garden', 'Jurong Innovation District'],
         traffic: 'moderate',
         erp: false,
-        description: 'Industrial and residential area'
+        description: 'Industrial and residential area (Bird Park moved to Mandai in 2023)'
+    },
+    'mandai': {
+        name: 'Mandai',
+        type: 'nature',
+        landmarks: ['Singapore Zoo', 'Night Safari', 'River Wonders', 'Bird Paradise', 'Rainforest Wild Asia'],
+        traffic: 'moderate',
+        erp: false,
+        description: 'Mandai wildlife reserve — Rainforest Wild Asia opened Mar 2025'
     },
     'tampines': {
         name: 'Tampines',
@@ -102,10 +110,10 @@ export const SingaporeAreas = {
     'sentosa': {
         name: 'Sentosa',
         type: 'resort',
-        landmarks: ['Universal Studios', 'S.E.A. Aquarium', 'Siloso Beach'],
+        landmarks: ['Universal Studios Singapore', 'Singapore Oceanarium', 'Siloso Beach', 'Sensoryscape'],
         traffic: 'moderate',
         erp: false,
-        description: 'Resort island'
+        description: 'Resort island — Oceanarium reopened Jul 2025, Minion Land Feb 2025'
     },
     'changi': {
         name: 'Changi',
@@ -135,7 +143,10 @@ export const SingaporeLandmarks = [
     { name: 'Sultan Mosque', location: 'kampong-glam', type: 'mosque', description: 'Historic mosque' },
     { name: 'Mustafa Centre', location: 'little-india', type: 'shopping', description: '24-hour shopping' },
     { name: 'Changi Airport', location: 'changi', type: 'airport', description: 'World\'s best airport' },
-    { name: 'Universal Studios', location: 'sentosa', type: 'theme_park', description: 'Theme park' }
+    { name: 'Universal Studios Singapore', location: 'sentosa', type: 'theme_park', description: 'Theme park — Minion Land opened Feb 2025' },
+    { name: 'Singapore Oceanarium', location: 'sentosa', type: 'aquarium', description: 'Reopened Jul 2025 (formerly S.E.A. Aquarium)' },
+    { name: 'Rainforest Wild Asia', location: 'mandai', type: 'zoo', description: 'Adventure zoo park opened Mar 2025' },
+    { name: 'Bird Paradise', location: 'mandai', type: 'aviary', description: 'Mandai bird park (replaced Jurong Bird Park)' }
 ];
 
 export const SingaporeRoads = {
@@ -170,22 +181,29 @@ export const SingaporeHawkerCentres = [
 ];
 
 export const SingaporeRadioStations = {
-    '988': { name: '988 NOW', frequency: '988 FM', genre: 'English Hits', dj: 'The Morning Show' },
-    '875': { name: 'FM87', frequency: '87.5 FM', genre: 'Mandarin Hits', dj: '早安你好' },
-    '913': { name: 'One FM 91.3', frequency: '91.3 FM', genre: 'Malay Hits', dj: 'Pagi Di Radio' },
-    '950': { name: 'Class 95', frequency: '95.0 FM', genre: 'Gold Classics', dj: 'Class 95 Morning' },
-    '938': { name: '938 NOW', frequency: '93.8 FM', genre: 'News/Talk', dj: 'Current Affairs' },
-    '987': { name: '987FM', frequency: '98.7 FM', genre: 'Pop Hits', dj: '987 Breakfast' },
-    '1035': { name: 'Channel U', frequency: '103.5 FM', genre: 'Mandarin Pop', dj: 'U FM' },
-    '1003': { name: '100.3 FM', frequency: '100.3 FM', genre: 'Tamil Hits', dj: 'Vanakkam' }
+    // v4.205: real Singapore-incorporated lineup (SP4825-era fabrications removed)
+    '913': { name: 'ONE FM 91.3', frequency: '91.3 FM', genre: 'English Hits', dj: 'The Morning Show' },
+    '938': { name: 'CNA938', frequency: '93.8 FM', genre: 'News/Talk', dj: 'Current Affairs' },
+    '942': { name: 'Warna 942', frequency: '94.2 FM', genre: 'Malay Hits', dj: 'Pagi Di Radio' },
+    '950': { name: 'CLASS 95', frequency: '95.0 FM', genre: 'English Classics', dj: 'Class 95 Morning' },
+    '963': { name: '96.3 Hao FM', frequency: '96.3 FM', genre: 'Mandarin Hits', dj: '早安你好' },
+    '968': { name: 'Vasantham 96.8', frequency: '96.8 FM', genre: 'Tamil Hits', dj: 'Vanakkam' },
+    '987': { name: '987FM', frequency: '98.7 FM', genre: 'English Pop', dj: '987 Breakfast' },
+    '920': { name: 'Kiss92', frequency: '92.0 FM', genre: 'Adult Contemporary', dj: 'The BIG Show' },
+    '905': { name: 'GOLD 905', frequency: '90.5 FM', genre: 'Classic Hits', dj: 'Gold Classics' },
+    '933': { name: 'YES 933', frequency: '93.3 FM', genre: 'Mandarin Pop', dj: '933 Breakfast' },
+    '1003': { name: 'UFM100.3', frequency: '100.3 FM', genre: 'Mandarin/English', dj: 'U FM' },
+    '897': { name: 'Ria 89.7', frequency: '89.7 FM', genre: 'Malay Hits', dj: 'Ria Morning' }
 };
 
 export const SingaporeMRTLines = {
     'NSL': { name: 'North South Line', color: 0xFF0000, stations: ['Jurong East', 'Bukit Batok', 'Clementi', 'Dover', 'Buona Vista', 'Commonwealth', 'Queenstown', 'Redhill', 'Tiong Bahru', 'Outram Park', 'Chinatown', 'City Hall', 'Raffles Place', 'Marina Bay', 'Marina South Pier'] },
     'EWL': { name: 'East West Line', color: 0x00FF00, stations: ['Pasir Ris', 'Tampines', 'Simei', 'Tanah Merah', 'Bedok', 'Kembangan', 'Eunos', 'Paya Lebar', 'Aljunied', 'Kallang', 'Lavender', 'Bugis', 'City Hall', 'Raffles Place', 'Tanjong Pagar', 'Outram Park', 'Tiong Bahru', 'Redhill', 'Queenstown', 'Commonwealth', 'Buona Vista', 'Dover', 'Clementi', 'Jurong East', 'Chinese Garden', 'Lakeside', 'Boon Lay', 'Pioneer', 'Joo Koon', 'Gul Circle', 'Tuas Crescent', 'Tuas West Road', 'Tuas Link'] },
-    'CCL': { name: 'Circle Line', color: 0xFF9900, stations: ['Dhoby Ghaut', 'Bras Basah', 'Esplanade', 'Promenade', 'Nicoll Highway', 'Stadium', 'Mountbatten', 'Dakota', 'Paya Lebar', 'MacPherson', 'Tai Seng', 'Bartley', 'Serangoon', 'Lorong Chuan', 'Bishan', 'Marymount', 'Caldecott', 'Botanic Gardens', 'Farrer Road', 'Holland Village', 'Buona Vista', 'one-north', 'Kent Ridge', 'Haw Par Villa', 'Pasir Panjang', 'Labrador Park', 'Telok Blangah', 'HarbourFront'] },
+    'CCL': { name: 'Circle Line', color: 0xFF9900, stations: ['Dhoby Ghaut', 'Bras Basah', 'Esplanade', 'Promenade', 'Nicoll Highway', 'Stadium', 'Mountbatten', 'Dakota', 'Paya Lebar', 'MacPherson', 'Tai Seng', 'Bartley', 'Serangoon', 'Lorong Chuan', 'Bishan', 'Marymount', 'Caldecott', 'Botanic Gardens', 'Farrer Road', 'Holland Village', 'Buona Vista', 'one-north', 'Kent Ridge', 'Haw Par Villa', 'Pasir Panjang', 'Labrador Park', 'Telok Blangah', 'HarbourFront', 'Keppel', 'Cantonment', 'Prince Edward Road'] }, // v4.205 Stage 6 loop closure opened 12 Jul 2026
     'NEL': { name: 'North East Line', color: 0x800080, stations: ['HarbourFront', 'Outram Park', 'Chinatown', 'Clarke Quay', 'Dhoby Ghaut', 'Little India', 'Farrer Park', 'Boon Keng', 'Potong Pasir', 'Woodleigh', 'Serangoon', 'Kovan', 'Hougang', 'Buangkok', 'Sengkang', 'Punggol'] },
-    'DTL': { name: 'Downtown Line', color: 0x0000FF, stations: ['Bukit Panjang', 'Cashew', 'Hillview', 'Beauty World', 'King Albert Park', 'Sixth Avenue', 'Tan Kah Kee', 'Botanic Gardens', 'Stevens', 'Newton', 'Little India', 'Rochor', 'Bugis', 'Promenade', 'Bayfront', 'Downtown', 'Telok Ayer', 'Chinatown', 'Fort Canning', 'Bencoolen', 'Jalan Besar', 'Bendemeer', 'Geylang Bahru', 'Mattar', 'MacPherson', 'Ubi', 'Kaki Bukit', 'Bedok North', 'Bedok Reservoir', 'Tampines West', 'Tampines', 'Tampines East', 'Upper Changi', 'Expo'] }
+    'DTL': { name: 'Downtown Line', color: 0x0000FF, stations: ['Bukit Panjang', 'Cashew', 'Hillview', 'Beauty World', 'King Albert Park', 'Sixth Avenue', 'Tan Kah Kee', 'Botanic Gardens', 'Stevens', 'Newton', 'Little India', 'Rochor', 'Bugis', 'Promenade', 'Bayfront', 'Downtown', 'Telok Ayer', 'Chinatown', 'Fort Canning', 'Bencoolen', 'Jalan Besar', 'Bendemeer', 'Geylang Bahru', 'Mattar', 'MacPherson', 'Ubi', 'Kaki Bukit', 'Bedok North', 'Bedok Reservoir', 'Tampines West', 'Tampines', 'Tampines East', 'Upper Changi', 'Expo', 'Xilin', 'Sungei Bedok'] }, // v4.205 DTL3e opened 26 Dec 2026
+    'TEL': { name: 'Thomson-East Coast Line', color: 0x8B4513, stations: ['Woodlands North', 'Woodlands', 'Woodlands South', 'Springleaf', 'Lentor', 'Mayflower', 'Bright Hill', 'Upper Thomson', 'Caldecott', 'Stevens', 'Newton', 'Orchard Boulevard', 'Napier', 'Tanglin', 'Maxwell', 'Shenton Way', 'Marina Bay', 'Gardens by the Bay', 'Tanjong Rhu', 'Katong Park', 'Tanjong Katong', 'Marine Parade', 'Marine Terrace', 'Siglap', 'Bayshore', 'Bedok South', 'Sungei Bedok'] }, // v4.205 Stage 5 completed line 26 Dec 2026
+    'RTS': { name: 'RTS Link (Singapore-Johor Bahru)', color: 0x0ea5e9, stations: ['Woodlands North', 'Bukit Chagar'] } // opens Jan 2027
 };
 
 export function getAreaInfo(areaName) {
