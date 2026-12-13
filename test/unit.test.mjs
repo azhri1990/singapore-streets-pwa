@@ -1443,6 +1443,8 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.inflation, 0.9, 'CPI full-year 2025 (v4.235)');
   assert.equal(cs.SingaporeCurrentState.economy.unemployment, 2.0, 'overall unemployment 2025 avg (v4.240)');
   assert.equal(cs.SingaporeCurrentState.economy.unemployment_resident, 2.8, 'resident unemployment 2025 avg');
+  assert.equal(cs.SingaporeCurrentState.economy.median_income, 5000, 'median income excl CPF 2025 (v4.241)');
+  assert.equal(cs.SingaporeCurrentState.economy.median_income_incl_cpf, 5775, 'median income incl CPF Jun 2025');
   assert.ok(loc.SingaporeHawkerCentres.some(h => h.name === 'Punggol Coast Hawker Centre'), 'Punggol Coast Hawker Centre (Jul 2025) in data');
   assert.ok(loc.SingaporeAreas.mandai.landmarks.some(l => l.includes('Banyan Tree Mandai')), 'Banyan Tree Mandai resort (Apr 2025) in data');
 });

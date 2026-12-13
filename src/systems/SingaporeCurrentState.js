@@ -40,7 +40,8 @@ export const SingaporeCurrentState = {
         unemployment: 2.0, // v4.240 overall annual avg 2025 (MOM); resident 2.8, citizen 3.0
         unemployment_resident: 2.8,
         inflation: 0.9, // v4.235 CPI-All Items full-year 2025 (DOS; was stale 2.5)
-        median_income: 5000, // SGD/month
+        median_income: 5000, // SGD/month full-time employed residents excl employer CPF (MOM LF 2025, v4.241)
+        median_income_incl_cpf: 5775, // v4.241 incl employer CPF, Jun 2025 (MOM Tables C3/C4)
         min_wage: null, // No minimum wage (progressive wage model)
         currency: 'SGD',
         exchange_rate_usd: 1.35
