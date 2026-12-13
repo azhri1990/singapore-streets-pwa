@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { StreamedWorld, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES } from './ChunkManager.js'; // v4.213 shared biome gen
+import { StreamedWorld, biomeBuildingFor, urbanityFor, classifyBiome, elevationFor, BIOMES } from './ChunkManager.js'; // v4.213 shared biome gen
 import { cullScaleForLod, AUTHORED_CULL_RADIUS, PROP_CULL_RADIUS, _registerAuthoredForCull, _registerPropForCull } from '../improvements/GltfHeroVehicles.js';
 import { buildAuthoredBuildingPlacements } from '../improvements/GltfHeroVehicles.js';
 import { ProceduralTextures } from '../systems/ProceduralTextures.js';
@@ -344,9 +344,10 @@ export class StreamedWorldIntegration {
 
         // Generate props (street lamps, benches, trees, etc.) — v4.214 biome prop density
         const propGroups = new Map();
-        const biomeDef = BIOMES[biomeForUrbanity(urbanityFor(cx, cz, this.config.seed))];
+        const biomeDef = BIOMES[classifyBiome(urbanityFor(cx, cz, this.config.seed), elevationFor(cx, cz))];
         const benchChance = biomeDef.propDensity * 0.4;
         const treeChance = biomeDef.propDensity * 0.3;
+        const lampChance = biomeDef.propDensity === 0 ? 0 : 0.3; // v4.215 no lamps at sea
 
         for (let bi = 0; bi < blocksPerSide; bi++) {
             for (let bj = 0; bj < blocksPerSide; bj++) {
@@ -354,7 +355,7 @@ export class StreamedWorldIntegration {
                 const blockZ = chunkWorldZ + bj * blockSize;
 
                 // Street lamp at block corner (one per block)
-                if (rng.next() < 0.3) { // 30% chance per corner
+                if (rng.next() < lampChance) { // 30% chance per corner (0 at sea)
                     const lampX = blockX + (rng.next() - 0.5) * blockSize * 0.8;
                     const lampZ = blockZ + (rng.next() - 0.5) * blockSize * 0.8;
                     const matrix = new THREE.Matrix4();

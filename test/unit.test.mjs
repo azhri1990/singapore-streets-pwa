@@ -12,7 +12,7 @@ import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftO
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
-import { ChunkManager, StreamedWorld, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES } from '../src/systems/ChunkManager.js';
+import { ChunkManager, StreamedWorld, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
 import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/RealisticGraphics.js';
 import { getSharedAudioContext } from '../src/core/SharedAudio.js';
@@ -1377,6 +1377,16 @@ test('GTA7 stepVehicle grip-bleed dynamics (v4.214)', () => {
   assert.ok(turn.heading < 0, `steer right decreases heading (our convention), h=${turn.heading}`);
   const avc = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
   assert.ok(avc.includes('stepVehicleFor(s,'), 'integrator wired to stepVehicleFor');
+});
+
+test('water biome southern sea + classify (v4.215)', () => {
+  assert.equal(elevationFor(0, 6), 0.2, 'far south below sea level');
+  assert.equal(elevationFor(0, 4), 0.45, 'coastal transition');
+  assert.equal(elevationFor(0, 0), 1, 'inland elevation');
+  assert.equal(classifyBiome(0.9, 0.2), 'water', 'sea level wins over urbanity (GTA7 classify)');
+  assert.equal(classifyBiome(0.9, 1), 'urbanCore', 'land core unaffected');
+  assert.equal(biomeBuildingFor(42, 0, 6, 0, 0, 42).biome, 'water', 'southern chunks are water');
+  assert.equal(BIOMES.water.density, 0, 'water builds nothing');
 });
 
 test('GTA7 biome generation + mesh/collider sync (v4.213)', () => {

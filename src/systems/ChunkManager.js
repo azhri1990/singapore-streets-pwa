@@ -260,6 +260,7 @@ export function isBuildingColliderBox(minY, sizeX, sizeY, sizeZ) {
 // biomeBuildingFor so meshes and colliders can never desync.
 export const BIOME_THRESHOLDS = { urbanCore: 0.78, urban: 0.58, suburb: 0.32 };
 export const BIOMES = {
+    water: { density: 0, heightRange: [0, 0], propDensity: 0 }, // v4.215 GTA7 sea biome
     urbanCore: { density: 0.95, heightRange: [40, 95], propDensity: 0.35 },
     urban: { density: 0.8, heightRange: [18, 46], propDensity: 0.35 },
     suburb: { density: 0.5, heightRange: [8, 20], propDensity: 0.45 },
@@ -284,8 +285,17 @@ export function biomeForUrbanity(u) {
     if (u >= BIOME_THRESHOLDS.suburb) return 'suburb';
     return 'rural';
 }
+// v4.215 elevation field: land everywhere except the southern sea
+// (cz>=5 → z>1000m south = Singapore Strait side). GTA7 seaLevel 0.35.
+export function elevationFor(cx, cz) {
+    return cz >= 5 ? 0.2 : cz === 4 ? 0.45 : 1;
+}
+export function classifyBiome(urbanity, elevation) {
+    if (elevation < 0.35) return 'water';
+    return biomeForUrbanity(urbanity);
+}
 export function biomeBuildingFor(seed, cx, cz, bi, bj, buildableSize) {
-    const biome = biomeForUrbanity(urbanityFor(cx, cz, seed));
+    const biome = classifyBiome(urbanityFor(cx, cz, seed), elevationFor(cx, cz));
     const def = BIOMES[biome];
     const rng = new SeededRNG(chunkHashSeed(seed, cx * 4 + bi, cz * 4 + bj));
     const h01 = rng.next();
