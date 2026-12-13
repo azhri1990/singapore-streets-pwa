@@ -478,7 +478,7 @@ export class CharacterController {
             const targetPos = _ccTargetPos.copy(vehiclePos);
             const followOffset = _ccFollowOffset.set(0, close ? 4.5 : 8, dist).applyAxisAngle(_ccUp, this.currentVehicle.rotation.y);
             targetPos.add(followOffset);
-            this.camera.position.lerp(targetPos, 0.1);
+            this.camera.position.lerp(targetPos, 1 - Math.exp(-3.5 * (delta || 1 / 60))); // v4.221 frame-rate independent (was fixed 0.1/step tuned for 30Hz)
             const fwd = _ccFwd.set(0, 0, -1).applyAxisAngle(_ccUp, this.currentVehicle.rotation.y);
             const lead = lookLead(3.2, spd, 0);
             const lookPos = _ccLookPos.copy(vehiclePos).addScaledVector(fwd, Math.max(-8, Math.min(10, lead.forward)));

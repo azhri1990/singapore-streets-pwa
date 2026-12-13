@@ -1394,6 +1394,17 @@ test('benchmark frame-stats snapshot survives info.reset (v4.220)', () => {
   assert.ok(sg.includes('if (!calls && this._lastFrameStats)'), 'getPerfStats falls back to snapshot between frames');
 });
 
+test('chase cam frame-rate independent at 60Hz sim (v4.220)', () => {
+  const cc = Object.create(CharacterController.prototype);
+  cc.camera = { position: new THREE.Vector3(0, 0, 0), lookAt: () => {} };
+  cc.currentVehicle = { position: new THREE.Vector3(0, 0.5, 0), rotation: { y: 0 }, userData: { drive: { speed: 0 } } };
+  cc.drivingSettings = {};
+  cc.updateInVehicle(1 / 60);
+  assert.ok(cc.camera.position.z > 0.6 && cc.camera.position.z < 0.75, `first-step factor ~0.057 (not 0.1), z=${cc.camera.position.z}`);
+  cc.updateInVehicle(1 / 60);
+  assert.ok(cc.camera.position.z > 1.2 && cc.camera.position.z < 1.45, `second step converges smoothly, z=${cc.camera.position.z}`);
+});
+
 test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   const cs = await import('../src/systems/SingaporeCurrentState.js');
   assert.ok(String(cs.SingaporeCurrentState.transport.electric_buses_2026).includes('660'), '660 e-bus deployment recorded');
