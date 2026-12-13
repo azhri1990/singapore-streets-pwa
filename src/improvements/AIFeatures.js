@@ -5,7 +5,7 @@ import { SingaporeAreas, SingaporeHawkerCentres, SingaporeRadioStations } from '
 import { OmniroutePassthrough, getOmniroutePassthrough } from './OmniroutePassthrough.js';
 import { BehaviorTrees } from './BehaviorTree.js';
 import { spinGltfWheels } from './GltfHeroVehicles.js';
-import { safeApproachSpeedFor, approachRate } from '../systems/EnhancedWantedSystem.js'; // v4.199 GTA7 math (node-testable home)
+import { safeApproachSpeedFor, approachRate, idmAccel } from '../systems/EnhancedWantedSystem.js'; // v4.199 GTA7 math (node-testable home)
 
 /**
  * AI Features for Singapore Streets
@@ -399,7 +399,37 @@ export class AITrafficSystem {
                         }
                     }
                 } catch (e) { /* ignore */ }
-                const speed = approachRate(vehicle._speed || 0, cruise, rate, delta);
+                // v4.206 GTA7 traffic-ai IDM: nearest leader ahead in corridor
+                // (sideways<2.6) drives longitudinal control; no leader -> damp cruise.
+                let leaderGap = Infinity, leaderV = 0;
+                try {
+                    const ux = dx / dist, uz = dz / dist;
+                    for (const ov of this.vehicles) {
+                        if (!ov || ov === vehicle || !ov.mesh?.position) continue;
+                        const relX = ov.mesh.position.x - mesh.position.x, relZ = ov.mesh.position.z - mesh.position.z;
+                        const ahead = relX * ux + relZ * uz;
+                        const side = Math.abs(relX * uz - relZ * ux);
+                        if (ahead > 0 && side < 2.6 && ahead < leaderGap) {
+                            leaderGap = ahead;
+                            leaderV = ov._speed || 0;
+                            try {
+                                if (ov.mesh === gameState?.player?.currentVehicle) {
+                                    const sp = gameState.player.currentVehicle.userData?.speed || 0;
+                                    const ry = ov.mesh.rotation?.y || 0;
+                                    leaderV = (-Math.sin(ry) * ux + -Math.cos(ry) * uz) * sp;
+                                }
+                            } catch (e) { /* ignore */ }
+                        }
+                    }
+                } catch (e) { /* ignore */ }
+                let speed;
+                if (leaderGap < Infinity) {
+                    const gapS = Math.max(0.1, leaderGap - 3.8); // surface-to-surface (2x CAR_RADIUS 1.9)
+                    const acc = idmAccel(vehicle._speed || 0, cruise, leaderV, gapS);
+                    speed = Math.max(0, (vehicle._speed || 0) + acc * delta);
+                } else {
+                    speed = approachRate(vehicle._speed || 0, cruise, rate, delta);
+                }
                 vehicle._speed = speed;
                 vehicle._vx = (dx / dist) * speed;
                 vehicle._vz = (dz / dist) * speed;

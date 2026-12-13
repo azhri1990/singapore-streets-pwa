@@ -10,7 +10,7 @@ import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseF
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
-import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate } from '../src/systems/EnhancedWantedSystem.js';
+import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, isBuildingColliderBox } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
@@ -1312,6 +1312,19 @@ test('car-car overlap + player/traffic separation (v4.201 tranche 4)', () => {
   assert.ok(ai.includes('streamedWorld?.resolveCollisions?.(mesh.position.x'), 'traffic building push-out wired');
   const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
   assert.ok(gv.includes('best.vx * 0.5'), 'traffic shove fling wired (GTA7 0.5x car velocity)');
+});
+
+test('IDM car-following + police flanking + missing expressways (v4.206)', () => {
+  assert.ok(Math.abs(idmAccel(0, 10, 0, 100) - 1.4994) < 0.01, 'free-road accel ~a');
+  assert.ok(idmAccel(10, 10, 0, 2) < -10, 'crash-free panic brake at closing gap');
+  assert.ok(Math.abs(idmAccel(10, 10, 10, 30) + 0.375) < 0.01, 'equilibrium-ish mild brake at 30m');
+  assert.ok(idmAccel(5, 10, 10, 20) < 1.5, 'accel tapers below a when following');
+  const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
+  assert.ok(ai.includes('idmAccel(') && ai.includes('leaderGap - 3.8'), 'traffic IDM wired with surface gap');
+  const ew = readFileSync(new URL('../src/systems/EnhancedWantedSystem.js', import.meta.url), 'utf8');
+  assert.ok(ew.includes('FLANK'), 'police flanking slots wired');
+  const loc = readFileSync(new URL('../src/world/SingaporeLocations.js', import.meta.url), 'utf8');
+  assert.ok(loc.includes("'KPE'") && loc.includes("'MCE'") && loc.includes("'NSC'"), 'KPE/MCE/NSC in road data');
 });
 
 test('GTA7 ped braking math for AI traffic (v4.199 tranche 3)', () => {

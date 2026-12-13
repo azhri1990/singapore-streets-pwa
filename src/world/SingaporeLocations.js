@@ -158,7 +158,10 @@ export const SingaporeRoads = {
         { name: 'BKE', fullName: 'Bukit Timah Expressway', lanes: 3, erp: false },
         { name: 'SLE', fullName: 'Seletar Expressway', lanes: 3, erp: false },
         { name: 'TPE', fullName: 'Tampines Expressway', lanes: 3, erp: false },
-        { name: 'KJE', fullName: 'Kranji Expressway', lanes: 2, erp: false }
+        { name: 'KJE', fullName: 'Kranji Expressway', lanes: 2, erp: false },
+        { name: 'KPE', fullName: 'Kallang-Paya Lebar Expressway', lanes: 3, erp: true },
+        { name: 'MCE', fullName: 'Marina Coastal Expressway', lanes: 5, erp: false },
+        { name: 'NSC', fullName: 'North-South Corridor', lanes: 4, erp: false } // v4.206: staged opening from 2029 (delayed from 2027)
     ],
     'arterial': [
         { name: 'Orchard Road', lanes: 4, erp: true },

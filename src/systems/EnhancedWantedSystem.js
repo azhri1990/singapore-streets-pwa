@@ -5,6 +5,16 @@ import { disposeOwnedVehicle } from '../improvements/SingaporeVehicles.js'; // v
  * Heat-based with witnessing, escalation, cooling
  */
 
+// v4.206 GTA7 traffic-ai.md IDM (Treiber et al.): closed-form car-following
+// accel. Params per doc: T~1.3s headway, s0~2m jam gap (surface-to-surface),
+// a~1.5, b~2.5, delta=4. Pure/unit-tested.
+export function idmAccel(v, v0, leaderV, gap, P = {}) {
+    const a = P.a ?? 1.5, b = P.b ?? 2.5, T = P.T ?? 1.3, s0 = P.s0 ?? 2;
+    const sStar = s0 + Math.max(0, v * T + (v * (v - leaderV)) / (2 * Math.sqrt(a * b)));
+    const s = Math.max(gap, 0.1);
+    return a * (1 - Math.pow(v / Math.max(v0, 0.1), 4) - Math.pow(sStar / s, 2));
+}
+
 // v4.199 GTA7 drivePolice helpers (Vehicles.ts/math.ts verbatim formulas):
 // pursuit w=1.0 toward lead point, separation w=1.7 within 14m (inv-sq).
 // v4.199 GTA7 exact (core/math.ts): can still stop within gap at decel;
@@ -410,7 +420,8 @@ export class EnhancedWantedSystem {
                     tvx = -Math.sin(ry) * sp; tvz = -Math.cos(ry) * sp;
                 } else if (pl?.velocity) { tvx = pl.velocity.x || 0; tvz = pl.velocity.z || 0; }
             } catch (e) { /* ignore */ }
-            for (const unit of this.policeUnits) {
+            for (let ui = 0; ui < this.policeUnits.length; ui++) {
+                const unit = this.policeUnits[ui];
                 if (!unit.mesh || !unit.target || !tp0) continue;
                 const mp = unit.mesh.position;
                 let dx = tp0.x - mp.x, dz = tp0.z - mp.z;
@@ -424,7 +435,18 @@ export class EnhancedWantedSystem {
                 const base = unit.speed || 32;
                 const chaseSpeed = pursuitSpeedFor(gap, base, base + 18, 0.6);
                 const lead = leadTimeFor(gap, chaseSpeed, Math.hypot(tvx, tvz), 1.2);
-                const dir = policeSteerDir(mp.x, mp.z, tp0.x, tp0.z, tvx, tvz, lead, this.policeUnits.filter(u => u !== unit));
+                // v4.206 flanking slots (GTA7 police-chase-ai punch-list): aim
+                // offset laterally from the quarry by per-unit slot
+                const FLANK = [0, -9, 9, -14, 14];
+                const slot = FLANK[ui % FLANK.length] || 0;
+                let aimX = tp0.x, aimZ = tp0.z;
+                if (slot) {
+                    const tsp = Math.hypot(tvx, tvz);
+                    let pxv = -dz / gap, pzv = dx / gap; // perp of pursuit dir (fallback)
+                    if (tsp > 0.5) { pxv = -tvz / tsp; pzv = tvx / tsp; }
+                    aimX += pxv * slot; aimZ += pzv * slot;
+                }
+                const dir = policeSteerDir(mp.x, mp.z, aimX, aimZ, tvx, tvz, lead, this.policeUnits.filter(u => u !== unit));
                 let dirX = dir.x, dirZ = dir.z;
                 try { // obstacle feeler: veer along push-out normal (GTA7 AVOID_W 3.0)
                     const sp = Math.hypot(unit._vx || 0, unit._vz || 0);

@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.205 local build.
+Singapore Streets figures are from the v4.206 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.205 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.206 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,655,191 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,655,201 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,32 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.206 (S366 deep-wide tranche 7: IDM traffic + police flanking + 2026 roads:
+  Research: F1 Singapore GP 2026 ran 9-11 Oct (first Sprint weekend,
+  GPSS 2-11 Oct); NDP 2026 (9 Aug, SG61) returned to National Stadium
+  Kallang first time in 10 years; NSC delayed to staged opening from
+  2029; GTA Trilogy Definitive mobile left Netflix (III/VC Dec 2024,
+  SA mid-Dec 2025; not a Netflix offering as of Aug 2026). GTA7
+  clone verified current (bd5ee61 == origin).
+  TRAFFIC IDM (GTA7 docs/research/traffic-ai.md design, R004 in their
+  roadmap still queued there — implemented here): pure idmAccel
+  (Treiber: a=1.5 b=2.5 T=1.3 s0=2 delta=4) in EnhancedWantedSystem;
+  AITrafficSystem finds nearest leader in 2.6m corridor (incl. player
+  car as leader with heading-projected speed), gap surface-to-surface
+  (ahead-3.8), longitudinal speed integrates IDM accel; no leader ->
+  previous damp cruise. Crash-free by construction (braking term
+  diverges as gap closes). Phantom-leader red-light braking already
+  via cruise=0 interacts via v0 cap.
+  POLICE FLANKING (GTA7 police-chase-ai.md punch-list): per-unit
+  lateral slots [0,-9,9,-14,14]m perpendicular to target velocity
+  (fallback pursuit dir) offset the aim point — cruisers fan around
+  the quarry instead of single-file trailing.
+  ROADS DATA: KPE/MCE/NSC added to SingaporeRoads (were missing;
+  NSC noted staged-from-2029).
+  Tests: behavioural IDM values (free/equilibrium/panic) + guards.
+  Unit 146/146, integration PASS (incl. version-sync), smoke PASS.
+  APK 44,655,201 B (311 entries, 262 GLBs), SHA-256
+  `47e93835e4512bc3c329b25b565155e579d6fca1fb164d92883ce5ff9cef8ba7`
 - v4.205 (S365 exactly-Singapore-2026 content pass (deep web research):
   Researched current Singapore (Dec 2026 vantage): TEL Stage 5 +
   DTL3e open 26 Dec 2026 (Bedok South TE30, Sungei Bedok TE31/DT26
