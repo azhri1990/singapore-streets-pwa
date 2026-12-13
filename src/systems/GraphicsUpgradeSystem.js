@@ -932,7 +932,7 @@ export class GraphicsUpgradeSystem {
     // never one light per streetlight. High/Ultra presets only.
     _updateStreetlightPool(pp, nightF) {
         const q = this.game.qualityManager?.quality;
-        const enabled = q === 'high' || q === 'ultra';
+        const enabled = q !== 'low'; // v4.233 GTA7 budget applies at all tiers (off only on Low)
         if (!this._lampPool) {
             if (!enabled) return;
             this._lampPool = [];

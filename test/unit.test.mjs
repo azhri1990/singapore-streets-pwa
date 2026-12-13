@@ -1824,7 +1824,7 @@ test('pooled streetlight selection + wiring (v4.190)', () => {
   assert.ok(world.includes('this.streetlightPositions = spots.map'), 'World stores lamp positions');
   const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
   assert.ok(gu.includes('_updateStreetlightPool(pp, nightF)'), 'pool updated in GU loop');
-  assert.ok(gu.includes("q === 'high' || q === 'ultra'"), 'preset-gated to High/Ultra');
+  assert.ok(gu.includes("const enabled = q !== 'low'"), 'pool enabled all tiers except Low (v4.233)');
   assert.ok(gu.includes('new THREE.PointLight(0xffc978, 0, 22, 1.8)'), 'pooled shadowless point lights');
 });
 
