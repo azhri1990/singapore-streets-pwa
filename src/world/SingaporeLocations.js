@@ -180,7 +180,10 @@ export const SingaporeHawkerCentres = [
     { name: 'Tekka Centre', location: 'little-india', famous: 'Indian food' },
     { name: 'Chinatown Complex', location: 'chinatown', famous: 'Various' },
     { name: 'Tiong Bahru Market', location: 'tiong-bahru', famous: 'Chwee Kueh' },
-    { name: 'Zion Riverside', location: 'river-valley', famous: 'Char Kway Teow' }
+    { name: 'Zion Riverside', location: 'river-valley', famous: 'Char Kway Teow' },
+    { name: 'Punggol Coast Hawker Centre', location: 'punggol', famous: 'Hokkien Mee' }, // v4.219 opened 25 Jul 2025 (Kopitiam, 576-seater)
+    { name: 'Ci Yuan Hawker Centre', location: 'hougang', famous: 'Social-enterprise affordable stalls' }, // v4.219 SEHC network
+    { name: 'Buangkok Hawker Centre', location: 'hougang', famous: 'Social-enterprise affordable stalls' }
 ];
 
 export const SingaporeRadioStations = {

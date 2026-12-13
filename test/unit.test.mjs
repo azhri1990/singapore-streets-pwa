@@ -1395,6 +1395,7 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.current_developments.changi_terminal_5.completion, 2035, 'T5 mid-2030s opening (v4.218)');
   const loc = await import('../src/world/SingaporeLocations.js');
   assert.ok(loc.SingaporeAreas.punggol.landmarks.some(l => l.includes('Punggol Coast')), 'Punggol Coast landmarks');
+  assert.ok(loc.SingaporeHawkerCentres.some(h => h.name === 'Punggol Coast Hawker Centre'), 'Punggol Coast Hawker Centre (Jul 2025) in data');
 });
 
 test('water biome southern sea + classify (v4.215)', () => {

@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.218 local build.
+Singapore Streets figures are from the v4.219 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.218 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.219 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,663,382 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,25 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.219 (S379 Punggol Coast Hawker Centre + screenshot breakthrough:
+  CONTENT: SingaporeHawkerCentres gains Punggol Coast Hawker Centre
+  (opened 25 Jul 2025, Kopitiam/FairPrice, 576-seater in Punggol
+  Digital District) + Ci Yuan/Buangkok social-enterprise hawker
+  centres (SEHC network).
+  HEADLESS SCREENSHOTS UNBLOCKED: after five failed ANGLE paths,
+  Mesa llvmpipe via --use-angle=gles-egl renders the actual 3D
+  scene headless (player capsule on sidewalk, lit facade windows,
+  streetlight pole, road geometry all visible in captured frame;
+  raw-CDP harness at usr/tmp/opencode/cdp_probe.mjs with unique
+  port + fresh profile per run). Shader VALIDATE_STATUS failures
+  were SwiftShader-Vulkan-specific. Agent visual QA is now
+  possible (slow software FPS; draw calls/triangles readable via
+  getPerfStats between reset+render — device numbers still truth
+  for performance).
+  Tests: hawker data assertion. Unit 158/158, integration PASS
+  (incl. version-sync), smoke PASS.
+  APK 44,663,382 B (311 entries, 262 GLBs), SHA-256
+  `c023a36b97a6d118474362ca39d5bbf19898838feb4d3f4938e4dc4e4e18b83b`
 - v4.218 (S378 Changi T5 timeline correction:
   SingaporeCurrentState changi_terminal_5 completion 2030 -> 2035
   (mid-2030s operational opening per MOT/CAG; construction began
