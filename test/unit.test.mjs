@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
-import { ArcadeVehicleController, crashDamage } from '../src/systems/ArcadeVehicleController.js';
+import { ArcadeVehicleController, crashDamage, carCarOverlap } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
@@ -1227,6 +1227,35 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
 });
 
+test('car-car overlap + player/traffic separation (v4.201 tranche 4)', () => {
+  assert.equal(carCarOverlap(0, 0, 10, 0, 3.8), null, 'separated = null');
+  const ov = carCarOverlap(0, 0, 3, 0, 3.8);
+  assert.ok(ov && Math.abs(ov.nx + 1) < 1e-9 && Math.abs(ov.depth - 0.8) < 1e-9, 'normal traffic->player, depth rSum-d');
+  const coinc = carCarOverlap(5, 5, 5, 5, 3.8);
+  assert.ok(coinc && coinc.nx === 1 && coinc.depth === 3.8, 'coincident fallback');
+  const avc = Object.create(ArcadeVehicleController.prototype);
+  const calls = [];
+  const trafficMesh = { position: { x: 3, y: 0.5, z: 0 } };
+  avc.game = {
+    aiTrafficSystem: { vehicles: [{ mesh: trafficMesh, _vx: 0, _vz: 0 }] },
+    particleEffects: { triggerSparks: (p, n) => calls.push(['sparks', n]), triggerDust: (p, n) => calls.push(['dust', n]), triggerExplosion: () => calls.push(['boom']) },
+    audioManager: { playCollision: (f) => calls.push(['collision', f]) },
+    drivingSettings: { vibrate: () => {} },
+  };
+  const vehicle = { position: { x: 0, y: 0.5, z: 0 }, rotation: { y: -Math.PI / 2 } }; // forward +x
+  const state = { speed: 20, condition: 100 };
+  avc._resolveCarCar(vehicle, state); // closing 20 -> GTA7 dmg 8, head-on bleed
+  assert.ok(Math.abs(vehicle.position.x + 0.56) < 1e-9, `player pushed back 70% of depth, got ${vehicle.position.x}`);
+  assert.ok(Math.abs(trafficMesh.position.x - 3.24) < 1e-9, 'traffic pushed 30%');
+  assert.equal(state.condition, 92, 'crashDamage(20)=8 applied');
+  assert.ok(Math.abs(state.speed + 3.6) < 1e-9, 'head-on speed bounce x-0.18');
+  assert.deepEqual(calls, [['sparks', 8], ['collision', 8], ['dust', 4]], 'crash feedback at car-car site');
+  const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
+  assert.ok(ai.includes('streamedWorld?.resolveCollisions?.(mesh.position.x'), 'traffic building push-out wired');
+  const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(gv.includes('best.vx * 0.15'), 'traffic shove fling wired');
+});
+
 test('GTA7 ped braking math for AI traffic (v4.199 tranche 3)', () => {
   assert.ok(Math.abs(safeApproachSpeedFor(20, 7) - Math.sqrt(280)) < 1e-9, 'sqrt(2*a*d) exact');
   assert.equal(safeApproachSpeedFor(0, 7), 0, 'zero gap = stop');
@@ -1238,7 +1267,7 @@ test('GTA7 ped braking math for AI traffic (v4.199 tranche 3)', () => {
   assert.ok(ai.includes('safeApproachSpeedFor(ahead - 5, 7)'), 'stop gap 5 + decel 7 at call site');
   assert.ok(ai.includes('vehicle._vx'), 'traffic velocity published for ped impacts');
   const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
-  assert.ok(gv.includes('aiTrafficSystem?.vehicles') && gv.includes('tsp < 9'), 'traffic-car gib check wired');
+  assert.ok(gv.includes('aiTrafficSystem?.vehicles') && gv.includes('best.speed >= 9'), 'traffic-car gib check wired');
 });
 
 test('GTA7 police blend + ped flee/run-over (v4.199 rebuild)', () => {

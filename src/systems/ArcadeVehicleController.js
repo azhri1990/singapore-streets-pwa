@@ -11,6 +11,15 @@ export function crashDamage(impactSpeed) {
     const s = Math.abs(impactSpeed || 0);
     return Math.min(30, Math.max(0, s - 12) * 1.0);
 }
+// v4.201 GTA7 circle/circle car overlap (rSum = CAR_RADIUS*2 = 3.8):
+// normal points traffic->player; null when separated. Pure/unit-tested.
+export function carCarOverlap(px, pz, tx, tz, rSum) {
+    const dx = px - tx, dz = pz - tz;
+    const d = Math.hypot(dx, dz);
+    if (d >= rSum) return null;
+    if (d < 1e-3) return { nx: 1, nz: 0, depth: rSum };
+    return { nx: dx / d, nz: dz / d, depth: rSum - d };
+}
 // GLB door swing envelope (v2.53): opens 0-0.3s, holds, closes by 1.2s.
 export function doorSwingAngle(t) {
     if (!(t > 0) || t >= 1.2) return 0;
@@ -358,20 +367,55 @@ export class ArcadeVehicleController {
     // closing speed for crashDamage (gta7 collide pattern).
     _resolveVehicleCollisions(vehicle, state, delta) {
         const sw = this.game.streamedWorld;
-        if (!sw?.resolveCollisions) return;
-        const px = vehicle.position.x, pz = vehicle.position.z;
-        let r = null;
-        try { r = sw.resolveCollisions(px, pz, 1.6); } catch (e) { /* ignore */ }
-        if (!r) return;
-        const pushed = Math.hypot(r.x - px, r.z - pz);
-        vehicle.position.x = r.x;
-        vehicle.position.z = r.z;
-        if (pushed <= 0.001) return;
-        const impactSpeed = pushed / Math.max(delta || 0, 0.001);
-        const dmg = crashDamage(impactSpeed);
-        if (dmg <= 0) return; // free bump / wall scrape below threshold
-        this._applyConditionDamage(vehicle, state, dmg, Math.min(14, Math.round(dmg)));
-        state.speed = impactSpeed > 18 ? state.speed * -0.18 : state.speed * 0.3;
-        try { this.game.drivingSettings?.vibrate([25, 45, 25]); } catch (e) { /* ignore */ }
+        if (sw?.resolveCollisions) {
+            const px = vehicle.position.x, pz = vehicle.position.z;
+            let r = null;
+            try { r = sw.resolveCollisions(px, pz, 1.6); } catch (e) { /* ignore */ }
+            if (r) {
+                const pushed = Math.hypot(r.x - px, r.z - pz);
+                vehicle.position.x = r.x;
+                vehicle.position.z = r.z;
+                if (pushed > 0.001) {
+                    const impactSpeed = pushed / Math.max(delta || 0, 0.001);
+                    const dmg = crashDamage(impactSpeed);
+                    if (dmg > 0) { // free bump / wall scrape below GTA7 threshold
+                        this._applyConditionDamage(vehicle, state, dmg, Math.min(14, Math.round(dmg)));
+                        state.speed = impactSpeed > 18 ? state.speed * -0.18 : state.speed * 0.3;
+                        try { this.game.drivingSettings?.vibrate([25, 45, 25]); } catch (e) { /* ignore */ }
+                    }
+                }
+            }
+        }
+        this._resolveCarCar(vehicle, state); // v4.201 GTA7 shared collide pass (lite)
+    }
+
+    // v4.201: player vehicle vs AI traffic cars — circle separation +
+    // closing-speed crash damage (momentum-lite vs GTA7 full exchange).
+    _resolveCarCar(vehicle, state) {
+        let list = null;
+        try { list = this.game.aiTrafficSystem?.vehicles; } catch (e) { /* ignore */ }
+        if (!list?.length) return;
+        const ry = vehicle.rotation?.y || 0;
+        const pvx = -Math.sin(ry) * (state.speed || 0), pvz = -Math.cos(ry) * (state.speed || 0);
+        for (const tv of list) {
+            const tm = tv?.mesh;
+            if (!tm?.position || tm === vehicle) continue;
+            const ov = carCarOverlap(vehicle.position.x, vehicle.position.z, tm.position.x, tm.position.z, 3.8);
+            if (!ov) continue;
+            vehicle.position.x += ov.nx * ov.depth * 0.7;
+            vehicle.position.z += ov.nz * ov.depth * 0.7;
+            tm.position.x -= ov.nx * ov.depth * 0.3;
+            tm.position.z -= ov.nz * ov.depth * 0.3;
+            const relVx = pvx - (tv._vx || 0), relVz = pvz - (tv._vz || 0);
+            const closing = -(relVx * ov.nx + relVz * ov.nz);
+            if (closing > 0) {
+                const dmg = crashDamage(closing);
+                if (dmg > 0) {
+                    this._applyConditionDamage(vehicle, state, dmg, Math.min(14, Math.round(dmg)));
+                    state.speed = closing > 18 ? state.speed * -0.18 : state.speed * 0.3;
+                    try { this.game.drivingSettings?.vibrate([25, 45, 25]); } catch (e) { /* ignore */ }
+                }
+            }
+        }
     }
 }

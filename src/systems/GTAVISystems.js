@@ -1805,20 +1805,26 @@ export class GTAVISystems {
                     }
                 }
             }
-            // v4.199 GTA7 traffic-car gib (fastest car within PED_REACH 2.4 at
-            // >=9 m/s; traffic gibs score no heat — only the player's count)
+            // v4.201 GTA7 traffic impacts: fastest car within PED_REACH 2.4 —
+            // gib >=9 m/s, shove >=2 m/s; traffic hits score no heat.
             if (!ped.state.dead) {
-                let gib = false;
+                let best = null;
                 for (const tv of this.game.aiTrafficSystem?.vehicles || []) {
                     const tm = tv?.mesh;
                     if (!tm?.position) continue;
                     const tsp = Math.hypot(tv._vx || 0, tv._vz || 0);
-                    if (tsp < 9) continue;
-                    if (Math.hypot(tm.position.x - ped.state.pos.x, tm.position.z - ped.state.pos.z) < 2.4) { gib = true; break; }
+                    if (tsp < 2) continue;
+                    if (Math.hypot(tm.position.x - ped.state.pos.x, tm.position.z - ped.state.pos.z) < 2.4 && (!best || tsp > best.speed)) {
+                        best = { speed: tsp, vx: tv._vx || 0, vz: tv._vz || 0 };
+                    }
                 }
-                if (gib) {
+                if (best && best.speed >= 9) {
                     ped.state.dead = true; ped._respawnT = 3.5; ped._shoveT = 0;
-                    try { this.game.goreSystem?.createBloodSplatter?.(new THREE.Vector3(ped.state.pos.x, 1, ped.state.pos.z), 9, 2); } catch (e) { /* ignore */ }
+                    try { this.game.goreSystem?.createBloodSplatter?.(new THREE.Vector3(ped.state.pos.x, 1, ped.state.pos.z), best.speed, 2); } catch (e) { /* ignore */ }
+                } else if (best && !(ped._shoveT > 0)) {
+                    ped._shoveT = 1.6;
+                    ped.state.pos.x += best.vx * 0.15;
+                    ped.state.pos.z += best.vz * 0.15;
                 }
             }
             // v4.199 GTA7 run-over by PLAYER vehicle: gib >=9 m/s, shove >=2 m/s

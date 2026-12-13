@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.200 local build.
+Singapore Streets figures are from the v4.201 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.200 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.201 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,655,193 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,655,194 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,30 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.201 (S361 REBUILD tranche 4: car-car + traffic collision pass:
+  GTA7 shared collide pass, lite for our split models:
+  (1) Player<->traffic car-car (AVC _resolveCarCar): circle overlap
+  (carCarOverlap pure helper, rSum 3.8 = 2x CAR_RADIUS 1.9) separates
+  player 70% / traffic 30% of depth; closing speed from relative
+  velocity along normal feeds exact GTA7 crashDamage (free <=12),
+  shared _applyConditionDamage feedback (sparks/sound/dust),
+  speed bleed x0.3 / head-on bounce x-0.18 >18. Gentle rear-end
+  touches separate physically with no damage. Player own mesh
+  skipped when it is also a traffic entry.
+  (2) Traffic building push-out: AITrafficSystem now resolves its
+  mesh circle (r1.9) against the streamed grid each tick via new
+  SG gameState.streamedWorld (routes no longer clip corners).
+  (3) Traffic-car ped shove: fastest traffic car within reach at
+  2-9 m/s now shoves (1.6s, fling along car velocity) instead of
+  passing through; gib >=9 unchanged, still no heat for traffic.
+  Momentum exchange is separation+damage only (GTA7 mass-biased
+  velocity exchange remains the documented delta; full single-
+  physics unification still pending).
+  Tests: behavioural carCarOverlap + stubbed head-on resolve
+  (separation/damage/bounce/feedback order) + guards.
+  Unit 142/142, integration PASS (incl. version-sync), smoke PASS.
+  APK 44,655,194 B (311 entries, 262 GLBs), SHA-256
+  `e702152905097193a7b8bb27d0b9b980208a93e1b5314c7df01fccfc5e41a683`
 - v4.200 (S360 REBUILD tranche 3: GTA7 ped braking + traffic impacts:
   AI TRAFFIC BRAKING (Vehicles.ts lane-follow ported into
   AITrafficSystem.updateVehicleAI): cruise speed now damp-blends

@@ -407,6 +407,11 @@ export class AITrafficSystem {
                     mesh.position.x += vehicle._vx * delta;
                     mesh.position.z += vehicle._vz * delta;
                 }
+                // v4.201 GTA7 shared collision: traffic pushed out of buildings too
+                try {
+                    const rr = gameState?.streamedWorld?.resolveCollisions?.(mesh.position.x, mesh.position.z, 1.9);
+                    if (rr) { mesh.position.x = rr.x; mesh.position.z = rr.z; }
+                } catch (e) { /* ignore */ }
                 mesh.rotation.y = Math.atan2(-dz, dx);
                 // Roll the wheels while driving; brake lights glow into turns,
                 // indicators blink while approaching a turn waypoint
