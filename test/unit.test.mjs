@@ -1405,6 +1405,16 @@ test('chase cam frame-rate independent at 60Hz sim (v4.220)', () => {
   assert.ok(cc.camera.position.z > 1.2 && cc.camera.position.z < 1.45, `second step converges smoothly, z=${cc.camera.position.z}`);
 });
 
+test('MRT adult card fares from 27 Dec 2025 schedule (v4.230)', async () => {
+  const mrt = await import('../src/systems/MRTTravelSystem.js');
+  assert.equal(mrt.fareForDistanceKm(0), 1.28, 'minimum fare <=3.2km');
+  assert.equal(mrt.fareForDistanceKm(3.2), 1.28, 'first stage boundary');
+  assert.equal(mrt.fareForDistanceKm(3.3), 1.39, 'second stage interpolated');
+  assert.equal(mrt.fareForDistanceKm(41), 2.57, 'top band >40.2km');
+  assert.equal(mrt.fareForDistanceKm(200), 2.57, 'capped at top band');
+  assert.ok(mrt.KM_PER_UNIT > 0, 'unit conversion exported');
+});
+
 test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   const cs = await import('../src/systems/SingaporeCurrentState.js');
   assert.ok(String(cs.SingaporeCurrentState.transport.electric_buses_2026).includes('660'), '660 e-bus deployment recorded');

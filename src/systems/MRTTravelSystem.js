@@ -3,6 +3,15 @@
  * Fast travel via Singapore MRT
  */
 
+// v4.230 adult card MRT fares effective 27 Dec 2025 (PTC): S$1.28 for
+// <=3.2km rising by 3.2km stages to S$2.57 for >40.2km. Intermediate
+// stages interpolated linearly between the verified endpoints.
+export const KM_PER_UNIT = 0.07; // schematic world-units -> rail km (city diag ~49km)
+export function fareForDistanceKm(km) {
+    const steps = Math.max(1, Math.min(13, Math.ceil(Math.max(0, km || 0) / 3.2)));
+    return Math.round((1.28 + (steps - 1) * 0.1075) * 100) / 100;
+}
+
 export const MRTLines = {
     'NSL': { name: 'North South Line', color: 0xFF0000, operator: 'SMRT' },
     'EWL': { name: 'East West Line', color: 0x00FF00, operator: 'SMRT' },
@@ -168,19 +177,14 @@ export class MRTTravelSystem {
     
     calculateFare(destination) {
         const station = MRTStations.find(s => s.name === destination);
-        if (!station || !this.game.player) return 1.50;
-        
+        if (!station || !this.game.player) return fareForDistanceKm(10);
         const dist = Math.sqrt(
             (station.x - this.game.player.position.x) ** 2 +
             (station.z - this.game.player.position.z) ** 2
         );
-        
-        // Fare based on distance
-        if (dist < 5) return 0.99;
-        if (dist < 15) return 1.20;
-        if (dist < 30) return 1.50;
-        if (dist < 50) return 1.80;
-        return 2.20;
+        // v4.230: real adult card schedule from 27 Dec 2025 (S$1.28 <=3.2km ->
+        // S$2.57 >40.2km, 3.2km stages interpolated between verified endpoints)
+        return fareForDistanceKm(dist * KM_PER_UNIT);
     }
     
     travelTo(stationName) {
