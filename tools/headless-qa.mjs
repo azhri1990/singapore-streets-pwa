@@ -1,0 +1,122 @@
+// Headless visual/stats QA via raw CDP + Mesa llvmpipe (v4.236).
+// Why raw CDP: Playwright's registry rejects this platform ("Unsupported
+// platform: android"); SwiftShader Vulkan fails three.js shader VALIDATE_STATUS,
+// but Mesa llvmpipe via --use-angle=gles-egl renders the real scene.
+// Usage: npm run build && node tools/headless-qa.mjs [out.png] [--night]
+// Env: CHROME_BIN overrides the Chromium binary path.
+import { createServer } from 'node:http';
+import { readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CHROME = process.env.CHROME_BIN || '/data/data/com.termux/files/home/.cache/ms-playwright/chromium_headless_shell-1255/chrome-linux/headless_shell';
+const NIGHT = process.argv.includes('--night');
+const OUT = process.argv.find(a => a.endsWith('.png')) || '/data/data/com.termux/files/usr/tmp/opencode/sg-qa.png';
+const CDP_PORT = 10000 + (Date.now() % 20000); // unique: stale chromes squat fixed ports
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.mp3': 'audio/mpeg', '.webp': 'image/webp' };
+const server = createServer(async (req, res) => {
+  try {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p === '/') p = '/index.html';
+    let file = path.join(ROOT, 'dist', p);
+    if (!existsSync(file)) {
+      const alt = path.join(ROOT, p);
+      if (existsSync(alt)) file = alt; else { res.writeHead(404); return res.end('nf'); }
+    }
+    const data = await readFile(file);
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    res.end(data);
+  } catch (e) { res.writeHead(500); res.end(String(e)); }
+});
+await new Promise(r => server.listen(8907, r));
+
+const chrome = spawn(CHROME, [
+  '--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${CDP_PORT}`,
+  '--no-sandbox', '--disable-dev-shm-usage', '--ignore-gpu-blocklist',
+  '--use-angle=gles-egl', '--enable-unsafe-swiftshader', // Mesa llvmpipe: renders three r187 shaders (SwiftShader Vulkan fails VALIDATE)
+  `--user-data-dir=/data/data/com.termux/files/usr/tmp/opencode/qa-profile-${Date.now()}`,
+  '--window-size=300,500', 'about:blank',
+], { stdio: 'ignore' });
+
+async function waitJson(url, tries = 40) {
+  for (let i = 0; i < tries; i++) {
+    try { const r = await fetch(url); if (r.ok) return await r.json(); } catch (e) { /* retry */ }
+    await new Promise(r => setTimeout(r, 500));
+  }
+  throw new Error('CDP endpoint never came up: ' + url);
+}
+const targets = await waitJson(`http://127.0.0.1:${CDP_PORT}/json/list`);
+const page = targets.find(t => t.type === 'page') || targets[0];
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+
+let seq = 0; const pending = new Map(); const errors = [];
+ws.onmessage = (ev) => {
+  const m = JSON.parse(ev.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+  else if (m.method === 'Runtime.exceptionThrown') errors.push('EXC: ' + (m.params.exceptionDetails?.text || ''));
+  else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push('CONSOLE: ' + (m.params.args?.[0]?.value || '').toString().slice(0, 140));
+};
+const send = (method, params = {}) => new Promise(res => { const id = ++seq; pending.set(id, res); ws.send(JSON.stringify({ id, method, params })); });
+
+await send('Page.enable');
+await send('Runtime.enable');
+const url = NIGHT ? 'http://127.0.0.1:8907/?q=high&t=21.5' : 'http://127.0.0.1:8907/';
+await send('Page.navigate', { url });
+
+// Poll until mesh count stabilises (authored GLB loads complete), max ~60s.
+let lastTotal = -1, stable = 0;
+for (let i = 0; i < 24; i++) {
+  await new Promise(r => setTimeout(r, 2500));
+  const t = await send('Runtime.evaluate', {
+    expression: `(() => { const g = window.__game; let total = 0;
+      try { g?.scene?.traverse(o => { if (o.isMesh) total++; }); } catch (e) {}
+      let s2 = 'samples=0';
+      try { s2 = 'samples=' + (g?.getPerfStats?.()?.samples ?? 0); } catch (e) { s2 = 'err'; }
+      return 'game=' + (!!g) + ' meshes=' + total + ' ' + s2; })()`,
+    returnByValue: true,
+  });
+  const label = String(t.result?.result?.value);
+  console.log(`POLL ${(i + 1) * 2.5}s:`, JSON.stringify(label));
+  const m = /meshes=(\d+)/.exec(label);
+  const tot = m ? parseInt(m[1], 10) : 0;
+  if (tot > 0 && tot === lastTotal) { stable++; if (stable >= 2) { console.log('STABLE at', tot); break; } }
+  else stable = 0;
+  lastTotal = tot;
+}
+
+const evalRes = await send('Runtime.evaluate', {
+  expression: `(() => {
+    const g = window.__game;
+    const canvas = document.querySelector('canvas');
+    let stats = null;
+    try { stats = g?.getPerfStats?.() ?? null; } catch (e) { stats = 'err:' + e.message; }
+    let census = null;
+    try {
+      const counts = {}; let total = 0;
+      g.scene.traverse(o => { if (o.isMesh) { total++; const k = (o.name || '(anon)').slice(0, 28) || '(anon)'; counts[k] = (counts[k] || 0) + 1; } });
+      census = { total, top: Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 12) };
+    } catch (e) { census = 'err ' + e.message; }
+    return { hasGame: !!g, canvas: canvas ? { w: canvas.width, h: canvas.height } : null, stats, census, title: document.title };
+  })()`,
+  returnByValue: true,
+});
+console.log('INFO:', JSON.stringify(evalRes.result?.result?.value ?? evalRes, null, 1));
+
+// Dismiss narrator/intro overlays, let a few more frames land.
+for (let i = 0; i < 2; i++) {
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 150, y: 350, button: 'left', clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 150, y: 350, button: 'left', clickCount: 1 });
+  await new Promise(r => setTimeout(r, 1500));
+}
+const shot = await send('Page.captureScreenshot', { format: 'png', timeout: 90000 });
+if (shot.result?.data) {
+  await writeFile(OUT, Buffer.from(shot.result.data, 'base64'));
+  console.log('SCREENSHOT saved', OUT);
+} else console.log('SCREENSHOT failed:', JSON.stringify(shot).slice(0, 200));
+console.log('ERRORS:', errors.slice(0, 8).join('\n') || '(none)');
+ws.close(); chrome.kill('SIGKILL'); server.close();
+process.exit(0);

@@ -1,13 +1,14 @@
 {
   "name": "singapore-streets",
-  "version": "4.235.0",
+  "version": "4.236.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node test-integration.js",
-    "test:unit": "node --test test/unit.test.mjs"
+    "test:unit": "node --test test/unit.test.mjs",
+    "qa:headless": "node tools/headless-qa.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",
