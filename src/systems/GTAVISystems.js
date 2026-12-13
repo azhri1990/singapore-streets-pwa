@@ -3,7 +3,7 @@ import { SingaporeVehicleFactory, disposeOwnedVehicle } from '../improvements/Si
 import { tryUpgradePedestrian } from '../improvements/GltfHeroVehicles.js';
 import { footstepSurfaceFor } from '../improvements/AudioManager.js';
 import { getSharedAudioContext } from '../core/SharedAudio.js'; // v4.138 radio on shared context
-import { MRTStations } from './MRTTravelSystem.js'; // v4.210 Mission Studio destinations
+import { mrtStationsOpenNow } from './MRTTravelSystem.js'; // v4.210 Mission Studio destinations; v4.243 open-now gating
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -1263,7 +1263,8 @@ export class GTAVISystems {
     _renderStudio(msg = '') {
         const list = this._studioList();
         const idx = this._studioIdx || 0;
-        const spot = MRTStations[idx % MRTStations.length];
+        const spotsNow = mrtStationsOpenNow(); // v4.243 TEL5 stations join after 26 Dec 2026
+        const spot = spotsNow[idx % spotsNow.length];
         const pp = this._pos();
         const dist = Math.round(Math.hypot(spot.x - pp.x, spot.z - pp.z));
         const reward = studioRewardFor(dist);
@@ -1274,7 +1275,7 @@ export class GTAVISystems {
             <div style="margin-top:8px">${rows}</div>
             <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
         const bind = this._panel('🎬 Mission Studio', body);
-        bind('[data-studio-cycle]', () => { this._studioIdx = (idx + 1) % MRTStations.length; this._renderStudio(); });
+        bind('[data-studio-cycle]', () => { this._studioIdx = (idx + 1) % mrtStationsOpenNow().length; this._renderStudio(); });
         bind('[data-studio-create]', () => {
             if (!this._payWallet(250)) { this._renderStudio('Need SGD 250 to publish a job.'); return; }
             const nameEl = this.phonePanel.querySelector('#studio-name');

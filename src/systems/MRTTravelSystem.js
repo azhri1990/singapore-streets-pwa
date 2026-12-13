@@ -95,6 +95,16 @@ export const MRTStations = [
     { name: 'Woodlands North', lines: ['RTS'], x: -115, z: -235 }
 ];
 
+// v4.243 TEL5 + DTL3e open for passenger service 26 Dec 2026, 12:00 SGT (LTA).
+// Until then the three new stations are not usable travel destinations.
+export const TEL5_OPEN_MS = Date.parse('2026-12-26T12:00:00+08:00');
+export const TEL5_STATIONS = new Set(['Bedok South', 'Sungei Bedok', 'Xilin']);
+export function mrtStationsOpenNow(now = new Date()) {
+    const t = now instanceof Date ? now.getTime() : new Date(now).getTime();
+    if (Number.isFinite(t) && t >= TEL5_OPEN_MS) return MRTStations;
+    return MRTStations.filter(s => !TEL5_STATIONS.has(s.name));
+}
+
 export class MRTTravelSystem {
     constructor(game) {
         this.game = game;
@@ -151,7 +161,7 @@ export class MRTTravelSystem {
         
         // Group by line
         const lines = {};
-        for (const station of MRTStations) {
+        for (const station of mrtStationsOpenNow()) { // v4.243 TEL5 gated until 26 Dec 2026
             for (const line of station.lines) {
                 if (!lines[line]) lines[line] = [];
                 lines[line].push(station);
@@ -188,8 +198,13 @@ export class MRTTravelSystem {
     }
     
     travelTo(stationName) {
-        const station = MRTStations.find(s => s.name === stationName);
-        if (!station) return false;
+        const station = mrtStationsOpenNow().find(s => s.name === stationName);
+        if (!station) {
+            if (TEL5_STATIONS.has(stationName) && this.game.showNotification) {
+                this.game.showNotification('🚧 STATION NOT OPEN YET', `${stationName} opens 26 Dec 2026`);
+            }
+            return false;
+        }
         
         const fare = this.calculateFare(stationName);
         if (this.ezLinkBalance < fare) {

@@ -1598,6 +1598,10 @@ test('SG2026 radio rename + Punggol Coast MRT (v4.208)', async () => {
   const caldecott = mrt.MRTStations.find(s => s.name === 'Caldecott');
   assert.ok(caldecott && caldecott.lines.includes('CCL') && caldecott.lines.includes('TEL'), 'Caldecott CCL/TEL interchange (v4.222)');
   assert.ok(mrt.MRTStations.some(s => s.name === 'Katong Park') && mrt.MRTStations.some(s => s.name === 'Marine Terrace'), 'east TEL intermediates (v4.222)');
+  const before = mrt.mrtStationsOpenNow(new Date('2026-12-20T00:00:00+08:00'));
+  assert.ok(!before.some(s => s.name === 'Bedok South') && !before.some(s => s.name === 'Xilin'), 'TEL5 trio hidden before 26 Dec 2026 (v4.243)');
+  const after = mrt.mrtStationsOpenNow(new Date('2026-12-27T00:00:00+08:00'));
+  assert.ok(after.some(s => s.name === 'Bedok South') && after.some(s => s.name === 'Sungei Bedok'), 'TEL5 trio open after 26 Dec 2026');
   assert.ok(mrt.MRTStations.some(s => s.name === 'Punggol'), 'Punggol station present');
 });
 
