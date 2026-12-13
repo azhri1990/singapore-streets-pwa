@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
-import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec } from '../src/systems/ArcadeVehicleController.js';
+import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
@@ -245,18 +245,18 @@ test('follow-cam math: speed pull-in + look lead (gta7 followCam pattern)', () =
 test('vehicle motion substep: _integrateMotion at 1/120 (drive-game pattern)', () => {
   const c = Object.create(ArcadeVehicleController.prototype);
   c.velocity = new THREE.Vector3(); c.forward = new THREE.Vector3(); c.right = new THREE.Vector3();
-  const vehicle = { position: new THREE.Vector3(0, 0.5, 0), rotation: { x: 0, y: 0, z: 0 }, userData: { drive: { speed: 12, steering: 0.5, distance: 0 } } };
+  const vehicle = { position: new THREE.Vector3(0, 0.5, 0), rotation: { x: 0, y: 0, z: 0 }, userData: { drive: { speed: 12, steering: 0.5, distance: 0, _vx: 0, _vz: -12 } } }; // v4.214 velocity-state model
   const state = vehicle.userData.drive;
   const spec = { maxSpeed: 26, turn: 2, grip: 5 };
   c._integrateMotion(vehicle, state, {}, {}, spec, false, 1 / 120);
-  assert.equal(state.speed, 12, 'integration does not change longitudinal speed');
-  assert.ok(Math.abs(state.distance - 12 / 120) < 1e-9, 'distance accumulates per substep');
+  assert.ok(Math.abs(state.speed - 12) < 0.1, `longitudinal speed ~preserved (rolling resistance only), got ${state.speed}`);
+  assert.ok(Math.abs(state.distance - 12 / 120) < 0.002, 'distance accumulates per substep');
   assert.ok(vehicle.position.z < 0, 'moved forward (-Z at yaw 0)');
   assert.ok(vehicle.rotation.y < 0, 'steering turned yaw');
-  // 4 substeps of 1/30 total distance equals single-step distance at constant speed
-  const v2 = { position: new THREE.Vector3(0, 0.5, 0), rotation: { x: 0, y: 0, z: 0 }, userData: { drive: { speed: 12, steering: 0, distance: 0 } } };
+  // 4 substeps of 1/30 total distance approx equals single-step distance
+  const v2 = { position: new THREE.Vector3(0, 0.5, 0), rotation: { x: 0, y: 0, z: 0 }, userData: { drive: { speed: 12, steering: 0, distance: 0, _vx: 0, _vz: -12 } } };
   for (let i = 0; i < 4; i++) c._integrateMotion(v2, v2.userData.drive, {}, {}, spec, false, 1 / 120);
-  assert.ok(Math.abs(v2.userData.drive.distance - 12 / 30) < 1e-9);
+  assert.ok(Math.abs(v2.userData.drive.distance - 12 / 30) < 0.01);
 });
 
 test('chunk load budget: nearest-first, drains while stationary (gta7 R007 budget)', () => {
@@ -1359,6 +1359,24 @@ test('pooled tracer projectiles (v4.211)', () => {
   assert.equal(g._tracers.filter(t => t.life > 0).length, 0, 'zero-length shot ignored');
   const cs = readFileSync(new URL('../src/combat/CombatSystem.js', import.meta.url), 'utf8');
   assert.ok(cs.includes('spawnTracer?.('), 'ranged attacks spawn tracers');
+});
+
+test('GTA7 stepVehicle grip-bleed dynamics (v4.214)', () => {
+  const CFG = { enginePower: 13, brakePower: 34, reverseMaxSpeed: 16, maxSpeed: 90, drag: 0.06, rollingResistance: 4, turnRate: 2.7, gripSpeed: 9, gripNormal: 10, gripHandbrake: 0.7, handbrakeDrag: 4, handbrakeSteer: 1.4 };
+  const straight = stepVehicleFor({ x: 0, z: 0, heading: 0, vx: 0, vz: 0 }, { throttle: 1, steer: 0, handbrake: false }, CFG, 0.5);
+  assert.ok(straight.vz < -4, `throttle accelerates along -z forward (after rolling resistance), vz=${straight.vz}`);
+  assert.ok(Math.abs(straight.vx) < 0.01, 'no lateral drift straight-line');
+  assert.ok(straight.z < 0, 'moved forward');
+  const gripped = stepVehicleFor({ x: 0, z: 0, heading: 0, vx: 5, vz: 0 }, { throttle: 0, steer: 0, handbrake: false }, CFG, 0.1);
+  assert.ok(gripped.vx > 1.2 && gripped.vx < 2.2, `lateral bled by grip ~e^-1, vx=${gripped.vx}`);
+  const sliding = stepVehicleFor({ x: 0, z: 0, heading: 0, vx: 5, vz: 0 }, { throttle: 0, steer: 0, handbrake: true }, CFG, 0.1);
+  assert.ok(sliding.vx > 3.4, `handbrake preserves slide, vx=${sliding.vx}`);
+  const rev = stepVehicleFor({ x: 0, z: 0, heading: 0, vx: 0, vz: 20 }, { throttle: 0, steer: 0, handbrake: false }, CFG, 0.1);
+  assert.ok(rev.vz > 12 && rev.vz <= 16.01, `reverse clamped to reverseMaxSpeed, vz=${rev.vz}`);
+  const turn = stepVehicleFor({ x: 0, z: 0, heading: 0, vx: 0, vz: -10 }, { throttle: 0, steer: 1, handbrake: false }, CFG, 0.1);
+  assert.ok(turn.heading < 0, `steer right decreases heading (our convention), h=${turn.heading}`);
+  const avc = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
+  assert.ok(avc.includes('stepVehicleFor(s,'), 'integrator wired to stepVehicleFor');
 });
 
 test('GTA7 biome generation + mesh/collider sync (v4.213)', () => {

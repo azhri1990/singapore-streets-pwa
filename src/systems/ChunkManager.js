@@ -260,10 +260,10 @@ export function isBuildingColliderBox(minY, sizeX, sizeY, sizeZ) {
 // biomeBuildingFor so meshes and colliders can never desync.
 export const BIOME_THRESHOLDS = { urbanCore: 0.78, urban: 0.58, suburb: 0.32 };
 export const BIOMES = {
-    urbanCore: { density: 0.95, heightRange: [40, 95] },
-    urban: { density: 0.8, heightRange: [18, 46] },
-    suburb: { density: 0.5, heightRange: [8, 20] },
-    rural: { density: 0.15, heightRange: [5, 11] },
+    urbanCore: { density: 0.95, heightRange: [40, 95], propDensity: 0.35 },
+    urban: { density: 0.8, heightRange: [18, 46], propDensity: 0.35 },
+    suburb: { density: 0.5, heightRange: [8, 20], propDensity: 0.45 },
+    rural: { density: 0.15, heightRange: [5, 11], propDensity: 0.55 },
 };
 export function chunkHashSeed(seed, x, z) {
     let h = seed + x * 0x9e3779b9 + z * 0xbf58476d;

@@ -21,6 +21,44 @@ export function radiusForSpec(spec) {
     return spec?.radius ?? radiusForMass(spec?.mass);
 }
 
+// v4.214 GTA7 stepVehicle port (VehicleModel.ts) in OUR heading convention
+// (forward = (-sin h, -cos h), steer+ = right). Pure/unit-tested.
+export function stepVehicleFor(st, input, cfg, dt) {
+    const clamp1 = (v) => Math.max(-1, Math.min(1, v));
+    const throttle = clamp1(input.throttle || 0), steer = clamp1(input.steer || 0);
+    let vx = st.vx || 0, vz = st.vz || 0;
+    const fx0 = -Math.sin(st.heading), fz0 = -Math.cos(st.heading);
+    const vForward0 = vx * fx0 + vz * fz0;
+    if (throttle !== 0) {
+        const opposing = (vForward0 > 1e-4 && throttle < 0) || (vForward0 < -1e-4 && throttle > 0);
+        const acc = opposing ? cfg.brakePower : cfg.enginePower;
+        vx += fx0 * throttle * acc * dt;
+        vz += fz0 * throttle * acc * dt;
+    }
+    const speed = Math.hypot(vx, vz);
+    if (speed > 1e-5) {
+        const decel = (cfg.rollingResistance + (input.handbrake ? cfg.handbrakeDrag : 0)) * dt;
+        const factor = Math.max(0, 1 - decel / speed);
+        vx *= factor; vz *= factor;
+    }
+    vx -= vx * cfg.drag * dt;
+    vz -= vz * cfg.drag * dt;
+    const authority = Math.max(0, Math.min(1, Math.hypot(vx, vz) / cfg.gripSpeed));
+    const dir = vForward0 < -1e-4 && !input.handbrake ? -1 : 1;
+    const steerMul = input.handbrake ? cfg.handbrakeSteer : 1;
+    const heading = st.heading - steer * cfg.turnRate * authority * dir * steerMul * dt;
+    const nfx = -Math.sin(heading), nfz = -Math.cos(heading);
+    const nrx = Math.cos(heading), nrz = -Math.sin(heading);
+    let forward = vx * nfx + vz * nfz;
+    let lateral = vx * nrx + vz * nrz;
+    const grip = input.handbrake ? cfg.gripHandbrake : cfg.gripNormal;
+    lateral *= Math.exp(-grip * dt);
+    forward = Math.max(-cfg.reverseMaxSpeed, Math.min(cfg.maxSpeed, forward));
+    vx = nfx * forward + nrx * lateral;
+    vz = nfz * forward + nrz * lateral;
+    return { x: st.x + vx * dt, z: st.z + vz * dt, heading, vx, vz };
+}
+
 // v4.210 unflip mod: car is rolled if its world-up Y component collapses.
 export function isOverturnedUp(upY) { return upY < 0.15; }
 
@@ -80,6 +118,7 @@ export class ArcadeVehicleController {
             steering: 0,
             condition: 100,
             distance: 0,
+            _vx: 0, _vz: 0, // v4.214 stepVehicle velocity state
             ...state
         };
     }
@@ -111,24 +150,12 @@ export class ArcadeVehicleController {
         const settings = player.drivingSettings || {};
         const input = this.game.actionInput?.getDrivingInput() || {};
         const maxSpeed = spec.maxSpeed * (state.condition <= 25 ? 0.72 : 1);
-        const accel = spec.accel || 9;
-        // Wet roads (v2.47): longer braking + skirting grip while raining.
+        // Wet roads (v2.47): grip factors feed stepVehicle (v4.214 GTA7 model).
         const raining = !!this.game.graphicsUpgrade?._isRaining;
-        const brakePower = accel * 2.4 * wetBrakeFactor(raining);
-        const drag = input.handbrake ? 5.2 : 1.15;
-
-        if (input.throttle) state.speed += accel * delta;
-        if (input.brake) {
-            if (state.speed > 0.4) state.speed -= brakePower * delta;
-            else state.speed -= accel * 0.62 * delta;
-        }
-        if (!input.throttle && !input.brake) state.speed = THREE.MathUtils.damp(state.speed, 0, drag, delta);
-        state.speed = THREE.MathUtils.clamp(state.speed, -maxSpeed * 0.34, maxSpeed);
-        if (Math.abs(state.speed) < 0.03) state.speed = 0;
-
+        // v4.214: scalar speed pre-integration removed — stepVehicleFor owns
+        // throttle/brake/drag/reverse-clamp inside _integrateMotion substeps.
         const speedRatio = Math.min(1, Math.abs(state.speed) / maxSpeed);
         const sensitivity = settings.steering ?? 1;
-        const lowSpeedTurn = 1 - speedRatio * 0.58;
         const steeringTarget = (input.steer || 0) * sensitivity;
         const steerResponse = settings.assist === false ? 9 : 13;
         state.steering = THREE.MathUtils.damp(state.steering, steeringTarget, steerResponse, delta);
@@ -300,18 +327,35 @@ export class ArcadeVehicleController {
     // called in <=1/120s substeps from update(). No audio/edge side
     // effects here — those stay once-per-tick in update().
     _integrateMotion(vehicle, state, input, settings, spec, raining, delta) {
-        const maxSpeed = spec.maxSpeed || 26;
-        const speedRatio = Math.min(1, Math.abs(state.speed) / maxSpeed);
-        const lowSpeedTurn = 1 - speedRatio * 0.58;
-        const turnRate = (spec.turn || 2) * lowSpeedTurn;
-        if (Math.abs(state.speed) > 0.06) vehicle.rotation.y -= state.steering * turnRate * delta * (state.speed < 0 ? -0.65 : 1);
-        this.forward.set(0, 0, -1).applyAxisAngle(_UP, vehicle.rotation.y);
-        this.right.set(1, 0, 0).applyAxisAngle(_UP, vehicle.rotation.y);
-        const desired = this.forward.multiplyScalar(state.speed);
-        const traction = (input.handbrake ? 2.4 : (settings.assist === false ? 5.5 : 10.5) + (spec.grip || 5) * 0.35) * wetGripFactor(raining);
-        this.velocity.lerp(desired, Math.min(1, traction * delta));
-        vehicle.position.addScaledVector(this.velocity, delta);
-        state.distance = (state.distance || 0) + Math.abs(state.speed) * delta;
+        // v4.214 GTA7 stepVehicle port: velocity-vector dynamics with lateral
+        // grip bleed (handbrake slashes grip -> powerslides). Config derived
+        // from the per-type spec so tuning/classes still differentiate cars.
+        const condMul = state.condition <= 25 ? 0.72 : 1;
+        const cfg = {
+            enginePower: (spec.accel || 9) * 1.4,
+            brakePower: 34,
+            reverseMaxSpeed: (spec.maxSpeed || 26) * 0.34,
+            maxSpeed: (spec.maxSpeed || 26) * condMul,
+            drag: 0.06,
+            rollingResistance: 4,
+            turnRate: (spec.turn || 2) * 1.35,
+            gripSpeed: 9,
+            gripNormal: 10 * wetGripFactor(raining) * (settings.assist === false ? 0.55 : 1) * (0.7 + (spec.grip || 5) * 0.06),
+            gripHandbrake: 0.7 * wetGripFactor(raining),
+            handbrakeDrag: 4,
+            handbrakeSteer: 1.4,
+        };
+        const s = { x: vehicle.position.x, z: vehicle.position.z, heading: vehicle.rotation.y, vx: state._vx || 0, vz: state._vz || 0 };
+        const thr = (input.throttle ? 1 : 0) + (input.brake ? -1 : 0);
+        const out = stepVehicleFor(s, { throttle: thr, steer: state.steering || 0, handbrake: !!input.handbrake }, cfg, delta);
+        vehicle.position.x = out.x;
+        vehicle.position.z = out.z;
+        vehicle.rotation.y = out.heading;
+        state._vx = out.vx; state._vz = out.vz;
+        this.velocity.set(out.vx, 0, out.vz);
+        const fx = -Math.sin(out.heading), fz = -Math.cos(out.heading);
+        state.speed = out.vx * fx + out.vz * fz;
+        state.distance = (state.distance || 0) + Math.hypot(out.vx, out.vz) * delta;
     }
 
     updateVisuals(vehicle, state, input, delta = 1 / 60) {

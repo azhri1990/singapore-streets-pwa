@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { StreamedWorld, biomeBuildingFor } from './ChunkManager.js'; // v4.213 shared biome gen
+import { StreamedWorld, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES } from './ChunkManager.js'; // v4.213 shared biome gen
 import { cullScaleForLod, AUTHORED_CULL_RADIUS, PROP_CULL_RADIUS, _registerAuthoredForCull, _registerPropForCull } from '../improvements/GltfHeroVehicles.js';
 import { buildAuthoredBuildingPlacements } from '../improvements/GltfHeroVehicles.js';
 import { ProceduralTextures } from '../systems/ProceduralTextures.js';
@@ -342,8 +342,11 @@ export class StreamedWorldIntegration {
             chunkData.buildingBatches.set(materialKey, batchedMesh);
         }
 
-        // Generate props (street lamps, benches, trees, etc.)
+        // Generate props (street lamps, benches, trees, etc.) — v4.214 biome prop density
         const propGroups = new Map();
+        const biomeDef = BIOMES[biomeForUrbanity(urbanityFor(cx, cz, this.config.seed))];
+        const benchChance = biomeDef.propDensity * 0.4;
+        const treeChance = biomeDef.propDensity * 0.3;
 
         for (let bi = 0; bi < blocksPerSide; bi++) {
             for (let bj = 0; bj < blocksPerSide; bj++) {
@@ -362,8 +365,8 @@ export class StreamedWorldIntegration {
                     chunkData.propCount++;
                 }
 
-                // Bench near sidewalk
-                if (rng.next() < 0.15) {
+                // Bench near sidewalk (biome-scaled chance)
+                if (rng.next() < benchChance) {
                     const benchX = blockX + (rng.next() - 0.5) * blockSize * 0.6;
                     const benchZ = blockZ + (rng.next() - 0.5) * blockSize * 0.6;
                     const matrix = new THREE.Matrix4();
@@ -376,8 +379,8 @@ export class StreamedWorldIntegration {
                     chunkData.propCount++;
                 }
 
-                // Tree
-                if (rng.next() < 0.1) {
+                // Tree (biome-scaled chance — rural leafier, core sparser)
+                if (rng.next() < treeChance) {
                     const treeX = blockX + (rng.next() - 0.5) * blockSize * 0.7;
                     const treeZ = blockZ + (rng.next() - 0.5) * blockSize * 0.7;
                     const scale = 0.8 + rng.next() * 0.4;

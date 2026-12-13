@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.213 local build.
+Singapore Streets figures are from the v4.214 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.213 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.214 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,663,387 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,30 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.214 (S374 GTA7 stepVehicle player dynamics + biome props:
+  (1) stepVehicleFor pure port (VehicleModel.ts algorithm in our
+  heading convention): velocity-vector state (_vx/_vz in drive state),
+  engine/brake opposed force, rolling resistance + drag, steering
+  authority ramp (gripSpeed 9) with genuine-reverse flip guard,
+  lateral grip bleed exp(-grip*dt) vs new heading (gripNormal 10
+  scaled by spec.grip/assist/wet, gripHandbrake 0.7 -> real drift),
+  forward clamp [-reverseMax, maxSpeed*condMul]. _integrateMotion
+  now delegates per 120Hz substep; scalar pre-integration in update()
+  removed (stepVehicle owns throttle/brake/drag). Config derives
+  from per-type spec (accel x1.4, turn x1.35, maxSpeed, wet factors).
+  Legacy substep test updated to velocity-state fixture (seeded
+  _vz=-12, resistance-tolerant assertions).
+  (2) Biome prop density in streamed chunks: BIOMES gain GTA7
+  propDensity (.35/.35/.45/.55); tree/bench spawn chances scale by
+  biome (rural leafier, core sparser).
+  Remaining GTA7 research items are upstream-deferred too (WASM
+  NO-GO agreed, multiplayer informing-only, A* lattice inapplicable
+  to our cross road network, generative biomes/highways epic).
+  Tests: behavioural stepVehicle (accel/grip-bleed/slide/reverse/
+  steer-sign). Unit 155/155, integration PASS (incl. version-sync),
+  smoke PASS.
+  APK 44,663,387 B (311 entries, 262 GLBs), SHA-256
+  `7ac4867a9c372f7dd4089fb8633541c263c7c3b890bc54bd8d78ab745d4181b3`
 - v4.213 (S373 GTA7 biome generation for streamed chunks:
   Ported world/biome.ts model into ChunkManager (pure/Three-free):
   BIOME_THRESHOLDS verbatim (core .78 / urban .58 / suburb .32),
