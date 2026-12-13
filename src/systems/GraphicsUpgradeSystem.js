@@ -271,6 +271,8 @@ export class GraphicsUpgradeSystem {
         // v4.27: day length (gta7 options pattern; default 720s = shipped 12-min cycle)
         try { const dl = parseFloat(localStorage.getItem('sg-day-length')); this._dayLengthMs = (dl >= 60 && dl <= 1800) ? dl * 1000 : 720000; }
         catch (e) { this._dayLengthMs = 720000; }
+        // v4.232: ?t=<hour> URL override (like QM ?q=) — applies on first update
+        try { const th = parseFloat(new URLSearchParams(location.search).get('t')); if (Number.isFinite(th)) this._pendingHour = ((th % 24) + 24) % 24; } catch (e) { /* ignore */ }
         this.waterTextures = [];
         this.sky = null;
         this.clouds = null;
@@ -1139,6 +1141,7 @@ export class GraphicsUpgradeSystem {
     }
 
     update(dt = 1 / 60) {
+        if (this._pendingHour !== undefined) { try { this.setTimeOfDay(this._pendingHour); } catch (e) { /* ignore */ } this._pendingHour = undefined; } // v4.232 ?t= override
         this._time += dt;
         const now = performance.now();
         // Retry context restore every ~3s while lost (driver resets recover).

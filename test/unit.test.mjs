@@ -1415,6 +1415,12 @@ test('MRT adult card fares from 27 Dec 2025 schedule (v4.230)', async () => {
   assert.ok(mrt.KM_PER_UNIT > 0, 'unit conversion exported');
 });
 
+test('GU ?t= hour override wiring (v4.232)', () => {
+  const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
+  assert.ok(gu.includes('_pendingHour'), '?t= pending hour stored');
+  assert.ok(gu.includes("get('t')"), 'URL t param parsed');
+});
+
 test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   const cs = await import('../src/systems/SingaporeCurrentState.js');
   assert.ok(String(cs.SingaporeCurrentState.transport.electric_buses_2026).includes('660'), '660 e-bus deployment recorded');
