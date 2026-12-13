@@ -1602,6 +1602,11 @@ test('SG2026 radio rename + Punggol Coast MRT (v4.208)', async () => {
   assert.ok(!before.some(s => s.name === 'Bedok South') && !before.some(s => s.name === 'Xilin'), 'TEL5 trio hidden before 26 Dec 2026 (v4.243)');
   const after = mrt.mrtStationsOpenNow(new Date('2026-12-27T00:00:00+08:00'));
   assert.ok(after.some(s => s.name === 'Bedok South') && after.some(s => s.name === 'Sungei Bedok'), 'TEL5 trio open after 26 Dec 2026');
+  const beforeRts = mrt.mrtStationsOpenNow(new Date('2027-01-15T00:00:00+08:00'));
+  assert.ok(beforeRts.some(s => s.name === 'Bedok South') && !beforeRts.some(s => s.name === 'Woodlands North'), 'RTS Woodlands North hidden until Feb 2027 (v4.244)');
+  const afterRts = mrt.mrtStationsOpenNow(new Date('2027-03-01T00:00:00+08:00'));
+  assert.ok(afterRts.some(s => s.name === 'Woodlands North'), 'RTS Woodlands North open from Feb 2027 gate');
+  assert.strictEqual(mrt.futureStationLabel('Woodlands North'), 'Feb 2027', 'RTS label');
   assert.ok(mrt.MRTStations.some(s => s.name === 'Punggol'), 'Punggol station present');
 });
 

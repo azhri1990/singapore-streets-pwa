@@ -96,13 +96,29 @@ export const MRTStations = [
 ];
 
 // v4.243 TEL5 + DTL3e open for passenger service 26 Dec 2026, 12:00 SGT (LTA).
-// Until then the three new stations are not usable travel destinations.
+// v4.244 RTS Link Woodlands North: LTA moved opening to Feb 2027 (Oct 2026);
+// month-level gate (open from 1 Feb 2027) until an exact day is announced.
+// Until their opening date, future stations are not usable destinations.
 export const TEL5_OPEN_MS = Date.parse('2026-12-26T12:00:00+08:00');
+export const RTS_OPEN_MS = Date.parse('2027-02-01T00:00:00+08:00');
+export const FUTURE_STATION_OPEN = new Map([
+    ['Bedok South', { ms: TEL5_OPEN_MS, label: '26 Dec 2026' }],
+    ['Sungei Bedok', { ms: TEL5_OPEN_MS, label: '26 Dec 2026' }],
+    ['Xilin', { ms: TEL5_OPEN_MS, label: '26 Dec 2026' }],
+    ['Woodlands North', { ms: RTS_OPEN_MS, label: 'Feb 2027' }],
+]);
 export const TEL5_STATIONS = new Set(['Bedok South', 'Sungei Bedok', 'Xilin']);
 export function mrtStationsOpenNow(now = new Date()) {
     const t = now instanceof Date ? now.getTime() : new Date(now).getTime();
-    if (Number.isFinite(t) && t >= TEL5_OPEN_MS) return MRTStations;
-    return MRTStations.filter(s => !TEL5_STATIONS.has(s.name));
+    if (!Number.isFinite(t)) return MRTStations.filter(s => !FUTURE_STATION_OPEN.has(s.name));
+    return MRTStations.filter(s => {
+        const f = FUTURE_STATION_OPEN.get(s.name);
+        return !f || t >= f.ms;
+    });
+}
+export function futureStationLabel(name) {
+    const f = FUTURE_STATION_OPEN.get(name);
+    return f ? f.label : null;
 }
 
 export class MRTTravelSystem {
@@ -200,8 +216,9 @@ export class MRTTravelSystem {
     travelTo(stationName) {
         const station = mrtStationsOpenNow().find(s => s.name === stationName);
         if (!station) {
-            if (TEL5_STATIONS.has(stationName) && this.game.showNotification) {
-                this.game.showNotification('🚧 STATION NOT OPEN YET', `${stationName} opens 26 Dec 2026`);
+            const label = futureStationLabel(stationName); // v4.244 per-station opening label
+            if (label && this.game.showNotification) {
+                this.game.showNotification('🚧 STATION NOT OPEN YET', `${stationName} opens ${label}`);
             }
             return false;
         }
