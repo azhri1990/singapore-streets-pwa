@@ -37,7 +37,8 @@ export const SingaporeCurrentState = {
     economy: {
         gdp: 790000000000, // SGD nominal 2025 (DOS via research, v4.227; was stale 500B)
         gdp_growth: 5.0, // v4.235 real GDP growth 2025 (MTI final est. Feb 2026; advance was 4.8%)
-        unemployment: 2.0,
+        unemployment: 2.0, // v4.240 overall annual avg 2025 (MOM); resident 2.8, citizen 3.0
+        unemployment_resident: 2.8,
         inflation: 0.9, // v4.235 CPI-All Items full-year 2025 (DOS; was stale 2.5)
         median_income: 5000, // SGD/month
         min_wage: null, // No minimum wage (progressive wage model)

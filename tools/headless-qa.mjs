@@ -125,10 +125,10 @@ if (process.env.QA_DRIVE) {
 }
 
 // Dismiss narrator/intro overlays, let a few more frames land.
-for (let i = 0; i < 2; i++) {
+for (let i = 0; i < 6; i++) {
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 150, y: 350, button: 'left', clickCount: 1 });
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 150, y: 350, button: 'left', clickCount: 1 });
-  await new Promise(r => setTimeout(r, 1500));
+  await new Promise(r => setTimeout(r, 2000));
 }
 if (process.env.QA_TELEPORT) {
   await send('Runtime.evaluate', { expression: `(() => { const g = window.__game; try { g.player.position.set(0, 1, 40); g.player.rotation.y = 0; g.graphicsUpgrade?.setTimeOfDay?.(21.5); } catch(e){} return 'teleported'; })()`, returnByValue: true });
