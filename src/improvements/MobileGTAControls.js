@@ -265,6 +265,16 @@ export class MobileGTAControls {
             } catch (e) { /* ignore */ }
         }, { passive: false });
         pad.appendChild(hornBtn);
+        // v4.212 SA-Mobile drive-by fire button (hold to fire; weapon cooldown gates rate)
+        const fireBtn = document.createElement('button');
+        fireBtn.textContent = '🔫';
+        fireBtn.title = 'Drive-by fire (hold)';
+        fireBtn.style.cssText = 'position:absolute;left:186px;bottom:132px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.92),rgba(10,14,22,.92));color:#fff;font-size:22px;touch-action:none;';
+        fireBtn.addEventListener('pointerdown', (event) => { event.preventDefault(); this._driveByHeld = true; try { fireBtn.setPointerCapture(event.pointerId); } catch (err) { /* implicit capture covers touch */ } try { this.game.combatSystem?.attack?.(); } catch (e) { /* ignore */ } });
+        const fireRel = () => { this._driveByHeld = false; };
+        fireBtn.addEventListener('pointerup', fireRel);
+        fireBtn.addEventListener('pointercancel', fireRel);
+        pad.appendChild(fireBtn);
         document.body.appendChild(pad);
         this.drivingPad = pad;
     }
@@ -594,6 +604,7 @@ export class MobileGTAControls {
         // GTA mobile layout: on-foot buttons hide while driving
         if (this.actionButtons) this.actionButtons.style.display = driving ? 'none' : 'flex';
         if (driving) {
+            if (this._driveByHeld) { try { this.game.combatSystem?.attack?.(); } catch (e) { /* ignore */ } } // v4.212 hold-to-fire drive-by
             // v4.192: analog stick steering (deadzoned) when driveMode='stick'
             const stickX = this.joystickInput?.x || 0;
             const stickSteer = this._settings.driveMode === 'stick' ? (Math.abs(stickX) > 0.12 ? stickX : 0) : null;

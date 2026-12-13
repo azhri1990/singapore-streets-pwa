@@ -27,7 +27,7 @@ import { ControllerSupport } from '../src/improvements/ControllerSupport.js';
 import { WebBackend } from '../src/platform/web/WebBackend.js';
 import { Fdx } from '../src/core/Fdx.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
-import { pickAutoAimTarget } from '../src/combat/CombatSystem.js';
+import { pickAutoAimTarget, CombatSystem } from '../src/combat/CombatSystem.js';
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor } from '../src/systems/GTAVISystems.js';
@@ -1312,6 +1312,31 @@ test('car-car overlap + player/traffic separation (v4.201 tranche 4)', () => {
   assert.ok(ai.includes('streamedWorld?.resolveCollisions?.(mesh.position.x'), 'traffic building push-out wired');
   const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
   assert.ok(gv.includes('best.vx * 0.5'), 'traffic shove fling wired (GTA7 0.5x car velocity)');
+});
+
+test('drive-by: shot-out vehicle wrecks+recycles, shoot_car heat (v4.212)', () => {
+  const cs = Object.create(CombatSystem.prototype);
+  const calls = [];
+  const target = {
+    userData: { health: 10, type: 'Vehicle_singaporeTaxi' },
+    position: { x: 5, y: 0.5, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } },
+  };
+  const entry = { mesh: target, route: [{ x: 9, z: 9 }], routeIdx: 2, _speed: 7, _vx: 3, _vz: 0 };
+  cs.currentWeapon = 'pistol';
+  cs.game = {
+    goreSystem: null,
+    particleEffects: { triggerExplosion: (p, n) => calls.push(['boom', n]) },
+    aiTrafficSystem: { vehicles: [entry] },
+    wantedSystem: { commitCrime: (t, s) => calls.push(['crime', t, s]) },
+  };
+  cs.damageTarget(target, 35);
+  assert.deepEqual(calls.filter(c => c[0] === 'boom'), [['boom', 20]], 'wreck explosion fired');
+  assert.equal(target.userData.health, 100, 'recycled at full health');
+  assert.equal(target.position.x, 9, 'teleported to route start');
+  assert.equal(entry._speed, 0, 'velocity zeroed on recycle');
+  assert.ok(calls.some(c => c[0] === 'crime' && c[1] === 'shoot_car'), 'shoot_car heat committed');
+  const mgc = readFileSync(new URL('../src/improvements/MobileGTAControls.js', import.meta.url), 'utf8');
+  assert.ok(mgc.includes('_driveByHeld'), 'drive-by hold-to-fire wired');
 });
 
 test('pooled tracer projectiles (v4.211)', () => {

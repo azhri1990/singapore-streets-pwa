@@ -259,15 +259,35 @@ export class CombatSystem {
         }
         
         if (target.userData.health <= 0) {
-            this.killTarget(target);
+            // v4.212: shot-out vehicles wreck + recycle (was: killTarget no-op,
+            // wrecks kept driving at negative health forever)
+            if (String(target.userData.type || '').startsWith('Vehicle_')) this._wreckVehicle(target);
+            else this.killTarget(target);
         }
-        
+
         // Commit crime if hitting police or pedestrian
         if (target.userData.type === 'police' || target.userData.type === 'pedestrian') {
             if (this.game.wantedSystem) {
                 this.game.wantedSystem.commitCrime('shooting', 2);
             }
+        } else if (String(target.userData.type || '').startsWith('Vehicle_')) {
+            try { this.game.wantedSystem?.commitCrime?.('shoot_car', 1); } catch (e) { /* ignore */ } // v4.212 drive-by heat (crimeHeat table)
         }
+    }
+
+    // v4.212: vehicle shot to 0 health -> explode + recycle traffic entry
+    // to its route start at full health (GTA7 wreck-recycle pattern).
+    _wreckVehicle(target) {
+        try { this.game.particleEffects?.triggerExplosion?.(target.position, 20, 2.5); } catch (e) { /* ignore */ }
+        try {
+            const entry = (this.game.aiTrafficSystem?.vehicles || []).find(v => v.mesh === target);
+            if (entry) {
+                const rp = entry.route?.[0];
+                if (rp && target.position?.set) target.position.set(rp.x, 0.5, rp.z);
+                entry.routeIdx = 0; entry._speed = 0; entry._vx = 0; entry._vz = 0;
+                target.userData.health = 100;
+            }
+        } catch (e) { /* ignore */ }
     }
     
     killTarget(target) {
