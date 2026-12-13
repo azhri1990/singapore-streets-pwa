@@ -43,6 +43,7 @@ export class ProgressionSystem {
         if (this.experience >= levelUpThreshold) {
             this.levelUp();
         }
+        try { this.save(); } catch (e) { /* ignore */ } // v4.197: XP was never persisted (save() had zero callers)
     }
 
     getLevelThreshold(level) {

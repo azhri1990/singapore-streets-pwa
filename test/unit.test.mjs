@@ -1227,6 +1227,38 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
 });
 
+test('crash sound + dust thresholds, character/progression wiring (v4.197)', () => {
+  const avc = Object.create(ArcadeVehicleController.prototype);
+  const calls = [];
+  avc.game = {
+    audioManager: { playCollision: (f, p) => calls.push(['collision', f, p[0]]) },
+    particleEffects: {
+      triggerSparks: (p, n) => calls.push(['sparks', n]),
+      triggerDust: (p, n) => calls.push(['dust', n]),
+      triggerExplosion: () => calls.push(['boom']),
+    },
+  };
+  const vehicle = { position: { x: 5, y: 0.5, z: 2 } };
+  const state = { condition: 100 };
+  avc._applyConditionDamage(vehicle, state, 20, 5);
+  assert.deepEqual(calls, [['sparks', 5], ['collision', 20, 5], ['dust', 10]], 'hard hit: sparks + sound + dust');
+  assert.equal(state.condition, 80);
+  calls.length = 0;
+  avc._applyConditionDamage(vehicle, state, 20, 5); // cooldown active
+  assert.ok(!calls.some(c => c[0] === 'collision'), 'collision sound rate-limited');
+  avc._collisionSndCd = -1; calls.length = 0;
+  avc._applyConditionDamage(vehicle, state, 2, 0);
+  assert.equal(calls.length, 0, 'light hit: no sound, no dust');
+  assert.equal(state.condition, 58);
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(sg.includes('progression.load()'), 'progression save loaded at boot');
+  assert.ok(sg.includes('charCustom.loadCharacter()'), 'saved character restored at boot');
+  const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(gv.includes('progression?.gainExperience'), 'mission completion awards XP');
+  const ps = readFileSync(new URL('../src/systems/ProgressionSystem.js', import.meta.url), 'utf8');
+  assert.ok(ps.includes('this.save()'), 'gainExperience persists');
+});
+
 test('wanted sighting stamp + chase cooling (v4.196)', () => {
   assert.equal(isSeenRecently(10000, 9000), true, 'seen 1s ago');
   assert.equal(isSeenRecently(10000, 7000), false, 'seen 3s ago expired');

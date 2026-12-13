@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.196 local build.
+Singapore Streets figures are from the v4.197 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.196 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.197 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,651,100 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,651,103 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,32 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.197 (S357 entire-build sweep: crash audio/dust + persistence:
+  Full-build audit (tests green at entry: 137 unit/integration/
+  smoke) of every documented dead system. Fixed:
+  (1) Collision sounds: AudioManager.playCollision had zero
+  callers build-wide — AVC _applyConditionDamage now plays it
+  scaled by damage (rate-limited 0.3 sim-s via update-loop
+  cooldown decrement) at the vehicle position.
+  (2) triggerDust had zero callers — hard hits (dmg>=8) now
+  raise dust scaled by damage alongside sparks/sound.
+  (3) CharacterCustomization.loadCharacter had zero callers:
+  SG now loads + applies the saved appearance at boot
+  (guarded; apply is traverse-safe on the player mesh).
+  (4) ProgressionSystem was constructed but unconsumed and
+  its save()/load() never called: SG loads at boot,
+  gainExperience persists, and GTAVISystems _completeMission
+  (the central mission payout path) awards XP = pay/10
+  (min 10). Correction: the oft-cited AIGameMaster.update
+  dead-end is stale — AIFeatures.update is AITrafficSystem
+  (live) and AIGameMaster generateMission/Event/Radio are
+  live callers; spawnPolice exists on AITrafficSystem.
+  Still deferred: playHawkerAmbience positional loops,
+  IPL-style placement manifest, particle.cfg data defs.
+  Tests: behavioural sound/dust thresholds + rate limit +
+  wiring guards. Unit 138/138, integration PASS, smoke PASS.
+  APK 44,651,103 B (311 entries, 262 GLBs), SHA-256
+  `e10af3a87962d064670e4b2007ff38a0d14c044958233e7b60fd8182007f8984`
 - v4.196 (S356 wanted sighting stamp + chase cooling live:
   Audit: EnhancedWantedSystem.lastSeen was only ever assigned
   0 (init + all 4 crime paths: reportCrime, commitCrime,

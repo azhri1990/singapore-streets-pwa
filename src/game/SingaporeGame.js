@@ -132,6 +132,7 @@ export class SingaporeGame {
         this.qualityManager = new QualityManager(this);
         this.realisticGraphics = new RealisticGraphics(this);
         this.progression = new ProgressionSystem(this); // v4.129: was constructed twice (first instance leaked)
+        try { this.progression.load(); } catch (e) { /* ignore */ } // v4.197: save blob was never loaded
         this.audioManager = new AudioManager();
         this.audioManager.setGame(this);
         console.log('[SingaporeGame] AudioManager initialized');
@@ -286,6 +287,7 @@ export class SingaporeGame {
         this.consequenceSystem = new ConsequenceSystem(this);
         this.randomEvents = new RandomEventsSystem(this);
         this.charCustom = new CharacterCustomization(this);
+        try { if (this.charCustom.loadCharacter()) this.charCustom.applyCharacterToMesh?.(this.player?.mesh); } catch (e) { /* ignore */ } // v4.197: saved appearance was never restored at boot
         this.goreSystem = new GoreSystem(this);
         this.sexualContent = new SexualContentSystem(this);
         this.singaporeRealism = new SingaporeRealismSystem(this);

@@ -163,6 +163,7 @@ export class ArcadeVehicleController {
         }
         if (state._doorT > 0) state._doorT = Math.max(0, state._doorT - delta);
         this._skidCooldown -= delta;
+        this._collisionSndCd = (this._collisionSndCd || 0) - delta; // v4.197 crash-sound rate limit (sim-time)
         // Skid marks (v2.50): fade aging + lay marks every ~0.45 m of slide.
         try { this.game.particleEffects?.skidMarks?.update?.(delta); } catch (e) { /* ignore */ }
         if (input.handbrake && Math.abs(state.speed) > 8) {
@@ -332,6 +333,15 @@ export class ArcadeVehicleController {
     _applyConditionDamage(vehicle, state, dmg, sparks = 0) {
         if (sparks > 0) {
             try { this.game.particleEffects?.triggerSparks?.(vehicle.position, sparks); } catch (e) { /* ignore */ }
+        }
+        // v4.197: crash feedback wired (playCollision + triggerDust had zero
+        // callers build-wide): thud scaled by damage, dust on hard hits.
+        if (dmg >= 4 && (this._collisionSndCd || 0) <= 0) {
+            this._collisionSndCd = 0.3;
+            try { this.game.audioManager?.playCollision?.(dmg, [vehicle.position.x, vehicle.position.y, vehicle.position.z]); } catch (e) { /* ignore */ }
+        }
+        if (dmg >= 8) {
+            try { this.game.particleEffects?.triggerDust?.(vehicle.position, Math.min(10, Math.round(dmg / 2))); } catch (e) { /* ignore */ }
         }
         state.condition = Math.max(0, (state.condition ?? 100) - dmg);
         if (state.condition <= 0 && !state._exploded) {

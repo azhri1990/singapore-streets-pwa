@@ -899,6 +899,7 @@ export class GTAVISystems {
         if (this.player) this.player.money = (this.player.money || 0) + pay;
         try { this.game.audioManager?.playMissionComplete?.(); } catch (e) { /* ignore */ }
         try { this.profile?.add?.(4, `completed ${def.name}`); } catch (e) { /* ignore */ }
+        try { this.game.progression?.gainExperience?.(Math.max(10, Math.round(pay / 10))); } catch (e) { /* ignore */ } // v4.197: progression XP hook (was unconsumed)
         this._notify('🎯 MISSION COMPLETE', `${def.name} — +SGD ${pay}${this._prestigeLevel ? ` (prestige x${1 + this._prestigeLevel})` : ''}.`);
         this._save();
     }
