@@ -64,7 +64,7 @@ const send = (method, params = {}) => new Promise(res => { const id = ++seq; pen
 
 await send('Page.enable');
 await send('Runtime.enable');
-const url = NIGHT ? 'http://127.0.0.1:8907/?q=high&t=21.5' : 'http://127.0.0.1:8907/';
+const url = NIGHT ? 'http://127.0.0.1:8907/?q=mid&t=21.5' : 'http://127.0.0.1:8907/'; // v4.242: Mid (pool on, cheaper than High on llvmpipe)
 await send('Page.navigate', { url });
 
 // Poll until mesh count stabilises (authored GLB loads complete), max ~60s.

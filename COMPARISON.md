@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.241 local build.
+Singapore Streets figures are from the v4.242 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.241 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.242 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,663,386 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,18 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.242 (S402 harness night=Mid + night QA parked:
+  tools/headless-qa.mjs --night now boots ?q=mid&t=21.5 (pool
+  enabled on Mid since S393, cheaper than High on llvmpipe).
+  Capture at Mid+teleport: frame saved but UI-occluded (narrator/
+  campaign panels cover the street view; sky darkening visible at
+  edges). Pooled-light pixel proof remains device-only — logic
+  proof stands (S393: intensities 26x6, visibles true at 21:30).
+  No game-code change this tranche (harness only).
+  Tests: unit 167/167, integration PASS (incl. version-sync),
+  smoke PASS.
+  APK 44,663,386 B (311 entries, 262 GLBs), SHA-256
+  `f1b518e437381b7535273b0c75645b31ff2c4c1dfee457454dd634cd5dff281f`
 - v4.241 (S401 median income incl/excl CPF resolved:
   MOM Labour Force in Singapore 2025: median gross monthly income
   of full-time employed residents S$5,775 incl employer CPF /
