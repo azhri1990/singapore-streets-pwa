@@ -1153,6 +1153,14 @@ export async function placePropAt(renderer, scene, slug, x, y, z, ry = 0, s = 1)
         clone.position.set(x, y || 0, z);
         clone.rotation.y = ry;
         if (s !== 1) clone.scale.setScalar(s);
+        // v4.239: merge scene-level static props by material (census: authored
+        // props are thousands of small meshes). Interior placements (room
+        // groups) and animated props keep their clones.
+        if (scene.isScene) {
+            let propSpinner = null;
+            try { propSpinner = findSpinnerNodes(clone, slug); } catch (e) { /* static */ }
+            if (!propSpinner) { try { mergeCloneByMaterial(clone, false); } catch (e) { /* keep originals */ } }
+        }
         scene.add(clone);
         // v4.03: scene-level props join the distance-cull list (interior
         // placements pass a room GROUP as `scene` — isScene excludes them).
@@ -2033,7 +2041,7 @@ export function registeredLandmarkSpinners() {
 // meshes (authored census: ~941 meshes / 142 buildings). Falls back to
 // the original meshes per-material-group on geometry mismatch. Skinned /
 // instanced / morphed meshes are left untouched. Pure THREE, testable.
-export function mergeCloneByMaterial(root) {
+export function mergeCloneByMaterial(root, castShadow = true) { // v4.239 props pass false
     if (!root) return 0;
     root.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -2055,7 +2063,7 @@ export function mergeCloneByMaterial(root) {
     for (const { material, geos } of byMat.values()) {
         const addMesh = (geo) => {
             const m = new THREE.Mesh(geo, material);
-            m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
+            m.castShadow = castShadow; m.receiveShadow = true; m.matrixAutoUpdate = false;
             root.add(m); made++;
         };
         if (geos.length === 1) { addMesh(geos[0]); continue; }

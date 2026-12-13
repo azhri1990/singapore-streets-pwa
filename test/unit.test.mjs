@@ -1475,6 +1475,20 @@ test('authored building merge by material (v4.225)', () => {
   assert.ok(mergedGeo.boundingBox.max.x > 4, 'red boxes merged across x span (geometry baked to root space)');
 });
 
+test('authored props merged by material in placePropAt (v4.239)', () => {
+  const hv = readFileSync(new URL('../src/improvements/GltfHeroVehicles.js', import.meta.url), 'utf8');
+  assert.ok(hv.includes('mergeCloneByMaterial(clone, false)'), 'props merged without shadow casting');
+  assert.ok(hv.includes('castShadow = castShadow'), 'merge honours castShadow opt');
+  const root = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
+  for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat); m.position.set(i * 2, 0, 0); root.add(m); }
+  const made = mergeCloneByMaterial(root, false);
+  assert.equal(made, 1, 'four same-material prop parts merge to one');
+  let mesh = null;
+  root.traverse(o => { if (o.isMesh) mesh = o; });
+  assert.equal(mesh.castShadow, false, 'prop merged mesh does not cast');
+});
+
 test('traffic light-mesh distance culling wiring (v4.224)', () => {
   const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
   assert.ok(ai.includes('LIGHT_MESH_NAMES'), 'light mesh name set defined');
