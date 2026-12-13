@@ -209,20 +209,28 @@ export class CombatSystem {
         raycaster.set(this.game.camera.position, direction);
         
         const intersects = raycaster.intersectObjects(this.game.scene.children, true);
-        
+
+        let tracerDone = false;
         for (const hit of intersects) {
             if (hit.distance > weapon.range) break;
-            
+
             // Check if hit a target
             let target = hit.object;
             while (target && !target.userData.health) {
                 target = target.parent;
             }
-            
+
             if (target && target.userData.health) {
                 this.damageTarget(target, weapon.damage);
+                try { this.game.gtaVI?.spawnTracer?.(this.game.camera.position, hit.point); tracerDone = true; } catch (e) { /* ignore */ } // v4.211 visible shot
                 break;
             }
+        }
+        if (!tracerDone) {
+            try {
+                const far = raycaster.ray.at(weapon.range, new THREE.Vector3());
+                this.game.gtaVI?.spawnTracer?.(this.game.camera.position, far);
+            } catch (e) { /* ignore */ }
         }
     }
     

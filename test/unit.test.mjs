@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
-import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp } from '../src/systems/ArcadeVehicleController.js';
+import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
@@ -1312,6 +1312,40 @@ test('car-car overlap + player/traffic separation (v4.201 tranche 4)', () => {
   assert.ok(ai.includes('streamedWorld?.resolveCollisions?.(mesh.position.x'), 'traffic building push-out wired');
   const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
   assert.ok(gv.includes('best.vx * 0.5'), 'traffic shove fling wired (GTA7 0.5x car velocity)');
+});
+
+test('pooled tracer projectiles (v4.211)', () => {
+  const g = Object.create(GTAVISystems.prototype);
+  g.scene = { add: () => {} };
+  g.spawnTracer({ x: 0, y: 1.6, z: 0 }, { x: 0, y: 1.6, z: -20 });
+  assert.equal(g._tracers.length, 24, 'pool of 24');
+  const active = g._tracers.filter(t => t.life > 0);
+  assert.equal(active.length, 1, 'one live tracer');
+  assert.equal(active[0].mesh.visible, true, 'tracer visible');
+  assert.ok(Math.abs(active[0].mesh.scale.z - 20) < 1e-9, 'stretched to shot length');
+  assert.ok(Math.abs(active[0].mesh.position.z + 10) < 1e-9, 'centred on path');
+  g._updateTracers(0.05);
+  assert.ok(active[0].mesh.material.opacity < 0.9, 'fading');
+  g._updateTracers(0.05);
+  assert.equal(active[0].mesh.visible, false, 'expired hidden');
+  g.spawnTracer({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
+  assert.equal(g._tracers.filter(t => t.life > 0).length, 0, 'zero-length shot ignored');
+  const cs = readFileSync(new URL('../src/combat/CombatSystem.js', import.meta.url), 'utf8');
+  assert.ok(cs.includes('spawnTracer?.('), 'ranged attacks spawn tracers');
+});
+
+test('vehicle profile radii from mass (v4.211)', () => {
+  assert.equal(radiusForMass(200), 1.2, 'bike/scooter class');
+  assert.equal(radiusForMass(800), 1.5, 'small car class');
+  assert.equal(radiusForMass(1200), 1.9, 'GTA7 CAR_RADIUS car class');
+  assert.equal(radiusForMass(3000), 2.3, 'van/truck class');
+  assert.equal(radiusForMass(9000), 2.8, 'bus class');
+  assert.equal(radiusForMass(undefined), 1.9, 'default car');
+  assert.equal(radiusForSpec({ radius: 3.1, mass: 200 }), 3.1, 'explicit radius wins');
+  assert.equal(radiusForSpec({ mass: 200 }), 1.2, 'mass-derived');
+  assert.equal(radiusForSpec(undefined), 1.9, 'no spec = car');
+  const avc = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
+  assert.ok(avc.includes('radiusForSpec(vehicle.userData?.spec)'), 'profile radius in collide pass');
 });
 
 test('MODs: mod codes, studio reward, unflip, paint/studio wiring (v4.210)', () => {

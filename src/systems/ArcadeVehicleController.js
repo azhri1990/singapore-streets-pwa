@@ -11,6 +11,16 @@ export function crashDamage(impactSpeed) {
     const s = Math.abs(impactSpeed || 0);
     return Math.min(30, Math.max(0, s - 12) * 1.0);
 }
+// v4.211 GTA7 car-physics-profiles: collision radius per vehicle class
+// (spec.radius overrides; else derived from mass). Pure/unit-tested.
+export function radiusForMass(mass) {
+    const m = mass || 1200;
+    return m < 350 ? 1.2 : m < 900 ? 1.5 : m < 2600 ? 1.9 : m < 5000 ? 2.3 : 2.8;
+}
+export function radiusForSpec(spec) {
+    return spec?.radius ?? radiusForMass(spec?.mass);
+}
+
 // v4.210 unflip mod: car is rolled if its world-up Y component collapses.
 export function isOverturnedUp(upY) { return upY < 0.15; }
 
@@ -399,7 +409,7 @@ export class ArcadeVehicleController {
         if (sw?.resolveCollisions) {
             const px = vehicle.position.x, pz = vehicle.position.z;
             let r = null;
-            try { r = sw.resolveCollisions(px, pz, 1.6); } catch (e) { /* ignore */ }
+            try { r = sw.resolveCollisions(px, pz, radiusForSpec(vehicle.userData?.spec)); } catch (e) { /* ignore */ } // v4.211 profile radius (was flat 1.6)
             if (r) {
                 const pushed = Math.hypot(r.x - px, r.z - pz);
                 vehicle.position.x = r.x;
@@ -436,10 +446,11 @@ export class ArcadeVehicleController {
         for (const tv of list) {
             const tm = tv?.mesh;
             if (!tm?.position || tm === vehicle) continue;
-            const ov = carCarOverlap(vehicle.position.x, vehicle.position.z, tm.position.x, tm.position.z, 3.8);
+            const mb = tm.userData?.spec?.mass || tv.spec?.mass || 1200;
+            const rSum = radiusForSpec(vehicle.userData?.spec) + radiusForSpec(tm.userData?.spec || tv.spec); // v4.211 profile radii
+            const ov = carCarOverlap(vehicle.position.x, vehicle.position.z, tm.position.x, tm.position.z, rSum);
             if (!ov) continue;
             // v4.202 GTA7 mass-biased separation: player share = mb/(ma+mb)
-            const mb = tm.userData?.spec?.mass || tv.spec?.mass || 1200;
             const fa = mb / (ma + mb);
             vehicle.position.x += ov.nx * ov.depth * fa;
             vehicle.position.z += ov.nz * ov.depth * fa;

@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.210 local build.
+Singapore Streets figures are from the v4.211 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.210 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.211 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,659,289 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,26 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.211 (S371 profile radii + tracers + Definitive-mobile status:
+  (1) GTA7 car-physics-profiles: radiusForMass pure helper (bike 1.2 /
+  small 1.5 / car 1.9 / van-truck 2.3 / bus 2.8, spec.radius override)
+  wired into building push-out (was flat 1.6) and car-car rSum
+  (was flat 3.8) — double-deckers/buses now collide as big vehicles.
+  (2) Pooled tracer projectiles (GTA7 weapons-combat doc pattern):
+  GTAVISystems.spawnTracer pool of 24 stretched additive streaks,
+  0.09s life; CombatSystem.rangedAttack spawns camera->hitpoint (or
+  max-range far point on miss). Visible shots without changing
+  hitscan resolution (doc keeps hitscan as instant option).
+  (3) Research correction to comparison table header: GTA Trilogy
+  Definitive mobile LEFT Netflix in stages (III/VC 13 Dec 2024, SA
+  12 Dec 2025); SA Definitive mobile is now standalone paid only
+  (App Store/Google Play), Netflix saves do not carry over. Header
+  updated from "Netflix 1.86" accordingly.
+  Tests: behavioural radius boundaries + tracer pool lifecycle +
+  guards. Unit 152/152, integration PASS (incl. version-sync),
+  smoke PASS.
+  APK 44,659,289 B (311 entries, 262 GLBs), SHA-256
+  `bb367dac0a8ce07674e3cd8f746fe1173147c3646e4e9aae3cdc30ea4636f22d`
 - v4.210 (S370 MODs tranche: Mission Studio + paint + mod codes + unflip:
   MOD landscape researched (2026): graphics overhauls dominate SA mod
   downloads (SleekGraphics/Nextgen Reborn/DLSS5), DYOM user missions

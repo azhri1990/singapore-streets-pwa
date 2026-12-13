@@ -684,6 +684,44 @@ export class GTAVISystems {
         return true;
     }
 
+    // v4.211 pooled tracer projectiles (GTA7 weapons-combat doc pattern):
+    // visible shot streaks camera->endpoint, 0.09s life, 24-deep pool.
+    spawnTracer(from, to) {
+        if (!this._tracers) {
+            try {
+                this._tracers = [];
+                const geo = new THREE.BoxGeometry(0.06, 0.06, 1);
+                for (let i = 0; i < 24; i++) {
+                    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffd23e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+                    m.visible = false;
+                    this.scene.add(m);
+                    this._tracers.push({ mesh: m, life: 0 });
+                }
+            } catch (e) { this._tracers = []; }
+        }
+        const t = this._tracers.find(tr => tr.life <= 0);
+        if (!t || !from || !to) return;
+        const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
+        const len = Math.hypot(dx, dy, dz);
+        if (!(len > 0.5)) return;
+        t.mesh.position.set(from.x + dx / 2, from.y + dy / 2, from.z + dz / 2);
+        t.mesh.lookAt(to.x, to.y, to.z);
+        t.mesh.scale.set(1, 1, len);
+        t.mesh.material.opacity = 0.9;
+        t.mesh.visible = true;
+        t.life = 0.09;
+    }
+
+    _updateTracers(dt) {
+        if (!this._tracers) return;
+        for (const t of this._tracers) {
+            if (t.life <= 0) continue;
+            t.life -= dt;
+            t.mesh.material.opacity = Math.max(0, t.life / 0.09) * 0.9;
+            if (t.life <= 0) t.mesh.visible = false;
+        }
+    }
+
     _updateSmoke(dt) {
         const veh = this.player?.isInVehicle ? this.player.currentVehicle : null;
         const cond = veh?.userData?.drive?.condition;
@@ -2774,6 +2812,7 @@ export class GTAVISystems {
         this._updateFootsteps(dt);
         this._updateMission(dt);
         this._updateUserMissions(dt); // v4.210 Mission Studio active job
+        this._updateTracers(dt); // v4.211 pooled tracer projectiles
         this._updateCollectibles(dt);
         this._updateRace(dt);
         this._updatePhotoSpots(dt);
