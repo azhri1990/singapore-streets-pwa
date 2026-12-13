@@ -419,7 +419,7 @@ export class AudioManager {
                 ]
             },
             '938': {
-                name: '938 NOW',
+                name: 'CNA938', // v4.208 renamed from 938 NOW (real station)
                 frequency: '93.8 FM',
                 genre: 'News/Talk',
                 dj: 'Current Affairs',

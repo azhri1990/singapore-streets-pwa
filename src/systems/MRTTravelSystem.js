@@ -37,6 +37,8 @@ export const MRTStations = [
     { name: 'Admiralty', lines: ['NSL'], x: -95, z: -210 },
     { name: 'Tampines', lines: ['EWL', 'DTL'], x: 150, z: -50 },
     { name: 'Pasir Ris', lines: ['EWL'], x: 180, z: -40 },
+    { name: 'Punggol', lines: ['NEL'], x: 165, z: -150 }, // v4.208 north-east anchor
+    { name: 'Punggol Coast', lines: ['NEL'], x: 178, z: -168 }, // NE18 opened 10 Dec 2024
     { name: 'Bedok', lines: ['EWL'], x: 150, z: 0 },
     { name: 'Kembangan', lines: ['EWL'], x: 140, z: 5 },
     { name: 'Eunos', lines: ['EWL'], x: 120, z: 10 },

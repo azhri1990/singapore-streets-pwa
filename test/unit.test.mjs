@@ -1314,6 +1314,17 @@ test('car-car overlap + player/traffic separation (v4.201 tranche 4)', () => {
   assert.ok(gv.includes('best.vx * 0.5'), 'traffic shove fling wired (GTA7 0.5x car velocity)');
 });
 
+test('SG2026 radio rename + Punggol Coast MRT (v4.208)', async () => {
+  const am = readFileSync(new URL('../src/improvements/AudioManager.js', import.meta.url), 'utf8');
+  const sr = readFileSync(new URL('../src/improvements/SingaporeRadio.js', import.meta.url), 'utf8');
+  assert.ok(am.includes("name: 'CNA938'") && sr.includes("name: 'CNA938'"), 'CNA938 rename both tuners');
+  assert.ok(!am.includes("'938 NOW'") && !sr.includes("'938 NOW'"), 'stale 938 NOW gone');
+  assert.ok(sr.includes('61 years of independence'), 'SG61 ticker');
+  const mrt = await import('../src/systems/MRTTravelSystem.js');
+  assert.ok(mrt.MRTStations.some(s => s.name === 'Punggol Coast' && s.lines.includes('NEL')), 'Punggol Coast NE18 in travel data');
+  assert.ok(mrt.MRTStations.some(s => s.name === 'Punggol'), 'Punggol station present');
+});
+
 test('roadblock placement + punch-gib (v4.207)', () => {
   const spots = roadblockPositions(0, 0, 10, 0);
   assert.equal(spots.length, 3, 'three-cruiser line');

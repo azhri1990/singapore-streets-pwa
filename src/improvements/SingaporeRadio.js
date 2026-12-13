@@ -177,7 +177,7 @@ export const SingaporeRadioContent = {
             'Weekend traffic: Sentosa and East Coast Park busy'
         ],
         news: [
-            'Singapore celebrates 60 years of independence',
+            'Singapore celebrates 61 years of independence', // v4.208 SG61 (2026)
             'New heritage trail launched in Chinatown',
             'HDB upgrading programme reaches 1 million flats',
             'Singapore Zoo welcomes new baby elephant'
@@ -185,7 +185,7 @@ export const SingaporeRadioContent = {
     },
     
     '938': {
-        name: '938 NOW',
+        name: 'CNA938', // v4.208 renamed from 938 NOW
         frequency: '93.8 FM',
         genre: 'News & Talk',
         dj: 'Current Affairs with Sarah Chen',
