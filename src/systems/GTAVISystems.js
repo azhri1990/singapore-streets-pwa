@@ -1805,10 +1805,26 @@ export class GTAVISystems {
                     }
                 }
             }
+            // v4.199 GTA7 traffic-car gib (fastest car within PED_REACH 2.4 at
+            // >=9 m/s; traffic gibs score no heat — only the player's count)
+            if (!ped.state.dead) {
+                let gib = false;
+                for (const tv of this.game.aiTrafficSystem?.vehicles || []) {
+                    const tm = tv?.mesh;
+                    if (!tm?.position) continue;
+                    const tsp = Math.hypot(tv._vx || 0, tv._vz || 0);
+                    if (tsp < 9) continue;
+                    if (Math.hypot(tm.position.x - ped.state.pos.x, tm.position.z - ped.state.pos.z) < 2.4) { gib = true; break; }
+                }
+                if (gib) {
+                    ped.state.dead = true; ped._respawnT = 3.5; ped._shoveT = 0;
+                    try { this.game.goreSystem?.createBloodSplatter?.(new THREE.Vector3(ped.state.pos.x, 1, ped.state.pos.z), 9, 2); } catch (e) { /* ignore */ }
+                }
+            }
             // v4.199 GTA7 run-over by PLAYER vehicle: gib >=9 m/s, shove >=2 m/s
             if (!ped.state.dead && threatSpeed >= 2 && this.player?.isInVehicle) {
                 const vd = Math.hypot(playerPos.x - ped.state.pos.x, playerPos.z - ped.state.pos.z);
-                if (vd < 1.9) {
+                if (vd < 2.4) { // GTA7 PED_REACH = CAR_RADIUS 1.9 + 0.5
                     if (threatSpeed >= 9) {
                         ped.state.dead = true; ped._respawnT = 3.5; ped._shoveT = 0;
                         try { this.game.goreSystem?.createBloodSplatter?.(new THREE.Vector3(ped.state.pos.x, 1, ped.state.pos.z), threatSpeed, 2); } catch (e) { /* ignore */ }

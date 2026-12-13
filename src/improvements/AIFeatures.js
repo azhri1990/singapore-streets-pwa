@@ -5,6 +5,7 @@ import { SingaporeAreas, SingaporeHawkerCentres, SingaporeRadioStations } from '
 import { OmniroutePassthrough, getOmniroutePassthrough } from './OmniroutePassthrough.js';
 import { BehaviorTrees } from './BehaviorTree.js';
 import { spinGltfWheels } from './GltfHeroVehicles.js';
+import { safeApproachSpeedFor, approachRate } from '../systems/EnhancedWantedSystem.js'; // v4.199 GTA7 math (node-testable home)
 
 /**
  * AI Features for Singapore Streets
@@ -375,14 +376,36 @@ export class AITrafficSystem {
             const dist = Math.hypot(dx, dz);
             if (dist < 3) {
                 vehicle.routeIdx = ((vehicle.routeIdx || 0) + 1) % vehicle.route.length;
+                vehicle._speed = 0; vehicle._vx = 0; vehicle._vz = 0; // v4.199 impact queries read these
             } else {
                 // v4.195: hold at red signals (phase clock in SingaporeTrafficSystem)
                 let heldByLight = false;
                 try { heldByLight = !!gameState?.traffic?.shouldStopFor?.(mesh.position); } catch (e) { /* ignore */ }
-                const speed = heldByLight ? 0 : Math.min(vehicle.targetSpeed * 0.45, 16);
-                if (!heldByLight) {
-                    mesh.position.x += (dx / dist) * speed * delta;
-                    mesh.position.z += (dz / dist) * speed * delta;
+                // v4.199 GTA7 ped braking: cruise capped by safe approach speed
+                // to an on-foot player in-path (lane half 2.6, stop gap 5,
+                // decel 7, damp rate 5; normal recover rate 2.6)
+                let cruise = heldByLight ? 0 : Math.min(vehicle.targetSpeed * 0.45, 16);
+                let rate = 2.6;
+                try {
+                    const pl = gameState?.player;
+                    if (pl && !pl.isInVehicle && pl.position) {
+                        const ux = dx / dist, uz = dz / dist;
+                        const relX = pl.position.x - mesh.position.x, relZ = pl.position.z - mesh.position.z;
+                        const ahead = relX * ux + relZ * uz;
+                        const sideways = Math.abs(relX * uz - relZ * ux);
+                        if (ahead > 0 && sideways < 2.6) {
+                            const safe = safeApproachSpeedFor(ahead - 5, 7);
+                            if (safe < cruise) { cruise = safe; rate = 5; }
+                        }
+                    }
+                } catch (e) { /* ignore */ }
+                const speed = approachRate(vehicle._speed || 0, cruise, rate, delta);
+                vehicle._speed = speed;
+                vehicle._vx = (dx / dist) * speed;
+                vehicle._vz = (dz / dist) * speed;
+                if (speed > 0.01) {
+                    mesh.position.x += vehicle._vx * delta;
+                    mesh.position.z += vehicle._vz * delta;
                 }
                 mesh.rotation.y = Math.atan2(-dz, dx);
                 // Roll the wheels while driving; brake lights glow into turns,

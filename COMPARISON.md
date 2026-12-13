@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.199 local build.
+Singapore Streets figures are from the v4.200 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.199 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
+| Metric | Singapore Streets v4.200 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (Netflix 1.86) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,655,191 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,655,193 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,30 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.200 (S360 REBUILD tranche 3: GTA7 ped braking + traffic impacts:
+  AI TRAFFIC BRAKING (Vehicles.ts lane-follow ported into
+  AITrafficSystem.updateVehicleAI): cruise speed now damp-blends
+  (approachRate, GTA7 damp) toward target at recover rate 2.6, or
+  brake rate 5 when an on-foot player is in-path — ahead>0,
+  sideways<2.6, safe speed = safeApproachSpeedFor(ahead-5, 7)
+  exact GTA7 constants (PED_LANE_HALF/STOP_GAP/BRAKE_DECEL/
+  BRAKE_RATE). Darting in from inside stopping distance still
+  gets you hit (damped decel), cars ease to a stop at red lights
+  instead of instant-halt (v4.195 hold retained as cruise=0).
+  Traffic entries now publish _speed/_vx/_vz each tick.
+  TRAFFIC-CAR PED IMPACTS (GTAVISystems._updatePedestrians):
+  fastest traffic car within PED_REACH 2.4 at >=9 m/s gibs the ped
+  (dead+hidden, blood, 3.5s respawn) with NO heat/score — only
+  player-car hits count, GTA7 pedestrianImpact semantics. Player
+  run-over reach aligned 1.9->2.4 (CAR_RADIUS+0.5).
+  Helpers live in EnhancedWantedSystem (node-testable GTA7 math
+  home alongside leadTime/pursuitSpeed) because AIFeatures cannot
+  load under node:test (import.meta.env) — AIFeatures imports them.
+  Tests: behavioural safeApproach/approachRate exact values +
+  braking/traffic-impact guards. Unit 141/141, integration PASS
+  (incl. version-sync), smoke PASS.
+  APK 44,655,193 B (311 entries, 262 GLBs), SHA-256
+  `5fb2dcbfd475ad2a9c53cfc5eb400ff6c8cd6a9e5bc1606bf675f1dc65112fc9`
 - v4.199 (S359 REBUILD tranche 2: GTA7 police blend + ped life-cycle:
   POLICE (Vehicles.ts drivePolice ported into EnhancedWantedSystem
   update, replacing straight-line chase): pursuit aims at lead point

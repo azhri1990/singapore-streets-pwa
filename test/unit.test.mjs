@@ -10,7 +10,7 @@ import { ArcadeVehicleController, crashDamage } from '../src/systems/ArcadeVehic
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
-import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir } from '../src/systems/EnhancedWantedSystem.js';
+import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, isBuildingColliderBox } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
@@ -1225,6 +1225,20 @@ test('bounds impacts fire sparks + one-shot explosion (v4.191)', () => {
   const src = readFileSync(new URL('../src/systems/ArcadeVehicleController.js', import.meta.url), 'utf8');
   assert.ok(src.includes('triggerSmoke'), 'damage smoke wired');
   assert.ok(src.includes('triggerFire'), 'damage fire wired');
+});
+
+test('GTA7 ped braking math for AI traffic (v4.199 tranche 3)', () => {
+  assert.ok(Math.abs(safeApproachSpeedFor(20, 7) - Math.sqrt(280)) < 1e-9, 'sqrt(2*a*d) exact');
+  assert.equal(safeApproachSpeedFor(0, 7), 0, 'zero gap = stop');
+  assert.equal(safeApproachSpeedFor(-5, 7), 0, 'negative gap clamped');
+  assert.ok(Math.abs(approachRate(0, 10, 5, 0.1) - 3.932) < 0.01, 'brake damp rate 5');
+  assert.ok(Math.abs(approachRate(10, 0, 2.6, 0.1) - 7.708) < 0.01, 'recover damp rate 2.6');
+  assert.equal(approachRate(16, 16, 5, 0.1), 16, 'at target stays');
+  const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
+  assert.ok(ai.includes('safeApproachSpeedFor(ahead - 5, 7)'), 'stop gap 5 + decel 7 at call site');
+  assert.ok(ai.includes('vehicle._vx'), 'traffic velocity published for ped impacts');
+  const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(gv.includes('aiTrafficSystem?.vehicles') && gv.includes('tsp < 9'), 'traffic-car gib check wired');
 });
 
 test('GTA7 police blend + ped flee/run-over (v4.199 rebuild)', () => {

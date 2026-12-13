@@ -7,6 +7,14 @@ import { disposeOwnedVehicle } from '../improvements/SingaporeVehicles.js'; // v
 
 // v4.199 GTA7 drivePolice helpers (Vehicles.ts/math.ts verbatim formulas):
 // pursuit w=1.0 toward lead point, separation w=1.7 within 14m (inv-sq).
+// v4.199 GTA7 exact (core/math.ts): can still stop within gap at decel;
+// damp-rate approach used for AI cruise/brake blending (AITrafficSystem).
+export function safeApproachSpeedFor(gap, decel) {
+    return Math.sqrt(2 * decel * Math.max(0, gap));
+}
+export function approachRate(current, target, rate, dt) {
+    return (current || 0) + (target - (current || 0)) * (1 - Math.exp(-rate * Math.max(0, dt || 0)));
+}
 export function pursuitSpeedFor(gap, base, max, gain) {
     return Math.min(max, base + Math.max(0, gap) * gain);
 }
