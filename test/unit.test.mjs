@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor } from '../src/systems/GraphicsUpgradeSystem.js';
-import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull } from '../src/improvements/GltfHeroVehicles.js';
+import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, StreamedWorld, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -1414,6 +1414,22 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.ok(loc.SingaporeAreas.punggol.landmarks.some(l => l.includes('Punggol Coast')), 'Punggol Coast landmarks');
   assert.ok(loc.SingaporeHawkerCentres.some(h => h.name === 'Punggol Coast Hawker Centre'), 'Punggol Coast Hawker Centre (Jul 2025) in data');
   assert.ok(loc.SingaporeAreas.mandai.landmarks.some(l => l.includes('Banyan Tree Mandai')), 'Banyan Tree Mandai resort (Apr 2025) in data');
+});
+
+test('authored building merge by material (v4.225)', () => {
+  const root = new THREE.Group();
+  const matA = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+  const matB = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
+  for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), matA); m.position.set(i * 2, 0.5, 0); root.add(m); }
+  const solo = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), matB); solo.position.set(0, 2, 0); root.add(solo);
+  const made = mergeCloneByMaterial(root);
+  assert.equal(made, 2, 'two material groups');
+  const meshes = [];
+  root.traverse(o => { if (o.isMesh) meshes.push(o); });
+  assert.equal(meshes.length, 2, '4 sub-meshes merged to 2');
+  const mergedGeo = meshes.find(m => m.material === matA).geometry;
+  mergedGeo.computeBoundingBox();
+  assert.ok(mergedGeo.boundingBox.max.x > 4, 'red boxes merged across x span (geometry baked to root space)');
 });
 
 test('traffic light-mesh distance culling wiring (v4.224)', () => {

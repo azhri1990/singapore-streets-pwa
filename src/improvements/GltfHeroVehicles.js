@@ -3,6 +3,7 @@ import { SingaporeVehicleTypes, disposeOwnedVehicle } from './SingaporeVehicles.
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // v4.225 authored-build merge
 
 /**
  * GltfHeroVehicles — S1/S2 of the GTA-fidelity plan (see DIAGNOSTICS.md):
@@ -2023,6 +2024,50 @@ export function registeredLandmarkSpinners() {
     return _landmarkSpinnerSets.length;
 }
 
+// v4.225: merge a static GLB clone's sub-meshes by material into fewer
+// meshes (authored census: ~941 meshes / 142 buildings). Falls back to
+// the original meshes per-material-group on geometry mismatch. Skinned /
+// instanced / morphed meshes are left untouched. Pure THREE, testable.
+export function mergeCloneByMaterial(root) {
+    if (!root) return 0;
+    root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const byMat = new Map();
+    const toRemove = [];
+    root.traverse((o) => {
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return;
+        if (o.geometry?.morphAttributes && (o.geometry.morphAttributes.position?.length || o.geometry.morphAttributes.normal?.length)) return;
+        const key = o.material?.uuid || 'm';
+        if (!byMat.has(key)) byMat.set(key, { material: o.material, geos: [] });
+        const g = o.geometry.clone();
+        g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+        byMat.get(key).geos.push(g);
+        toRemove.push(o);
+    });
+    if (toRemove.length < 4) return 0;
+    for (const o of toRemove) o.removeFromParent();
+    let made = 0;
+    for (const { material, geos } of byMat.values()) {
+        const addMesh = (geo) => {
+            const m = new THREE.Mesh(geo, material);
+            m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
+            root.add(m); made++;
+        };
+        if (geos.length === 1) { addMesh(geos[0]); continue; }
+        // v4.226 normalize before merge: GLB parts differ in uv2/tangents/
+        // color attributes and indexed-ness, which makes mergeGeometries
+        // return null. Intersect attribute sets + de-index so merges land.
+        let norm = geos.map((g) => g.index ? g.toNonIndexed() : g);
+        const common = new Set(Object.keys(norm[0].attributes));
+        for (const g of norm) for (const k of Object.keys(g.attributes)) if (!common.has(k)) common.delete(k);
+        for (const g of norm) for (const k of Object.keys(g.attributes)) if (!common.has(k)) g.deleteAttribute(k);
+        const merged = mergeGeometries(norm, false);
+        if (merged) addMesh(merged);
+        else for (const g of geos) addMesh(g); // attribute mismatch: keep singles
+    }
+    return made;
+}
+
 export async function placeAuthoredBuildings(renderer, scene) {
     if (!renderer || !scene) return 0;
     let placed = 0;
@@ -2040,12 +2085,12 @@ export async function placeAuthoredBuildings(renderer, scene) {
             });
             clone.position.set(p.x, 0, p.z);
             clone.rotation.y = p.ry;
+            let spinnerSet = null;
+            try { spinnerSet = findSpinnerNodes(clone, p.slug); } catch (e) { /* static landmark is fine */ }
+            if (!spinnerSet) { try { mergeCloneByMaterial(clone); } catch (e) { /* keep originals */ } } // v4.225 animated landmarks keep parts
             scene.add(clone);
             _registerAuthoredForCull(clone, p.x, p.z); // v4.01 draw-call cull
-            try {
-                const spinnerSet = findSpinnerNodes(clone, p.slug);
-                if (spinnerSet) _landmarkSpinnerSets.push(spinnerSet);
-            } catch (e) { /* static landmark is fine */ }
+            if (spinnerSet) _landmarkSpinnerSets.push(spinnerSet);
             placed++;
         } catch (e) { /* one building failing must not stop the rest */ }
     }

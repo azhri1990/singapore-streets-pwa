@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.224 local build.
+Singapore Streets figures are from the v4.225 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.224 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.225 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,663,387 B APK (311 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,24 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.225 (S385 authored-building merge by material:
+  placeAuthoredBuildings now merges each static GLB clone's
+  sub-meshes by material (mergeCloneByMaterial: geometry cloned,
+  baked to root space, attribute-normalized (intersect attr sets +
+  de-index) then mergeGeometries; per-group fallback to singles on
+  mismatch; skinned/instanced/morphed meshes untouched). Animated
+  spinner landmarks (findSpinnerNodes non-null) keep original parts.
+  Node-verified (4 meshes -> 1 per material, span preserved);
+  in-game effect unverified — headless census timing races the
+  async authored GLB loads (11,638-11,709 total across runs,
+  counter read 0 before placements finished), so draw-call benefit
+  is claimed only as code-path-ready, not measured. Authored
+  sector-level instancing remains the bigger lever if the device
+  benchmark ever shows call-bound frame times.
+  Tests: behavioural merge. Unit 163/163, integration PASS
+  (incl. version-sync), smoke PASS.
+  APK 44,663,387 B (311 entries, 262 GLBs), SHA-256
+  `6dc61d2e5c5b6b4a2d9b4b04c16b7f5ba797a6e5c6a80537ed69bd28f7db6dc4`
 - v4.224 (S384 traffic light-mesh distance culling:
   Headless split measurement (llvmpipe, Low preset): all=1042 calls
   with streamed chunk groups hidden=1010 — streamed BatchedMesh
