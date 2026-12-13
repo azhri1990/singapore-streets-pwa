@@ -488,17 +488,5 @@ export function getOmniroutePassthrough(config) {
     return singleton;
 }
 
-// --- Export types ---
-export const OmnirouteConfigExports = {
-    // Export the config object for convenience
-    gatewayUrl: OmnirouteConfig.gatewayUrl,
-    apiKey: OmnirouteConfig.apiKey,
-    useGateway: OmnirouteConfig.useGateway,
-    gatewayTimeoutMs: OmnirouteConfig.gatewayTimeoutMs,
-    maxGatewayFailures: OmnirouteConfig.maxGatewayFailures,
-    stdioFallback: OmnirouteConfig.stdioFallback,
-    enableTokenCompression: OmnirouteConfig.enableTokenCompression,
-    maxTokensBeforeCompression: OmnirouteConfig.maxTokensBeforeCompression,
-    compressionAggressiveness: OmnirouteConfig.compressionAggressiveness,
-    healthProbeIntervalMs: OmnirouteConfig.healthProbeIntervalMs
-};
+// v4.217: OmnirouteConfigExports re-export deleted (zero consumers; also
+// removed an apiKey-shaped field from the public surface).

@@ -241,52 +241,6 @@ Use natural Singlish (lah, leh, lor, meh, sia). Reference real Singapore places.
     }
 }
 
-// AI Pedestrian Behavior
-export class AIPedestrian {
-    constructor() {
-        this.personality = this.randomPersonality();
-        this.schedule = this.generateSchedule();
-    }
-
-    randomPersonality() {
-        const types = [
-            { name: 'rusher', speed: 1.6, patience: 0.2, jaywalk: true },
-            { name: 'elderly', speed: 0.8, patience: 0.9, jaywalk: false },
-            { name: 'student', speed: 1.4, patience: 0.4, jaywalk: true },
-            { name: 'office_worker', speed: 1.3, patience: 0.3, jaywalk: false },
-            { name: 'tourist', speed: 1.0, patience: 0.7, jaywalk: false },
-            { name: 'hawker', speed: 1.2, patience: 0.5, jaywalk: true }
-        ];
-        return types[Math.floor(Math.random() * types.length)];
-    }
-
-    generateSchedule() {
-        const hour = new Date().getHours();
-        if (hour < 7) return 'sleeping';
-        if (hour < 9) return 'commuting_to_work';
-        if (hour < 12) return 'working';
-        if (hour < 14) return 'lunch_at_hawker';
-        if (hour < 18) return 'working';
-        if (hour < 20) return 'commuting_home';
-        if (hour < 22) return 'dinner_social';
-        return 'sleeping';
-    }
-
-    decideAction(surroundings) {
-        // Simple rule-based AI with personality
-        if (surroundings.vehicleNearby && this.personality.jaywalk) {
-            return { action: 'cross_quickly', urgency: 0.8 };
-        }
-        if (surroundings.rainStarted) {
-            return { action: 'seek_shelter', urgency: 0.9 };
-        }
-        if (surroundings.foodSmell && this.schedule.includes('lunch')) {
-            return { action: 'go_to_hawker', urgency: 0.7 };
-        }
-        return { action: 'continue_walking', urgency: 0.3 };
-    }
-}
-
 // AI Traffic System
 // Rush-hour flow factor by hour of day (v2.48): peaks crawl, nights flow.
 export function trafficFlowFactor(hour) {

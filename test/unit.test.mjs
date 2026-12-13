@@ -1379,6 +1379,15 @@ test('GTA7 stepVehicle grip-bleed dynamics (v4.214)', () => {
   assert.ok(avc.includes('stepVehicleFor(s,'), 'integrator wired to stepVehicleFor');
 });
 
+test('orphaned exports deleted: AIPedestrian + OmnirouteConfigExports (v4.217)', () => {
+  const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
+  assert.ok(!ai.includes('class AIPedestrian'), 'dead AIPedestrian class removed');
+  assert.ok(ai.includes('class AITrafficSystem'), 'live traffic system intact');
+  const omni = readFileSync(new URL('../src/improvements/OmniroutePassthrough.js', import.meta.url), 'utf8');
+  assert.ok(!omni.includes('OmnirouteConfigExports ='), 'dead config re-export removed');
+  assert.ok(omni.includes('OmnirouteConfig'), 'config itself intact');
+});
+
 test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   const cs = await import('../src/systems/SingaporeCurrentState.js');
   assert.ok(String(cs.SingaporeCurrentState.transport.electric_buses_2026).includes('660'), '660 e-bus deployment recorded');
