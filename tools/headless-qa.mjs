@@ -235,11 +235,22 @@ if (process.env.QA_DRIVE) {
       const g = window.__game?.gtaVI; if (!g) return { err: 'no gtaVI' };
       g._renderSGData();
       const txt = g.phonePanel.textContent || '';
-      return { hasRpi: txt.includes('RPI 202.5'), hasTourism: txt.includes('14.0M arrivals'), hasCoe: txt.includes('A $128,790'), hasIncome: txt.includes('SGD 5,775') };
+      return { hasRpi: txt.includes('RPI 202.5'), hasTourism: txt.includes('14.0M arrivals'), hasCoe: txt.includes('A $128,790'), hasIncome: txt.includes('SGD 6,021'), hasHealth: txt.includes('12,767'), hasAviation: txt.includes('58.3M') };
     })()`,
     returnByValue: true,
   });
   console.log('SGDATA:', JSON.stringify(sgRes.result?.result?.value));
+  // v4.257: Changi airport board shows real 2026 traffic.
+  const apRes = await send('Runtime.evaluate', {
+    expression: `(() => {
+      const a = window.__game?.changiAirport; if (!a) return { err: 'no airport' };
+      const p = a.createAirportUI();
+      const txt = p.textContent || '';
+      return { hasYtd: txt.includes('58.3M'), hasOct: txt.includes('6.02M'), hasFlights: txt.includes('SQ1') };
+    })()`,
+    returnByValue: true,
+  });
+  console.log('AIRPORT:', JSON.stringify(apRes.result?.result?.value));
 }
 
 // Dismiss narrator/intro overlays, let a few more frames land.

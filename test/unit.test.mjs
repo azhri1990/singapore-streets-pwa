@@ -1575,6 +1575,17 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.tourism.arrivals_2026_ytd, 14000000, '~14.0M arrivals Jan-Oct 2026 (STB)');
   assert.equal(cs.SingaporeCurrentState.tourism.arrivals_2026_yoy, -0.015, 'arrivals 1.5% below 2025');
   assert.equal(cs.SingaporeCurrentState.tourism.october_2026_arrivals, 1390000, 'October 2026 arrivals 1.39M');
+  // v4.257 MOM Advance Release 2026 income + MOH healthcare + CAG Changi traffic
+  assert.equal(cs.SingaporeCurrentState.economy.median_income_incl_cpf, 6021, 'median gross income incl employer CPF, Jun 2026 (MOM advance, 27 Nov 2026)');
+  assert.equal(cs.SingaporeCurrentState.economy.median_income, 5250, 'median gross income excl employer CPF, Jun 2026');
+  assert.equal(cs.SingaporeCurrentState.economy.income_p20, 3270, 'P20 income +3.4% y/y');
+  assert.equal(cs.SingaporeCurrentState.economy.income_growth_nominal, 4.3, 'nominal income growth eased from 5.0%');
+  assert.equal(cs.SingaporeCurrentState.economy.income_growth_real, 2.2, 'real income growth 2026 advance');
+  assert.equal(cs.SingaporeCurrentState.healthcare.acute_beds, 12767, 'MOH acute hospital beds 2024');
+  assert.equal(cs.SingaporeCurrentState.healthcare.acute_hospitals, 20, 'MOH acute hospitals 2024');
+  assert.equal(cs.SingaporeCurrentState.healthcare.doctors_per_1000, 2.91, '291 doctors per 100,000, 2024');
+  assert.equal(cs.SingaporeCurrentState.aviation.changi_passengers_2026_ytd, 58300000, 'Changi 58.3M passenger movements Jan-Oct 2026 (CAG)');
+  assert.equal(cs.SingaporeCurrentState.aviation.changi_october_2026, 6020000, 'Changi October 2026 6.02M');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');
@@ -1583,8 +1594,8 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.inflation, 0.9, 'CPI full-year 2025 (v4.235)');
   assert.equal(cs.SingaporeCurrentState.economy.unemployment, 2.0, 'overall unemployment 2025 avg (v4.240)');
   assert.equal(cs.SingaporeCurrentState.economy.unemployment_resident, 2.8, 'resident unemployment 2025 avg');
-  assert.equal(cs.SingaporeCurrentState.economy.median_income, 5000, 'median income excl CPF 2025 (v4.241)');
-  assert.equal(cs.SingaporeCurrentState.economy.median_income_incl_cpf, 5775, 'median income incl CPF Jun 2025');
+  assert.equal(cs.SingaporeCurrentState.economy.median_income, 5250, 'median income excl CPF Jun 2026 (v4.257)');
+  assert.equal(cs.SingaporeCurrentState.economy.median_income_incl_cpf, 6021, 'median income incl CPF Jun 2026');
   assert.ok(loc.SingaporeHawkerCentres.some(h => h.name === 'Punggol Coast Hawker Centre'), 'Punggol Coast Hawker Centre (Jul 2025) in data');
   assert.ok(loc.SingaporeAreas.mandai.landmarks.some(l => l.includes('Banyan Tree Mandai')), 'Banyan Tree Mandai resort (Apr 2025) in data');
 });

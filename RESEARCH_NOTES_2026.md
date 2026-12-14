@@ -65,8 +65,17 @@
   7,645 resale transactions, +19.5% q/q and +5.9% y/y.
 - **Tourism, Jan-Oct 2026 (STB, Nov 2026)**: ~14.0M international arrivals, -1.5% y/y
   (Jan-Sep was -1.7%); October 1.39M, +0.5% y/y; 17-18M full-year forecast (Feb 2026).
+- **Median gross monthly income, Jun 2026 (MOM Advance Release 2026, 27 Nov 2026)**:
+  S$6,021 incl employer CPF (from S$5,775; +4.3% nominal, easing from 5.0%; +2.2% real),
+  S$5,250 excl CPF; P20 S$3,270 (+3.4% from S$3,164). First time median tops S$6,000.
+- **Healthcare capacity, 2024 (MOH)**: 20 acute hospitals; 12,767 acute beds
+  (12,025 in 2022, 12,620 in 2023); 291 doctors per 100,000 people; 7.8 nurses per 1,000;
+  16,753 doctors in 2023 (63% public, 29% private, ~8% not in active practice).
+- **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
+  Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
+  Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
 - **Median gross monthly income, mid-2025 (MOM LF 2025)**: S$5,775 incl employer CPF,
-  S$5,000 excl — already in the build since v4.241.
+  S$5,000 excl — superseded by the 2026 advance series above.
 
 ### GTA VI post-launch patch check (8 Dec 2026)
 - Title Update 930.087.001's 8 Dec notes are **fixes-only**: no new content, missions, modes,

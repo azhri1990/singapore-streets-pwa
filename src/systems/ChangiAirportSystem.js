@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SingaporeCurrentState } from './SingaporeCurrentState.js'; // v4.257 real 2026 Changi traffic on the board
 /**
  * Changi Airport System
  * Singapore Changi Airport - terminals, flights, shopping
@@ -158,6 +159,11 @@ export class ChangiAirportSystem {
         panel.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:500px;max-height:600px;overflow-y:auto;background:rgba(10,10,30,0.95);border:2px solid #87CEEB;border-radius:8px;padding:15px;z-index:10000;color:#fff;';
 
         let html = '<h2 style="color:#87CEEB;margin-bottom:15px;">✈️ CHANGI AIRPORT</h2>';
+        const av = SingaporeCurrentState.aviation;
+        html += '<div style="margin-bottom:10px;padding:8px;background:rgba(135,206,235,0.12);border-left:3px solid #87CEEB;border-radius:4px;font-size:12px;color:#bae6fd;">'
+            + '2026 YTD: <b>' + (av.changi_passengers_2026_ytd / 1e6).toFixed(1) + 'M</b> passenger movements (Jan-Oct) · Oct <b>' + (av.changi_october_2026 / 1e6).toFixed(2) + 'M</b><br>'
+            + 'Q3 <b>' + (av.changi_q3_2026 / 1e6).toFixed(1) + 'M</b> (' + (av.changi_q3_yoy >= 0 ? '+' : '') + (av.changi_q3_yoy * 100).toFixed(1) + '% y/y) · T5 design capacity ' + (av.terminal_5_capacity / 1e6).toFixed(0) + 'M'
+            + '</div>';
         html += '<div style="margin-bottom:10px;color:#aaa;">Flight Information</div>';
 
         for (const flight of this.flights.slice(0, 10)) {

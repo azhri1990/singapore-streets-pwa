@@ -1073,6 +1073,7 @@ export class GTAVISystems {
     _renderSGData() {
         const cs = SingaporeCurrentState;
         const d = cs.demographics, t = cs.transport, h = cs.housing, e = cs.economy, tr = cs.tourism;
+        const hc = cs.healthcare, av = cs.aviation;
         const fmt = (n) => Number(n).toLocaleString('en-SG');
         const rows = [
             ['👥 Population (Jun 2026)', `${fmt(d.population)} total · ${fmt(d.citizens)} citizens · ${fmt(d.permanent_residents)} PRs · median age ${d.citizen_median_age}`],
@@ -1081,10 +1082,12 @@ export class GTAVISystems {
             ['⛽ Petrol (12 Dec 2026)', `95 RON SGD ${t.petrol_95_per_litre.toFixed(2)}/L (majors; range 3.50-3.60)`],
             ['🏠 HDB resale (Q3 2026)', `RPI ${h.hdb_resale_price_index} · ${h.hdb_rpi_qoq}% q/q (3rd straight fall; peak ${h.hdb_rpi_peak}) · ${fmt(h.hdb_resale_transactions_q3_2026)} resales, +19.5% q/q`],
             ['✈️ Tourism (Jan-Oct 2026)', `~${(tr.arrivals_2026_ytd / 1e6).toFixed(1)}M arrivals (${(tr.arrivals_2026_yoy * 100).toFixed(1)}% y/y) · Oct ${(tr.october_2026_arrivals / 1e6).toFixed(2)}M · forecast ${tr.forecast_2026}`],
-            ['💰 Income (mid-2025)', `Median gross SGD ${fmt(e.median_income_incl_cpf)}/mo incl employer CPF · SGD ${fmt(e.median_income)} excl`],
+            ['💰 Income (Jun 2026, advance)', `Median gross SGD ${fmt(e.median_income_incl_cpf)}/mo incl employer CPF (+${e.income_growth_nominal}% nominal, +${e.income_growth_real}% real) · SGD ${fmt(e.median_income)} excl · P20 SGD ${fmt(e.income_p20)}`],
+            ['🏥 Healthcare (2024)', `${hc.acute_hospitals} acute hospitals · ${fmt(hc.acute_beds)} acute beds · ${hc.doctors_per_1000} doctors/1,000 · ${hc.nurses_per_1000} nurses/1,000`],
+            ['✈️ Changi (Jan-Oct 2026)', `${(av.changi_passengers_2026_ytd / 1e6).toFixed(1)}M passenger movements · Oct ${(av.changi_october_2026 / 1e6).toFixed(2)}M · Q3 ${(av.changi_q3_2026 / 1e6).toFixed(1)}M (+0.4% y/y)`],
         ];
         const body = rows.map(([k, v]) => `<div style="margin:7px 0"><b>${k}</b><br><span style="color:#a5b4fc;font-size:12px">${v}</span></div>`).join('')
-            + `<div style="color:#94a3b8;font-size:11px;margin-top:8px">Sources: PIB 2026 (25 Sep), LTA (9 Dec 2026 / 2025), HDB (23 Oct 2026), STB (Nov 2026), MOM LF 2025, pricehip (12 Dec 2026).</div>`;
+            + `<div style="color:#94a3b8;font-size:11px;margin-top:8px">Sources: PIB 2026 (25 Sep), LTA (9 Dec 2026 / 2025), HDB (23 Oct 2026), STB (Nov 2026), MOM Advance Release 2026 (27 Nov), CAG (Oct 2026), MOH (2024), pricehip (12 Dec 2026).</div>`;
         this._panel('🇸🇬 SG 2026 Data', body);
     }
 
