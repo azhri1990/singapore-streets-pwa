@@ -1851,6 +1851,9 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   // v4.316 STB exact Jan-Sep arrivals: Sweden/Finland/Norway
   assert.equal(cs.SingaporeCurrentState.tourism.arrivals_markets_jan_sep_2026.sweden.arrivals, 22814, 'Sweden Jan-Sep26 22,814 (STB IVA)');
   assert.equal(cs.SingaporeCurrentState.tourism.arrivals_markets_jan_sep_2026.finland.arrivals, 20035, 'Finland Jan-Sep26 20,035');
+  // v4.317 STB exact Jan-Sep arrivals: Ireland/Israel/Saudi Arabia
+  assert.equal(cs.SingaporeCurrentState.tourism.arrivals_markets_jan_sep_2026.ireland.arrivals, 19649, 'Ireland Jan-Sep26 19,649 (STB IVA)');
+  assert.equal(cs.SingaporeCurrentState.tourism.arrivals_markets_jan_sep_2026.saudi_arabia.arrivals, 17902, 'Saudi Arabia Jan-Sep26 17,902');
   // v4.293 DOS enterprise services trade growth split 2024
   assert.equal(cs.SingaporeCurrentState.economy.services_trade_by_enterprise_2024.sme_exports_yoy_pct, 9.9, 'SME services exports +9.9% 2024 (DOS STEC)');
   assert.equal(cs.SingaporeCurrentState.economy.services_trade_by_enterprise_2024.foreign_exports_yoy_pct, 17.8, 'foreign enterprise exports +17.8%');
