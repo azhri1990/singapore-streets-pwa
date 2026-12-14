@@ -118,6 +118,15 @@ export const SingaporeCurrentState = {
             domestic_yoy_pct: 19.5, domestic_ex_petroleum_yoy_pct: 21.3,
             foreign_yoy_pct: 38.2, foreign_ex_petroleum_yoy_pct: 32.3
         },
+        demand_3q2026_yoy: { // v4.273 MTI Economic Survey 3Q26: expenditure-side growth, year-on-year
+            external_demand: 14.7, // strengthening from +13.6% in 2Q26
+            domestic_demand_total: 2.7, // slowing from +9.4% in 2Q26
+            private_consumption: 2.0,
+            public_consumption: -4.7,
+            gfcf: 6.5, // gross fixed capital formation, easing from +8.3% in 2Q26
+            services_trade: 14.6, // total services trade (nominal), from +12.1% in 2Q26
+            merchandise_trade: 44.4 // total merchandise trade value (Enterprise SG 3Q26 review)
+        },
         budget_2027: { // v4.266 MOF: Budget 2027 to be presented Feb 2027; pre-Budget consultation 12 Nov 2026-6 Jan 2027
             presentation: 'February 2027',
             consultation: '12 Nov 2026 - 6 Jan 2027'
@@ -219,6 +228,12 @@ export const SingaporeCurrentState = {
         ne_monsoon_onset: 'second fortnight of Nov 2026',
         rainfall_2nd_fortnight: 'slightly above long-term average over most parts of the island',
         daily_max_temp_c: '32-34 on most days, slightly above 34 on a few days',
+        rainy_day_low_c: 23
+    },
+    climate_dec_2026: { // v4.273 NEA/MSS advisory for first fortnight of Dec 2026 (prevailing NE monsoon)
+        first_fortnight_rainfall: 'slightly above long-term average over most parts of the island',
+        pattern: 'thundery showers on most days, extending into the evening on a few days; widespread and heavy on some days',
+        daily_max_temp_c: '32-34 on most days',
         rainy_day_low_c: 23
     },
 

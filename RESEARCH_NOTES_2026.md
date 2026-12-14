@@ -194,6 +194,16 @@
   launched in 2026 — 19,608 BTO flats and 4,320 Sale of Balance Flats (17,399
   applications); November BTO 4-room first-timer family rates ran from 0.7 at
   Sembawang Anchor to 7.0 at Toa Payoh Hillside.
+- **Demand components 3Q 2026 (MTI Economic Survey)**: external demand +14.7% y/y
+  (strengthening from +13.6% in 2Q) while total domestic demand slowed to +2.7%
+  (from +9.4%); private consumption +2.0%, public consumption -4.7%; gross fixed
+  capital formation +6.5% (easing from +8.3%). Total services trade +14.6% y/y
+  (from +12.1% in 2Q); total merchandise trade value +44.4% in 3Q (Enterprise SG).
+- **Climate early Dec 2026 (NEA/MSS advisory)**: thundery showers on most days in the
+  first fortnight of December, extending into the evenings on a few days (widespread
+  and heavy on some days); first-fortnight rainfall forecast slightly above the
+  long-term average over most of the island; daily maxima 32-34°C under the prevailing
+  Northeast Monsoon, which set in during the last week of November 2026.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
