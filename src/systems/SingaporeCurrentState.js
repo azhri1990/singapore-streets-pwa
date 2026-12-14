@@ -196,6 +196,12 @@ export const SingaporeCurrentState = {
             price_index: 222.5, price_qoq_pct: 1.4, price_yoy_pct: 3.4,
             rental_index: 164.5, rental_qoq_pct: 1.3 // after +0.7% in Q2 2026
         },
+        ura_commercial_q3_2026: { // v4.280 URA commercial statistics Q3 2026 (via Propkaki tracker from URA data.gov.sg)
+            office_price_index: 112.2, office_price_qoq_pct: 0.8,
+            retail_price_index: 105.5, retail_price_qoq_pct: 1.1,
+            office_rental_index: 203.4, office_rental_qoq_pct: 0.8, office_vacancy_pct: 10.0,
+            retail_rental_index: 81.2, retail_rental_qoq_pct: 0.7, retail_vacancy_pct: 6.5
+        },
         hdb_resale_nov_2026: { // v4.270 99.co flash compilation of HDB registrations, Nov 2026
             transactions: 2063, transactions_oct: 2178, // -5.3% m/m, 4th consecutive monthly fall; +23.2% vs Nov 2025
             price_change_mom_pct: 0.6
@@ -408,6 +414,11 @@ export const SingaporeCurrentState = {
             overall_mkbf_sep2026: 3380000,
             overall_mkbf_nov2025: 1610000,
             by_line_oct2026: { NSL: 2490000, EWL: 3360000, NEL: 4510000, CCL: 1970000, DTL: 4180000 }
+        },
+        monthly_ridership_2025: { // v4.280 LTA PT Ridership Monthly 2019-2025 PDF (average daily ridership, '000s)
+            mrt_peak_daily: 3691000, mrt_peak_month: 'Jul 2025',
+            mrt_dec2025_daily: 3261000, // school-holiday trough
+            bus_peak_daily: 4025000, bus_dec2025_daily: 3544000
         },
         autonomous_vehicles: 'trial_phase'
     },

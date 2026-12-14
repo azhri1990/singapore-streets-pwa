@@ -257,6 +257,14 @@
   +11,400 in 2Q 2026 and +25,100 in 3Q 2025; resident growth led by essential and
   public services, non-resident growth accounted for the majority mainly in
   construction and manufacturing.
+- **Monthly ridership pattern 2025 (LTA PT Ridership Monthly PDF)**: average daily
+  MRT ridership peaked in Jul 2025 at 3,691,000/day (Aug 3,668,000) with the
+  school-holiday trough in Dec 2025 at 3,261,000 (Jun also soft at 3,358,000);
+  bus peaked in Jul 2025 at 4,025,000/day (Dec trough 3,544,000).
+- **Commercial property 3Q 2026 (URA statistics via tracker compilation)**: office
+  price index 112.2 (+0.8% q/q), retail price index 105.5 (+1.1% q/q); office
+  rental index 203.4 (+0.8% q/q, +1.8% y/y) with office vacancy 10.0%; retail
+  rental index 81.2 (+0.7% q/q, +1.4% y/y) with retail vacancy 6.5%.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
