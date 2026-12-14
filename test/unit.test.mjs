@@ -1707,6 +1707,11 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.business_receipts_3q2026.services_yoy_pct, 33.8, 'services receipts 3Q26 +33.8% y/y (DOS QBRS)');
   assert.equal(cs.SingaporeCurrentState.economy.business_receipts_3q2026.transport_storage_yoy_pct, 41.9, 'transport & storage receipts +41.9%');
   assert.equal(cs.SingaporeCurrentState.economy.business_receipts_3q2026.wholesale_yoy_pct, 36.1, 'wholesale receipts +36.1%');
+  // v4.276 STB 1H receipt markets + Jan-Sep arrivals + MAS FSR household resilience
+  assert.equal(cs.SingaporeCurrentState.tourism.receipts_markets_1h2026.mainland_china_sgd_b, 2.3, 'China 1H receipts S$2.3B (STB)');
+  assert.equal(cs.SingaporeCurrentState.tourism.arrivals_jan_sep_2026, 12700000, 'Jan-Sep 2026 arrivals 12.7M (STB)');
+  assert.equal(cs.SingaporeCurrentState.economy.financial_stability_2026.household_debt_to_income, 1.08, 'household debt/income 1.08x (MAS FSR)');
+  assert.equal(cs.SingaporeCurrentState.economy.financial_stability_2026.housing_loan_npl_pct, 0.2, 'housing loan NPL 0.2%');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

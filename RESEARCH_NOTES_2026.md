@@ -223,6 +223,15 @@
   semiconductors), information & communications +25.4% (social networking sites,
   online marketplaces, software developers); all covered industries grew except
   Recreation & Personal Services and Food & Beverage Services.
+- **Tourism receipts by market, 1H 2026 (STB media note, 15 Oct 2026)**: Mainland
+  China S$2.3B (+1% y/y), Indonesia S$1.3B (-8%), Australia S$1.1B (+3%), United
+  States S$889M (+5%), India S$840M (+1%); shopping receipts +3% y/y. Visitor
+  arrivals Jan-Sep 2026: 12.7M (-2% y/y; Sep alone 1.2M, -2%); Jan-Sep top markets
+  China 2.6M (+5%), Indonesia 1.7M (-10%), Malaysia 934,000 (+0.2%).
+- **Financial stability (MAS FSR 2026, data as of 30 Jun 2026)**: household debt to
+  disposable income 1.08x (Q2 2025: 1.04x); household liabilities +8.3% y/y in Q2
+  2026; housing loan NPL ratio 0.2% (10-year average 0.35%). Note: MAS PDF/landing
+  page bot-walled direct fetch; figures via research compilation of the FSR.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

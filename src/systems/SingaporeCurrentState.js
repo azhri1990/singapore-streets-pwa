@@ -141,6 +141,12 @@ export const SingaporeCurrentState = {
             transport_storage_yoy_pct: 41.9, // all segments grew; driven by water transport
             infocomm_yoy_pct: 25.4 // all segments grew: social networking, online marketplaces, software developers
         },
+        financial_stability_2026: { // v4.276 MAS Financial Stability Review 2026 (data as of 30 Jun 2026; MAS PDF bot-walled, via compilation)
+            household_debt_to_income: 1.08, // vs 1.04x in Q2 2025
+            household_debt_to_income_q2_2025: 1.04,
+            household_liabilities_yoy_pct: 8.3, // Q2 2026
+            housing_loan_npl_pct: 0.2 // 10-year average 0.35%
+        },
         labour_force_2026: { // v4.274 MOM Labour Force in Singapore Advance Release 2026 (CLFS; full report end-Jan 2027)
             resident_lfpr_pct: 67.8, // residents aged 15+, down from 67.9% in 2025 on population ageing
             resident_lfpr_2025_pct: 67.9,
@@ -232,6 +238,15 @@ export const SingaporeCurrentState = {
             australia: { arrivals: 1000000, yoy: 0.01 },
             october_china: 251000 // largest source market in October 2026
         },
+        receipts_markets_1h2026: { // v4.276 STB media note (15 Oct 2026): top receipt markets, 1H 2026 (excl. SEG)
+            mainland_china_sgd_b: 2.3, china_yoy: 0.01,
+            indonesia_sgd_b: 1.3, indonesia_yoy: -0.08,
+            australia_sgd_b: 1.1, australia_yoy: 0.03,
+            usa_sgd_m: 889, india_sgd_m: 840
+        },
+        arrivals_jan_sep_2026: 12700000, // v4.276 STB: Jan-Sep 2026 arrivals 12.7M, -2% y/y (Sep alone 1.2M, -2%)
+        arrivals_jan_sep_yoy: -0.02,
+        arrivals_sep_2026: 1200000,
         hotel_occupancy_2025: 0.819, // from 81.4% in 2024 (STB)
         hotel_occupancy_2024: 0.814,
         hotel_arr_sgd: 273.56, // average room rate 2025, -1% y/y
