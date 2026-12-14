@@ -295,6 +295,15 @@
 - **Vehicle population Sep 2026 (LTA M06B)**: all motor vehicles 1,005,012 — cars &
   station-wagons excl. private hire 554,806; private-hire cars 98,621; taxis 11,827;
   buses 18,692; goods & other vehicles 165,771; motorcycles & scooters 155,295.
+- **Rail reliability history (LTA annex, updated 13 Mar 2026)**: overall MRT annual
+  MKBF (train-km between >5-min delays) — 2020: 1,450,000; 2021: 1,990,000; 2022:
+  2,090,000; 2023: 2,080,000; 2024: 1,980,000; 2025: 1,610,000. The Oct-26 moving
+  average of 3,140,000 is roughly double the 2025 annual figure.
+- **CPI by household income group, 1H 2026 (DOS, 2024 base year)**: CPI-All Items
+  +1.7% y/y in 1H26 (vs +0.9% in 2H25); lowest 20% +1.2%, middle 60% +1.8%, highest
+  20% +1.6% (excl. imputed rentals: +1.5%/+2.2%/+2.0%); main upward contributors
+  for all groups were Food, Motor Cars, Health Insurance, Accommodation and Petrol,
+  partly offset by education and electricity costs.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

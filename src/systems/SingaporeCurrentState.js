@@ -151,6 +151,11 @@ export const SingaporeCurrentState = {
         ppi_manufactured_yoy_pct: { // v4.278 DOS Producer Price Index (manufactured products), via SBR/DOS release reporting
             oct_2026: 48.9, sep_2026: 47.5, aug_2026: 40.1
         },
+        cpi_income_groups_1h2026: { // v4.285 DOS CPI by Household Income Group, 1H 2026 (2024 base year)
+            overall_yoy_pct: 1.7, // vs +0.9% in 2H 2025
+            lowest20_yoy_pct: 1.2, middle60_yoy_pct: 1.8, highest20_yoy_pct: 1.6,
+            ex_imputed_rentals: { lowest20: 1.5, middle60: 2.2, highest20: 2.0 }
+        },
         edb_expectations_4q2026: { // v4.283 EDB Business Expectations survey (Sep-Oct 2026, 397 firms): manufacturing outlook
             outlook_net_balance_pct: 24, // Oct 2026-Mar 2027; 29% upbeat vs 5% pessimistic (prev survey +12%)
             outlook_up_pct: 29, outlook_down_pct: 5,
@@ -424,6 +429,9 @@ export const SingaporeCurrentState = {
             overall_mkbf_sep2026: 3380000,
             overall_mkbf_nov2025: 1610000,
             by_line_oct2026: { NSL: 2490000, EWL: 3360000, NEL: 4510000, CCL: 1970000, DTL: 4180000 }
+        },
+        rail_reliability_history: { // v4.285 LTA historical annex (updated 13 Mar 2026): annual overall MRT MKBF train-km
+            overall_annual_mkbf: { 2020: 1450000, 2021: 1990000, 2022: 2090000, 2023: 2080000, 2024: 1980000, 2025: 1610000 }
         },
         monthly_ridership_2025: { // v4.280 LTA PT Ridership Monthly 2019-2025 PDF (average daily ridership, '000s)
             mrt_peak_daily: 3691000, mrt_peak_month: 'Jul 2025',

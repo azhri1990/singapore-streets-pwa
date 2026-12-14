@@ -1748,6 +1748,11 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   // v4.284 LTA vehicle population Sep 2026
   assert.equal(cs.SingaporeCurrentState.transport.vehicle_population_sep2026.total, 1005012, 'total vehicles Sep-26 1,005,012 (LTA M06B)');
   assert.equal(cs.SingaporeCurrentState.transport.vehicle_population_sep2026.motorcycles, 155295, 'motorcycles Sep-26 155,295');
+  // v4.285 LTA historical MKBF annual + DOS CPI by income group 1H26
+  assert.equal(cs.SingaporeCurrentState.transport.rail_reliability_history.overall_annual_mkbf[2025], 1610000, 'MRT MKBF 2025 annual 1.61M (LTA annex)');
+  assert.equal(cs.SingaporeCurrentState.transport.rail_reliability_history.overall_annual_mkbf[2022], 2090000, 'MRT MKBF 2022 peak 2.09M');
+  assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.lowest20_yoy_pct, 1.2, 'CPI lowest-20% 1H26 +1.2% (DOS)');
+  assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.overall_yoy_pct, 1.7, 'CPI overall 1H26 +1.7%');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');
