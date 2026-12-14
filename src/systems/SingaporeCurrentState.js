@@ -175,6 +175,9 @@ export const SingaporeCurrentState = {
             transport_weights_per_10000: { lowest20: 875, middle60: 1206, highest20: 1642 }, // v4.298 DOS Annex 1
             health_weights_per_10000: { lowest20: 1169, middle60: 1080, highest20: 807 }, // v4.301 DOS Annex 1
             ict_weights_per_10000: { lowest20: 455, middle60: 410, highest20: 310 }, // v4.301 DOS Annex 1
+            recreation_weights_per_10000: { lowest20: 380, middle60: 571, highest20: 723 }, // v4.302 DOS Annex 1
+            education_weights_per_10000: { lowest20: 517, middle60: 580, highest20: 607 }, // v4.302 DOS Annex 1
+            misc_weights_per_10000: { lowest20: 395, middle60: 456, highest20: 417 }, // v4.302 DOS Annex 1
             transport_inflation_1h2026_pct: { lowest20: 5.9, middle60: 6.1, highest20: 4.6 }, // v4.298 DOS income-group CPI by division, 1H26 y/y
             division_yoy_1h2026_pct: { // v4.299 DOS income-group CPI by division, 1H26 y/y
                 food: { lowest20: 1.8, middle60: 1.7, highest20: 1.6 },
