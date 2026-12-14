@@ -184,6 +184,7 @@ export const SingaporeCurrentState = {
             recreation_weights_per_10000: { lowest20: 380, middle60: 571, highest20: 723 }, // v4.302 DOS Annex 1
             education_weights_per_10000: { lowest20: 517, middle60: 580, highest20: 607 }, // v4.302 DOS Annex 1
             misc_weights_per_10000: { lowest20: 395, middle60: 456, highest20: 417 }, // v4.302 DOS Annex 1
+            ex_imputed_rentals_weight_per_10000: { general: 7862, lowest20: 7556, middle60: 7900, highest20: 7925 }, // v4.322 DOS Annex 1
             division_yoy_2h2025_pct: { // v4.303 DOS income-group CPI by division, 2H25 y/y (comparative block)
                 overall: { lowest20: 0.4, middle60: 0.9, highest20: 1.2 },
                 transport: { lowest20: 2.6, middle60: 2.7, highest20: 3.6 },

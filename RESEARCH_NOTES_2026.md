@@ -412,7 +412,9 @@
   Health basket weights: lowest-20% 1,169 (11.7%), middle-60% 1,080,
   highest-20% 807 (8.1%); ICT weights: 455 / 410 / 310. Recreation weights:
   380 (3.8%) / 571 / 723 (7.2%); Education weights: 517 / 580 / 607;
-  Miscellaneous weights: 395 / 456 / 417. 2H25 comparatives: overall CPI
+  Miscellaneous weights: 395 / 456 / 417. All-Items-less-Imputed-Rentals
+  weights: General 7,862; lowest-20% 7,556; middle-60% 7,900;
+  highest-20% 7,925. 2H25 comparatives: overall CPI
   lowest-20% +0.4%, middle-60% +0.9%, highest-20% +1.2%; Transport
   +2.6%/+2.7%/+3.6% (accelerating to +5.9%/+6.1%/+4.6% in 1H26);
   Health +1.5%/+3.2%/+4.4%; Food +1.2%/+1.2%/+1.1%; ICT -2.1%/-2.3%/-2.2%;
