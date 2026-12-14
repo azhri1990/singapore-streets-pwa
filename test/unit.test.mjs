@@ -1774,6 +1774,10 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.housing.bto_feb2027_preview.total_exact, 4280, 'Feb-27 BTO total 4,280 flats summed');
   assert.equal(cs.SingaporeCurrentState.tourism.hotels_oct2026.adr_sgd, 400.74, 'Oct-26 ADR S$400.74 record (HVS)');
   assert.equal(cs.SingaporeCurrentState.tourism.hotels_oct2026.occupancy_pct, 85, 'Oct-26 occupancy 85%');
+  // v4.291 DOS domestic wholesale segments + income-CPI contributors
+  assert.equal(cs.SingaporeCurrentState.economy.wholesale_trade_3q2026.domestic_chemicals_yoy_pct, 90.3, 'domestic chemicals wholesale +90.3% (DOS WTS)');
+  assert.equal(cs.SingaporeCurrentState.economy.wholesale_trade_3q2026.domestic_ship_chandlers_yoy_pct, 45.7, 'ship chandlers domestic +45.7%');
+  assert.ok(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.main_upward_contributors.includes('Food'), 'income-CPI contributors listed (DOS)');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

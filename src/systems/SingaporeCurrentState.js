@@ -120,7 +120,10 @@ export const SingaporeCurrentState = {
             foreign_yoy_pct: 38.2, foreign_ex_petroleum_yoy_pct: 32.3,
             foreign_electronics_components_yoy_pct: 67.5, // v4.288 DOS WTS 3Q26: foreign sales of electronic components
             foreign_telecom_computers_yoy_pct: 58.5, // computer hardware and accessories
-            foreign_metals_timber_construction_yoy_pct: -1.4
+            foreign_metals_timber_construction_yoy_pct: -1.4,
+            domestic_chemicals_yoy_pct: 90.3, // v4.291 domestic sales of chemicals & chemical products (petrochemical prices)
+            domestic_ship_chandlers_yoy_pct: 45.7, // bunker fuel prices
+            domestic_metals_yoy_pct: -29.6
         },
         demand_3q2026_yoy: { // v4.273 MTI Economic Survey 3Q26: expenditure-side growth, year-on-year
             external_demand: 14.7, // strengthening from +13.6% in 2Q26
@@ -157,7 +160,8 @@ export const SingaporeCurrentState = {
         cpi_income_groups_1h2026: { // v4.285 DOS CPI by Household Income Group, 1H 2026 (2024 base year)
             overall_yoy_pct: 1.7, // vs +0.9% in 2H 2025
             lowest20_yoy_pct: 1.2, middle60_yoy_pct: 1.8, highest20_yoy_pct: 1.6,
-            ex_imputed_rentals: { lowest20: 1.5, middle60: 2.2, highest20: 2.0 }
+            ex_imputed_rentals: { lowest20: 1.5, middle60: 2.2, highest20: 2.0 },
+            main_upward_contributors: 'Food, Motor Cars, Health Insurance, Accommodation and Petrol' // v4.291 DOS 1H26
         },
         edb_expectations_4q2026: { // v4.283 EDB Business Expectations survey (Sep-Oct 2026, 397 firms): manufacturing outlook
             outlook_net_balance_pct: 24, // Oct 2026-Mar 2027; 29% upbeat vs 5% pessimistic (prev survey +12%)

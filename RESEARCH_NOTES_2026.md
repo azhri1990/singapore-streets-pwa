@@ -337,6 +337,16 @@
 - **Hotels Oct 2026 (HVS reporting STB data)**: occupancy 85% (+2.6% y/y, highest
   October since 2019), ADR S$400.74 (+5.3% y/y) and RevPAR S$340.49 (+8.1%) —
   both monthly records, peaking over the Formula 1 Grand Prix weekend (10 Oct).
+- **Domestic wholesale segments 3Q 2026 (DOS Wholesale Trade Series)**: domestic
+  sales of Chemicals & Chemical Products +90.3% y/y (petrochemical prices), Ship
+  Chandlers & Bunkering +45.7% (bunker fuel prices), Metals/Timber/Construction
+  Materials domestic -29.6%.
+- **Income-group CPI contributors 1H 2026 (DOS)**: main upward contributors for
+  all household income groups were Food, Motor Cars, Health Insurance,
+  Accommodation and Petrol, partly offset by lower education and electricity
+  costs; the lowest-20% group saw the smallest housing-cost rise excluding
+  imputed rentals (lower motor-car/petrol weights; greater benefit from
+  education assistance, preschool fee caps and healthcare subsidies).
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
