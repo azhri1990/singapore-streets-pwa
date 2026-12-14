@@ -371,6 +371,9 @@
 - **CPI basket weights by income group (DOS Annex 1, per 10,000)**: Food —
   lowest-20% 2,262 (22.6%), middle-60% 2,177, highest-20% 1,742 (17.4%);
   Housing & Utilities — lowest-20% 3,256, middle-60% 2,835, highest-20% 2,987.
+  Transport weights: lowest-20% 875 (8.8%), middle-60% 1,206, highest-20%
+  1,642 (16.4%); transport inflation 1H26 — lowest-20% +5.9%, middle-60%
+  +6.1%, highest-20% +4.6%.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

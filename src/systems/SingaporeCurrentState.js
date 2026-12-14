@@ -171,7 +171,9 @@ export const SingaporeCurrentState = {
             lowest20_yoy_pct: 1.2, middle60_yoy_pct: 1.8, highest20_yoy_pct: 1.6,
             ex_imputed_rentals: { lowest20: 1.5, middle60: 2.2, highest20: 2.0 },
             main_upward_contributors: 'Food, Motor Cars, Health Insurance, Accommodation and Petrol', // v4.291 DOS 1H26
-            basket_weights_per_10000: { food: { lowest20: 2262, middle60: 2177, highest20: 1742 }, housing_utilities: { lowest20: 3256, middle60: 2835, highest20: 2987 } } // v4.295 DOS Annex 1 (2024 base)
+            basket_weights_per_10000: { food: { lowest20: 2262, middle60: 2177, highest20: 1742 }, housing_utilities: { lowest20: 3256, middle60: 2835, highest20: 2987 } }, // v4.295 DOS Annex 1 (2024 base)
+            transport_weights_per_10000: { lowest20: 875, middle60: 1206, highest20: 1642 }, // v4.298 DOS Annex 1
+            transport_inflation_1h2026_pct: { lowest20: 5.9, middle60: 6.1, highest20: 4.6 } // v4.298 DOS income-group CPI by division, 1H26 y/y
         },
         edb_expectations_4q2026: { // v4.283 EDB Business Expectations survey (Sep-Oct 2026, 397 firms): manufacturing outlook
             outlook_net_balance_pct: 24, // Oct 2026-Mar 2027; 29% upbeat vs 5% pessimistic (prev survey +12%)
