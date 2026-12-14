@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.248 local build.
+Singapore Streets figures are from the v4.249 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.248 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.249 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,663,386 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,663,388 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,26 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.249 (S409 boot diagnostics: TDZ post bug + WebHID fixed:
+  Diagnostics probe (full CDP console args + Network events) on the
+  built bundle found RealisticGraphics.setupPostProcessing read
+  qo.postProcessing ~20 lines BEFORE `const qo` — TDZ ReferenceError
+  every boot, caught silently, so composer was always null and post
+  presets could never work. Since all presets keep postProcessing/
+  ssao false (direct-render decision), composer is now built only
+  when a preset enables it (no dead allocation). Hoisted qo.
+  Second finding: ControllerSupport called WebHID requestDevice at
+  boot with {vendorId,productId} (wrong shape — needs filters:[]) and
+  treated the returned array as a device; Chrome rejects it without a
+  user gesture. Now gesture-gated via Settings > Controls > Connect
+  DualSense, array handled, device.open() called. Probe after fix:
+  0 console errors, 0 network failures (was 1 TDZ warn + 8 GLTF
+  texture warns in one earlier QA run; texture warns did not
+  reproduce in clean probes — transient llvmpipe decode timing, all
+  GLB textures are embedded: 107 webp + 164 ktx2, 0 external URIs).
+  Tests: unit 167/167, integration PASS (version-sync 4.249 code 549).
+  APK 44,663,388 B (315 entries, 262 GLBs), SHA-256
+  `d756245db2935d1a27c0b360265a9003bf9d1ca1757402c171c2f5b1c8ea40eb`
 - v4.248 (S408 DOS HDB stock Jun 2026:
   data.gov.sg SINGSTAT Residential Dwellings (end-June stock,
   updated 19 Nov 2026): Total HDB Flats Jun 2026 = 1,177,601

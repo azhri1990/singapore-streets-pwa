@@ -36,7 +36,10 @@ export class ControllerSupport {
         
         this.setupControllerEvents();
         this.setupGamepadAPI();
-        this.setupWebHID();
+        // v4.249: no WebHID call at boot — requestDevice needs a user gesture
+        // (it always threw in headless/desktop and would prompt the player at
+        // startup). Advanced DualSense access is user-initiated from
+        // Settings > Controls ("Connect DualSense").
     }
     
     setupControllerEvents() {
@@ -82,27 +85,35 @@ export class ControllerSupport {
     }
     
     async setupWebHID() {
-        // Request DualSense via WebHID for advanced features (light bar, haptics)
+        // Request DualSense via WebHID for advanced features (light bar, haptics).
+        // v4.249: must be called from a user gesture (Settings > Controls button).
+        // Earlier version passed {vendorId, productId} instead of {filters:[...]}
+        // and treated requestDevice's array return as a single device.
         if (!navigator.hid) {
             console.log('[ControllerSupport] WebHID API not available (some browsers)')
-            return
+            return false
         }
+        if (this.hidDevice) return true;
         
         try {
-            this.hidDevice = await navigator.hid.requestDevice({
-                vendorId: 0x054c, // Sony vendor ID (1356)
-                productId: 0x0ce6, // DualSense USB product ID (also try 0x0bce for Bluetooth)
+            const devices = await navigator.hid.requestDevice({
+                filters: [
+                    { vendorId: 0x054c, productId: 0x0ce6 }, // Sony DualSense
+                    { vendorId: 0x054c, productId: 0x0bce }, // DualSense Bluetooth variant
+                ],
             })
+            const device = Array.isArray(devices) ? devices[0] : null
+            if (!device) return false // picker cancelled
+            this.hidDevice = device
+            this._hidWasOpened = false
+            try { await device.open?.(); this._hidWasOpened = true } catch (_) { /* open failure surfaces on first sendReport */ }
             
             // Verify it's a DualSense
-            const productName = await this.hidDevice.getProductName()
+            const productName = await device.getProductName()
             console.log('[ControllerSupport] WebHID DualSense acquired:', productName)
             
             // Set up event listeners for HID events
-            this.hidDevice.addEventListener('connectedstatechange', async (e) => { // v4.186
-                console.log('[ControllerSupport] HID device connected state:', e.connected)
-                this.isDualSense = e.connected
-            });
+            device.addEventListener('inputreport', () => { /* keep-alive; payloads unused */ }); // v4.249: HIDDevice has no connectedstatechange event
             
             // Light bar control: HID Report 0x06, Data = RGB (3 bytes)
             this.setLightBarColor = (r, g, b) => {
@@ -142,8 +153,10 @@ export class ControllerSupport {
             }
             
             console.log('[ControllerSupport] WebHID setup complete')
+            return true
         } catch (err) {
             console.warn('[ControllerSupport] WebHID setup failed (user denied):', err)
+            return false
         }
     }
     

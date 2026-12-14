@@ -288,10 +288,17 @@ export class RealisticGraphics {
 
         this.setupRenderer();
         this.setupLighting();
-        // Always build the composer (cheap until rendered); SingaporeGame
-        // picks per-frame via quality.postProcessing, so Graphics-app preset
-        // switches to High enable the hyper-real chain without a restart.
-        try { this.setupPostProcessing(); } catch (e) { console.warn('[RealisticGraphics] post failed:', e); this.composer = null; }
+        // v4.249 direct-render decision: every shipped preset keeps
+        // postProcessing/ssao false, so the composer is only built when a
+        // preset actually enables it — otherwise it was allocated and never
+        // rendered (and, before this fix, always threw: qo read before its
+        // declaration, leaving composer null every boot).
+        const qp = this.game.qualityManager?.get?.() || {};
+        if (qp.postProcessing || qp.ssao) {
+            try { this.setupPostProcessing(); } catch (e) { console.warn('[RealisticGraphics] post failed:', e); this.composer = null; }
+        } else {
+            this.composer = null;
+        }
         this.setupEnvironment();
         this.setupLOD();
         this.setupShadows();
@@ -378,6 +385,7 @@ export class RealisticGraphics {
         const scene = this.game.scene;
         const camera = this.game.camera;
         const renderer = this.game.renderer;
+        const qo = this.game.qualityManager?.get?.() || {}; // v4.249 hoisted: was read at the TAA block 20 lines before its declaration (TDZ throw)
 
         // EffectComposer (HalfFloat HDR buffer + DepthTexture for the
         // contact-shadows/volumetric depth passes, v4.67; pixel ratio
@@ -436,7 +444,6 @@ export class RealisticGraphics {
 
         // GTAO (Ground Truth Ambient Occlusion) — higher quality than SSAO
         // Used on Ultra preset; falls back to half-res SSAO on High.
-        const qo = this.game.qualityManager?.get?.() || {};
         const isMobile = this.game.qualityManager?.quality !== 'ultra';
         if (qo.ssao || qo.postProcessing) {
             const halfW = Math.max(320, Math.floor(window.innerWidth / 2));

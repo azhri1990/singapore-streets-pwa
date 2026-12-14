@@ -343,6 +343,7 @@ export class SettingsOverlay {
                     </div>
                     <div style="grid-column: 1/-1; padding: 12px; background: rgba(255,170,0,0.1); border-radius: 8px; border: 1px solid #ffaa00;">
                         <strong>Connected:</strong> <span id="ctrl-gamepad-status" style="color: ${this.game?.controllerSupport?.connected ? '#0f0' : '#f44'}">${this.game?.controllerSupport?.connected ? 'Gamepad Connected' : 'No Gamepad'}</span>
+                        <button id="ctrl-webhid" style="margin-left: 12px; padding: 8px 12px; border: 1px solid #ffaa00; border-radius: 6px; background: rgba(255,170,0,0.15); color: #fff; cursor: pointer; touch-action: manipulation;">Connect DualSense (WebHID)</button>
                     </div>
                 </div>
             </div>
@@ -606,6 +607,21 @@ export class SettingsOverlay {
         this.container.querySelectorAll('.remap-btn').forEach(btn => {
             btn.addEventListener('click', () => this.startRemap(btn.dataset.action, btn)); // v4.186
         });
+
+        // v4.249: WebHID DualSense access is user-gesture gated (was a boot-time
+        // requestDevice call that always threw). Picker opens on tap only.
+        const webhidBtn = this.container.querySelector('#ctrl-webhid');
+        if (webhidBtn) {
+            webhidBtn.addEventListener('click', async () => {
+                const cs = this.game.controllerSupport;
+                if (!cs?.setupWebHID) { webhidBtn.textContent = 'WebHID unavailable'; return; }
+                webhidBtn.disabled = true;
+                webhidBtn.textContent = 'Waiting for picker…';
+                const ok = await cs.setupWebHID();
+                webhidBtn.disabled = false;
+                webhidBtn.textContent = ok ? 'DualSense connected ✓' : 'Connect DualSense (WebHID)';
+            });
+        }
 
         // Update gamepad status (v4.102: tracked + cleared on rebind —
         // bindControlsEvents runs again after resetToDefaults UI rebuild,
