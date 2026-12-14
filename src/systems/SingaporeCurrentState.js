@@ -426,6 +426,15 @@ export const SingaporeCurrentState = {
             street_hail_daily_trips_k: 40, ride_hail_daily_trips_k: 600, // average daily trips Oct-26 ('000)
             tdvl_holders: 88216, pdvl_holders: 64848 // valid vocational licence holders, Oct-26
         },
+        coe_quota_nov26_jan27: { // v4.282 LTA COE quota allocation Annex A: Nov 2026-Jan 2027 bidding exercises
+            total: 19298, prev_quarter_total: 19085, // Aug-Oct 2026
+            by_category: { A: 7134, B: 5707, C: 1873, D: 3004, E: 1580 },
+            growth_policy: '0% per annum for Cat A, B and D until 31 Jan 2028; Cat C 0.25% per annum'
+        },
+        taxi_qos_sep2026: { // v4.282 LTA QoS standards for Sep 2026 (SSOL taxi operators)
+            demerit_point_fails: ['Prime', 'Trans-Cab'], // standard: ≤6 demerit points per first 100k trips
+            note: 'all SSOL operators passed accident and inspection standards; RSOL (ride-hail) operators all pass'
+        },
         autonomous_vehicles: 'trial_phase'
     },
     

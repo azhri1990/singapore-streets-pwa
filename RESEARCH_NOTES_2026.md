@@ -273,6 +273,14 @@
 - **Rail length cross-check (LTA Rail Length 2025 PDF)**: end-2025 all-rail length
   271.3 km (MRT 242.5 + LRT 28.8), unchanged from end-2024 — matches wired state;
   TEL5/DTL3e add 4.3 km from 26 Dec 2026.
+- **COE quarterly quota Nov 2026-Jan 2027 (LTA quota allocation Annex A)**: total
+  19,298 COEs (Cat A 7,134; B 5,707; C 1,873; D 3,004; E 1,580), up from 19,085 in
+  Aug-Oct 2026; vehicle population growth held at 0% p.a. for Cat A/B/D until
+  31 Jan 2028 (Cat C 0.25% p.a.); deregistrations Oct 2025-Sep 2026 totalled 79,779.
+- **Taxi QoS Sep 2026 (LTA)**: on the demerit-points standard (≤6 points per first
+  100k trips), Prime and Trans-Cab failed while the other SSOL taxi operators passed;
+  all SSOL operators passed accident and inspection standards, and all RSOL
+  (ride-hail) operators passed their standards.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

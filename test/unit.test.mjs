@@ -1736,6 +1736,10 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.transport.p2p_oct2026.ride_hail_daily_trips_k, 600, 'ride-hail 600k trips/day Oct-26');
   assert.equal(cs.SingaporeCurrentState.transport.p2p_oct2026.street_hail_daily_trips_k, 40, 'street-hail 40k trips/day Oct-26');
   assert.equal(cs.SingaporeCurrentState.transport.p2p_oct2026.tdvl_holders, 88216, 'TDVL holders Oct-26 88,216');
+  // v4.282 LTA COE quota Nov26-Jan27 + taxi QoS Sep26 fails
+  assert.equal(cs.SingaporeCurrentState.transport.coe_quota_nov26_jan27.total, 19298, 'COE quota Nov26-Jan27 total 19,298 (LTA)');
+  assert.equal(cs.SingaporeCurrentState.transport.coe_quota_nov26_jan27.by_category.A, 7134, 'Cat A quota 7,134 for Nov26-Jan27');
+  assert.deepEqual(cs.SingaporeCurrentState.transport.taxi_qos_sep2026.demerit_point_fails, ['Prime', 'Trans-Cab'], 'QoS demerit fails Sep-26');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');
