@@ -54,6 +54,7 @@ export const SingaporeCurrentState = {
             unemployment_citizen_sep: 3.1, // from 3.0% in Aug 2026
             retrenchments_3q: 4800, // from 4,620 in 2Q 2026
             retrenchments_2q: 4620,
+            employment_growth_2q2026: 11400, // v4.279 MOM: total employment +11,400 in 2Q26 (3Q25: +25,100) comparatives
             retrenchment_incidence_per_1000: 2.0 // unchanged; business reorganisation main driver
         },
         gdp_q3_2026_yoy: 6.1, // v4.264 METI Economic Survey 3Q26 (24 Nov 2026): +6.1% y/y, easing from +6.4% in 2Q
@@ -401,6 +402,12 @@ export const SingaporeCurrentState = {
             new_mrt_line_2027: 'none scheduled to open in 2027',
             rts_link: 'Johor Bahru RTS Link expected to start passenger service Feb 2027, subject to safety approvals',
             jrl_stage_1: 'target around mid-2028; interim shuttle buses planned from 2H 2027'
+        },
+        rail_reliability_oct2026: { // v4.279 LTA rail service reliability (updated 19 Nov 2026; Oct-26 provisional, 12-month moving average)
+            overall_mkbf_train_km: 3140000, // mean km between delays >5 min, overall MRT network
+            overall_mkbf_sep2026: 3380000,
+            overall_mkbf_nov2025: 1610000,
+            by_line_oct2026: { NSL: 2490000, EWL: 3360000, NEL: 4510000, CCL: 1970000, DTL: 4180000 }
         },
         autonomous_vehicles: 'trial_phase'
     },

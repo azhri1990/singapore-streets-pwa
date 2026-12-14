@@ -248,6 +248,15 @@
 - **Producer prices (DOS PPI, manufactured products)**: +48.9% y/y in Oct 2026,
   accelerating from +47.5% in Sep and +40.1% in Aug — an all-time-high pace amid
   AI/electronics demand and energy prices (via SBR reporting; DOS news slug unresolved).
+- **Rail reliability (LTA, updated 19 Nov 2026; Oct-26 provisional)**: overall MRT
+  network MKBF (12-month moving average, train-km between delays >5 min) 3,140,000 in
+  Oct-26 (Sep-26: 3,380,000; Nov-25: 1,610,000) — roughly double the year-ago level.
+  By line Oct-26: NSL 2,490,000; EWL 3,360,000; NEL 4,510,000; CCL 1,970,000
+  (down from Sep 2,570,000); DTL 4,180,000.
+- **Employment comparatives (MOM)**: total employment grew +27,700 in 3Q 2026 vs
+  +11,400 in 2Q 2026 and +25,100 in 3Q 2025; resident growth led by essential and
+  public services, non-resident growth accounted for the majority mainly in
+  construction and manufacturing.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
