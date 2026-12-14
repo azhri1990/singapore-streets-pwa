@@ -68,9 +68,16 @@
 - **Median gross monthly income, Jun 2026 (MOM Advance Release 2026, 27 Nov 2026)**:
   S$6,021 incl employer CPF (from S$5,775; +4.3% nominal, easing from 5.0%; +2.2% real),
   S$5,250 excl CPF; P20 S$3,270 (+3.4% from S$3,164). First time median tops S$6,000.
-- **Healthcare capacity, 2024 (MOH)**: 20 acute hospitals; 12,767 acute beds
-  (12,025 in 2022, 12,620 in 2023); 291 doctors per 100,000 people; 7.8 nurses per 1,000;
-  16,753 doctors in 2023 (63% public, 29% private, ~8% not in active practice).
+- **Healthcare capacity, 2025-26 (MOH)**: 20 acute hospitals; 12,767 acute beds
+  (12,025 in 2022, 12,620 in 2023, 12,767 in 2025 after Woodlands Health opened mid-2024);
+  291 doctors per 100,000 people and 698 nurses per 100,000 (2024); 16,753 doctors in 2023.
+  MOH models ~80% average public-hospital bed occupancy and recommends staying below 85%;
+  Sengkang General averaged 94% in 2026 (95%+ on about half of days) with a 6.6-hour median
+  ward wait, the longest that year; A&E averages 3,200 patients on Mondays vs 2,430 Saturdays.
+- **Unemployment by group, 2026 advance (MOM, 27 Nov 2026)**: non-PMET resident
+  unemployment rose from 2.8% to 3.5%, back to 2023-24 levels; PMET held at 2.7%.
+- **Tourism receipts (STB)**: 2025 record S$32.8B on 16.9M arrivals; 2026 forecast
+  S$31.0-32.5B on 17-18M arrivals, with average spend per visitor expected to moderate.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

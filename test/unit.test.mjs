@@ -1586,6 +1586,15 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.healthcare.doctors_per_1000, 2.91, '291 doctors per 100,000, 2024');
   assert.equal(cs.SingaporeCurrentState.aviation.changi_passengers_2026_ytd, 58300000, 'Changi 58.3M passenger movements Jan-Oct 2026 (CAG)');
   assert.equal(cs.SingaporeCurrentState.aviation.changi_october_2026, 6020000, 'Changi October 2026 6.02M');
+  // v4.258 PMET/non-PMET + tourism receipts + hospital occupancy
+  assert.equal(cs.SingaporeCurrentState.economy.unemployment_pmet, 2.7, 'PMET unemployment steady 2.7% (2026 advance)');
+  assert.equal(cs.SingaporeCurrentState.economy.unemployment_non_pmet, 3.5, 'non-PMET unemployment 2.8% -> 3.5%');
+  assert.equal(cs.SingaporeCurrentState.economy.income_growth_real_p20, 1.3, 'P20 real income growth 1.3% in 2026');
+  assert.equal(cs.SingaporeCurrentState.tourism.arrivals_2025, 16900000, '2025 arrivals 16.9M');
+  assert.equal(cs.SingaporeCurrentState.tourism.receipts_2025, 32800000000, '2025 tourism receipts S$32.8B record');
+  assert.equal(cs.SingaporeCurrentState.healthcare.sengkang_bor_2026, 94, 'Sengkang average BOR 94% in 2026');
+  assert.equal(cs.SingaporeCurrentState.healthcare.ae_monday_patients, 3200, 'Monday A&E attendance 3,200');
+  assert.equal(cs.SingaporeCurrentState.healthcare.period, '2025-2026', 'healthcare data period 2025-2026');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

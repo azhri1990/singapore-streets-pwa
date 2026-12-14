@@ -45,12 +45,15 @@ export const SingaporeCurrentState = {
         gdp_growth: 5.0, // v4.235 real GDP growth 2025 (MTI final est. Feb 2026; advance was 4.8%)
         unemployment: 2.0, // v4.240 overall annual avg 2025 (MOM); resident 2.8, citizen 3.0
         unemployment_resident: 2.8,
+        unemployment_pmet: 2.7, // v4.258 2026 advance: broadly steady
+        unemployment_non_pmet: 3.5, // v4.258 2026 advance: up from 2.8%, back to 2023-24 levels
         inflation: 0.9, // v4.235 CPI-All Items full-year 2025 (DOS; was stale 2.5)
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
         income_p20: 3270, // 20th percentile incl employer CPF, +3.4% y/y (from 3,164)
         income_growth_nominal: 4.3, // 2026 advance; eased from 5.0% in 2025
         income_growth_real: 2.2, // after inflation
+        income_growth_real_p20: 1.3, // 20th percentile real growth, from 3.6% in 2025 (MOM 2026 advance)
         min_wage: null, // No minimum wage (progressive wage model)
         currency: 'SGD',
         exchange_rate_usd: 1.35
@@ -73,6 +76,9 @@ export const SingaporeCurrentState = {
         arrivals_2026_ytd: 14000000, // v4.256 ~14.0M international arrivals Jan-Oct 2026 (STB, Nov 2026)
         arrivals_2026_yoy: -0.015, // 1.5% below the same period of 2025 (Jan-Sep was -1.7%)
         october_2026_arrivals: 1390000, // 1.39M in Oct 2026, +0.5% y/y (STB)
+        arrivals_2025: 16900000, // 2025 full year, post-pandemic high (STB)
+        receipts_2025: 32800000000, // S$32.8B tourism receipts, all-time record (STB)
+        receipts_2026_forecast: 'S$31.0-32.5 billion (STB, Feb 2026)',
         forecast_2026: '17-18 million arrivals (STB, Feb 2026)',
         period: '2026-01..2026-10'
     },
@@ -88,12 +94,18 @@ export const SingaporeCurrentState = {
     },
 
     healthcare: {
-        acute_hospitals: 20, // MOH, 2024 (19 in 2022, 20 in 2023-24)
-        acute_beds: 12767, // MOH, 2024 (12,025 in 2022 -> 12,620 in 2023 -> 12,767 in 2024)
+        acute_hospitals: 20, // MOH, 2025 (19 in 2023, 20 in 2024-25)
+        acute_beds: 12767, // MOH, 2025 (12,025 in 2022 -> 12,620 in 2023 -> 12,767 in 2025 after Woodlands Health opened mid-2024)
+        avg_bor_target: 80, // MOH modelled annual average public-hospital bed occupancy rate
+        bor_recommended_max: 85, // MOH: below 85% leaves surge capacity
+        sengkang_bor_2026: 94, // highest in 2026; 95%+ on about half of all days
+        ward_wait_hours_median: 6.6, // longest median wait for a ward bed in 2026 (Sengkang General)
+        ae_monday_patients: 3200, // average Monday A&E attendance; busiest day
+        ae_saturday_patients: 2430, // average Saturday
         doctors_per_1000: 2.91, // 291 per 100,000, 2024 (MOH; Western Pacific avg 232)
         nurses_per_1000: 7.8, // MOH health-facilities table, latest year
         doctors_total_2023: 16753, // 63% public, 29% private, ~8% not in active practice
-        period: '2024'
+        period: '2025-2026'
     },
 
     transport: {
