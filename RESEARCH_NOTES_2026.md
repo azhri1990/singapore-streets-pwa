@@ -232,6 +232,14 @@
   disposable income 1.08x (Q2 2025: 1.04x); household liabilities +8.3% y/y in Q2
   2026; housing loan NPL ratio 0.2% (10-year average 0.35%). Note: MAS PDF/landing
   page bot-walled direct fetch; figures via research compilation of the FSR.
+- **Tourism receipts components 1H 2026 (STB YTD series; Annex A cross-check)**:
+  shopping S$2,572M (+2.9% y/y), sightseeing/entertainment/gaming S$3,576M (+2.3%),
+  other components S$4,908M (+1.6%), accommodation S$2,426M (-5.3%), food & beverage
+  S$2,233M (-6.2%). Derived Q2 2026 receipts S$7,204M (1H minus Q1), -6.2% y/y.
+- **Q4 2026 events calendar (STB media note)**: BTS WORLD TOUR 'ARIRANG' four nights
+  (17, 19, 20, 22 Dec) at the National Stadium; Singapore FinTech Festival 2026
+  (18-20 Nov); BYD Singapore International Marathon (4-6 Dec, World Athletics Gold
+  Label); Tour de France EFGH Singapore Criterium (7-8 Nov).
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

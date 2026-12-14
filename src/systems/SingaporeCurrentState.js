@@ -231,6 +231,16 @@ export const SingaporeCurrentState = {
             sightseeing_gaming: 3576,
             other: 4908
         },
+        receipts_1h2026_components_yoy_pct: { // v4.277 computed from STB YTD series (1H26 vs 1H25, S$M) + Annex A cross-check
+            accommodation: -5.3, food_beverage: -6.2, shopping: 2.9, sightseeing_gaming: 2.3, other: 1.6
+        },
+        receipts_q2_2026: 7204000000, // v4.277 derived: 1H S$15,715M minus Q1 S$8,511M (STB YTD series)
+        receipts_q2_2026_yoy: -0.062, // vs Q2 2025 S$7,679M derived likewise
+        events_q4_2026: [ // v4.277 STB media note event calendar (15 Oct 2026)
+            { name: 'BTS WORLD TOUR ARIRANG', dates: '17, 19, 20, 22 Dec 2026 (4 nights)' },
+            { name: 'Singapore FinTech Festival 2026', dates: '18-20 Nov 2026' },
+            { name: 'BYD Singapore International Marathon', dates: '4-6 Dec 2026' }
+        ],
         receipts_q3_status: 'Q3 2026 not yet released (STB quarterly series ends at 2Q)',
         source_markets_2026: { // Jan-Oct 2026 arrivals (STB, Nov 2026)
             mainland_china: { arrivals: 2900000, yoy: 0.05 }, // largest market
