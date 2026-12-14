@@ -177,7 +177,10 @@ export const SingaporeCurrentState = {
             transport_storage_sgd_b: 285.8, transport_storage_yoy_pct: 20.1,
             ict_sgd_b: 198.7, professional_sgd_b: 65.1,
             sme_yoy_pct: 7.5, non_sme_yoy_pct: 17.6,
-            foreign_share_transport_pct: 89.1 // foreign enterprises' share of transport services trade (S$336.7B)
+            foreign_share_transport_pct: 89.1, // foreign enterprises' share of transport services trade (S$336.7B)
+            sme_exports_yoy_pct: 9.9, non_sme_exports_yoy_pct: 17.0, // v4.293 DOS STEC 2024 growth table
+            local_exports_yoy_pct: 15.5, foreign_exports_yoy_pct: 17.8,
+            sme_imports_yoy_pct: 5.2, non_sme_imports_yoy_pct: 18.3
         },
         total_trade_oct2026_yoy_pct: { merchandise: 50.7, exports: 55.8, imports: 44.9 }, // v4.289 Enterprise SG monthly Oct 2026
         labour_force_2026: { // v4.274 MOM Labour Force in Singapore Advance Release 2026 (CLFS; full report end-Jan 2027)

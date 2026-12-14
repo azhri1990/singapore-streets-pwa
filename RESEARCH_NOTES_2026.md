@@ -350,6 +350,10 @@
 - **Arrivals by mode of transport, Jan-Sep 2026 (STB IVA via compilation)**:
   Air 10,146,142 (80.2% of arrivals), Sea 1,192,126 (9.4%), Land 1,312,516
   (10.4%) — summing to the Jan-Sep total of ~12.7M.
+- **Services trade growth by enterprise type, 2024 (DOS STEC)**: SME exports
+  +9.9%, imports +5.2% (total +7.5%); non-SME exports +17.0%, imports +18.3%
+  (total +17.6%); majority-local enterprises exports +15.5%, imports +13.5%
+  (total +16.2%); majority-foreign exports +17.8%, imports +11.3% (total +12.5%).
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
