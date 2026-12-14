@@ -383,7 +383,8 @@
   Miscellaneous weights: 395 / 456 / 417. 2H25 comparatives: overall CPI
   lowest-20% +0.4%, middle-60% +0.9%, highest-20% +1.2%; Transport
   +2.6%/+2.7%/+3.6% (accelerating to +5.9%/+6.1%/+4.6% in 1H26);
-  Health +1.5%/+3.2%/+4.4%.
+  Health +1.5%/+3.2%/+4.4%; Food +1.2%/+1.2%/+1.1%; ICT -2.1%/-2.3%/-2.2%;
+  Education -2.3%/+0.8%/+2.0%.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
