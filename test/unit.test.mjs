@@ -1731,6 +1731,11 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.transport.monthly_ridership_2025.mrt_dec2025_daily, 3261000, 'MRT Dec-25 trough 3,261k/day');
   assert.equal(cs.SingaporeCurrentState.housing.ura_commercial_q3_2026.office_price_index, 112.2, 'office price index 112.2 (URA 3Q26)');
   assert.equal(cs.SingaporeCurrentState.housing.ura_commercial_q3_2026.office_vacancy_pct, 10.0, 'office vacancy 10.0% 3Q26');
+  // v4.281 LTA P2P fleet and trips Oct 2026
+  assert.equal(cs.SingaporeCurrentState.transport.p2p_oct2026.taxi_fleet_total, 11709, 'taxi fleet Oct-26 11,709 (LTA P2P)');
+  assert.equal(cs.SingaporeCurrentState.transport.p2p_oct2026.ride_hail_daily_trips_k, 600, 'ride-hail 600k trips/day Oct-26');
+  assert.equal(cs.SingaporeCurrentState.transport.p2p_oct2026.street_hail_daily_trips_k, 40, 'street-hail 40k trips/day Oct-26');
+  assert.equal(cs.SingaporeCurrentState.transport.p2p_oct2026.tdvl_holders, 88216, 'TDVL holders Oct-26 88,216');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

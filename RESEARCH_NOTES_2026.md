@@ -265,6 +265,14 @@
   price index 112.2 (+0.8% q/q), retail price index 105.5 (+1.1% q/q); office
   rental index 203.4 (+0.8% q/q, +1.8% y/y) with office vacancy 10.0%; retail
   rental index 81.2 (+0.7% q/q, +1.4% y/y) with retail vacancy 6.5%.
+- **P2P fleet and trips 2026 (LTA P2P Info 2026)**: taxi fleet shrank from 12,178
+  (Jan-26) to 11,709 (Oct-26) — Comfort 5,496, CityCab 1,707, Trans-Cab 1,695,
+  Strides Premier 1,685, Prime 517, GrabCab 605 (up from 345 in Jan), Yellow-Top 4;
+  average daily trips Oct-26: street-hail 40,000 (Jan: 52,000) vs ride-hail 600,000
+  (Jan: 565,000); valid TDVL holders 88,216, PDVL holders 64,848 (Oct-26).
+- **Rail length cross-check (LTA Rail Length 2025 PDF)**: end-2025 all-rail length
+  271.3 km (MRT 242.5 + LRT 28.8), unchanged from end-2024 — matches wired state;
+  TEL5/DTL3e add 4.3 km from 26 Dec 2026.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

@@ -420,6 +420,12 @@ export const SingaporeCurrentState = {
             mrt_dec2025_daily: 3261000, // school-holiday trough
             bus_peak_daily: 4025000, bus_dec2025_daily: 3544000
         },
+        p2p_oct2026: { // v4.281 LTA P2P Info 2026: point-to-point fleet and trips, Oct 2026
+            taxi_fleet_total: 11709, taxi_fleet_jan2026: 12178,
+            comfort_taxis: 5496, grabcab_taxis: 605, // GrabCab fleet growing from 345 in Jan-26
+            street_hail_daily_trips_k: 40, ride_hail_daily_trips_k: 600, // average daily trips Oct-26 ('000)
+            tdvl_holders: 88216, pdvl_holders: 64848 // valid vocational licence holders, Oct-26
+        },
         autonomous_vehicles: 'trial_phase'
     },
     
