@@ -123,6 +123,14 @@
 - **Retail Oct 2026 (DOS, 7 Dec 2026)**: retail sales +1.5% y/y (ex-motor vehicles +2.1%),
   F&B services +0.8%; petrol service stations +20.8% y/y mainly on higher petrol prices;
   furniture & household +8.9%, computer & telecom +7.5%, cosmetics/medical +6.0%.
+- **CPI Oct 2026 (DOS/MAS, 23 Nov 2026)**: CPI-All Items +1.9% y/y (from +2.2% in Sep),
+  -0.3% m/m; MAS Core Inflation +1.5% y/y (from +2.0%), projected to average 1.5-2.0% in 2026.
+- **NODX monthly Oct 2026 (Enterprise SG, 17 Nov 2026)**: +79.8% y/y (Sep +68.3%);
+  electronic NODX +73.9% (Sep +107.6%), non-electronic +81.9%, non-oil re-exports +48.1%;
+  Jan-Oct 2026 NODX +33.6% y/y; NODX to the US +214.6% (pharmaceuticals-led).
+- **COE exercise 9 Dec 2026, 1st December (LTA OneMotoring)**: 4,203 bids received for
+  3,236 quota — Cat A 1,482 bids/1,189 quota at S$128,790; Cat B 1,139/951 at S$128,989;
+  Cat C 486/317 at S$93,001; Cat D 565/510 at S$10,501; Cat E 531/269 at S$128,889.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

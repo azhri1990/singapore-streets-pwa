@@ -1649,6 +1649,13 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.nodx_electronics_3q_yoy, 117.0, 'electronics NODX +117.0%');
   assert.equal(cs.SingaporeCurrentState.economy.retail_oct_2026_yoy, 1.5, 'retail Oct26 +1.5% y/y (DOS)');
   assert.equal(cs.SingaporeCurrentState.economy.petrol_station_sales_oct_2026_yoy, 20.8, 'petrol station sales +20.8% Oct26');
+  // v4.265 CPI Oct 2026 + NODX Oct monthly + COE exercise detail
+  assert.equal(cs.SingaporeCurrentState.economy.cpi_oct_2026_yoy, 1.9, 'CPI Oct26 +1.9% y/y (DOS/MAS)');
+  assert.equal(cs.SingaporeCurrentState.economy.mas_core_oct_2026_yoy, 1.5, 'MAS core Oct26 +1.5%');
+  assert.equal(cs.SingaporeCurrentState.economy.nodx_oct_2026_yoy, 79.8, 'NODX Oct26 +79.8% (Enterprise SG)');
+  assert.equal(cs.SingaporeCurrentState.economy.nodx_electronics_oct_2026_yoy, 73.9, 'electronics NODX Oct26 +73.9%');
+  assert.equal(cs.SingaporeCurrentState.transport.coe_exercise_dec2026_1.total_bids, 4203, '9 Dec COE exercise 4,203 bids (LTA)');
+  assert.equal(cs.SingaporeCurrentState.transport.coe_exercise_dec2026_1.total_quota, 3236, '9 Dec COE quota 3,236');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

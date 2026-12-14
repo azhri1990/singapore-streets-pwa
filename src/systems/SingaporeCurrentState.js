@@ -69,6 +69,14 @@ export const SingaporeCurrentState = {
         retail_ex_motor_oct_2026_yoy: 2.1,
         fnb_services_oct_2026_yoy: 0.8, // food & beverage services sales Oct 2026 (DOS)
         petrol_station_sales_oct_2026_yoy: 20.8, // petrol service stations +20.8% y/y on higher petrol prices (DOS)
+        cpi_oct_2026_yoy: 1.9, // v4.265 CPI-All Items Oct 2026 +1.9% y/y (from +2.2% Sep), -0.3% m/m (DOS/MAS, 23 Nov 2026)
+        mas_core_oct_2026_yoy: 1.5, // MAS Core Inflation Oct 2026 +1.5% y/y, eased from +2.0% in Sep
+        mas_core_forecast_2026_avg: '1.5-2.0% (MAS, Oct 2026 statement)',
+        nodx_oct_2026_yoy: 79.8, // v4.265 Enterprise SG monthly Oct 2026 (17 Nov): NODX +79.8% y/y, extending +68.3% in Sep
+        nodx_electronics_oct_2026_yoy: 73.9, // electronic NODX +73.9% in Oct (Sep: +107.6%) on AI demand
+        nodx_nonelectronics_oct_2026_yoy: 81.9, // non-electronic NODX +81.9% in Oct (Sep: +54.1%)
+        nodx_jan_oct_2026_yoy: 33.6, // NODX Jan-Oct 2026 +33.6% y/y
+        norx_oct_2026_yoy: 48.1, // non-oil re-exports +48.1% in Oct 2026
         inflation: 0.9, // v4.235 CPI-All Items full-year 2025 (DOS; was stale 2.5)
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
@@ -217,6 +225,13 @@ export const SingaporeCurrentState = {
         coe_category_d: 10501, // 9 Dec 2026 motorcycles
         coe_category_e: 128889, // 9 Dec 2026 open category, -5.2% from 136,000
         coe_round: '2026-12-09',
+        coe_exercise_dec2026_1: { // v4.265 LTA OneMotoring results, 9 Dec 2026 1st exercise
+            total_quota: 3236,
+            total_bids: 4203,
+            cat_a_quota: 1189, cat_a_bids: 1482,
+            cat_b_quota: 951, cat_b_bids: 1139,
+            cat_e_quota: 269
+        },
         petrol_95_per_litre: 3.56, // 12 Dec 2026 pump price, SGD/L (pricehip: S$3.50 Smart Energy - S$3.60 Esso/Sinopec; majors 3.56)
         erp_gantries: 33,
         erp_note: '33 operational gantries charge until 31 Dec 2026; all 95 removed/modified by Jun 2027',
