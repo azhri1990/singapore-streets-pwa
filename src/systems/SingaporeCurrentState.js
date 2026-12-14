@@ -63,11 +63,11 @@ export const SingaporeCurrentState = {
         rail_network_km: 271.3, // v4.226 verified Oct 2026 (DOS via Propkaki compilation)
         rail_network_km_post_tel5: 275.6, // v4.246 TEL5 2.1km + DTL3e 2.2km = +4.3km from 26 Dec 2026 (LTA)
         mrt_daily_rides: 3490000,
-        bus_services: 350,
+        bus_services: 360, // v4.247 ~360 routes (LTA presentation Jun 2026; LTA site: more than 350 daily)
         electric_buses_2026: '660 e-buses (incl. first large e-double-decker order) deploying from end-2026', // v4.216 LTA
         electric_targets: '50% electric bus fleet by 2030, 100% cleaner-energy by 2040',
-        taxi_fleet: 12000,
-        private_hire: 70000,
+        taxi_fleet: 11827, // v4.247 LTA vehicle population Sep 2026 (M06B); P2P fleet Oct-26: 11,709
+        private_hire: 98621, // v4.247 private-hire cars Sep 2026 (LTA M06B summary; was stale 70,000)
         coe_category_a: 128790, // v4.227: 9 Dec 2026 exercise (LTA results)
         coe_category_b: 128989, // v4.227: Cat B back above Cat A
         erp_gantries: 33,
