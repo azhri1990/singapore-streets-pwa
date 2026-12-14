@@ -1429,7 +1429,9 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   const loc = await import('../src/world/SingaporeLocations.js');
   assert.ok(loc.SingaporeAreas.punggol.landmarks.some(l => l.includes('Punggol Coast')), 'Punggol Coast landmarks');
   assert.equal(cs.SingaporeCurrentState.transport.mrt_stations, 146, 'Oct 2026 MRT station count (v4.226)');
-  assert.equal(cs.SingaporeCurrentState.transport.rail_network_km, 271.3, 'MRT km 2025 figure');
+  assert.equal(cs.SingaporeCurrentState.transport.rail_network_km, 271.3, 'MRT km Oct 2026 figure');
+  assert.equal(cs.SingaporeCurrentState.transport.mrt_stations_post_tel5, 149, 'stations after TEL5/DTL3e 26 Dec 2026 (v4.246)');
+  assert.equal(cs.SingaporeCurrentState.transport.rail_network_km_post_tel5, 275.6, 'rail km after +4.3km TEL5/DTL3e (v4.246)');
   assert.equal(cs.SingaporeCurrentState.economy.gdp, 790000000000, 'nominal GDP 2025 S$790B (v4.227)');
   assert.equal(cs.SingaporeCurrentState.transport.coe_category_a, 128790, 'Dec 2026 Cat A COE');
   assert.equal(cs.SingaporeCurrentState.transport.coe_category_b, 128989, 'Dec 2026 Cat B COE');

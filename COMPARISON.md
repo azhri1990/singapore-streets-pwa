@@ -2,11 +2,11 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.245 local build.
+Singapore Streets figures are from the v4.246 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.245 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.246 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
 | Install size | 44,663,386 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
@@ -4567,6 +4567,16 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.246 (S406 post-TEL5 network totals:
+  LTA: TEL5 Bayshore-Sungei Bedok ~2.1km + DTL3e Sungei Bedok-Expo
+  ~2.2km = +4.3km track. New fields mrt_stations_post_tel5=149 and
+  rail_network_km_post_tel5=275.6 (271.3+4.3) effective 26 Dec 2026;
+  headline 146/271.3 retained until opening (matches S403 gate).
+  Stale "MRT span 2025" comment corrected to Oct 2026 verified.
+  Tests: post-opening asserts. Unit 167/167, integration PASS
+  (version-sync 4.246 code 546).
+  APK 44,663,386 B (315 entries, 262 GLBs), SHA-256
+  `3ad211a66172faacbeb3dddb3caa68f953f42685541a88347e78acf33f27ecd9`
 - v4.245 (S405 PIB 2026 citizen/PR split:
   Population in Brief 2026 (25 Sep 2026, Jun 2026 reference):
   citizens 3.68M, PRs 0.55M, non-residents 1.98M, residents 4.23M,

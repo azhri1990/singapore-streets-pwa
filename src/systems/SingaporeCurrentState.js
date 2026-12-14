@@ -58,8 +58,10 @@ export const SingaporeCurrentState = {
     
     transport: {
         mrt_lines: 6,
-        mrt_stations: 146, // v4.226 verified Oct 2026 (Propkaki/LTA, interchanges counted once; 149 after TEL5/DTL3e open 26 Dec 2026)
-        rail_network_km: 271.3, // MRT span 2025 (DOS via Propkaki compilation)
+        mrt_stations: 146, // v4.226 verified Oct 2026 (Propkaki/LTA, interchanges counted once)
+        mrt_stations_post_tel5: 149, // v4.246 from 26 Dec 2026: +Bedok South, Sungei Bedok, Xilin (LTA)
+        rail_network_km: 271.3, // v4.226 verified Oct 2026 (DOS via Propkaki compilation)
+        rail_network_km_post_tel5: 275.6, // v4.246 TEL5 2.1km + DTL3e 2.2km = +4.3km from 26 Dec 2026 (LTA)
         mrt_daily_rides: 3490000,
         bus_services: 350,
         electric_buses_2026: '660 e-buses (incl. first large e-double-decker order) deploying from end-2026', // v4.216 LTA
