@@ -184,7 +184,12 @@ export const SingaporeCurrentState = {
                 health: { lowest20: 1.5, middle60: 3.2, highest20: 4.4 },
                 food: { lowest20: 1.2, middle60: 1.2, highest20: 1.1 }, // v4.304 DOS Annex % table 2H25
                 ict: { lowest20: -2.1, middle60: -2.3, highest20: -2.2 },
-                education: { lowest20: -2.3, middle60: 0.8, highest20: 2.0 }
+                education: { lowest20: -2.3, middle60: 0.8, highest20: 2.0 },
+                clothing: { lowest20: -0.5, middle60: -0.5, highest20: -0.8 }, // v4.305 DOS Annex % table 2H25
+                housing: { lowest20: 0.3, middle60: 0.3, highest20: 0.2 },
+                durables: { lowest20: -0.2, middle60: -0.4, highest20: -0.3 },
+                recreation: { lowest20: -1.1, middle60: -0.8, highest20: -0.9 },
+                misc: { lowest20: -1.3, middle60: -0.1, highest20: 0.2 }
             },
             transport_inflation_1h2026_pct: { lowest20: 5.9, middle60: 6.1, highest20: 4.6 }, // v4.298 DOS income-group CPI by division, 1H26 y/y
             division_yoy_1h2026_pct: { // v4.299 DOS income-group CPI by division, 1H26 y/y

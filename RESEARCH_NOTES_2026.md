@@ -384,7 +384,10 @@
   lowest-20% +0.4%, middle-60% +0.9%, highest-20% +1.2%; Transport
   +2.6%/+2.7%/+3.6% (accelerating to +5.9%/+6.1%/+4.6% in 1H26);
   Health +1.5%/+3.2%/+4.4%; Food +1.2%/+1.2%/+1.1%; ICT -2.1%/-2.3%/-2.2%;
-  Education -2.3%/+0.8%/+2.0%.
+  Education -2.3%/+0.8%/+2.0%. Remaining 2H25 divisions by group (L20/M60/
+  H20): Clothing -0.5%/-0.5%/-0.8%; Housing +0.3%/+0.3%/+0.2%; Durables
+  -0.2%/-0.4%/-0.3%; Recreation -1.1%/-0.8%/-0.9%; Miscellaneous
+  -1.3%/-0.1%/+0.2%.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
