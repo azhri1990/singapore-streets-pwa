@@ -1701,6 +1701,7 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.demand_3q2026_yoy.gfcf, 6.5, 'GFCF 3Q26 +6.5%');
   assert.equal(cs.SingaporeCurrentState.economy.demand_3q2026_yoy.services_trade, 14.6, 'services trade 3Q26 +14.6%');
   assert.ok(cs.SingaporeCurrentState.climate_dec_2026.first_fortnight_rainfall.startsWith('slightly above'), 'Dec 1st-fortnight rainfall above average (NEA)');
+  assert.equal(cs.SingaporeCurrentState.climate_dec_2026.nov_2nd_fortnight_peak_rainfall_mm, 105.0, 'late-Nov peak daily rainfall 105.0mm (NEA review, v4.324)');
   // v4.274 MTI services trade/BOP 3Q26 + MOM LFIS Advance Release 2026
   assert.equal(cs.SingaporeCurrentState.economy.services_trade_3q2026_detail.exports_yoy_pct, 14.9, 'services exports 3Q26 +14.9% (MTI)');
   assert.equal(cs.SingaporeCurrentState.economy.services_trade_3q2026_detail.bop_surplus_sgd_b, 8.0, 'BOP surplus S$8.0B in 3Q26');

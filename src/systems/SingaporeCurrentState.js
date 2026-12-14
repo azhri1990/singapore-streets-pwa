@@ -461,7 +461,8 @@ export const SingaporeCurrentState = {
         first_fortnight_rainfall: 'slightly above long-term average over most parts of the island',
         pattern: 'thundery showers on most days, extending into the evening on a few days; widespread and heavy on some days',
         daily_max_temp_c: '32-34 on most days',
-        rainy_day_low_c: 23
+        rainy_day_low_c: 23,
+        nov_2nd_fortnight_peak_rainfall_mm: 105.0 // v4.324 NEA review 16-30 Nov 2026: Seraya Road 29 Nov + West Coast Road 30 Nov
     },
 
     aviation: {
