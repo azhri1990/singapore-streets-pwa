@@ -177,7 +177,12 @@ export const SingaporeCurrentState = {
             division_yoy_1h2026_pct: { // v4.299 DOS income-group CPI by division, 1H26 y/y
                 food: { lowest20: 1.8, middle60: 1.7, highest20: 1.6 },
                 health: { lowest20: 1.7, middle60: 3.8, highest20: 4.4 },
-                education: { lowest20: -3.6, middle60: -0.5, highest20: -0.8 }
+                education: { lowest20: -3.6, middle60: -0.5, highest20: -0.8 },
+                clothing: { lowest20: -0.8, middle60: 0.1, highest20: 0.1 }, // v4.300 DOS Annex % table 1H26
+                housing: { lowest20: 0.6, middle60: 0.5, highest20: 0.4 },
+                durables: { lowest20: 0.6, middle60: 0.6, highest20: 0.9 },
+                ict: { lowest20: -1.6, middle60: -1.5, highest20: -1.4 },
+                recreation: { lowest20: 1.3, middle60: 1.3, highest20: 1.3 }
             }
         },
         edb_expectations_4q2026: { // v4.283 EDB Business Expectations survey (Sep-Oct 2026, 397 firms): manufacturing outlook
