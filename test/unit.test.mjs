@@ -1642,6 +1642,13 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.aviation.changi_oct_2026_aircraft_movements, 32348, 'Oct 2026 aircraft movements 32,348');
   assert.equal(cs.SingaporeCurrentState.aviation.changi_oct_2026_cargo_tonnes, 201455, 'Oct 2026 air cargo 201,455 t');
   assert.equal(cs.SingaporeCurrentState.aviation.changi_oct_2026_transit_pax, 52611, 'Oct 2026 transit pax 52,611');
+  // v4.264 METI GDP + Enterprise SG NODX + DOS retail Oct 2026
+  assert.equal(cs.SingaporeCurrentState.economy.gdp_q3_2026_yoy, 6.1, 'GDP 3Q26 +6.1% y/y (METI)');
+  assert.equal(cs.SingaporeCurrentState.economy.gdp_first_3q_2026_yoy, 6.2, 'Jan-Sep 2026 GDP +6.2%');
+  assert.equal(cs.SingaporeCurrentState.economy.nodx_3q_2026_yoy, 45.8, 'NODX 3Q26 +45.8% (Enterprise SG)');
+  assert.equal(cs.SingaporeCurrentState.economy.nodx_electronics_3q_yoy, 117.0, 'electronics NODX +117.0%');
+  assert.equal(cs.SingaporeCurrentState.economy.retail_oct_2026_yoy, 1.5, 'retail Oct26 +1.5% y/y (DOS)');
+  assert.equal(cs.SingaporeCurrentState.economy.petrol_station_sales_oct_2026_yoy, 20.8, 'petrol station sales +20.8% Oct26');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

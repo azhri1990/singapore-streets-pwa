@@ -56,6 +56,19 @@ export const SingaporeCurrentState = {
             retrenchments_2q: 4620,
             retrenchment_incidence_per_1000: 2.0 // unchanged; business reorganisation main driver
         },
+        gdp_q3_2026_yoy: 6.1, // v4.264 METI Economic Survey 3Q26 (24 Nov 2026): +6.1% y/y, easing from +6.4% in 2Q
+        gdp_3q_2026_qq_sa: 1.5, // q/q seasonally-adjusted
+        gdp_first_3q_2026_yoy: 6.2, // Jan-Sep 2026 growth
+        gdp_forecast_2026: 'around +6.0% (METI upgraded from +4.5 to +5.5%, Nov 2026)',
+        gdp_forecast_2027: '+2.5 to +4.5% (METI)',
+        nodx_3q_2026_yoy: 45.8, // v4.264 Enterprise SG 3Q26 trade review: NODX +45.8% y/y after +27.4% in 2Q
+        nodx_electronics_3q_yoy: 117.0, // electronic NODX surged +117.0% in 3Q26 on AI demand
+        nodx_forecast_2026: '+30.0% to +32.0% (Enterprise SG, Nov 2026)',
+        nodx_forecast_2027: '+5.0% to +7.0%',
+        retail_oct_2026_yoy: 1.5, // v4.264 DOS Retail Sales Oct 2026 (7 Dec 2026): +1.5% y/y, ex-motor +2.1%
+        retail_ex_motor_oct_2026_yoy: 2.1,
+        fnb_services_oct_2026_yoy: 0.8, // food & beverage services sales Oct 2026 (DOS)
+        petrol_station_sales_oct_2026_yoy: 20.8, // petrol service stations +20.8% y/y on higher petrol prices (DOS)
         inflation: 0.9, // v4.235 CPI-All Items full-year 2025 (DOS; was stale 2.5)
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real

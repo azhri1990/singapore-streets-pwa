@@ -115,6 +115,14 @@
   (16,163 arrivals / 16,185 departures); 6,021,639 passengers (2,944,913 arriving, 3,024,115
   departing, 52,611 in transit); 201,455 t air cargo (imports 107,427 t, exports 94,028 t);
   827 t mail.
+- **GDP 3Q 2026 (METI Economic Survey, 24 Nov 2026)**: +6.1% y/y (from +6.4% in 2Q),
+  +1.5% q/q sa; Jan-Sep 2026 +6.2%. 2026 forecast upgraded to "around +6.0%"; 2027 +2.5 to +4.5%.
+- **Trade 3Q 2026 (Enterprise SG review, 24 Nov 2026)**: NODX +45.8% y/y (2Q: +27.4%),
+  electronic NODX +117.0% on AI-related demand, non-electronics +20.8%. 2026 NODX forecast
+  raised to +30.0% to +32.0%; 2027 +5.0% to +7.0%.
+- **Retail Oct 2026 (DOS, 7 Dec 2026)**: retail sales +1.5% y/y (ex-motor vehicles +2.1%),
+  F&B services +0.8%; petrol service stations +20.8% y/y mainly on higher petrol prices;
+  furniture & household +8.9%, computer & telecom +7.5%, cosmetics/medical +6.0%.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
