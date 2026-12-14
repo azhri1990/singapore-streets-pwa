@@ -1,0 +1,149 @@
+// Visual regression gate: captures title / HUD / phone / SG-data shots
+// from the built game (dist/) via headless Chromium (CDP), asserts each
+// shot is non-blank, and diffs a 32x18 grid-averaged luminance signature
+// against committed baselines in tools/visual-baselines/.
+//
+// Usage:
+//   npm run build && node tools/visual-regression.mjs            (compare)
+//   node tools/visual-regression.mjs --update                    (re-baseline)
+//   VISUAL_THRESHOLD=25 node tools/visual-regression.mjs         (loosen)
+//
+// Exit 0 = all shots present, non-blank, within threshold. Exit 1 otherwise.
+// Full-frame pixel compare on a live 3D scene is intentionally NOT used;
+// grid-averaged signature + threshold catches layout/style regressions
+// without flaking on ambient scene motion. Current captures are also
+// kept at $TMPDIR/opencode/visual-current/ for eyeballing.
+import { createServer } from 'node:http';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CHROME = process.env.CHROME_BIN || '/data/data/com.termux/files/home/.cache/ms-playwright/chromium_headless_shell-1255/chrome-linux/headless_shell';
+const BASE_DIR = path.join(ROOT, 'tools', 'visual-baselines');
+const CUR_DIR = '/data/data/com.termux/files/usr/tmp/opencode/visual-current';
+const UPDATE = process.argv.includes('--update');
+const THRESHOLD = Number(process.env.VISUAL_THRESHOLD || 18);
+const SERVER_PORT = 10000 + (Date.now() % 20000);
+const CDP_PORT = 20000 + (Date.now() % 20000);
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.mp3': 'audio/mpeg', '.webp': 'image/webp', '.css': 'text/css' };
+
+const server = createServer(async (req, res) => {
+  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (p === '/') p = '/index.html';
+  let file = path.join(ROOT, 'dist', p);
+  if (!existsSync(file)) { file = path.join(ROOT, p); if (!existsSync(file)) { res.writeHead(404); return res.end('nf'); } }
+  try { const data = await readFile(file); res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' }); res.end(data); }
+  catch (e) { res.writeHead(500); res.end(String(e)); }
+});
+await new Promise(r => server.listen(SERVER_PORT, r));
+await mkdir(BASE_DIR, { recursive: true });
+await mkdir(CUR_DIR, { recursive: true });
+
+const chrome = spawn(CHROME, ['--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${CDP_PORT}`, '--no-sandbox', '--disable-dev-shm-usage', '--ignore-gpu-blocklist', '--use-angle=gles-egl', '--enable-unsafe-swiftshader', `--user-data-dir=/data/data/com.termux/files/usr/tmp/opencode/vr-profile-${Date.now()}`, '--window-size=1280,720', 'about:blank'], { stdio: 'ignore' });
+async function waitJson(url, tries = 40) { for (let i = 0; i < tries; i++) { try { const r = await fetch(url); if (r.ok) return await r.json(); } catch (e) {} await new Promise(r => setTimeout(r, 500)); } throw new Error(url); }
+const targets = await waitJson(`http://127.0.0.1:${CDP_PORT}/json/list`);
+const page = targets.find(t => t.type === 'page') || targets[0];
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+let seq = 0; const pending = new Map();
+ws.onmessage = (evm) => { const m = JSON.parse(evm.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
+const send = (method, params = {}, timeoutMs = 45000) => new Promise((res, rej) => {
+  const id = ++seq; pending.set(id, res);
+  const t = setTimeout(() => { pending.delete(id); rej(new Error(`CDP timeout ${method} after ${timeoutMs}ms`)); }, timeoutMs);
+  const orig = pending.get(id);
+  pending.set(id, (m) => { clearTimeout(t); orig(m); });
+  ws.send(JSON.stringify({ id, method, params }));
+});
+await send('Page.enable'); await send('Runtime.enable');
+const ev = (expression, awaitPromise = false) => send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise });
+
+async function shot(name) {
+  const s = await send('Page.captureScreenshot', { format: 'png' });
+  if (!s.result?.data) throw new Error(`screenshot failed: ${name}`);
+  const buf = Buffer.from(s.result.data, 'base64');
+  await writeFile(path.join(CUR_DIR, `${name}.png`), buf);
+  return buf;
+}
+
+// 32x18 grid-averaged luminance signature + variance (blankness check),
+// computed in-page by drawing the PNG to a canvas.
+async function signature(pngBuf) {
+  const dataUrl = 'data:image/png;base64,' + pngBuf.toString('base64');
+  const r = await ev(`(async () => {
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = ${JSON.stringify(dataUrl)}; });
+    const W = 32, H = 18;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, W, H);
+    const d = ctx.getImageData(0, 0, W, H).data;
+    const grid = []; let sum = 0;
+    for (let i = 0; i < d.length; i += 4) { const l = (d[i] + d[i+1] + d[i+2]) / 3; grid.push(Math.round(l)); sum += l; }
+    const mean = sum / grid.length;
+    let variance = 0; for (const g of grid) variance += (g - mean) ** 2;
+    return { w: img.naturalWidth, h: img.naturalHeight, grid, variance: variance / grid.length };
+  })()`, true);
+  const v = r.result?.result?.value;
+  if (!v) throw new Error('signature evaluate failed');
+  return v;
+}
+
+const shots = [];
+let failures = 0;
+try {
+  await send('Page.navigate', { url: `http://127.0.0.1:${SERVER_PORT}/` });
+  for (let i = 0; i < 10; i++) {
+    await new Promise(r => setTimeout(r, 700));
+    const st = await ev(`(() => { const l = document.getElementById('loading'); return l ? getComputedStyle(l).display : 'gone'; })()`);
+    if (i === 1) { try { shots.push(['title', await shot('title')]); } catch (e) { console.log(`FAIL title: capture error ${String(e).slice(0, 120)}`); failures++; } }
+    if (st.result?.result?.value === 'none') break;
+  }
+  for (let i = 0; i < 24; i++) {
+    await new Promise(r => setTimeout(r, 2500));
+    const r = await ev(`(() => window.__gameReady ? 'ready' : 'wait')()`);
+    if (r.result?.result?.value === 'ready') break;
+  }
+  await new Promise(r => setTimeout(r, 3000));
+  const tryShot = async (name) => { try { shots.push([name, await shot(name)]); } catch (e) { console.log(`FAIL ${name}: capture error ${String(e).slice(0, 120)}`); failures++; } };
+  await tryShot('hud');
+  try { await ev(`(() => { try { window.__game?.gtaVI?._renderPhoneHome(); } catch (e) {} return 'ok'; })()`); } catch {}
+  await new Promise(r => setTimeout(r, 800));
+  await tryShot('phone');
+  try { await ev(`(() => { try { window.__game?.gtaVI?._renderSGData(); } catch (e) {} return 'ok'; })()`); } catch {}
+  await new Promise(r => setTimeout(r, 800));
+  await tryShot('sgdata');
+  for (const need of ['title', 'hud', 'phone', 'sgdata']) {
+    if (!shots.some(([n]) => n === need)) { console.log(`FAIL ${need}: missing capture`); failures++; }
+  }
+
+  for (const [name, buf] of shots) {
+    let sig;
+    try { sig = await signature(buf); } catch (e) { console.log(`FAIL ${name}: signature error ${String(e).slice(0, 120)}`); failures++; continue; }
+    const blank = sig.variance < 1;
+    const basePath = path.join(BASE_DIR, `${name}.png`);
+    if (UPDATE || !existsSync(basePath)) {
+      await writeFile(basePath, buf);
+      console.log(`${UPDATE ? 'BASELINE' : 'BOOTSTRAP'} ${name}: ${sig.w}x${sig.h}, ${buf.length} B, variance=${sig.variance.toFixed(1)}`);
+      if (blank) { console.log(`FAIL ${name}: blank shot`); failures++; }
+      continue;
+    }
+    const baseBuf = await readFile(basePath);
+    const baseSig = await signature(baseBuf);
+    let diffSum = 0;
+    for (let i = 0; i < sig.grid.length; i++) diffSum += Math.abs(sig.grid[i] - baseSig.grid[i]);
+    const meanDiff = diffSum / sig.grid.length;
+    const pass = !blank && sig.w === baseSig.w && sig.h === baseSig.h && meanDiff <= THRESHOLD;
+    console.log(`${pass ? 'PASS' : 'FAIL'} ${name}: ${sig.w}x${sig.h}, variance=${sig.variance.toFixed(1)}, meanDiff=${meanDiff.toFixed(2)} (threshold ${THRESHOLD})`);
+    if (!pass) failures++;
+  }
+} catch (e) {
+  console.log('VISUAL ERROR:', String(e).slice(0, 300));
+  failures++;
+} finally {
+  try { ws.close(); } catch {}
+  chrome.kill('SIGKILL'); server.close();
+}
+console.log(failures === 0 ? 'VISUAL: PASS' : `VISUAL: FAIL (${failures})`);
+process.exit(failures === 0 ? 0 : 1);

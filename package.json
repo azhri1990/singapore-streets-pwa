@@ -9,6 +9,7 @@
     "test": "node test-integration.js",
     "test:unit": "node --test test/unit.test.mjs",
     "qa:headless": "node tools/headless-qa.mjs",
+    "qa:visual": "node tools/visual-regression.mjs",
     "qa:probe": "node tools/console-probe.mjs"
   },
   "dependencies": {
