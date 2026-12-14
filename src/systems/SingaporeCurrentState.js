@@ -80,6 +80,20 @@ export const SingaporeCurrentState = {
         nodx_nov_2026_yoy: 11.6, // v4.267 Enterprise SG monthly Nov 2026 (17 Dec): NODX +11.6% y/y vs 7.0% consensus, easing from Oct +79.8%
         nodx_electronics_nov_2026_yoy: 13.1, // electronics +13.1% in Nov (ICs, PCs, PCBs robust)
         nodx_nonelectronics_nov_2026_yoy: 11.1, // non-electronics +11.1% in Nov, pharma shipments surged on timing
+        gdp_sectors_3q2026_yoy: { // v4.268 MTI Economic Survey 3Q26 full report: real value-added growth y/y
+            wholesale_trade: 14.5,
+            construction: 9.5, // faster than +6.5% in 2Q26
+            manufacturing: 8.5, // moderating from +13.2% in 2Q26
+            infocomm: 6.2,
+            real_estate: 4.7
+        },
+        cpi_components_oct2026_yoy: { // v4.268 DOS/MAS CPI Oct 2026 component inflation y/y (Sep in comment)
+            private_transport: 6.7, // Sep +7.1%; more gradual car price increases
+            food: 2.3, // Sep +2.4%
+            accommodation: 0.9, // Sep +0.9%; unchanged
+            services: 1.1, // Sep +1.7%
+            retail_other_goods: 1.6 // Sep +1.2%
+        },
         budget_2027: { // v4.266 MOF: Budget 2027 to be presented Feb 2027; pre-Budget consultation 12 Nov 2026-6 Jan 2027
             presentation: 'February 2027',
             consultation: '12 Nov 2026 - 6 Jan 2027'

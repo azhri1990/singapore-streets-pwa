@@ -148,6 +148,12 @@
   easing from October's +79.8%; electronic NODX +13.1% (integrated circuits, PCs and
   printed circuit boards robust), non-electronic +11.1% with pharmaceutical exports
   surging on shipment timing and contract volatility.
+- **GDP by sector, 3Q 2026 (MTI Economic Survey full report)**: wholesale trade +14.5% y/y
+  (strongest services sector), construction +9.5% (from +6.5% in 2Q), manufacturing +8.5%
+  (moderating from +13.2%), information & communications +6.2%, real estate +4.7%.
+- **CPI components, Oct 2026 (DOS/MAS)**: private transport +6.7% y/y (Sep +7.1%, more
+  gradual car price increases), food +2.3% (Sep +2.4%), accommodation +0.9% (unchanged),
+  services +1.1% (Sep +1.7%), retail & other goods +1.6% (Sep +1.2%).
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
