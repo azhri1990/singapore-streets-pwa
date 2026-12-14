@@ -364,7 +364,8 @@
   UAE 66,226 (-15.4%), Spain 53,525 (-15.3%), Russian Federation 51,010
   (-0.1%), Sri Lanka 50,879 (+0.3%), Brunei Darussalam 37,937 (-3.5%),
   Belgium & Luxembourg 29,801 (+0.7%), South Africa 25,498 (+11.3%),
-  Denmark 23,271 (-0.1%).
+  Denmark 23,271 (-0.1%), Sweden 22,814 (-1.8%), Finland 20,035 (+4.4%),
+  Norway 19,668 (+0.2%).
 - **Services trade growth by enterprise type, 2024 (DOS STEC)**: SME exports
   +9.9%, imports +5.2% (total +7.5%); non-SME exports +17.0%, imports +18.3%
   (total +17.6%); majority-local enterprises exports +15.5%, imports +13.5%
