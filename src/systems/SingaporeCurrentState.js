@@ -91,6 +91,16 @@ export const SingaporeCurrentState = {
         receipts_2026_forecast: 'S$31.0-32.5 billion (STB, Feb 2026)',
         receipts_1h_2026: 15700000000, // S$15.7B tourism receipts in 1H 2026, -0.3% y/y (STB, 15 Oct 2026)
         receipts_1h_yoy: -0.003,
+        receipts_q1_2026: 8511000000, // Q1 2026 S$8.51B, +5.2% y/y (STB YTD series)
+        receipts_q1_yoy: 0.052,
+        receipts_1h_breakdown: { // S$ million, 1H 2026 YTD (STB)
+            accommodation: 2426,
+            food_beverage: 2233,
+            shopping: 2572,
+            sightseeing_gaming: 3576,
+            other: 4908
+        },
+        receipts_q3_status: 'Q3 2026 not yet released (STB quarterly series ends at 2Q)',
         hotel_occupancy_2025: 0.819, // from 81.4% in 2024 (STB)
         hotel_occupancy_2024: 0.814,
         hotel_arr_sgd: 273.56, // average room rate 2025, -1% y/y
@@ -106,6 +116,11 @@ export const SingaporeCurrentState = {
         changi_q3_2026: 17400000, // Jul-Sep 2026, +0.4% y/y (CAG Q3 2026)
         changi_q3_yoy: 0.004,
         terminal_5_capacity: 50000000, // T5 design capacity; groundbreaking May 2025, mid-2030s opening
+        terminal_5_status: 'construction on track for mid-2030s (MOT, 2026)',
+        terminal_5_total_capacity: 140000000, // Changi total capacity toward 140M with T5
+        city_links_current: 170,
+        city_links_target: 200, // by mid-2030s
+        t5_ground_transport: 'Thomson-East Coast Line + Cross Island Line',
         period: '2026-01..2026-10'
     },
 
@@ -121,6 +136,15 @@ export const SingaporeCurrentState = {
         doctors_per_1000: 2.91, // 291 per 100,000, 2024 (MOH; Western Pacific avg 232)
         nurses_per_1000: 7.8, // MOH health-facilities table, latest year
         doctors_total_2023: 16753, // 63% public, 29% private, ~8% not in active practice
+        acute_admissions_2025: 658221, // MOH/data.gov.sg, updated 19 Nov 2026 (2024: 644,945)
+        acute_admissions_public: 548517,
+        acute_admissions_nonpublic: 109704,
+        psychiatric_admissions_2025: 11154,
+        community_hospital_admissions_2025: 30231,
+        ae_attendances_2025: 1121024,
+        soc_attendances_2025: 5728143,
+        polyclinic_attendances_2025: 7354797,
+        day_surgeries_2025: 527316,
         period: '2025-2026'
     },
 

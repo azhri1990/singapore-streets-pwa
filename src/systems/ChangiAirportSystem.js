@@ -165,6 +165,7 @@ export class ChangiAirportSystem {
             + 'Q3 <b>' + (av.changi_q3_2026 / 1e6).toFixed(1) + 'M</b> (' + (av.changi_q3_yoy >= 0 ? '+' : '') + (av.changi_q3_yoy * 100).toFixed(1) + '% y/y) · T5 design capacity ' + (av.terminal_5_capacity / 1e6).toFixed(0) + 'M'
             + '<br>Tourism 2025: <b>' + (SingaporeCurrentState.tourism.arrivals_2025 / 1e6).toFixed(1) + 'M</b> arrivals · <b>S$' + (SingaporeCurrentState.tourism.receipts_2025 / 1e9).toFixed(1) + 'B</b> receipts (record) · 2026 forecast S$31.0-32.5B'
             + '<br>1H 2026 receipts <b>S$' + (SingaporeCurrentState.tourism.receipts_1h_2026 / 1e9).toFixed(1) + 'B</b> (-0.3% y/y) · hotels ' + (SingaporeCurrentState.tourism.hotel_occupancy_2025 * 100).toFixed(1) + '% occupancy (2025)'
+            + '<br>T5: on track for mid-2030s · total capacity toward ' + (av.terminal_5_total_capacity / 1e6).toFixed(0) + 'M · ' + av.city_links_current + '→' + av.city_links_target + ' city links · TEL + CRL'
             + '</div>';
         html += '<div style="margin-bottom:10px;color:#aaa;">Flight Information</div>';
 

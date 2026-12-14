@@ -85,6 +85,16 @@
   monthly income incl employer CPF: overall S$5,775; manufacturing S$6,131; construction
   S$4,820; wholesale & retail S$5,197; transport & storage S$4,000; accommodation & food
   services S$3,023; infocomm S$8,190; finance & insurance S$9,258.
+- **Hospital activity, 2025 (MOH via data.gov.sg, updated 19 Nov 2026)**: 658,221 acute
+  admissions (644,945 in 2024), 548,517 public and 109,704 non-public; 11,154 psychiatric
+  admissions; 30,231 community-hospital admissions; 1,121,024 A&E attendances; 5,728,143
+  specialist outpatient attendances; 7,354,797 polyclinic attendances; 527,316 day surgeries.
+- **Tourism receipts quarterly (STB YTD series)**: Q1 2026 S$8.51B (+5.2% y/y), 1H 2026
+  S$15.715B (-0.3%); Q3 2026 not yet released. 1H components: accommodation S$2.426B,
+  F&B S$2.233B, shopping S$2.572B, sightseeing/entertainment/gaming S$3.576B, other S$4.908B.
+- **Changi T5 (MOT/CAG, 2026)**: construction on track for mid-2030s completion; phase 1
+  capacity ~50M passenger movements; Changi total capacity toward 140M; 170 city links today
+  against a 200 target by the mid-2030s; ground transport centre served by TEL and CRL.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
