@@ -15,15 +15,21 @@ export const SingaporeCurrentState = {
     },
     
     demographics: {
-        // v4.234 Population in Brief 2026 (Jun 2026): total 6.21M, residents 4.23M.
-        // v4.245 PIB 2026 split (25 Sep 2026): citizens 3.68M, PRs 0.55M,
-        // non-residents 1.98M (workers+talent below sum to that residual).
-        population: 6210000,
-        citizens: 3680000,
-        permanent_residents: 550000,
+        // v4.251 PIB 2026 official table (Jun 2026, published 25 Sep 2026):
+        // residents 4,231.5k = citizens 3,684.9k + PRs 546.6k;
+        // non-residents 1,977.0k; total 6,208.5k (+1.6% y/y).
+        // The worker/talent fields are rounded components, not an
+        // exhaustive NR split (NR also includes dependants/students).
+        population: 6208500,
+        residents: 4231500,
+        citizens: 3684900,
+        permanent_residents: 546600,
+        non_residents: 1977000,
         foreign_workers: 1680000,
         foreign_talent: 300000,
-        median_age: 43.6, // v4.234 resident median age Jun 2026 (PIB 2026)
+        median_age: 43.6, // resident median age (PIB 2026)
+        citizen_median_age: 44.1, // PIB 2026 citizen median age
+        citizens_65_plus: 0.214, // PIB 2026: 21.4% of citizens aged 65 and above
         life_expectancy: 84,
         birth_rate: 0.87, // resident TFR 2025 (DOS; 2026 TFR not yet published)
         ethnic_composition: {

@@ -757,16 +757,22 @@ const BUILDING_DIMS = {
     'stone-chapel': [8.916, 15.115],
 };
 
+// v4.251: single source of truth for petrol-station world positions — the
+// placement loop and VehicleFuelSystem's refuel zones both read this.
+export const FUEL_STATION_SPOTS = [
+    { x: 38, z: 24, ry: Math.PI },
+    { x: -56, z: -24, ry: 0 },
+    { x: 24, z: -46, ry: -Math.PI / 2 },
+];
+
 export function buildAuthoredBuildingPlacements() {
     const list = [];
     const add = (slug, x, z, ry) => {
         const [w, d] = BUILDING_DIMS[slug];
         list.push({ slug, x, z, ry, clear: 0.5 * Math.hypot(w, d) + 9 });
     };
-    // Fuel stations fronting streets.
-    add('fuel-station', 38, 24, Math.PI);
-    add('fuel-station', -56, -24, 0);
-    add('fuel-station', 24, -46, -Math.PI / 2);
+    // Fuel stations fronting streets (v4.251: shared spots, also refuel zones).
+    for (const s of FUEL_STATION_SPOTS) add('fuel-station', s.x, s.z, s.ry);
     // Shophouse rows fronting the EW street (south faces north, north faces south).
     for (const x of [-90, -70, -50]) add('village-shop', x, 25, Math.PI);
     for (const x of [55, 75, 95]) add('village-shop', x, -25, 0);

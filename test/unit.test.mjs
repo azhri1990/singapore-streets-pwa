@@ -1439,10 +1439,45 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.gdp, 790000000000, 'nominal GDP 2025 S$790B (v4.227)');
   assert.equal(cs.SingaporeCurrentState.transport.coe_category_a, 128790, 'Dec 2026 Cat A COE');
   assert.equal(cs.SingaporeCurrentState.transport.coe_category_b, 128989, 'Dec 2026 Cat B COE');
-  assert.equal(cs.SingaporeCurrentState.demographics.population, 6210000, 'Jun 2026 total population 6.21M (PIB 2026, v4.234)');
-  assert.equal(cs.SingaporeCurrentState.demographics.citizens, 3680000, 'citizens Jun 2026 PIB 2026 (v4.245)');
-  assert.equal(cs.SingaporeCurrentState.demographics.permanent_residents, 550000, 'PRs Jun 2026 PIB 2026 (v4.245)');
-  assert.equal(cs.SingaporeCurrentState.demographics.citizens + cs.SingaporeCurrentState.demographics.permanent_residents, 4230000, 'residents = citizens + PRs = 4.23M');
+  assert.equal(cs.SingaporeCurrentState.demographics.population, 6208500, 'Jun 2026 total population 6,208.5k (PIB 2026, v4.251)');
+  assert.equal(cs.SingaporeCurrentState.demographics.residents, 4231500, 'residents Jun 2026 4,231.5k (PIB 2026, v4.251)');
+  assert.equal(cs.SingaporeCurrentState.demographics.citizens, 3684900, 'citizens Jun 2026 3,684.9k (PIB 2026, v4.251)');
+  assert.equal(cs.SingaporeCurrentState.demographics.permanent_residents, 546600, 'PRs Jun 2026 546.6k (PIB 2026, v4.251)');
+  assert.equal(cs.SingaporeCurrentState.demographics.non_residents, 1977000, 'non-residents Jun 2026 1,977.0k (PIB 2026)');
+  assert.equal(cs.SingaporeCurrentState.demographics.citizens + cs.SingaporeCurrentState.demographics.permanent_residents, 4231500, 'residents = citizens + PRs = 4,231.5k');
+  assert.equal(cs.SingaporeCurrentState.demographics.citizen_median_age, 44.1, 'citizen median age 44.1 (PIB 2026)');
+  assert.equal(cs.SingaporeCurrentState.demographics.citizens_65_plus, 0.214, '21.4% of citizens aged 65+ (PIB 2026)');
+  // v4.251 GTA VI-parity fuel helpers (pure, renderer-free)
+  const fuel = await import('../src/systems/VehicleFuelSystem.js');
+  assert.equal(fuel.fuelBurnPerSecond(0, false), 0, 'no fuel burn at rest');
+  assert.ok(fuel.fuelBurnPerSecond(1, true) > fuel.fuelBurnPerSecond(0.5, true), 'burn rises with speed');
+  assert.ok(Math.abs(fuel.fuelBurnPerSecond(1, true) - 0.036) < 1e-9, 'full-throttle full-speed burn = 0.036%/s');
+  assert.equal(fuel.fuelRangeKm(100), 600, 'full tank = 600 km of range');
+  assert.equal(fuel.fuelRangeKm(-5), 0, 'negative fuel clamps to zero range');
+  assert.equal(fuel.FUEL_STATION_SPOTS.length, 3, 'three authored petrol stations');
+  const spot = fuel.FUEL_STATION_SPOTS[0];
+  assert.equal(fuel.nearestFuelStation({ x: spot.x + 5, z: spot.z + 5 }), spot, 'station found within 14 m');
+  assert.equal(fuel.nearestFuelStation({ x: spot.x + 30, z: spot.z + 30 }), null, 'no station beyond radius');
+  assert.equal(fuel.nearestFuelStation(null), null, 'no position -> no station');
+  // v4.251 fuel loop behaviour with a fake vehicle (no renderer)
+  const fakeVehicle = { position: { x: 0, z: 0 }, userData: { drive: { fuel: 10, speed: 20 }, spec: { maxSpeed: 30 } } };
+  let fuelNotes = 0;
+  const fuelSystem = new fuel.VehicleFuelSystem({
+    player: { isInVehicle: true, currentVehicle: fakeVehicle },
+    actionInput: { getDrivingInput: () => ({ throttle: 1 }) },
+    showNotification: () => { fuelNotes++; },
+  });
+  fuelSystem.update(1);
+  assert.ok(fakeVehicle.userData.drive.fuel < 10 && fakeVehicle.userData.drive.fuel >= 9.9, 'fuel burns while driving');
+  fakeVehicle.userData.drive.fuel = 0;
+  fakeVehicle.userData.drive.speed = 0;
+  fuelSystem.update(0.1);
+  assert.equal(fakeVehicle.userData.drive._fuelCut, true, 'engine cut at 0% fuel');
+  fakeVehicle.position = { x: spot.x, z: spot.z };
+  fakeVehicle.userData.drive.fuel = 10;
+  fuelSystem.update(1);
+  assert.ok(fakeVehicle.userData.drive.fuel >= 39 && fakeVehicle.userData.drive.fuel <= 41, 'quick refuel 30%/s at station');
+  assert.ok(fuelNotes >= 2, 'fuel notifications fire');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

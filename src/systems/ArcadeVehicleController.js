@@ -117,6 +117,7 @@ export class ArcadeVehicleController {
             speed: 0,
             steering: 0,
             condition: 100,
+            fuel: 100, // v4.251 GTA VI parity: every vehicle has a fuel gauge
             distance: 0,
             _vx: 0, _vz: 0, // v4.214 stepVehicle velocity state
             ...state
@@ -148,7 +149,10 @@ export class ArcadeVehicleController {
         const state = vehicle.userData.drive;
         const spec = vehicle.userData.spec || { maxSpeed: 26, accel: 9, grip: 5, turn: 2 };
         const settings = player.drivingSettings || {};
-        const input = this.game.actionInput?.getDrivingInput() || {};
+        // v4.251: shallow copy so VehicleFuelSystem's engine cut can zero
+        // throttle without mutating ActionInput's internal state.
+        const input = { ...(this.game.actionInput?.getDrivingInput() || {}) };
+        if (state._fuelCut) input.throttle = 0; // out of fuel: coast, no power
         const maxSpeed = spec.maxSpeed * (state.condition <= 25 ? 0.72 : 1);
         // Wet roads (v2.47): grip factors feed stepVehicle (v4.214 GTA7 model).
         const raining = !!this.game.graphicsUpgrade?._isRaining;

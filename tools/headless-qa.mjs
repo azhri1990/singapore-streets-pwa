@@ -133,6 +133,12 @@ if (process.env.QA_DRIVE) {
   await send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'KeyW', key: 'w', windowsVirtualKeyCode: 87 });
   await new Promise(r => setTimeout(r, 6000));
   await send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'KeyW', key: 'w', windowsVirtualKeyCode: 87 });
+  // v4.251: prove the fuel loop on the real bundle (should be < 100 after driving)
+  const fuelRes = await send('Runtime.evaluate', {
+    expression: `(() => { const d = window.__game?.player?.currentVehicle?.userData?.drive; return d ? { fuel: Math.round(d.fuel * 1000) / 1000, condition: Math.round(d.condition), cut: !!d._fuelCut } : null; })()`,
+    returnByValue: true,
+  });
+  console.log('FUEL:', JSON.stringify(fuelRes.result?.result?.value));
 }
 
 // Dismiss narrator/intro overlays, let a few more frames land.
