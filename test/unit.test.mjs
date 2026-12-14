@@ -1656,6 +1656,12 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.nodx_electronics_oct_2026_yoy, 73.9, 'electronics NODX Oct26 +73.9%');
   assert.equal(cs.SingaporeCurrentState.transport.coe_exercise_dec2026_1.total_bids, 4203, '9 Dec COE exercise 4,203 bids (LTA)');
   assert.equal(cs.SingaporeCurrentState.transport.coe_exercise_dec2026_1.total_quota, 3236, '9 Dec COE quota 3,236');
+  // v4.266 ERP2 2027 roadmap + Budget 2027 + rail 2027 outlook
+  assert.equal(cs.SingaporeCurrentState.transport.erp2_2027.from, '2027-01-01', 'ERP2 transition 1 Jan 2027');
+  assert.ok(cs.SingaporeCurrentState.transport.erp2_2027.obu_fitted.startsWith('99%'), '99% OBU fitted by 1 Dec 2026');
+  assert.ok(cs.SingaporeCurrentState.transport.rail_2027_outlook.rts_link.includes('Feb 2027'), 'RTS Link expected Feb 2027');
+  assert.ok(cs.SingaporeCurrentState.transport.rail_2027_outlook.jrl_stage_1.includes('mid-2028'), 'JRL stage 1 ~mid-2028');
+  assert.equal(cs.SingaporeCurrentState.economy.budget_2027.presentation, 'February 2027', 'Budget 2027 in Feb 2027 (MOF)');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

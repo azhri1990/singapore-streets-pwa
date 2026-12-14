@@ -131,6 +131,19 @@
 - **COE exercise 9 Dec 2026, 1st December (LTA OneMotoring)**: 4,203 bids received for
   3,236 quota — Cat A 1,482 bids/1,189 quota at S$128,790; Cat B 1,139/951 at S$128,989;
   Cat C 486/317 at S$93,001; Cat D 565/510 at S$10,501; Cat E 531/269 at S$128,889.
+- **ERP 2.0 transition (LTA announcement, 7 Dec 2026)**: full transition from 1 Jan 2027;
+  OBU mandatory by law for all Singapore-registered vehicles (99% of eligible vehicles
+  fitted as of 1 Dec 2026, ~8,000 remaining); gantries phased out from 1 Jan 2027 with all
+  95 modified/removed by Jun 2027; oval blue markings and ERP Charge Zone signs replace
+  gantries; OBU notifications alert before charging locations and show the amount charged;
+  CEPAS-only payment (NETS Motoring / EZ-Link Motoring); congestion-based charging
+  continues — no immediate distance-based pricing.
+- **Budget 2027 (MOF)**: to be presented in February 2027; pre-Budget consultation ran
+  12 Nov 2026 to 6 Jan 2027 via the Singapore Budget website and REACH.
+- **Rail outlook 2027 (LTA programme reporting)**: no new MRT line is scheduled to open
+  in 2027; the Johor Bahru RTS Link is expected to start passenger service in February
+  2027 subject to safety approvals; Jurong Region Line Stage 1 is retargeted to around
+  mid-2028, with interim shuttle buses planned from the second half of 2027.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

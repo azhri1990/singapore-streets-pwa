@@ -77,6 +77,10 @@ export const SingaporeCurrentState = {
         nodx_nonelectronics_oct_2026_yoy: 81.9, // non-electronic NODX +81.9% in Oct (Sep: +54.1%)
         nodx_jan_oct_2026_yoy: 33.6, // NODX Jan-Oct 2026 +33.6% y/y
         norx_oct_2026_yoy: 48.1, // non-oil re-exports +48.1% in Oct 2026
+        budget_2027: { // v4.266 MOF: Budget 2027 to be presented Feb 2027; pre-Budget consultation 12 Nov 2026-6 Jan 2027
+            presentation: 'February 2027',
+            consultation: '12 Nov 2026 - 6 Jan 2027'
+        },
         inflation: 0.9, // v4.235 CPI-All Items full-year 2025 (DOS; was stale 2.5)
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
@@ -237,6 +241,21 @@ export const SingaporeCurrentState = {
         erp_note: '33 operational gantries charge until 31 Dec 2026; all 95 removed/modified by Jun 2027',
         erp2_transition: '2027-01-01',
         erp2_system: 'Satellite (GNSS) charging, OBU mandatory, blue oval markings replace gantries',
+        erp2_2027: { // v4.266 LTA announcement 7 Dec 2026 (via CNA/MSN reporting): full ERP 2 transition 1 Jan 2027
+            from: '2027-01-01',
+            obu_mandatory: 'by law for all Singapore-registered vehicles',
+            obu_fitted: '99% of eligible vehicles fitted as of 1 Dec 2026 (~8,000 remaining)',
+            gantry_phaseout: 'gantries phased out from 1 Jan 2027; all 95 modified/removed by Jun 2027',
+            markings: 'oval blue markings + ERP Charge Zone signs at charging locations',
+            obu_notifications: 'alert before charging locations; show prevailing charge and amount charged',
+            payment: 'CEPAS only (NETS Motoring / EZ-Link Motoring)',
+            pricing_basis: 'congestion-based for now; no immediate distance-based pricing'
+        },
+        rail_2027_outlook: { // v4.266 LTA rail programme reporting (2026)
+            new_mrt_line_2027: 'none scheduled to open in 2027',
+            rts_link: 'Johor Bahru RTS Link expected to start passenger service Feb 2027, subject to safety approvals',
+            jrl_stage_1: 'target around mid-2028; interim shuttle buses planned from 2H 2027'
+        },
         autonomous_vehicles: 'trial_phase'
     },
     
