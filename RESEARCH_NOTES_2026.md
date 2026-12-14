@@ -357,13 +357,17 @@
   (total +17.6%); majority-local enterprises exports +15.5%, imports +13.5%
   (total +16.2%); majority-foreign exports +17.8%, imports +11.3% (total +12.5%).
 - **Foreign direct investment 2024 (DOS)**: FDI stock S$3,130B at end-2024
-  (+9.5% y/y); top source region North America S$875B (27.9% of stock), Europe
-  S$791B (25.3%); Finance & Insurance 65.5% of stock (Wholesale & Retail Trade
+  (+9.5% y/y); by region — North America S$875B (27.9% of stock), Europe
+  S$791B (25.3%), South & Central America & Caribbean S$716B (22.9%), Asia
+  S$678B; Finance & Insurance 65.5% of stock (Wholesale & Retail Trade
   13.4%, Manufacturing 8.0%). FDI inflows S$192B in 2024 (+5.6% y/y), mostly
   equity capital and retained earnings; top-5 sources USA, UK, Japan, Mainland
   China and Ireland = 54.0% of inflows; Finance & Insurance 60.4% of inflows,
   and the top five recipient industries (Finance; Professional & Admin Support;
   Wholesale & Retail; Manufacturing; ICT) took 99.1% of inflows combined.
+- **Services imports by market 2024 (DOS TIS)**: USA S$121.6B (+13.7%, largest
+  source), EU-27 S$47.4B (+16.2%), Mainland China S$38.0B (+8.2%), Hong Kong
+  S$23.5B (+17.5%), ASEAN S$20.5B (+7.7%).
 - **CPI basket weights by income group (DOS Annex 1, per 10,000)**: Food —
   lowest-20% 2,262 (22.6%), middle-60% 2,177, highest-20% 1,742 (17.4%);
   Housing & Utilities — lowest-20% 3,256, middle-60% 2,835, highest-20% 2,987.

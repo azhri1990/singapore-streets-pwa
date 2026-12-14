@@ -131,7 +131,8 @@ export const SingaporeCurrentState = {
             top_region_stock: 'North America S$875B (27.9% of stock)',
             finance_share_stock_pct: 65.5,
             finance_share_inflows_pct: 60.4,
-            top5_industries_inflows_share_pct: 99.1 // v4.295 DOS FDI Flows 2024: Finance, Professional/Admin, Wholesale&Retail, Manufacturing, ICT
+            top5_industries_inflows_share_pct: 99.1, // v4.295 DOS FDI Flows 2024: Finance, Professional/Admin, Wholesale&Retail, Manufacturing, ICT
+            regions_stock_sgd_b: { north_america: 875, europe: 791, south_central_america_caribbean: 716, asia: 678 } // v4.297 DOS FDI stock by region, end-2024
         },
         demand_3q2026_yoy: { // v4.273 MTI Economic Survey 3Q26: expenditure-side growth, year-on-year
             external_demand: 14.7, // strengthening from +13.6% in 2Q26
@@ -182,7 +183,8 @@ export const SingaporeCurrentState = {
             exports_sgd_b: 533.7, exports_yoy_pct: 13.2, // from S$471.3B in 2023
             top_export_market: 'EU-27 S$69.3B (-1.9% y/y), ahead of USA S$63.5B (+24.3%) and Japan S$48.3B (+10.7%)',
             imports_sgd_b: 487.6, imports_yoy_pct: 12.7, // v4.296 DOS TIS 2024: imports up from S$432.6B in 2023
-            top_import_source: 'USA S$121.6B (+13.7% y/y)'
+            top_import_source: 'USA S$121.6B (+13.7% y/y)',
+            imports_by_market_2024_sgd_b: { eu27: 47.4, mainland_china: 38.0, hong_kong: 23.5, asean: 20.5 } // v4.297 DOS TIS 2024
         },
         services_trade_by_enterprise_2024: { // v4.289 DOS Services Trade by Enterprise Characteristics 2024
             transport_storage_sgd_b: 285.8, transport_storage_yoy_pct: 20.1,
