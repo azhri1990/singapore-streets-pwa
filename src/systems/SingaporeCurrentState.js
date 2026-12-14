@@ -48,7 +48,7 @@ export const SingaporeCurrentState = {
     },
     
     housing: {
-        hdb_flats: 1100000,
+        hdb_flats: 1177601, // v4.248 DOS residential dwellings stock, end-Jun 2026 (data.gov.sg, updated 19 Nov 2026)
         hdb_resale_median: 628000, // v4.231 median of 2025 resale transactions (HDB-based reporting)
         bto_waiting_time: 3.5, // years
         home_ownership: 0.89,

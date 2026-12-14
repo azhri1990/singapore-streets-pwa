@@ -1435,6 +1435,7 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.transport.taxi_fleet, 11827, 'LTA taxi population Sep 2026 (v4.247)');
   assert.equal(cs.SingaporeCurrentState.transport.private_hire, 98621, 'LTA private-hire cars Sep 2026 (v4.247)');
   assert.equal(cs.SingaporeCurrentState.transport.bus_services, 360, '~360 bus routes Jun 2026 (v4.247)');
+  assert.equal(cs.SingaporeCurrentState.housing.hdb_flats, 1177601, 'DOS HDB stock end-Jun 2026 (v4.248)');
   assert.equal(cs.SingaporeCurrentState.economy.gdp, 790000000000, 'nominal GDP 2025 S$790B (v4.227)');
   assert.equal(cs.SingaporeCurrentState.transport.coe_category_a, 128790, 'Dec 2026 Cat A COE');
   assert.equal(cs.SingaporeCurrentState.transport.coe_category_b, 128989, 'Dec 2026 Cat B COE');
