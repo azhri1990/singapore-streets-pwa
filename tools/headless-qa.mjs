@@ -235,7 +235,7 @@ if (process.env.QA_DRIVE) {
       const g = window.__game?.gtaVI; if (!g) return { err: 'no gtaVI' };
       g._renderSGData();
       const txt = g.phonePanel.textContent || '';
-      return { hasRpi: txt.includes('RPI 202.5'), hasTourism: txt.includes('14.0M arrivals'), hasCoe: txt.includes('A $128,790'), hasIncome: txt.includes('SGD 6,021'), hasHealth: txt.includes('12,767'), hasAviation: txt.includes('58.3M'), hasUnemployment: txt.includes('non-PMET 3.5%'), hasBor: txt.includes('Sengkang 94%'), hasIndustry: txt.includes('Manufacturing $6,131'), hasHotel: txt.includes('81.9%'), hasAdmissions: txt.includes('658,221'), hasQ1: txt.includes('+5.2%'), hasT5: txt.includes('140M'), hasMarkets: txt.includes('Indonesia 1.8M'), hasTel5: txt.includes('29 stations'), hasJourney: txt.includes('Havelock'), hasHotelQ1: txt.includes('83.09%') };
+      return { hasRpi: txt.includes('RPI 202.5'), hasTourism: txt.includes('14.0M arrivals'), hasCoe: txt.includes('A $128,790'), hasIncome: txt.includes('SGD 6,021'), hasHealth: txt.includes('12,767'), hasAviation: txt.includes('58.3M'), hasUnemployment: txt.includes('non-PMET 3.5%'), hasBor: txt.includes('Sengkang 94%'), hasIndustry: txt.includes('Manufacturing $6,131'), hasHotel: txt.includes('81.9%'), hasAdmissions: txt.includes('658,221'), hasQ1: txt.includes('+5.2%'), hasT5: txt.includes('140M'), hasMarkets: txt.includes('Indonesia 1.8M'), hasTel5: txt.includes('29 stations'), hasJourney: txt.includes('Havelock'), hasHotelQ1: txt.includes('83.09%'), hasJobs: txt.includes('27,700') };
     })()`,
     returnByValue: true,
   });
@@ -246,7 +246,7 @@ if (process.env.QA_DRIVE) {
       const a = window.__game?.changiAirport; if (!a) return { err: 'no airport' };
       const p = a.createAirportUI();
       const txt = p.textContent || '';
-      return { hasYtd: txt.includes('58.3M'), hasOct: txt.includes('6.02M'), hasFlights: txt.includes('SQ1'), hasReceipts: txt.includes('32.8B'), has1h: txt.includes('15.7B'), hasT5: txt.includes('T5:') };
+      return { hasYtd: txt.includes('58.3M'), hasOct: txt.includes('6.02M'), hasFlights: txt.includes('SQ1'), hasReceipts: txt.includes('32.8B'), has1h: txt.includes('15.7B'), hasT5: txt.includes('T5:'), hasCargo: txt.includes('201,455') };
     })()`,
     returnByValue: true,
   });

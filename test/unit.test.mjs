@@ -1635,6 +1635,13 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.tourism.hotel_q1_2026.arr_sgd, 274.96, 'Q1 2026 ARR S$274.96 (STB)');
   assert.equal(cs.SingaporeCurrentState.tourism.hotel_q1_2026.arr_yoy, 0.016, 'Q1 2026 ARR +1.6% y/y');
   assert.equal(cs.SingaporeCurrentState.tourism.hotel_q1_2026.occupancy, 0.8309, 'Q1 2026 occupancy 83.09%');
+  // v4.263 MOM 3Q2026 labour market + Changi Oct 2026 operations
+  assert.equal(cs.SingaporeCurrentState.economy.labour_market_3q_2026.employment_growth_3q, 27700, '3Q26 employment +27,700 (MOM)');
+  assert.equal(cs.SingaporeCurrentState.economy.labour_market_3q_2026.unemployment_citizen_sep, 3.1, 'citizen unemployment 3.1% Sep 2026');
+  assert.equal(cs.SingaporeCurrentState.economy.labour_market_3q_2026.retrenchments_3q, 4800, '3Q26 retrenchments 4,800');
+  assert.equal(cs.SingaporeCurrentState.aviation.changi_oct_2026_aircraft_movements, 32348, 'Oct 2026 aircraft movements 32,348');
+  assert.equal(cs.SingaporeCurrentState.aviation.changi_oct_2026_cargo_tonnes, 201455, 'Oct 2026 air cargo 201,455 t');
+  assert.equal(cs.SingaporeCurrentState.aviation.changi_oct_2026_transit_pax, 52611, 'Oct 2026 transit pax 52,611');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

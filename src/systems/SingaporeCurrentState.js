@@ -47,6 +47,15 @@ export const SingaporeCurrentState = {
         unemployment_resident: 2.8,
         unemployment_pmet: 2.7, // v4.258 2026 advance: broadly steady
         unemployment_non_pmet: 3.5, // v4.258 2026 advance: up from 2.8%, back to 2023-24 levels
+        labour_market_3q_2026: { // v4.263 MOM Labour Market Advance Release, 30 Oct 2026
+            employment_growth_3q: 27700, // total employment grew by 27,700 in 3Q 2026
+            unemployment_overall_sep: 2.0, // unchanged in Sep 2026
+            unemployment_resident_sep: 3.0, // from 2.9% in Aug 2026
+            unemployment_citizen_sep: 3.1, // from 3.0% in Aug 2026
+            retrenchments_3q: 4800, // from 4,620 in 2Q 2026
+            retrenchments_2q: 4620,
+            retrenchment_incidence_per_1000: 2.0 // unchanged; business reorganisation main driver
+        },
         inflation: 0.9, // v4.235 CPI-All Items full-year 2025 (DOS; was stale 2.5)
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
@@ -125,6 +134,9 @@ export const SingaporeCurrentState = {
         changi_passengers_2026_ytd: 58300000, // Jan-Oct 2026 passenger movements (CAG, Oct 2026 release)
         changi_jan_sep_2026: 52200000, // +0.4% y/y, +3.4% vs Jan-Sep 2019
         changi_october_2026: 6020000, // 6.02M passenger movements in Oct 2026
+        changi_oct_2026_aircraft_movements: 32348, // v4.263 CAAS monthly via data.gov.sg: 16,163 arr + 16,185 dep
+        changi_oct_2026_transit_pax: 52611, // v4.263 passengers in transit, Oct 2026
+        changi_oct_2026_cargo_tonnes: 201455, // v4.263 air cargo tonnes Oct 2026 (imports 107,427 / exports 94,028)
         changi_q3_2026: 17400000, // Jul-Sep 2026, +0.4% y/y (CAG Q3 2026)
         changi_q3_yoy: 0.004,
         terminal_5_capacity: 50000000, // T5 design capacity; groundbreaking May 2025, mid-2030s opening

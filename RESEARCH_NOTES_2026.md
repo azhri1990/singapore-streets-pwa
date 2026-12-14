@@ -107,6 +107,14 @@
   commuters in the longer term.
 - **Hotels Q1 2026 (STB data via Singapore Business Review, May 2026)**: occupancy 83.09%
   (Q1 2025: 80.54%); average room rate S$274.96 (+1.6% y/y), February strongest at S$289.41.
+- **Labour market 3Q 2026 (MOM advance release, 30 Oct 2026)**: total employment grew by
+  27,700; overall unemployment unchanged at 2.0% in Sep 2026 (resident 3.0%, citizen 3.1%,
+  from 2.9%/3.0% in Aug); retrenchments 4,800 in 3Q (from 4,620 in 2Q), incidence unchanged
+  at 2.0 per 1,000 employees; business reorganisation the main driver.
+- **Changi operations, Oct 2026 (CAAS monthly via data.gov.sg)**: 32,348 aircraft movements
+  (16,163 arrivals / 16,185 departures); 6,021,639 passengers (2,944,913 arriving, 3,024,115
+  departing, 52,611 in transit); 201,455 t air cargo (imports 107,427 t, exports 94,028 t);
+  827 t mail.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
