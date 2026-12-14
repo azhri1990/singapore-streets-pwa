@@ -358,7 +358,8 @@
   539,837 (+1.5%), Japan 517,964 (+8.6%), Philippines 494,250 (-7.8%),
   UK 409,765 (-7.9%), South Korea 398,264 (-13.1%), Taiwan 372,855 (+11.3%),
   Thailand 270,317 (-4.2%), Vietnam 265,307 (-2.9%), Germany 261,553 (-3.1%),
-  Hong Kong 247,627 (-6.6%).
+  Hong Kong 247,627 (-6.6%), France 149,906 (-5.3%), New Zealand 123,435
+  (-1.1%), Canada 113,693 (+0.9%).
 - **Services trade growth by enterprise type, 2024 (DOS STEC)**: SME exports
   +9.9%, imports +5.2% (total +7.5%); non-SME exports +17.0%, imports +18.3%
   (total +17.6%); majority-local enterprises exports +15.5%, imports +13.5%
