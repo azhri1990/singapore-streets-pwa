@@ -380,6 +380,9 @@ export const SingaporeCurrentState = {
             , france: { arrivals: 149906, yoy_pct: -5.3 } // v4.311
             , new_zealand: { arrivals: 123435, yoy_pct: -1.1 } // v4.311
             , canada: { arrivals: 113693, yoy_pct: 0.9 } // v4.311
+            , bangladesh: { arrivals: 105293, yoy_pct: -9.3 } // v4.312
+            , italy: { arrivals: 78689, yoy_pct: -4.5 } // v4.312
+            , netherlands: { arrivals: 74934, yoy_pct: -0.4 } // v4.312
         },
         arrivals_by_mode_jan_sep_2026: { // v4.292 STB IVA by mode of transport, Jan-Sep 2026 (via TripDataset)
             air: 10146142, sea: 1192126, land: 1312516, air_share_pct: 80.2
