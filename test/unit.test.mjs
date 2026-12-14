@@ -1860,6 +1860,10 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   // v4.319 STB exact Jan-Sep arrivals: Egypt/Iran (final listed tier)
   assert.equal(cs.SingaporeCurrentState.tourism.arrivals_markets_jan_sep_2026.egypt.arrivals, 2024, 'Egypt Jan-Sep26 2,024 (STB IVA)');
   assert.equal(cs.SingaporeCurrentState.tourism.arrivals_markets_jan_sep_2026.iran.arrivals, 1676, 'Iran Jan-Sep26 1,676');
+  // v4.320 LTA ERP Dec-26/Jan-27 changes + DOS PPI components Oct-26
+  assert.equal(cs.SingaporeCurrentState.transport.erp_dec2026.school_holiday_reductions.locations, 12, 'ERP Dec school-holiday reductions at 12 locations (LTA)');
+  assert.equal(cs.SingaporeCurrentState.transport.erp_dec2026.jan2027_increases[0].to_sgd, 5, 'PIE Bendemeer ERP rises to $5 from 4 Jan 2027');
+  assert.equal(cs.SingaporeCurrentState.economy.ppi_components_oct2026_yoy_pct.electrical_machinery_parts, 84.5, 'electrical machinery PPI Oct26 +84.5% (DOS via SBR)');
   // v4.293 DOS enterprise services trade growth split 2024
   assert.equal(cs.SingaporeCurrentState.economy.services_trade_by_enterprise_2024.sme_exports_yoy_pct, 9.9, 'SME services exports +9.9% 2024 (DOS STEC)');
   assert.equal(cs.SingaporeCurrentState.economy.services_trade_by_enterprise_2024.foreign_exports_yoy_pct, 17.8, 'foreign enterprise exports +17.8%');

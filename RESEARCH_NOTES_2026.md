@@ -248,6 +248,16 @@
 - **Producer prices (DOS PPI, manufactured products)**: +48.9% y/y in Oct 2026,
   accelerating from +47.5% in Sep and +40.1% in Aug — an all-time-high pace amid
   AI/electronics demand and energy prices (via SBR reporting; DOS news slug unresolved).
+  Oct-26 components y/y: oil +58.8%, non-oil +47.3%; domestic oil supply +88.5%,
+  petroleum & related +90.2%, gas +62.4%; machinery & transport equipment +56.6%
+  (electrical machinery & parts +84.5%), chemicals +20.7%, food & live animals -2.5%.
+- **ERP rates Dec 2026/Jan 2027 (LTA revision, 16 Nov 2026)**: temporary reductions
+  at 12 locations across 31 time periods during the December school holidays
+  (23 Nov-31 Dec 2026), reverting 4 Jan 2027; from 4 Jan 2027 rates rise $1.00 at
+  congested locations incl. PIE (Kallang Bahru & slip into Bendemeer) 08:30-09:00
+  $4→$5 and Northbound CTE before PIE 17:00-17:30 $0→$1; LTA assessing resumption
+  of Orchard cordon Saturday ERP next quarter (Saturday speeds below optimal
+  since Oct 2025).
 - **Rail reliability (LTA, updated 19 Nov 2026; Oct-26 provisional)**: overall MRT
   network MKBF (12-month moving average, train-km between delays >5 min) 3,140,000 in
   Oct-26 (Sep-26: 3,380,000; Nov-25: 1,610,000) — roughly double the year-ago level.

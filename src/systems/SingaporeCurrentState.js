@@ -166,6 +166,12 @@ export const SingaporeCurrentState = {
         ppi_manufactured_yoy_pct: { // v4.278 DOS Producer Price Index (manufactured products), via SBR/DOS release reporting
             oct_2026: 48.9, sep_2026: 47.5, aug_2026: 40.1
         },
+        ppi_components_oct2026_yoy_pct: { // v4.320 DOS SMPPI components Oct 2026 (via SBR reporting)
+            oil_prices: 58.8, non_oil: 47.3, domestic_oil_supply: 88.5,
+            petroleum_related: 90.2, gas: 62.4,
+            machinery_transport_equipment: 56.6, electrical_machinery_parts: 84.5,
+            chemicals: 20.7, food_live_animals: -2.5
+        },
         cpi_income_groups_1h2026: { // v4.285 DOS CPI by Household Income Group, 1H 2026 (2024 base year)
             overall_yoy_pct: 1.7, // vs +0.9% in 2H 2025
             lowest20_yoy_pct: 1.2, middle60_yoy_pct: 1.8, highest20_yoy_pct: 1.6,
@@ -546,6 +552,14 @@ export const SingaporeCurrentState = {
             obu_notifications: 'alert before charging locations; show prevailing charge and amount charged',
             payment: 'CEPAS only (NETS Motoring / EZ-Link Motoring)',
             pricing_basis: 'congestion-based for now; no immediate distance-based pricing'
+        },
+        erp_dec2026: { // v4.320 LTA ERP rate revision (release 16 Nov 2026)
+            school_holiday_reductions: { locations: 12, time_periods: 31, from: '2026-11-23', to: '2026-12-31' },
+            jan2027_increases: [
+                { location: 'PIE (Kallang Bahru & slip road into Bendemeer)', time: '08:30-09:00', from_sgd: 4, to_sgd: 5 },
+                { location: 'Northbound CTE before PIE', time: '17:00-17:30', from_sgd: 0, to_sgd: 1 }
+            ],
+            orchard_saturday_review: 'assessing resumption of Orchard cordon Saturday ERP next quarter (Saturday speeds below optimal since Oct 2025)'
         },
         rail_2027_outlook: { // v4.266 LTA rail programme reporting (2026)
             new_mrt_line_2027: 'none scheduled to open in 2027',
