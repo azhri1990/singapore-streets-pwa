@@ -1769,6 +1769,11 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.services_trade_by_enterprise_2024.transport_storage_sgd_b, 285.8, 'transport services trade 2024 S$285.8B (DOS)');
   assert.equal(cs.SingaporeCurrentState.economy.services_trade_by_enterprise_2024.foreign_share_transport_pct, 89.1, 'foreign share of transport services 89.1%');
   assert.equal(cs.SingaporeCurrentState.economy.total_trade_oct2026_yoy_pct.merchandise, 50.7, 'total merchandise trade Oct-26 +50.7% (Enterprise SG)');
+  // v4.290 Feb-27 BTO breakdown + Oct-26 hotel records
+  assert.equal(cs.SingaporeCurrentState.housing.bto_feb2027_preview.projects_breakdown[3].flats, 1280, 'Brickland 1,280 flats Feb-27 (largest)');
+  assert.equal(cs.SingaporeCurrentState.housing.bto_feb2027_preview.total_exact, 4280, 'Feb-27 BTO total 4,280 flats summed');
+  assert.equal(cs.SingaporeCurrentState.tourism.hotels_oct2026.adr_sgd, 400.74, 'Oct-26 ADR S$400.74 record (HVS)');
+  assert.equal(cs.SingaporeCurrentState.tourism.hotels_oct2026.occupancy_pct, 85, 'Oct-26 occupancy 85%');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

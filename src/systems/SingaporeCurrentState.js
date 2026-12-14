@@ -245,7 +245,16 @@ export const SingaporeCurrentState = {
         bto_feb2027_preview: { // v4.283 HDB Feb 2027 exercise preview (via 99.co; HFE docs by 15 Dec 2026)
             flats: 4300, projects: 5, towns: 'Bishan, Tampines, Tengah, Toa Payoh',
             sbf_flats: 5000, bto_2027_plan: 20000, // first of three 2027 BTO exercises; ~9,300 combined with SBF
-            note: 'Bishan (Sin Ming) estimated wait under 3 years; Tampines first Community Care Apartments'
+            note: 'Bishan (Sin Ming) estimated wait under 3 years; Tampines first Community Care Apartments',
+            total_exact: 4280, // v4.290 sum of five projects (99.co at-a-glance table of HDB preview)
+            projects_breakdown: [
+                { town: 'Bishan (Sin Ming)', flats: 1070, classification: 'Plus or Prime' },
+                { town: 'Tampines (Simei Road and Upper Changi Road)', flats: 460, classification: 'Standard' },
+                { town: 'Tampines Street 11', flats: 330, classification: 'Standard' },
+                { town: 'Tengah (Brickland)', flats: 1280, classification: 'Standard' },
+                { town: 'Toa Payoh (Mount Pleasant)', flats: 1140, classification: 'Prime' }
+            ],
+            shorter_wait_flats_2027: 3800, flexi_2room_planned_2027: 7400 // v4.290 HDB 2027 pipeline notes
         },
         bto_waiting_time: 3.5, // years
         home_ownership: 0.89,
@@ -310,6 +319,12 @@ export const SingaporeCurrentState = {
                 medium: { occupancy_pct: 79.7, arr_sgd: 253.2 },
                 small: { occupancy_pct: 83.7, arr_sgd: 139.3 }
             }
+        },
+        hotels_oct2026: { // v4.290 HVS reporting (STB hotel data): F1-driven record October 2026
+            occupancy_pct: 85, occupancy_yoy_pct: 2.6, // highest October occupancy since 2019
+            adr_sgd: 400.74, adr_yoy_pct: 5.3,
+            revpar_sgd: 340.49, revpar_yoy_pct: 8.1, // record monthly ADR and RevPAR, peaked GP weekend 10 Oct
+            note: 'Formula 1 Singapore Grand Prix weekend drove record monthly ADR and RevPAR in Oct 2026'
         },
         hotel_occupancy_2025: 0.819, // from 81.4% in 2024 (STB)
         hotel_occupancy_2024: 0.814,

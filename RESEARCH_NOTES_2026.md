@@ -327,6 +327,16 @@
   services trade (S$336.7B).
 - **Total merchandise trade Oct 2026 (Enterprise SG)**: +50.7% y/y in Oct 2026
   (exports +55.8%, imports +44.9%), following +50.8% in Sep.
+- **Feb 2027 BTO breakdown (HDB preview via 99.co)**: Bishan (Sin Ming) 1,070 flats
+  (Plus/Prime; wait under 3 years), Tampines (Simei Rd & Upper Changi Rd) 460
+  (Standard), Tampines Street 11 330 incl. Community Care Apartments (Standard),
+  Tengah (Brickland) 1,280 (Standard — largest project in the launch), Toa Payoh
+  (Mount Pleasant) 1,140 (Prime) — total 4,280 flats. Full-year 2027 pipeline also
+  includes ~3,800 Shorter Waiting Time (<3yr) flats and ~7,400 2-room Flexi flats
+  (~40% of the year's BTO supply, the highest annual Flexi supply yet).
+- **Hotels Oct 2026 (HVS reporting STB data)**: occupancy 85% (+2.6% y/y, highest
+  October since 2019), ADR S$400.74 (+5.3% y/y) and RevPAR S$340.49 (+8.1%) —
+  both monthly records, peaking over the Formula 1 Grand Prix weekend (10 Oct).
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
