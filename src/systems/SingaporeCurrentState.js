@@ -56,10 +56,22 @@ export const SingaporeCurrentState = {
     housing: {
         hdb_flats: 1177601, // v4.248 DOS residential dwellings stock, end-Jun 2026 (data.gov.sg, updated 19 Nov 2026)
         hdb_resale_median: 628000, // v4.231 median of 2025 resale transactions (HDB-based reporting)
+        hdb_resale_price_index: 202.5, // v4.256 Q3 2026 final RPI (HDB, 23 Oct 2026); flash was 202.4
+        hdb_rpi_qoq: -0.1, // third consecutive quarterly fall (Q1 -0.1%, Q2 -0.3%, Q3 -0.1%)
+        hdb_rpi_peak: 203.7, // Q3 2025 peak
+        hdb_resale_transactions_q3_2026: 7645, // +19.5% q/q from 6,396; +5.9% y/y (HDB)
         bto_waiting_time: 3.5, // years
         home_ownership: 0.89,
         new_towns: ['Tengah', 'Punggol', 'Sengkang'],
         upgrading_programme: 'HIP (Home Improvement Programme)'
+    },
+
+    tourism: {
+        arrivals_2026_ytd: 14000000, // v4.256 ~14.0M international arrivals Jan-Oct 2026 (STB, Nov 2026)
+        arrivals_2026_yoy: -0.015, // 1.5% below the same period of 2025 (Jan-Sep was -1.7%)
+        october_2026_arrivals: 1390000, // 1.39M in Oct 2026, +0.5% y/y (STB)
+        forecast_2026: '17-18 million arrivals (STB, Feb 2026)',
+        period: '2026-01..2026-10'
     },
     
     transport: {

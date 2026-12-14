@@ -159,8 +159,16 @@ if (process.env.QA_DRIVE) {
   const refuelRes = await send('Runtime.evaluate', {
     expression: `(() => {
       const g = window.__game?.gtaVI; const gc = window.__game;
-      const v = gc?.player?.currentVehicle;
+      let v = gc?.player?.currentVehicle;
+      if (!v) {
+        let best = null, bd = 1e9;
+        gc.scene.traverse(o => { if (String(o.userData?.type || '').startsWith('Vehicle_') && o.position) { const d = o.position.distanceTo(gc.player.position); if (d < bd) { bd = d; best = o; } } });
+        v = best;
+        if (v) { gc.player.position.set(v.position.x + 2, v.position.y, v.position.z); try { gc.player.enterVehicle(v); } catch (e) { /* ignore */ } }
+      }
       if (!v) return { err: 'no vehicle' };
+      if (!gc.player.isInVehicle) { try { gc.player.enterVehicle(v); } catch (e) { /* ignore */ } }
+      if (!gc.player.isInVehicle) return { err: 'not in vehicle' };
       v.position.set(38, 0, 24);
       const d = v.userData.drive;
       d.speed = 0; d.fuel = 90;
@@ -221,6 +229,17 @@ if (process.env.QA_DRIVE) {
     returnByValue: true,
   });
   console.log('COE:', JSON.stringify(coeRes.result?.result?.value));
+  // v4.256: SG 2026 data dashboard shows HDB RPI + tourism + COE.
+  const sgRes = await send('Runtime.evaluate', {
+    expression: `(() => {
+      const g = window.__game?.gtaVI; if (!g) return { err: 'no gtaVI' };
+      g._renderSGData();
+      const txt = g.phonePanel.textContent || '';
+      return { hasRpi: txt.includes('RPI 202.5'), hasTourism: txt.includes('14.0M arrivals'), hasCoe: txt.includes('A $128,790'), hasIncome: txt.includes('SGD 5,775') };
+    })()`,
+    returnByValue: true,
+  });
+  console.log('SGDATA:', JSON.stringify(sgRes.result?.result?.value));
 }
 
 // Dismiss narrator/intro overlays, let a few more frames land.

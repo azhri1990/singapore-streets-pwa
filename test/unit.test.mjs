@@ -1567,6 +1567,14 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(trafficSystem.calculateCOE('motorcycle'), 10501, 'in-game COE motorcycle = Cat D');
   assert.equal(trafficSystem.calculateCOE('commercial'), 93001, 'in-game COE commercial = Cat C');
   assert.equal(trafficSystem.calculateCOE('bus'), 128889, 'unknown type falls back to Open category');
+  // v4.256 HDB RPI Q3 2026 + tourism arrivals (primary sources)
+  assert.equal(cs.SingaporeCurrentState.housing.hdb_resale_price_index, 202.5, 'HDB RPI Q3 2026 final (HDB, 23 Oct 2026)');
+  assert.equal(cs.SingaporeCurrentState.housing.hdb_rpi_qoq, -0.1, 'RPI -0.1% q/q, third straight fall');
+  assert.equal(cs.SingaporeCurrentState.housing.hdb_rpi_peak, 203.7, 'RPI peak Q3 2025');
+  assert.equal(cs.SingaporeCurrentState.housing.hdb_resale_transactions_q3_2026, 7645, 'Q3 2026 resale transactions');
+  assert.equal(cs.SingaporeCurrentState.tourism.arrivals_2026_ytd, 14000000, '~14.0M arrivals Jan-Oct 2026 (STB)');
+  assert.equal(cs.SingaporeCurrentState.tourism.arrivals_2026_yoy, -0.015, 'arrivals 1.5% below 2025');
+  assert.equal(cs.SingaporeCurrentState.tourism.october_2026_arrivals, 1390000, 'October 2026 arrivals 1.39M');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

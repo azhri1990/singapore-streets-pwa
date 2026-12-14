@@ -1068,6 +1068,26 @@ export class GTAVISystems {
         });
     }
 
+    /* ---------------- verified SG 2026 data dashboard (v4.256) ---------------- */
+
+    _renderSGData() {
+        const cs = SingaporeCurrentState;
+        const d = cs.demographics, t = cs.transport, h = cs.housing, e = cs.economy, tr = cs.tourism;
+        const fmt = (n) => Number(n).toLocaleString('en-SG');
+        const rows = [
+            ['👥 Population (Jun 2026)', `${fmt(d.population)} total · ${fmt(d.citizens)} citizens · ${fmt(d.permanent_residents)} PRs · median age ${d.citizen_median_age}`],
+            ['🚇 Transport (2025/2026)', `${t.mrt_stations} MRT stations (${t.mrt_stations_post_tel5} after 26 Dec) · ${t.rail_network_km} km rail · ${fmt(t.public_transport_daily_rides)} rides/day · taxi ${fmt(t.taxi_fleet)}`],
+            ['🚗 COE (9 Dec 2026)', `A $${fmt(t.coe_category_a)} · B $${fmt(t.coe_category_b)} · C $${fmt(t.coe_category_c)} · D $${fmt(t.coe_category_d)} · E $${fmt(t.coe_category_e)}`],
+            ['⛽ Petrol (12 Dec 2026)', `95 RON SGD ${t.petrol_95_per_litre.toFixed(2)}/L (majors; range 3.50-3.60)`],
+            ['🏠 HDB resale (Q3 2026)', `RPI ${h.hdb_resale_price_index} · ${h.hdb_rpi_qoq}% q/q (3rd straight fall; peak ${h.hdb_rpi_peak}) · ${fmt(h.hdb_resale_transactions_q3_2026)} resales, +19.5% q/q`],
+            ['✈️ Tourism (Jan-Oct 2026)', `~${(tr.arrivals_2026_ytd / 1e6).toFixed(1)}M arrivals (${(tr.arrivals_2026_yoy * 100).toFixed(1)}% y/y) · Oct ${(tr.october_2026_arrivals / 1e6).toFixed(2)}M · forecast ${tr.forecast_2026}`],
+            ['💰 Income (mid-2025)', `Median gross SGD ${fmt(e.median_income_incl_cpf)}/mo incl employer CPF · SGD ${fmt(e.median_income)} excl`],
+        ];
+        const body = rows.map(([k, v]) => `<div style="margin:7px 0"><b>${k}</b><br><span style="color:#a5b4fc;font-size:12px">${v}</span></div>`).join('')
+            + `<div style="color:#94a3b8;font-size:11px;margin-top:8px">Sources: PIB 2026 (25 Sep), LTA (9 Dec 2026 / 2025), HDB (23 Oct 2026), STB (Nov 2026), MOM LF 2025, pricehip (12 Dec 2026).</div>`;
+        this._panel('🇸🇬 SG 2026 Data', body);
+    }
+
     /* ---------------- companion pet ---------------- */
 
     _ensurePet(kind) {
@@ -2371,6 +2391,7 @@ export class GTAVISystems {
             ['🤝 Fence', 'fence', `Sell loot bag (SGD ${this.lootBag})`],
             ['📻 Radio SG', 'radio', 'Generative synth stations'],
             ['🧩 Mod Packs', 'mods', 'Data-only radio & job packs'],
+            ['🇸🇬 SG 2026 Data', 'sgdata', 'Verified figures + dates'],
             ['🎨 Graphics', 'graphics', 'Classic lighting · controls · resolution'],
             ['🌦 Weather & Time', 'weather', 'Force rain · set time of day'],
             ['☁️ Cloud Save', 'cloud', 'Export / import save code'],
@@ -2398,6 +2419,7 @@ export class GTAVISystems {
             else if (k === 'fence') this._renderFence();
             else if (k === 'radio') this._renderRadio();
             else if (k === 'mods') this._renderMods();
+            else if (k === 'sgdata') this._renderSGData();
             else if (k === 'graphics') this._renderGraphics();
             else if (k === 'weather') this._renderWeather();
             else if (k === 'cloud') this._renderCloudSave();

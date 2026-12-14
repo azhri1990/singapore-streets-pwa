@@ -60,6 +60,19 @@
   LRT 209k average daily = 7.540M combined, +1.09% y/y.
 - **Petrol 95 RON, 12 Dec 2026 pump prices**: Smart Energy S$3.50, Caltex/Shell/SPC S$3.56,
   Esso/Sinopec S$3.60 per litre (pricehip.sg, checked 12 Dec 2026); S$3.56 used in-game.
+- **HDB resale, Q3 2026 final (HDB, 23 Oct 2026)**: Resale Price Index 202.5, -0.1% q/q —
+  third consecutive quarterly decline (Q1 -0.1%, Q2 -0.3%), peak 203.7 in Q3 2025;
+  7,645 resale transactions, +19.5% q/q and +5.9% y/y.
+- **Tourism, Jan-Oct 2026 (STB, Nov 2026)**: ~14.0M international arrivals, -1.5% y/y
+  (Jan-Sep was -1.7%); October 1.39M, +0.5% y/y; 17-18M full-year forecast (Feb 2026).
+- **Median gross monthly income, mid-2025 (MOM LF 2025)**: S$5,775 incl employer CPF,
+  S$5,000 excl — already in the build since v4.241.
+
+### GTA VI post-launch patch check (8 Dec 2026)
+- Title Update 930.087.001's 8 Dec notes are **fixes-only**: no new content, missions, modes,
+  items, resolution changes or 60fps mode. Fix areas: progress/mission blockers, crashes and
+  black screens, weather/time-of-day, audio, phone/GPS, stores/prices, police/wanted, stunt-jump
+  tracking, Xbox resume frame-rate. Nothing new to port for parity this round.
 
 ---
 
