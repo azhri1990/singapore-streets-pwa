@@ -1806,6 +1806,9 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   // v4.304 DOS income-group 2H25 food/ICT/education divisions
   assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.division_yoy_2h2025_pct.education.lowest20, -2.3, 'education CPI L20 2H25 -2.3% (DOS)');
   assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.division_yoy_2h2025_pct.ict.middle60, -2.3, 'ICT CPI M60 2H25 -2.3%');
+  // v4.306 DOS remaining income-group divisions 1H26
+  assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.division_yoy_1h2026_pct.clothing.lowest20, -0.8, 'clothing CPI L20 1H26 -0.8% (DOS)');
+  assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.division_yoy_1h2026_pct.misc.highest20, 1.1, 'misc CPI H20 1H26 +1.1%');
   // v4.305 DOS remaining income-group 2H25 divisions
   assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.division_yoy_2h2025_pct.clothing.lowest20, -0.5, 'clothing CPI L20 2H25 -0.5% (DOS)');
   assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.division_yoy_2h2025_pct.misc.lowest20, -1.3, 'misc CPI L20 2H25 -1.3%');

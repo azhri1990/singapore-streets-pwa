@@ -387,7 +387,9 @@
   Education -2.3%/+0.8%/+2.0%. Remaining 2H25 divisions by group (L20/M60/
   H20): Clothing -0.5%/-0.5%/-0.8%; Housing +0.3%/+0.3%/+0.2%; Durables
   -0.2%/-0.4%/-0.3%; Recreation -1.1%/-0.8%/-0.9%; Miscellaneous
-  -1.3%/-0.1%/+0.2%.
+  -1.3%/-0.1%/+0.2%. 1H26 remaining divisions: Clothing -0.8%/+0.1%/+0.1%;
+  Housing +0.6%/+0.5%/+0.4%; Durables +0.6%/+0.6%/+0.9%; Recreation +1.3%
+  across groups; Miscellaneous +1.4%/+1.5%/+1.1%.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
