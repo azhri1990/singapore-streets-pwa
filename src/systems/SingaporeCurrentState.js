@@ -94,6 +94,25 @@ export const SingaporeCurrentState = {
             services: 1.1, // Sep +1.7%
             retail_other_goods: 1.6 // Sep +1.2%
         },
+        ip_oct_2026_yoy: 6.1, // v4.269 industrial production Oct 2026 +6.1% y/y (EDB data; Sep +5.0%)
+        employment_3q2026_by_sector: { // v4.269 MTI Economic Survey 3Q26: total employment +27,700 in 3Q26
+            total: 27700,
+            construction: 12700,
+            services: 12500,
+            manufacturing: 6700,
+            other_services: 10700,
+            transport_storage: 2000,
+            admin_support: 1500,
+            finance_insurance: 400
+        },
+        productivity_3q2026: { // v4.269 MTI: value-added per actual hour worked and unit labour cost, y/y
+            va_per_hour_wholesale_yoy: 19.1,
+            va_per_hour_infocomm_yoy: 8.0,
+            ulc_overall_yoy: -1.1, // extending -0.9% in 2Q26
+            ulc_wholesale_yoy: -9.4,
+            ulc_retail_yoy: 7.0
+        },
+        mas_core_forecast_2027_avg: '1.5-2.5% (MAS Oct 2026 statement; core picks up in Q1 2027, eases from mid-2027)',
         budget_2027: { // v4.266 MOF: Budget 2027 to be presented Feb 2027; pre-Budget consultation 12 Nov 2026-6 Jan 2027
             presentation: 'February 2027',
             consultation: '12 Nov 2026 - 6 Jan 2027'

@@ -154,6 +154,18 @@
 - **CPI components, Oct 2026 (DOS/MAS)**: private transport +6.7% y/y (Sep +7.1%, more
   gradual car price increases), food +2.3% (Sep +2.4%), accommodation +0.9% (unchanged),
   services +1.1% (Sep +1.7%), retail & other goods +1.6% (Sep +1.2%).
+- **Industrial production Oct 2026 (EDB)**: +6.1% y/y (Sep +5.0%).
+- **Employment by sector, 3Q 2026 (MTI Economic Survey)**: total +27,700 (resident and
+  non-resident both up) — construction +12,700 (strongest), services +12,500 (+8,100
+  excluding migrant domestic workers), manufacturing +6,700; other services +10,700,
+  transport & storage +2,000, admin & support +1,500, finance & insurance +400.
+- **Productivity & labour cost, 3Q 2026 (MTI)**: value-added per actual hour worked —
+  wholesale trade +19.1% y/y, infocomm +8.0%; unit labour cost overall -1.1% y/y
+  (extending -0.9% in 2Q) as productivity outpaced labour cost per worker; wholesale
+  ULC -9.4%, manufacturing ULC -3.7%, retail ULC +7.0%.
+- **MAS inflation outlook (Oct 2026 statement)**: MAS Core projected to average 1.5-2.0%
+  in 2026 and 1.5-2.5% in 2027, picking up in Q1 2027 before easing from mid-2027;
+  imported inflation expected to ease over 2027 as supply disruptions fade.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

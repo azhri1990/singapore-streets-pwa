@@ -1672,6 +1672,12 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.gdp_sectors_3q2026_yoy.construction, 9.5, 'construction 3Q26 +9.5%');
   assert.equal(cs.SingaporeCurrentState.economy.cpi_components_oct2026_yoy.private_transport, 6.7, 'private transport CPI Oct26 +6.7%');
   assert.equal(cs.SingaporeCurrentState.economy.cpi_components_oct2026_yoy.services, 1.1, 'services CPI Oct26 +1.1%');
+  // v4.269 EDB IP Oct + MTI employment/productivity 3Q26
+  assert.equal(cs.SingaporeCurrentState.economy.ip_oct_2026_yoy, 6.1, 'IP Oct26 +6.1% y/y (EDB)');
+  assert.equal(cs.SingaporeCurrentState.economy.employment_3q2026_by_sector.construction, 12700, 'construction jobs 3Q26 +12,700 (MTI)');
+  assert.equal(cs.SingaporeCurrentState.economy.employment_3q2026_by_sector.manufacturing, 6700, 'manufacturing jobs 3Q26 +6,700');
+  assert.equal(cs.SingaporeCurrentState.economy.productivity_3q2026.va_per_hour_wholesale_yoy, 19.1, 'wholesale productivity +19.1%/hr 3Q26');
+  assert.equal(cs.SingaporeCurrentState.economy.productivity_3q2026.ulc_overall_yoy, -1.1, 'overall ULC -1.1% y/y 3Q26');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');
