@@ -1745,6 +1745,9 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.housing.bto_feb2027_preview.bto_2027_plan, 20000, '2027 BTO plan ~20,000 flats');
   assert.equal(cs.SingaporeCurrentState.economy.edb_expectations_4q2026.outlook_net_balance_pct, 24, 'EDB outlook net +24% (4Q26 survey)');
   assert.equal(cs.SingaporeCurrentState.economy.edb_expectations_4q2026.hiring_net_balance_pct, 14, 'EDB hiring net +14%');
+  // v4.284 LTA vehicle population Sep 2026
+  assert.equal(cs.SingaporeCurrentState.transport.vehicle_population_sep2026.total, 1005012, 'total vehicles Sep-26 1,005,012 (LTA M06B)');
+  assert.equal(cs.SingaporeCurrentState.transport.vehicle_population_sep2026.motorcycles, 155295, 'motorcycles Sep-26 155,295');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

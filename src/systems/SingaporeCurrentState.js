@@ -445,6 +445,11 @@ export const SingaporeCurrentState = {
             demerit_point_fails: ['Prime', 'Trans-Cab'], // standard: ≤6 demerit points per first 100k trips
             note: 'all SSOL operators passed accident and inspection standards; RSOL (ride-hail) operators all pass'
         },
+        vehicle_population_sep2026: { // v4.284 LTA M06B motor vehicles by type, population as at Sep 2026
+            total: 1005012,
+            cars_excl_private_hire: 554806, private_hire_cars: 98621, taxis: 11827,
+            buses: 18692, goods_other: 165771, motorcycles: 155295
+        },
         autonomous_vehicles: 'trial_phase'
     },
     

@@ -292,6 +292,9 @@
   (29% upbeat vs 5% pessimistic), up from +12% previously; hiring expectations
   net +14% for 4Q26 (computer peripherals & data storage most optimistic at +72%;
   printing most pessimistic at -31%).
+- **Vehicle population Sep 2026 (LTA M06B)**: all motor vehicles 1,005,012 — cars &
+  station-wagons excl. private hire 554,806; private-hire cars 98,621; taxis 11,827;
+  buses 18,692; goods & other vehicles 165,771; motorcycles & scooters 155,295.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
