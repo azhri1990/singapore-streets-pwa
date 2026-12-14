@@ -114,6 +114,10 @@ export const SingaporeCurrentState = {
         },
         mas_core_forecast_2027_avg: '1.5-2.5% (MAS Oct 2026 statement; core picks up in Q1 2027, eases from mid-2027)',
         mas_policy_oct2026: 'maintained prevailing rate of appreciation of S$NEER band, no change to width/centre (MAS MPS, 14 Oct 2026; July review had raised appreciation very slightly)',
+        wholesale_trade_3q2026: { // v4.272 DOS Wholesale Trade Series 3Q 2026 (published 20 Nov 2026; new series from May 2026)
+            domestic_yoy_pct: 19.5, domestic_ex_petroleum_yoy_pct: 21.3,
+            foreign_yoy_pct: 38.2, foreign_ex_petroleum_yoy_pct: 32.3
+        },
         budget_2027: { // v4.266 MOF: Budget 2027 to be presented Feb 2027; pre-Budget consultation 12 Nov 2026-6 Jan 2027
             presentation: 'February 2027',
             consultation: '12 Nov 2026 - 6 Jan 2027'
@@ -161,7 +165,10 @@ export const SingaporeCurrentState = {
             project_names: 'Sembawang Anchor, Plantation Dew, Chencharu Acres, Bayshore Sails, Bayshore Oasis, Merpati Meadow, Toa Payoh Hillside',
             applications: 37413, // final application rates as at 11 Nov 2026
             applications_per_flat: 4.7,
-            hottest: 'Toa Payoh Hillside 4-room: 6,317 applications for 584 flats'
+            hottest: 'Toa Payoh Hillside 4-room: 6,317 applications for 584 flats',
+            first_timer_family_4room_range: '0.7 (Sembawang Anchor) to 7.0 (Toa Payoh Hillside)',
+            launch_total_2026: { bto: 19608, sbf: 4320, total: 23928 }, // v4.272 HDB: flats launched in 2026 incl Nov BTO exercise
+            sbf_2026_applications: 17399 // v4.272 SBF 2026 compilation from HDB application data
         },
         bto_waiting_time: 3.5, // years
         home_ownership: 0.89,

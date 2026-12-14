@@ -185,6 +185,15 @@
   rainfall forecast slightly above the long-term average over most of the island;
   daily maxima 32-34°C on most days (slightly above 34°C on a few days), rainy-day
   lows around 23°C.
+- **Wholesale Trade Series 3Q 2026 (DOS, published 20 Nov 2026; new quarterly series
+  from May 2026 superseding the old Wholesale Trade Index)**: domestic wholesale sales
+  +19.5% y/y (+21.3% excluding petroleum; chemicals & chemical products domestic sales
+  +90.3% on higher petrochemical prices); foreign wholesale sales +38.2% y/y
+  (+32.3% excluding petroleum).
+- **Flat launches 2026 (HDB)**: including the November BTO exercise, 23,928 new flats
+  launched in 2026 — 19,608 BTO flats and 4,320 Sale of Balance Flats (17,399
+  applications); November BTO 4-room first-timer family rates ran from 0.7 at
+  Sembawang Anchor to 7.0 at Toa Payoh Hillside.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

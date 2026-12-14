@@ -1688,6 +1688,11 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.housing.bto_nov_2026.applications, 37413, 'Nov26 BTO 37,413 applications');
   assert.equal(cs.SingaporeCurrentState.housing.bto_nov_2026.projects, 7, 'Nov26 BTO seven projects');
   assert.ok(cs.SingaporeCurrentState.climate_nov_2026.ne_monsoon_onset.includes('second fortnight'), 'NE monsoon 2nd fortnight Nov26 (NEA)');
+  // v4.272 DOS Wholesale Trade Series 3Q26 + HDB 2026 launch totals
+  assert.equal(cs.SingaporeCurrentState.economy.wholesale_trade_3q2026.domestic_yoy_pct, 19.5, 'domestic wholesale 3Q26 +19.5% (DOS)');
+  assert.equal(cs.SingaporeCurrentState.economy.wholesale_trade_3q2026.foreign_yoy_pct, 38.2, 'foreign wholesale 3Q26 +38.2%');
+  assert.equal(cs.SingaporeCurrentState.housing.bto_nov_2026.launch_total_2026.total, 23928, '2026 flat launches 23,928 (HDB)');
+  assert.ok(cs.SingaporeCurrentState.housing.bto_nov_2026.first_timer_family_4room_range.startsWith('0.7'), '4-room first-timer rates from 0.7');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');
