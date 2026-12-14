@@ -315,6 +315,11 @@
   69,533 vehicles (Cat A 27,247; Cat B 22,208; Cat D motorcycles 11,419), vs
   full-year 2025 total 75,677 and 2024 total 65,228; Nov 2026 alone 6,317
   registrations (Cat A 2,455; Cat B 2,039).
+- **Foreign wholesale segments 3Q 2026 (DOS Wholesale Trade Series)**: foreign sales
+  of Electronic Components +67.5% y/y; Telecommunications & Computers +58.5%
+  (computer hardware and accessories); Metals, Timber & Construction Materials
+  foreign sales -1.4%. BYD total new registrations Nov 2026: 1,050 (876 electric
+  + 174 plug-in hybrid, LTA M03).
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

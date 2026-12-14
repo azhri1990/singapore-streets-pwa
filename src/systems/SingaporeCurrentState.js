@@ -117,7 +117,10 @@ export const SingaporeCurrentState = {
         mas_policy_oct2026: 'maintained prevailing rate of appreciation of S$NEER band, no change to width/centre (MAS MPS, 14 Oct 2026; July review had raised appreciation very slightly)',
         wholesale_trade_3q2026: { // v4.272 DOS Wholesale Trade Series 3Q 2026 (published 20 Nov 2026; new series from May 2026)
             domestic_yoy_pct: 19.5, domestic_ex_petroleum_yoy_pct: 21.3,
-            foreign_yoy_pct: 38.2, foreign_ex_petroleum_yoy_pct: 32.3
+            foreign_yoy_pct: 38.2, foreign_ex_petroleum_yoy_pct: 32.3,
+            foreign_electronics_components_yoy_pct: 67.5, // v4.288 DOS WTS 3Q26: foreign sales of electronic components
+            foreign_telecom_computers_yoy_pct: 58.5, // computer hardware and accessories
+            foreign_metals_timber_construction_yoy_pct: -1.4
         },
         demand_3q2026_yoy: { // v4.273 MTI Economic Survey 3Q26: expenditure-side growth, year-on-year
             external_demand: 14.7, // strengthening from +13.6% in 2Q26
@@ -468,7 +471,8 @@ export const SingaporeCurrentState = {
             nov2026_total: 6317, total_2025: 75677, total_2024: 65228
         },
         car_registrations_2026: { // v4.286 LTA M03 new car registrations by make, 2H 2026 monthly (BYD electric)
-            byd_ev_monthly_jul_nov: [995, 857, 960, 870, 876]
+            byd_ev_monthly_jul_nov: [995, 857, 960, 870, 876],
+            byd_total_nov2026: 1050 // v4.288 BYD EV 876 + plug-in hybrid 174 registrations in Nov-26 (LTA M03)
         },
         autonomous_vehicles: 'trial_phase'
     },
