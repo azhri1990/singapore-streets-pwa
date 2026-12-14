@@ -1753,6 +1753,11 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.transport.rail_reliability_history.overall_annual_mkbf[2022], 2090000, 'MRT MKBF 2022 peak 2.09M');
   assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.lowest20_yoy_pct, 1.2, 'CPI lowest-20% 1H26 +1.2% (DOS)');
   assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.overall_yoy_pct, 1.7, 'CPI overall 1H26 +1.7%');
+  // v4.286 DOS services trade 2024 annual + LTA BYD EV registrations 2H26
+  assert.equal(cs.SingaporeCurrentState.economy.services_trade_2024.total_sgd_b, 1021.4, 'services trade 2024 S$1,021.4B (DOS)');
+  assert.equal(cs.SingaporeCurrentState.economy.services_trade_2024.exports_sgd_b, 533.7, 'services exports 2024 S$533.7B');
+  assert.equal(cs.SingaporeCurrentState.transport.car_registrations_2026.byd_ev_monthly_jul_nov[4], 876, 'BYD EV registrations Nov-26: 876 (LTA M03)');
+  assert.equal(cs.SingaporeCurrentState.transport.car_registrations_2026.byd_ev_monthly_jul_nov[0], 995, 'BYD EV registrations Jul-26: 995');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');
