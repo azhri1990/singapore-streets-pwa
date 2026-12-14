@@ -130,7 +130,8 @@ export const SingaporeCurrentState = {
             inflows_sgd_b: 192, inflows_yoy_pct: 5.6,
             top_region_stock: 'North America S$875B (27.9% of stock)',
             finance_share_stock_pct: 65.5,
-            finance_share_inflows_pct: 60.4
+            finance_share_inflows_pct: 60.4,
+            top5_industries_inflows_share_pct: 99.1 // v4.295 DOS FDI Flows 2024: Finance, Professional/Admin, Wholesale&Retail, Manufacturing, ICT
         },
         demand_3q2026_yoy: { // v4.273 MTI Economic Survey 3Q26: expenditure-side growth, year-on-year
             external_demand: 14.7, // strengthening from +13.6% in 2Q26
@@ -168,7 +169,8 @@ export const SingaporeCurrentState = {
             overall_yoy_pct: 1.7, // vs +0.9% in 2H 2025
             lowest20_yoy_pct: 1.2, middle60_yoy_pct: 1.8, highest20_yoy_pct: 1.6,
             ex_imputed_rentals: { lowest20: 1.5, middle60: 2.2, highest20: 2.0 },
-            main_upward_contributors: 'Food, Motor Cars, Health Insurance, Accommodation and Petrol' // v4.291 DOS 1H26
+            main_upward_contributors: 'Food, Motor Cars, Health Insurance, Accommodation and Petrol', // v4.291 DOS 1H26
+            basket_weights_per_10000: { food: { lowest20: 2262, middle60: 2177, highest20: 1742 }, housing_utilities: { lowest20: 3256, middle60: 2835, highest20: 2987 } } // v4.295 DOS Annex 1 (2024 base)
         },
         edb_expectations_4q2026: { // v4.283 EDB Business Expectations survey (Sep-Oct 2026, 397 firms): manufacturing outlook
             outlook_net_balance_pct: 24, // Oct 2026-Mar 2027; 29% upbeat vs 5% pessimistic (prev survey +12%)
