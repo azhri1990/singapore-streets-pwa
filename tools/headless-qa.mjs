@@ -155,6 +155,22 @@ if (process.env.QA_DRIVE) {
     returnByValue: true,
   });
   console.log('RADIO:', JSON.stringify(radioRes.result?.result?.value));
+  // v4.253: RydeMe — book, hurry (SGD 5), skip (SGD 100) and arrive.
+  const rydeRes = await send('Runtime.evaluate', {
+    expression: `(() => {
+      const g = window.__game?.gtaVI; if (!g) return { err: 'no gtaVI' };
+      g.player.money = 5000;
+      g._startRide('Marina Bay', 0, 50);
+      if (!g._ryde) return { err: 'no ride' };
+      const booked = { fare: g._ryde.fare, remaining: Math.round(g._ryde.remaining), shared: g._ryde.shared };
+      g.phonePanel.querySelector('[data-hurry]')?.click();
+      const afterHurry = { total: g._ryde?.total, remaining: g._ryde ? Math.round(g._ryde.remaining) : null };
+      g.phonePanel.querySelector('[data-skip]')?.click();
+      return { booked, afterHurry, arrived: !g._ryde, pos: { x: Math.round(g.player.position.x), z: Math.round(g.player.position.z) }, money: g.player.money };
+    })()`,
+    returnByValue: true,
+  });
+  console.log('RYDE:', JSON.stringify(rydeRes.result?.result?.value));
 }
 
 // Dismiss narrator/intro overlays, let a few more frames land.

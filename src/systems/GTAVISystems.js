@@ -4,6 +4,7 @@ import { tryUpgradePedestrian } from '../improvements/GltfHeroVehicles.js';
 import { footstepSurfaceFor } from '../improvements/AudioManager.js';
 import { getSharedAudioContext } from '../core/SharedAudio.js'; // v4.138 radio on shared context
 import { mrtStationsOpenNow } from './MRTTravelSystem.js'; // v4.210 Mission Studio destinations; v4.243 open-now gating
+import { HURRY_TIP, SKIP_SURCHARGE, rideFare, sharedRide, rideDurationSeconds, hurryRemaining, pickLine, DRIVER_LINES, PASSENGER_LINES } from './RydeMe.js'; // v4.253 RydeMe parity
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -2398,32 +2399,101 @@ export class GTAVISystems {
         });
     }
 
-    _renderRide() {
+    _renderRide(msg = '') {
+        // v4.253 GTA VI RydeMe parity: booking -> in-ride screen with Talk,
+        // Hurry Up (SGD 5) and Skip Journey (SGD 100), plus shared rides.
+        if (this._ryde) return this._renderRideActive(msg);
         const dests = [
-            ['🏠 Safehouse', -20, -20], ['🏥 Hospital', 30, -30],
-            ['✈️ Changi Airport', 200, 0], ['🛍️ Orchard', -50, -50], ['🌃 Marina Bay', 0, 50],
+            ['🏠 Safehouse', -20, -20], ['🏥 Hospital', 30, -30], ['✈️ Changi Airport', 200, 0],
+            ['🛍️ Orchard', -50, -50], ['🌃 Marina Bay', 0, 50],
         ];
-        const fareFor = (x, z) => Math.ceil(this._dist2D(this._pos(), { x, z }) * 0.8) + 20;
         const rows = `<button data-taxijob="1">🚖 Drive taxi — earn fares (be in a taxi)</button>`
-            + dests.map(([name, x, z], i) =>
-            `<button data-ride="${i}">🚖 ${name} — SGD ${fareFor(x, z)}</button>`).join('');
-        const bind = this._panel('🚖 RydeMe', rows);
+            + dests.map(([name, x, z], i) => {
+                const dist = this._dist2D(this._pos(), { x, z });
+                const fare = rideFare(dist);
+                return `<button data-ride="${i}">🚖 ${name} — SGD ${fare}<br><span style="color:#94a3b8;font-size:11px">${Math.round(dist)} m · shared rides up to 25% off</span></button>`;
+            }).join('');
+        const bind = this._panel('🚖 RydeMe', `${rows}
+            <div style="color:#fde68a;margin-top:6px">${msg || 'Book a ride, then Talk (free), Hurry Up (SGD 5) or Skip Journey (SGD 100).'}</div>`);
         bind('[data-taxijob]', () => {
             this.phonePanel.style.display = 'none';
             this.startTaxiJob();
         });
-        bind('[data-ride]', (el) => {
-            const [name, x, z] = dests[Number(el.dataset.ride)];
-            const fare = fareFor(x, z);
-            if (!this._payWallet(fare)) return;
-            const p = this.player;
-            if (p?.isInVehicle) { try { p.exitVehicle(); } catch { /* noop */ } }
-            p.position.set(x, 1, z + 3);
-            p.velocity?.set?.(0, 0, 0);
-            if (p.mesh) p.mesh.position.copy(p.position);
-            this.phonePanel.style.display = 'none';
-            this._notify('🚖 RYDEME', `Arrived at ${name}. (-SGD ${fare})`);
-        });
+        bind('[data-ride]', (el) => this._startRide(...dests[Number(el.dataset.ride)]));
+        this._rydeShowingPanel = false;
+    }
+
+    _startRide(name, x, z) {
+        const dist = this._dist2D(this._pos(), { x, z });
+        const shared = sharedRide(Math.random());
+        const fare = rideFare(dist, { shared });
+        if (!this._payWallet(fare)) return;
+        const duration = rideDurationSeconds(dist);
+        this._ryde = {
+            name, x, z, dist, fare, total: fare, duration, remaining: duration,
+            shared, passenger: shared ? pickLine(PASSENGER_LINES, Math.random()) : '',
+            talkIdx: 0, panelTick: 0,
+        };
+        this._renderRide(`Ride booked — ${shared ? 'shared with a passenger. ' : ''}SGD ${fare} paid.`);
+    }
+
+    _renderRideActive(msg = '') {
+        const r = this._ryde;
+        const pct = Math.max(0, Math.min(100, Math.round((1 - r.remaining / r.duration) * 100)));
+        const rows = `<div style="color:#7dd3fc;font-size:15px">🚖 To ${r.name}</div>
+            <div style="color:#94a3b8;font-size:12px">${r.shared ? `Shared ride · ${r.passenger}` : 'Private ride'} · paid SGD ${r.total}</div>
+            <div style="height:10px;background:#0c2a44;border:1px solid #38bdf8;border-radius:6px;margin:8px 0"><div style="height:100%;width:${pct}%;background:#38bdf8;border-radius:5px"></div></div>
+            <div style="color:#a8ffb0;font-size:12px">${pct}% · ${Math.ceil(r.remaining)} s to go</div>
+            <button data-talk="1">🗣️ Talk to driver — free</button>
+            <button data-hurry="1">⏩ Hurry up — SGD ${HURRY_TIP}</button>
+            <button data-skip="1">⏭️ Skip journey — SGD ${SKIP_SURCHARGE}</button>
+            <div style="color:#fde68a;margin-top:6px">${msg || 'Talk is free; hurry speeds the driver up; skip jumps you there.'}</div>`;
+        const bind = this._panel('🚖 RydeMe — in ride', rows);
+        bind('[data-talk]', () => this._renderRide(pickLine(DRIVER_LINES, Math.random())));
+        bind('[data-hurry]', () => this._hurryRide());
+        bind('[data-skip]', () => this._skipRide());
+        this._rydeShowingPanel = true;
+    }
+
+    _hurryRide() {
+        if (!this._ryde) return;
+        if (!this._payWallet(HURRY_TIP)) return;
+        this._ryde.total += HURRY_TIP;
+        this._ryde.remaining = hurryRemaining(this._ryde.remaining, this._ryde.duration);
+        if (this._ryde.remaining <= 0) return this._arriveRide();
+        this._renderRide(`Hurry up — SGD ${HURRY_TIP} tip. Driver weaving through traffic.`);
+    }
+
+    _skipRide() {
+        if (!this._ryde) return;
+        if (!this._payWallet(SKIP_SURCHARGE)) return;
+        this._ryde.total += SKIP_SURCHARGE;
+        this._arriveRide('skipped');
+    }
+
+    _arriveRide(via = '') {
+        const r = this._ryde;
+        if (!r) return;
+        this._ryde = null;
+        const p = this.player;
+        if (p?.isInVehicle) { try { p.exitVehicle(); } catch { /* noop */ } }
+        p.position.set(r.x, 1, r.z + 3);
+        p.velocity?.set?.(0, 0, 0);
+        if (p.mesh) p.mesh.position.copy(p.position);
+        if (this._rydeShowingPanel) this.phonePanel.style.display = 'none';
+        this._rydeShowingPanel = false;
+        this._notify('🚖 RYDEME', `${via === 'skipped' ? 'Skipped' : 'Arrived'} at ${r.name}. Total SGD ${r.total}.${r.shared ? ' Passenger thanks you for sharing.' : ''}`);
+    }
+
+    _updateRyde(dt) {
+        if (!this._ryde) return;
+        this._ryde.remaining -= dt;
+        if (this._ryde.remaining <= 0) return this._arriveRide();
+        this._ryde.panelTick += dt;
+        if (this._ryde.panelTick >= 0.5) {
+            this._ryde.panelTick = 0;
+            if (this._rydeShowingPanel && this.phonePanel.style.display !== 'none') this._renderRideActive();
+        }
     }
 
     /* ---------------- taxi driver job (classic GTA side mission) ---------------- */
@@ -2885,6 +2955,7 @@ export class GTAVISystems {
         this._updateTaxiJob(dt);
         this._updateSmoke(dt);
         this._updateRadio(dt);
+        this._updateRyde(dt); // v4.253 RydeMe in-ride progress (sim time)
         this._updatePet(dt);
         this._updateFootsteps(dt);
         this._updateMission(dt);

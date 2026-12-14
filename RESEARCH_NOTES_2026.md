@@ -18,8 +18,8 @@
 - In-ride options: **Talk** (driver conversation), **Hurry Up ($5)** (faster without skipping),
   and a paid **skip** of the journey; the phone stays usable during the ride.
 - Shared rides can include other passengers with their own chatter.
-- Our build already has a RydeMe panel with flat fares to five destinations; missing pieces are
-  Talk/Hurry/skip options and shared-ride passengers — queued for a later increment.
+- Our build ships the RydeMe panel with Talk, Hurry Up (SGD 5) and Skip Journey
+  (SGD 100) plus shared rides (4.253); TV-style premium discounts remain a hook only.
 
 ### GTA VII
 - Still **unannounced** as of Dec 2026; Take-Two only hints at faster release cadence and a

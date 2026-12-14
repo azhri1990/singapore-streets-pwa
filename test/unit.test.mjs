@@ -1491,6 +1491,26 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(dial.nextStationIndex(0, 3, -1), 2, 'dial wraps backward');
   assert.equal(dial.nextStationIndex(2, 3, 1), 0, 'dial wraps forward');
   assert.equal(dial.nextStationIndex(1, 0, 1), 0, 'empty station list is safe');
+  // v4.253 GTA VI RydeMe parity (Talk free, hurry SGD 5, skip SGD 100, shared rides)
+  const ryde = await import('../src/systems/RydeMe.js');
+  assert.equal(ryde.HURRY_TIP, 5, 'hurry up costs SGD 5');
+  assert.equal(ryde.SKIP_SURCHARGE, 100, 'skip journey adds SGD 100');
+  assert.equal(ryde.rideFare(0), 20, 'flagfall SGD 20 at zero distance');
+  assert.equal(ryde.rideFare(100), 100, '100 m ride = SGD 100');
+  assert.equal(ryde.rideFare(100, { shared: true }), 75, 'shared ride 25% off');
+  assert.equal(ryde.rideFare(100, { premium: true }), 80, 'BuckMe Premium 20% off');
+  assert.equal(ryde.rideFare(-50), 20, 'negative distance clamps to flagfall');
+  assert.equal(ryde.sharedRide(0.1), true, 'low roll = shared ride');
+  assert.equal(ryde.sharedRide(0.9), false, 'high roll = private ride');
+  assert.equal(ryde.rideDurationSeconds(0), 8, 'minimum ride 8 s');
+  assert.equal(ryde.rideDurationSeconds(100000), 40, 'maximum ride 40 s');
+  assert.equal(ryde.hurryRemaining(30, 30), 22.5, 'hurry cuts a quarter of the original duration');
+  assert.equal(ryde.hurryRemaining(5, 30), 0, 'hurry cannot push remaining below zero');
+  assert.equal(ryde.pickLine(['a', 'b'], 0), 'a', 'line pick at 0');
+  assert.equal(ryde.pickLine(['a', 'b'], 0.99), 'b', 'line pick at 0.99');
+  assert.equal(ryde.pickLine([], 0.5), '', 'empty line list is safe');
+  assert.equal(ryde.DRIVER_LINES.length >= 5, true, 'driver chatter pool present');
+  assert.equal(ryde.PASSENGER_LINES.length >= 3, true, 'shared-passenger chatter pool present');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');
