@@ -1662,6 +1662,10 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.ok(cs.SingaporeCurrentState.transport.rail_2027_outlook.rts_link.includes('Feb 2027'), 'RTS Link expected Feb 2027');
   assert.ok(cs.SingaporeCurrentState.transport.rail_2027_outlook.jrl_stage_1.includes('mid-2028'), 'JRL stage 1 ~mid-2028');
   assert.equal(cs.SingaporeCurrentState.economy.budget_2027.presentation, 'February 2027', 'Budget 2027 in Feb 2027 (MOF)');
+  // v4.267 Enterprise SG NODX November 2026
+  assert.equal(cs.SingaporeCurrentState.economy.nodx_nov_2026_yoy, 11.6, 'NODX Nov26 +11.6% y/y (Enterprise SG)');
+  assert.equal(cs.SingaporeCurrentState.economy.nodx_electronics_nov_2026_yoy, 13.1, 'electronics NODX Nov26 +13.1%');
+  assert.equal(cs.SingaporeCurrentState.economy.nodx_nonelectronics_nov_2026_yoy, 11.1, 'non-electronics NODX Nov26 +11.1%');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

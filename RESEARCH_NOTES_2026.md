@@ -144,6 +144,10 @@
   in 2027; the Johor Bahru RTS Link is expected to start passenger service in February
   2027 subject to safety approvals; Jurong Region Line Stage 1 is retargeted to around
   mid-2028, with interim shuttle buses planned from the second half of 2027.
+- **NODX monthly Nov 2026 (Enterprise SG, 17 Dec 2026)**: +11.6% y/y (consensus +7.0%),
+  easing from October's +79.8%; electronic NODX +13.1% (integrated circuits, PCs and
+  printed circuit boards robust), non-electronic +11.1% with pharmaceutical exports
+  surging on shipment timing and contract volatility.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

@@ -77,6 +77,9 @@ export const SingaporeCurrentState = {
         nodx_nonelectronics_oct_2026_yoy: 81.9, // non-electronic NODX +81.9% in Oct (Sep: +54.1%)
         nodx_jan_oct_2026_yoy: 33.6, // NODX Jan-Oct 2026 +33.6% y/y
         norx_oct_2026_yoy: 48.1, // non-oil re-exports +48.1% in Oct 2026
+        nodx_nov_2026_yoy: 11.6, // v4.267 Enterprise SG monthly Nov 2026 (17 Dec): NODX +11.6% y/y vs 7.0% consensus, easing from Oct +79.8%
+        nodx_electronics_nov_2026_yoy: 13.1, // electronics +13.1% in Nov (ICs, PCs, PCBs robust)
+        nodx_nonelectronics_nov_2026_yoy: 11.1, // non-electronics +11.1% in Nov, pharma shipments surged on timing
         budget_2027: { // v4.266 MOF: Budget 2027 to be presented Feb 2027; pre-Budget consultation 12 Nov 2026-6 Jan 2027
             presentation: 'February 2027',
             consultation: '12 Nov 2026 - 6 Jan 2027'
