@@ -1,5 +1,42 @@
 # SINGAPORE STREETS PWA — RESEARCH NOTES & IMPLEMENTATION RESEARCH
 
+## GTA VI / GTA VII / MOBILE MODS — CONTENT-MATCHED RESEARCH (Dec 2026)
+
+### GTA VI radio & accessories (verified across guides, Nov 2026)
+- Car speakers play without accessories; **on-foot radio and podcasts require owning
+  earbuds/headphones**, equipped from the loadout headwear slot
+  (gamesradar.com/games/grand-theft-auto/gta-6-headphones-music-radio-podcasts-how-to-use,
+  gta.guide/gta-6/guides/gta-6-radio-how-to).
+- Earbuds listed at **$119** (gta6-life.com/en/guides/gta-6-earbuds-listen-on-foot); headphones $199.
+- Station browsing is **scrolling, not a wheel**: hold Left on the D-pad, then L1/R1 or right
+  stick; right stick down opens podcasts. 23 stations total (21 music, 2 talk; 742 songs).
+- Clean-room take: three generative stations already exist; v4.252 adds owned-earbuds gating
+  (SGD 119), lower earbud gain, scrolling dial, and music cut on leaving a car.
+
+### GTA VI ride-share fast travel — RydeMe (Game Informer/IGN/gtabase, Nov 2026)
+- Phone app RydeMe hails a cab/rideshare to most **car-reachable** destinations.
+- In-ride options: **Talk** (driver conversation), **Hurry Up ($5)** (faster without skipping),
+  and a paid **skip** of the journey; the phone stays usable during the ride.
+- Shared rides can include other passengers with their own chatter.
+- Our build already has a RydeMe panel with flat fares to five destinations; missing pieces are
+  Talk/Hurry/skip options and shared-ride passengers — queued for a later increment.
+
+### GTA VII
+- Still **unannounced** as of Dec 2026; Take-Two only hints at faster release cadence and a
+  possible setting outside the US. Nothing to port; it only validates a non-US (Singapore) set.
+
+### CLEO / AndroidModLoader (AML) mobile mod architecture
+- `AndroidModLoader/GTA_CLEOMod` wraps CLEO as an AML mod so AML mods can talk to CLEO, with
+  extra settings; `Android.mk` lists `libcleo.cpp`, `cleo201_refactor.cpp`, `cleo4opcodes.cpp`,
+  `cleo5opcodes.cpp`, `cleomath.cpp` — i.e. CLEO 2/4/5 opcode compatibility layered over AML.
+- `AndroidModLoader/BASSMod` handles audio at 44100 Hz, resampling per channel if the device
+  output differs (avoids double resampling of the final mix).
+- Clean-room takeaway: mods are **native shared objects loaded into the game process**, not
+  scripts over a web runtime; our PWA mods stay first-party JS panels (Mission Studio), and we
+  borrow only the layering idea (host loader + versioned opcode surface).
+
+---
+
 ## Date: November 2026
 ### Source: Deep Web/GitHub/Android Developer Research (2026)
 
