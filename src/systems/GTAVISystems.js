@@ -1085,7 +1085,9 @@ export class GTAVISystems {
             ['💰 Income (Jun 2026, advance)', `Median gross SGD ${fmt(e.median_income_incl_cpf)}/mo incl employer CPF (+${e.income_growth_nominal}% nominal, +${e.income_growth_real}% real) · SGD ${fmt(e.median_income)} excl · P20 SGD ${fmt(e.income_p20)} · unemployment PMET ${e.unemployment_pmet}% / non-PMET ${e.unemployment_non_pmet}%`],
             ['🏥 Healthcare (2025-26)', `${hc.acute_hospitals} acute hospitals · ${fmt(hc.acute_beds)} acute beds · ${hc.doctors_per_1000} doctors/1,000 · ${hc.nurses_per_1000} nurses/1,000 · BOR ~${hc.avg_bor_target}% target (max ${hc.bor_recommended_max}%), Sengkang ${hc.sengkang_bor_2026}% · A&E Mon ${fmt(hc.ae_monday_patients)} vs Sat ${fmt(hc.ae_saturday_patients)}`],
             ['✈️ Changi (Jan-Oct 2026)', `${(av.changi_passengers_2026_ytd / 1e6).toFixed(1)}M passenger movements · Oct ${(av.changi_october_2026 / 1e6).toFixed(2)}M · Q3 ${(av.changi_q3_2026 / 1e6).toFixed(1)}M (+0.4% y/y)`],
-            ['✈️ Tourism receipts', `2025 record S$${(tr.receipts_2025 / 1e9).toFixed(1)}B on ${(tr.arrivals_2025 / 1e6).toFixed(1)}M arrivals · 2026 forecast ${tr.receipts_2026_forecast}`],
+            ['✈️ Tourism receipts', `2025 record S$${(tr.receipts_2025 / 1e9).toFixed(1)}B on ${(tr.arrivals_2025 / 1e6).toFixed(1)}M arrivals · 1H 2026 S$${(tr.receipts_1h_2026 / 1e9).toFixed(1)}B (${(tr.receipts_1h_yoy * 100).toFixed(1)}% y/y) · 2026 forecast ${tr.receipts_2026_forecast}`],
+            ['🏨 Hotels (2025)', `Occupancy ${(tr.hotel_occupancy_2025 * 100).toFixed(1)}% (from ${(tr.hotel_occupancy_2024 * 100).toFixed(1)}% in 2024) · ARR SGD ${tr.hotel_arr_sgd.toFixed(2)} · RevPAR SGD ${tr.hotel_revpar_sgd.toFixed(2)}`],
+            ['🏭 Industry pay (2025)', `Median gross/mo incl CPF: Manufacturing $${fmt(e.industry_income_2025.manufacturing)} · Construction $${fmt(e.industry_income_2025.construction)} · Retail $${fmt(e.industry_income_2025.wholesale_retail)} · Transport $${fmt(e.industry_income_2025.transport_storage)} · F&B $${fmt(e.industry_income_2025.accommodation_food)} · ICT $${fmt(e.industry_income_2025.infocomm)} · Finance $${fmt(e.industry_income_2025.finance_insurance)}`],
         ];
         const body = rows.map(([k, v]) => `<div style="margin:7px 0"><b>${k}</b><br><span style="color:#a5b4fc;font-size:12px">${v}</span></div>`).join('')
             + `<div style="color:#94a3b8;font-size:11px;margin-top:8px">Sources: PIB 2026 (25 Sep), LTA (9 Dec 2026 / 2025), HDB (23 Oct 2026), STB (Nov 2026), MOM Advance Release 2026 (27 Nov), CAG (Oct 2026), MOH (2024), pricehip (12 Dec 2026).</div>`;
@@ -2511,7 +2513,8 @@ export class GTAVISystems {
                 return `<button data-ride="${i}">🚖 ${name} — SGD ${fare}<br><span style="color:#94a3b8;font-size:11px">${Math.round(dist)} m · shared rides up to 25% off</span></button>`;
             }).join('');
         const bind = this._panel('🚖 RydeMe', `${rows}
-            <div style="color:#fde68a;margin-top:6px">${msg || 'Book a ride, then Talk (free), Hurry Up (SGD 5) or Skip Journey (SGD 100).'}</div>`);
+            <div style="color:#fde68a;margin-top:6px">${msg || 'Book a ride, then Talk (free), Hurry Up (SGD 5) or Skip Journey (SGD 100).'}</div>
+            <div style="color:#94a3b8;font-size:11px;margin-top:4px">Median transport & storage pay: SGD ${SingaporeCurrentState.economy.industry_income_2025.transport_storage.toLocaleString('en-SG')}/mo (MOM 2025)</div>`);
         bind('[data-taxijob]', () => {
             this.phonePanel.style.display = 'none';
             this.startTaxiJob();

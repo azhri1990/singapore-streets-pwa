@@ -1595,6 +1595,15 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.healthcare.sengkang_bor_2026, 94, 'Sengkang average BOR 94% in 2026');
   assert.equal(cs.SingaporeCurrentState.healthcare.ae_monday_patients, 3200, 'Monday A&E attendance 3,200');
   assert.equal(cs.SingaporeCurrentState.healthcare.period, '2025-2026', 'healthcare data period 2025-2026');
+  // v4.259 MOM industry medians + STB 1H receipts + hotel performance
+  assert.equal(cs.SingaporeCurrentState.economy.industry_income_2025.manufacturing, 6131, 'manufacturing median 2025');
+  assert.equal(cs.SingaporeCurrentState.economy.industry_income_2025.accommodation_food, 3023, 'F&B median 2025');
+  assert.equal(cs.SingaporeCurrentState.economy.industry_income_2025.finance_insurance, 9258, 'finance median 2025');
+  assert.equal(cs.SingaporeCurrentState.economy.industry_income_2025.transport_storage, 4000, 'transport median 2025');
+  assert.equal(cs.SingaporeCurrentState.tourism.receipts_1h_2026, 15700000000, '1H 2026 receipts S$15.7B (STB)');
+  assert.equal(cs.SingaporeCurrentState.tourism.receipts_1h_yoy, -0.003, '1H 2026 receipts -0.3% y/y');
+  assert.equal(cs.SingaporeCurrentState.tourism.hotel_occupancy_2025, 0.819, '2025 hotel occupancy 81.9%');
+  assert.equal(cs.SingaporeCurrentState.tourism.hotel_arr_sgd, 273.56, '2025 ARR S$273.56');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

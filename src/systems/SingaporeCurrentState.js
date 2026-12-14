@@ -54,6 +54,16 @@ export const SingaporeCurrentState = {
         income_growth_nominal: 4.3, // 2026 advance; eased from 5.0% in 2025
         income_growth_real: 2.2, // after inflation
         income_growth_real_p20: 1.3, // 20th percentile real growth, from 3.6% in 2025 (MOM 2026 advance)
+        industry_income_2025: { // v4.259 MOM Table 50: median gross monthly income incl employer CPF, Jun 2025
+            overall: 5775,
+            manufacturing: 6131,
+            construction: 4820,
+            wholesale_retail: 5197,
+            transport_storage: 4000,
+            accommodation_food: 3023,
+            infocomm: 8190,
+            finance_insurance: 9258
+        },
         min_wage: null, // No minimum wage (progressive wage model)
         currency: 'SGD',
         exchange_rate_usd: 1.35
@@ -79,6 +89,12 @@ export const SingaporeCurrentState = {
         arrivals_2025: 16900000, // 2025 full year, post-pandemic high (STB)
         receipts_2025: 32800000000, // S$32.8B tourism receipts, all-time record (STB)
         receipts_2026_forecast: 'S$31.0-32.5 billion (STB, Feb 2026)',
+        receipts_1h_2026: 15700000000, // S$15.7B tourism receipts in 1H 2026, -0.3% y/y (STB, 15 Oct 2026)
+        receipts_1h_yoy: -0.003,
+        hotel_occupancy_2025: 0.819, // from 81.4% in 2024 (STB)
+        hotel_occupancy_2024: 0.814,
+        hotel_arr_sgd: 273.56, // average room rate 2025, -1% y/y
+        hotel_revpar_sgd: 224.04, // revenue per available room 2025
         forecast_2026: '17-18 million arrivals (STB, Feb 2026)',
         period: '2026-01..2026-10'
     },

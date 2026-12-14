@@ -235,7 +235,7 @@ if (process.env.QA_DRIVE) {
       const g = window.__game?.gtaVI; if (!g) return { err: 'no gtaVI' };
       g._renderSGData();
       const txt = g.phonePanel.textContent || '';
-      return { hasRpi: txt.includes('RPI 202.5'), hasTourism: txt.includes('14.0M arrivals'), hasCoe: txt.includes('A $128,790'), hasIncome: txt.includes('SGD 6,021'), hasHealth: txt.includes('12,767'), hasAviation: txt.includes('58.3M'), hasUnemployment: txt.includes('non-PMET 3.5%'), hasBor: txt.includes('Sengkang 94%') };
+      return { hasRpi: txt.includes('RPI 202.5'), hasTourism: txt.includes('14.0M arrivals'), hasCoe: txt.includes('A $128,790'), hasIncome: txt.includes('SGD 6,021'), hasHealth: txt.includes('12,767'), hasAviation: txt.includes('58.3M'), hasUnemployment: txt.includes('non-PMET 3.5%'), hasBor: txt.includes('Sengkang 94%'), hasIndustry: txt.includes('Manufacturing $6,131'), hasHotel: txt.includes('81.9%') };
     })()`,
     returnByValue: true,
   });
@@ -246,7 +246,7 @@ if (process.env.QA_DRIVE) {
       const a = window.__game?.changiAirport; if (!a) return { err: 'no airport' };
       const p = a.createAirportUI();
       const txt = p.textContent || '';
-      return { hasYtd: txt.includes('58.3M'), hasOct: txt.includes('6.02M'), hasFlights: txt.includes('SQ1'), hasReceipts: txt.includes('32.8B') };
+      return { hasYtd: txt.includes('58.3M'), hasOct: txt.includes('6.02M'), hasFlights: txt.includes('SQ1'), hasReceipts: txt.includes('32.8B'), has1h: txt.includes('15.7B') };
     })()`,
     returnByValue: true,
   });

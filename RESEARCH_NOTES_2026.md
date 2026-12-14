@@ -78,6 +78,13 @@
   unemployment rose from 2.8% to 3.5%, back to 2023-24 levels; PMET held at 2.7%.
 - **Tourism receipts (STB)**: 2025 record S$32.8B on 16.9M arrivals; 2026 forecast
   S$31.0-32.5B on 17-18M arrivals, with average spend per visitor expected to moderate.
+  1H 2026 receipts were S$15.7B, -0.3% y/y (STB media release, 15 Oct 2026).
+- **Hotels 2025 (STB)**: average occupancy 81.9% (from 81.4% in 2024), average room rate
+  S$273.56 (-1%), RevPAR S$224.04.
+- **Wages by industry, Jun 2025 (MOM Table 50, released 29 Jan 2026)**: median gross
+  monthly income incl employer CPF: overall S$5,775; manufacturing S$6,131; construction
+  S$4,820; wholesale & retail S$5,197; transport & storage S$4,000; accommodation & food
+  services S$3,023; infocomm S$8,190; finance & insurance S$9,258.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
