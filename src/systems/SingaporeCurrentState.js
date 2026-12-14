@@ -401,6 +401,8 @@ export const SingaporeCurrentState = {
             , pakistan: { arrivals: 14978, yoy_pct: -7.6 } // v4.318
             , mauritius: { arrivals: 3881, yoy_pct: 3.9 } // v4.318
             , kuwait: { arrivals: 2598, yoy_pct: -62.0 } // v4.318
+            , egypt: { arrivals: 2024, yoy_pct: -16.6 } // v4.319
+            , iran: { arrivals: 1676, yoy_pct: -59.5 } // v4.319
         },
         arrivals_by_mode_jan_sep_2026: { // v4.292 STB IVA by mode of transport, Jan-Sep 2026 (via TripDataset)
             air: 10146142, sea: 1192126, land: 1312516, air_share_pct: 80.2
