@@ -127,6 +127,20 @@ export const SingaporeCurrentState = {
             services_trade: 14.6, // total services trade (nominal), from +12.1% in 2Q26
             merchandise_trade: 44.4 // total merchandise trade value (Enterprise SG 3Q26 review)
         },
+        services_trade_3q2026_detail: { // v4.274 MTI Economic Survey 3Q26: services trade and balance of payments
+            exports_yoy_pct: 14.9, // from +12.7% in 2Q26; led by transport, other business and financial services exports
+            imports_yoy_pct: 14.2, // from +11.6% in 2Q26
+            bop_surplus_sgd_b: 8.0, // overall balance of payments surplus in 3Q26 (2Q: $9.0B)
+            current_account_surplus_sgd_b: 16.6 // widened in 3Q26 on lower travel net payments
+        },
+        labour_force_2026: { // v4.274 MOM Labour Force in Singapore Advance Release 2026 (CLFS; full report end-Jan 2027)
+            resident_lfpr_pct: 67.8, // residents aged 15+, down from 67.9% in 2025 on population ageing
+            resident_lfpr_2025_pct: 67.9,
+            super_aged_society: true, // Singapore officially became a super-aged society in 2026
+            job_switchers_pct: 5.7, // residents who changed jobs, down from 6.2% in 2025
+            permanent_employment_share_pct: 91.0, // share of resident employees in permanent employment
+            pmet_share_employed_residents_pct: 65.2
+        },
         budget_2027: { // v4.266 MOF: Budget 2027 to be presented Feb 2027; pre-Budget consultation 12 Nov 2026-6 Jan 2027
             presentation: 'February 2027',
             consultation: '12 Nov 2026 - 6 Jan 2027'

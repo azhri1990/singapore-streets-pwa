@@ -204,6 +204,17 @@
   and heavy on some days); first-fortnight rainfall forecast slightly above the
   long-term average over most of the island; daily maxima 32-34°C under the prevailing
   Northeast Monsoon, which set in during the last week of November 2026.
+- **Services trade & BOP 3Q 2026 (MTI Economic Survey)**: services exports +14.9% y/y
+  (from +12.7% in 2Q), led by transport services, other business services and financial
+  services; services imports +14.2% (from +11.6%). Overall balance of payments surplus
+  S$8.0B in 3Q (2Q: S$9.0B); current account surplus widened to S$16.6B.
+- **Labour force 2026 (MOM LFIS Advance Release)**: resident LFPR (15+) 67.8% in 2026
+  (2025: 67.9%) on population ageing — Singapore officially became a super-aged society
+  in 2026; real incomes of full-time employed residents +2.2% at the median, +1.3% at
+  P20 (2025: +4.1%/+3.6%); P20 income was 54% of the median; job-switchers fell to 5.7%
+  of residents (2025: 6.2%) with ~7 in 10 seeing real income gains; permanent employment
+  91.0% of resident employees; PMETs 65.2% of employed residents; time-related
+  underemployment 1.7% (from 1.9%). Full LFIS report due end-Jan 2027.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
