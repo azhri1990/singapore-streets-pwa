@@ -175,6 +175,16 @@
   appreciation of the S$NEER policy band with no change to width or centre, after a very
   slight increase in appreciation in July 2026; the S$NEER had strengthened modestly
   within the upper half of the appreciating band.
+- **BTO Nov 2026 exercise (HDB Annex A; final application rates, 11 Nov 2026)**: 7,964
+  flats across seven projects — Sembawang Anchor, Plantation Dew, Chencharu Acres,
+  Bayshore Sails, Bayshore Oasis, Merpati Meadow and Toa Payoh Hillside; 37,413
+  applications (4.7 per flat); hottest segment Toa Payoh Hillside 4-room (6,317
+  applications for 584 flats).
+- **Climate Nov 2026 (NEA/MSS advisory, 16 Nov 2026)**: inter-monsoon conditions in the
+  first half of November; Northeast Monsoon expected from the second fortnight with
+  rainfall forecast slightly above the long-term average over most of the island;
+  daily maxima 32-34°C on most days (slightly above 34°C on a few days), rainy-day
+  lows around 23°C.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

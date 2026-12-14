@@ -155,6 +155,14 @@ export const SingaporeCurrentState = {
             transactions: 2063, transactions_oct: 2178, // -5.3% m/m, 4th consecutive monthly fall; +23.2% vs Nov 2025
             price_change_mom_pct: 0.6
         },
+        bto_nov_2026: { // v4.271 HDB Nov 2026 BTO sales exercise (Annex A + final application rates, 11 Nov 2026)
+            flats: 7964,
+            projects: 7,
+            project_names: 'Sembawang Anchor, Plantation Dew, Chencharu Acres, Bayshore Sails, Bayshore Oasis, Merpati Meadow, Toa Payoh Hillside',
+            applications: 37413, // final application rates as at 11 Nov 2026
+            applications_per_flat: 4.7,
+            hottest: 'Toa Payoh Hillside 4-room: 6,317 applications for 584 flats'
+        },
         bto_waiting_time: 3.5, // years
         home_ownership: 0.89,
         new_towns: ['Tengah', 'Punggol', 'Sengkang'],
@@ -198,6 +206,13 @@ export const SingaporeCurrentState = {
         },
         forecast_2026: '17-18 million arrivals (STB, Feb 2026)',
         period: '2026-01..2026-10'
+    },
+
+    climate_nov_2026: { // v4.271 NEA/MSS advisory, 16 Nov 2026 (forecast for remainder of November)
+        ne_monsoon_onset: 'second fortnight of Nov 2026',
+        rainfall_2nd_fortnight: 'slightly above long-term average over most parts of the island',
+        daily_max_temp_c: '32-34 on most days, slightly above 34 on a few days',
+        rainy_day_low_c: 23
     },
 
     aviation: {
