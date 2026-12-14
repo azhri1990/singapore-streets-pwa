@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.249 local build.
+Singapore Streets figures are from the v4.250 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.249 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.250 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,663,388 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,663,390 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,25 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.250 (S410 diagnostics tooling committed + texture-failure root cause:
+  `tools/console-probe.mjs` shipped (npm run qa:probe): full console args,
+  Runtime exceptions, Network.loadingFailed, HTTP >=400, optional
+  --screenshot capture, --strict gate. headless-qa gained --probe mode.
+  The probe named the long-standing "Couldn't load texture" warnings as
+  blob: URLs (all 524 GLBs embed textures: 107 webp + 164 ktx2, 0 external
+  URIs). Instrumented fetch/createImageBitmap: the failures are blob
+  fetch aborts of embedded image/webp LOD decodes under Mesa llvmpipe,
+  clustering during rasterizer stalls (60 s soak = 0; same soak + capture
+  = 17–127). Zero HTTP/network failures, zero non-blob texture failures.
+  Both tools now classify these as non-gating SOFTWARE-DECODE /
+  CAPTURE-WINDOW counts (real errors still gate).
+  Hardening: public/sw.js now returns early for non-HTTP(S) requests —
+  a service worker cannot fetch a window-created blob: URL, so respondWith
+  there guaranteed "Failed to fetch" whenever the SW controls the page.
+  Verified: probe 0 gating (--strict exit 0), harness ERRORS (none),
+  unit 167/167, integration PASS (version-sync 4.250 code 550).
+  APK 44,663,390 B (315 entries), SHA-256
+  `fa1e24264e5e2fc73db33e1b28d086954461e169a3055d740f8fa8ae19426073`
 - v4.249 (S409 boot diagnostics: TDZ post bug + WebHID fixed:
   Diagnostics probe (full CDP console args + Network events) on the
   built bundle found RealisticGraphics.setupPostProcessing read

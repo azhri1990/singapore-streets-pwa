@@ -4,7 +4,7 @@
 // always 404'd (silently caught). Precaching is therefore just the core
 // shell; hashed JS/CSS populate the cache via the runtime cache-first
 // fetch handler below on first online load.
-const CACHE_NAME = 'singapore-streets-v4.249-offline';
+const CACHE_NAME = 'singapore-streets-v4.250-offline';
 const CORE_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -26,6 +26,13 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  // v4.250: never intercept non-HTTP(S) requests. GLTFLoader decodes embedded
+  // textures through blob: URLs; a blob created by the window cannot be
+  // fetched from the service-worker global, so respondWith() here turned every
+  // such texture into "Failed to fetch". Blob/data URLs bypass untouched.
+  const u = event.request.url;
+  if (!u.startsWith('http://') && !u.startsWith('https://')) return;
+
   // Network-first for navigation requests
   if (event.request.mode === 'navigate') {
     event.respondWith(
