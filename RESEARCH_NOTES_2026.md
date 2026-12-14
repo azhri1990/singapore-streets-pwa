@@ -356,7 +356,9 @@
   arrivals: China 2,616,886 (+4.8%), Indonesia 1,655,857 (-9.9%), Malaysia
   933,699 (+0.2%), Australia 926,362 (+0.7%), India 868,043 (-6.0%), USA
   539,837 (+1.5%), Japan 517,964 (+8.6%), Philippines 494,250 (-7.8%),
-  UK 409,765 (-7.9%), South Korea 398,264 (-13.1%), Taiwan 372,855 (+11.3%).
+  UK 409,765 (-7.9%), South Korea 398,264 (-13.1%), Taiwan 372,855 (+11.3%),
+  Thailand 270,317 (-4.2%), Vietnam 265,307 (-2.9%), Germany 261,553 (-3.1%),
+  Hong Kong 247,627 (-6.6%).
 - **Services trade growth by enterprise type, 2024 (DOS STEC)**: SME exports
   +9.9%, imports +5.2% (total +7.5%); non-SME exports +17.0%, imports +18.3%
   (total +17.6%); majority-local enterprises exports +15.5%, imports +13.5%
