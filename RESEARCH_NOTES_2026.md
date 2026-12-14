@@ -95,6 +95,12 @@
 - **Changi T5 (MOT/CAG, 2026)**: construction on track for mid-2030s completion; phase 1
   capacity ~50M passenger movements; Changi total capacity toward 140M; 170 city links today
   against a 200 target by the mid-2030s; ground transport centre served by TEL and CRL.
+- **Source markets, Jan-Oct 2026 (STB)**: Mainland China 2.9M arrivals (+5%, largest),
+  Indonesia 1.8M (-10%), Australia 1.0M (+1%); China was the largest market in October
+  with 251,000 arrivals.
+- **TEL5 + DTL3e (LTA, 2026)**: passenger service from 26 December 2026, 12:00; 4.3 km
+  across three stations — TE30 Bedok South, TE31/DT37 Sungei Bedok interchange and DT36
+  Xilin; TEL reaches 29 stations over 42.8 km; up to 25 minutes saved.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

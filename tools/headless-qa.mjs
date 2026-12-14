@@ -235,7 +235,7 @@ if (process.env.QA_DRIVE) {
       const g = window.__game?.gtaVI; if (!g) return { err: 'no gtaVI' };
       g._renderSGData();
       const txt = g.phonePanel.textContent || '';
-      return { hasRpi: txt.includes('RPI 202.5'), hasTourism: txt.includes('14.0M arrivals'), hasCoe: txt.includes('A $128,790'), hasIncome: txt.includes('SGD 6,021'), hasHealth: txt.includes('12,767'), hasAviation: txt.includes('58.3M'), hasUnemployment: txt.includes('non-PMET 3.5%'), hasBor: txt.includes('Sengkang 94%'), hasIndustry: txt.includes('Manufacturing $6,131'), hasHotel: txt.includes('81.9%'), hasAdmissions: txt.includes('658,221'), hasQ1: txt.includes('+5.2%'), hasT5: txt.includes('140M') };
+      return { hasRpi: txt.includes('RPI 202.5'), hasTourism: txt.includes('14.0M arrivals'), hasCoe: txt.includes('A $128,790'), hasIncome: txt.includes('SGD 6,021'), hasHealth: txt.includes('12,767'), hasAviation: txt.includes('58.3M'), hasUnemployment: txt.includes('non-PMET 3.5%'), hasBor: txt.includes('Sengkang 94%'), hasIndustry: txt.includes('Manufacturing $6,131'), hasHotel: txt.includes('81.9%'), hasAdmissions: txt.includes('658,221'), hasQ1: txt.includes('+5.2%'), hasT5: txt.includes('140M'), hasMarkets: txt.includes('Indonesia 1.8M'), hasTel5: txt.includes('29 stations') };
     })()`,
     returnByValue: true,
   });
@@ -251,6 +251,17 @@ if (process.env.QA_DRIVE) {
     returnByValue: true,
   });
   console.log('AIRPORT:', JSON.stringify(apRes.result?.result?.value));
+  // v4.261: MRT travel UI shows TEL5/DTL3e opening facts.
+  const mrtRes = await send('Runtime.evaluate', {
+    expression: `(() => {
+      const m = window.__game?.mrtSystem; if (!m) return { err: 'no mrt' };
+      m.openMRT();
+      const txt = m.ui.textContent || '';
+      return { hasTel5: txt.includes('26 Dec 2026'), has29: txt.includes('29 stations'), hasKm: txt.includes('42.8 km') };
+    })()`,
+    returnByValue: true,
+  });
+  console.log('MRT:', JSON.stringify(mrtRes.result?.result?.value));
 }
 
 // Dismiss narrator/intro overlays, let a few more frames land.

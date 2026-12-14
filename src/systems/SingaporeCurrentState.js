@@ -101,6 +101,12 @@ export const SingaporeCurrentState = {
             other: 4908
         },
         receipts_q3_status: 'Q3 2026 not yet released (STB quarterly series ends at 2Q)',
+        source_markets_2026: { // Jan-Oct 2026 arrivals (STB, Nov 2026)
+            mainland_china: { arrivals: 2900000, yoy: 0.05 }, // largest market
+            indonesia: { arrivals: 1800000, yoy: -0.10 },
+            australia: { arrivals: 1000000, yoy: 0.01 },
+            october_china: 251000 // largest source market in October 2026
+        },
         hotel_occupancy_2025: 0.819, // from 81.4% in 2024 (STB)
         hotel_occupancy_2024: 0.814,
         hotel_arr_sgd: 273.56, // average room rate 2025, -1% y/y
@@ -154,6 +160,12 @@ export const SingaporeCurrentState = {
         mrt_stations_post_tel5: 149, // v4.246 from 26 Dec 2026: +Bedok South, Sungei Bedok, Xilin (LTA)
         rail_network_km: 271.3, // v4.226 verified Oct 2026 (DOS via Propkaki compilation)
         rail_network_km_post_tel5: 275.6, // v4.246 TEL5 2.1km + DTL3e 2.2km = +4.3km from 26 Dec 2026 (LTA)
+        tel5_dtl3e_opening: '2026-12-26T12:00:00+08:00', // LTA: passenger service from 12 noon
+        tel5_dtl3e_km: 4.3,
+        tel5_dtl3e_new_stations: ['TE30 Bedok South', 'TE31/DT37 Sungei Bedok', 'DT36 Xilin'],
+        tel_stations_after: 29, // TEL from Bayshore to Sungei Bedok (LTA)
+        tel_length_km_after: 42.8,
+        tel5_time_saved_min: 25, // up to 25 minutes saved (LTA)
         mrt_daily_rides: 3490000, // 2025 average daily MRT rides (LTA/SingStat M651351)
         bus_daily_rides: 3841000, // 2025 average daily public-bus rides (LTA)
         lrt_daily_rides: 209000, // 2025 average daily LRT rides (LTA)

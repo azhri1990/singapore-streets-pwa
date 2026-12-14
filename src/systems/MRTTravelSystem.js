@@ -2,6 +2,7 @@
  * MRT Travel System
  * Fast travel via Singapore MRT
  */
+import { SingaporeCurrentState } from './SingaporeCurrentState.js'; // v4.261 TEL5/DTL3e facts in the MRT UI
 
 // v4.230 adult card MRT fares effective 27 Dec 2025 (PTC): S$1.28 for
 // <=3.2km rising by 3.2km stages to S$2.57 for >40.2km. Intermediate
@@ -197,6 +198,9 @@ export class MRTTravelSystem {
             }
         }
         
+        const tr = SingaporeCurrentState.transport; // v4.261 verified 26 Dec 2026, 12:00 (LTA)
+        const telOpen = Date.now() >= TEL5_OPEN_MS;
+        html += `<div style="margin-top:8px;color:#fbbf24;font-size:10px">TEL5 + DTL3e ${telOpen ? 'open since' : 'opens'} 26 Dec 2026, 12:00 · +${tr.tel5_dtl3e_km} km · 3 stations · TEL ${tr.tel_stations_after} stations / ${tr.tel_length_km_after} km</div>`;
         html += '<div style="margin-top: 10px; color: #888; font-size: 10px;">Press T to close</div>';
         this.ui.innerHTML = html;
     }

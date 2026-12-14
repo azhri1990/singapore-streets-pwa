@@ -1615,6 +1615,17 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.aviation.terminal_5_total_capacity, 140000000, 'T5 lifts total capacity toward 140M');
   assert.equal(cs.SingaporeCurrentState.aviation.city_links_current, 170, '170 city links today');
   assert.equal(cs.SingaporeCurrentState.aviation.city_links_target, 200, '200 city links by mid-2030s');
+  // v4.261 source-market mix + TEL5/DTL3e facts
+  assert.equal(cs.SingaporeCurrentState.tourism.source_markets_2026.mainland_china.arrivals, 2900000, 'China 2.9M Jan-Oct 2026');
+  assert.equal(cs.SingaporeCurrentState.tourism.source_markets_2026.mainland_china.yoy, 0.05, 'China +5% y/y');
+  assert.equal(cs.SingaporeCurrentState.tourism.source_markets_2026.indonesia.arrivals, 1800000, 'Indonesia 1.8M');
+  assert.equal(cs.SingaporeCurrentState.tourism.source_markets_2026.indonesia.yoy, -0.10, 'Indonesia -10% y/y');
+  assert.equal(cs.SingaporeCurrentState.tourism.source_markets_2026.october_china, 251000, 'China largest in October 2026');
+  assert.equal(cs.SingaporeCurrentState.transport.tel5_dtl3e_km, 4.3, 'TEL5+DTL3e 4.3 km');
+  assert.deepEqual(cs.SingaporeCurrentState.transport.tel5_dtl3e_new_stations, ['TE30 Bedok South', 'TE31/DT37 Sungei Bedok', 'DT36 Xilin'], 'three new stations');
+  assert.equal(cs.SingaporeCurrentState.transport.tel_stations_after, 29, 'TEL 29 stations after opening');
+  assert.equal(cs.SingaporeCurrentState.transport.tel_length_km_after, 42.8, 'TEL 42.8 km after opening');
+  assert.equal(cs.SingaporeCurrentState.transport.tel5_time_saved_min, 25, 'up to 25 minutes saved');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');
