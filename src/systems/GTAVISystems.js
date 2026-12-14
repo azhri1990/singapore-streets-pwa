@@ -282,6 +282,8 @@ export function tumbleFor(shoveT, prevTumble, dt) {
     return Math.max(0, shoveT / 0.5) * (Math.PI / 2);
 }
 
+import { EARBUDS_PRICE, nextStationIndex, radioGainFor, canPlayRadio } from './RadioDial.js';
+
 export class GTAVISystems {
     constructor(game) {
         this.game = game;
@@ -315,6 +317,10 @@ export class GTAVISystems {
         this._radioStationIdx = 0;
         this._radioStepIdx = 0;
         this._radioTimer = 0;
+        // v4.252 GTA VI parity: on-foot radio needs owned earbuds (SGD 119).
+        this._earbuds = false;
+        try { this._earbuds = localStorage.getItem('sg-earbuds') === '1'; } catch (e) { /* no storage */ }
+        this._radioGainMode = null;
         this._petMesh = null;
         this._petKind = null;
         this._petLegs = [];
@@ -821,6 +827,7 @@ export class GTAVISystems {
     }
 
     _updateRadio(dt) {
+        this._applyRadioContext();
         if (!this._radioOn || !this._radioCtx) return;
         this._radioTimer -= dt;
         while (this._radioTimer <= 0) {
@@ -884,12 +891,25 @@ export class GTAVISystems {
 
     _renderRadio(msg = '') {
         const stations = this._radioStations();
+        const n = stations.length;
+        const idx = ((this._radioStationIdx % n) + n) % n;
+        const inVehicle = !!this.game.player?.isInVehicle;
+        const canPlay = canPlayRadio(inVehicle, this._earbuds);
+        const context = inVehicle ? 'Car speakers' : (this._earbuds ? 'Earbuds' : 'On foot — earbuds needed');
+        const dial = `<div data-dial-strip style="display:flex;align-items:center;gap:8px;padding:6px 0;touch-action:pan-y">
+            <span data-dial="-1" role="button" aria-label="Previous station" style="width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid #38bdf8;border-radius:8px;background:#0c2a44;color:#fff;font-size:18px">◀</span>
+            <div style="flex:1;text-align:center;color:#7dd3fc">${stations[idx].name}<br><span style="color:#94a3b8;font-size:11px">${context}</span></div>
+            <span data-dial="1" role="button" aria-label="Next station" style="width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:1px solid #38bdf8;border-radius:8px;background:#0c2a44;color:#fff;font-size:18px">▶</span>
+        </div>`;
+        const action = canPlay
+            ? `<button data-toggle="1">${this._radioOn ? '⏹ Stop radio' : '▶ Play radio'}</button>`
+            : `<button data-buy-earbuds="1">🎧 Buy earbuds — SGD ${EARBUDS_PRICE} (listen on foot)</button>`;
         const rows = stations.map((s, i) =>
-            `<button data-station="${i}">${this._radioOn && this._radioStationIdx === i ? '▶' : '📻'} ${s.name}</button>`).join('');
-        const body = `${rows}
-            <button data-toggle="1">${this._radioOn ? '⏹ Stop radio' : '▶ Play radio'}</button>
+            `<button data-station="${i}">${this._radioOn && idx === i ? '▶' : '📻'} ${s.name}</button>`).join('');
+        const body = `${dial}${action}
             <button data-amb="1">${this._ambOn ? '🌃 Ambience ON — click to mute city hum' : '🌃 City ambience — traffic hum'}</button>
-            <div style="color:#fde68a;margin-top:6px">${msg || 'Generative synth stations — zero audio bytes shipped.'}</div>`;
+            ${rows}
+            <div style="color:#fde68a;margin-top:6px">${msg || 'Scroll ◀ ▶ or swipe to tune. Car speakers always on; earbuds needed on foot.'}</div>`;
         const bind = this._panel('📻 Radio SG', body);
         bind('[data-station]', (el) => {
             this._radioStationIdx = Number(el.dataset.station);
@@ -899,18 +919,46 @@ export class GTAVISystems {
             }
             else this._renderRadio(`Selected: ${stations[this._radioStationIdx].name} — press Play.`);
         });
+        bind('[data-dial]', (el) => this._cycleRadioStation(Number(el.dataset.dial) < 0 ? -1 : 1));
+        const strip = this.phonePanel.querySelector('[data-dial-strip]');
+        if (strip) {
+            // v4.252 pointer scroll (Pointer Events + pointerId; no touch/mouse handlers).
+            let startX = 0, startId = null;
+            strip.addEventListener('pointerdown', (e) => {
+                startId = e.pointerId; startX = e.clientX;
+                try { strip.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+            });
+            strip.addEventListener('pointerup', (e) => {
+                if (e.pointerId !== startId) return;
+                startId = null;
+                const dx = e.clientX - startX;
+                if (Math.abs(dx) > 28) this._cycleRadioStation(dx < 0 ? 1 : -1);
+            });
+            strip.addEventListener('pointercancel', () => { startId = null; });
+        }
+        bind('[data-buy-earbuds]', () => {
+            if (!this._payWallet(EARBUDS_PRICE)) return this._renderRadio(`Need SGD ${EARBUDS_PRICE} in wallet for earbuds.`);
+            this._earbuds = true;
+            try { localStorage.setItem('sg-earbuds', '1'); } catch (e) { /* ignore */ }
+            this._notify('🎧 EARBUDS BOUGHT', 'On-foot radio unlocked — city noise muted.');
+            this._renderRadio('Earbuds equipped — press Play.');
+        });
         bind('[data-toggle]', () => {
             if (this._radioOn) {
                 this._radioOn = false;
+                this._radioGainMode = null;
                 try { this._radioCtx?.suspend?.(); } catch (e) { /* ignore */ }
                 this._renderRadio('Radio stopped.');
+            } else if (!canPlayRadio(!!this.game.player?.isInVehicle, this._earbuds)) {
+                this._renderRadio(`On foot needs earbuds — SGD ${EARBUDS_PRICE}.`);
             } else if (this._ensureRadioAudio()) {
                 this._radioOn = true;
-                try { this.game.audioManager?.playStationId?.(stations[this._radioStationIdx].name); } catch (e) { /* ignore */ }
+                this._radioGainMode = null; // re-apply car/earbuds gain
+                try { this.game.audioManager?.playStationId?.(stations[idx].name); } catch (e) { /* ignore */ }
                 this._radioStepIdx = 0;
                 this._radioTimer = 0;
                 try { this._radioCtx.resume?.(); } catch (e) { /* ignore */ }
-                this._renderRadio(`Now playing: ${stations[this._radioStationIdx].name}`);
+                this._renderRadio(`Now playing: ${stations[idx].name}`);
             } else {
                 this._renderRadio('Web Audio unavailable on this device.');
             }
@@ -924,6 +972,34 @@ export class GTAVISystems {
             } catch (e) { /* ignore */ }
             this._renderRadio(this._ambOn ? 'City ambience ON — traffic hum.' : 'City ambience muted.');
         });
+    }
+
+    _cycleRadioStation(dir) {
+        const stations = this._radioStations();
+        this._radioStationIdx = nextStationIndex(this._radioStationIdx, stations.length, dir);
+        const name = stations[this._radioStationIdx].name;
+        if (this._radioOn) {
+            try { this.game.audioManager?.playStationId?.(name); } catch (e) { /* ignore */ }
+        }
+        this._renderRadio(`${this._radioOn ? 'Tuned' : 'Selected'}: ${name}`);
+    }
+
+    _applyRadioContext() {
+        const inVehicle = !!this.game.player?.isInVehicle;
+        if (this._radioOn && !inVehicle && !this._earbuds) {
+            // GTA VI parity: car speakers do not follow you out of the car.
+            this._radioOn = false;
+            this._radioGainMode = null;
+            try { this._radioCtx?.suspend?.(); } catch (e) { /* ignore */ }
+            this._notify('📻 RADIO OFF', `Car speakers left behind — buy earbuds (SGD ${EARBUDS_PRICE}) to listen on foot.`);
+            return;
+        }
+        if (!this._radioOn || !this._radioGain) return;
+        const mode = inVehicle ? 'car' : 'earbuds';
+        if (mode === this._radioGainMode) return;
+        this._radioGainMode = mode;
+        const g = radioGainFor(inVehicle, this._earbuds);
+        try { this._radioGain.gain.setTargetAtTime(g, this._radioCtx.currentTime, 0.2); } catch (e) { this._radioGain.gain.value = g; }
     }
 
     /* ---------------- companion pet ---------------- */

@@ -139,6 +139,22 @@ if (process.env.QA_DRIVE) {
     returnByValue: true,
   });
   console.log('FUEL:', JSON.stringify(fuelRes.result?.result?.value));
+  // v4.252: radio panel — car-speaker context, dial scroll changes station.
+  const radioRes = await send('Runtime.evaluate', {
+    expression: `(() => {
+      const g = window.__game?.gtaVI; if (!g) return { err: 'no gtaVI' };
+      g._renderRadio();
+      const panel = g.phonePanel;
+      const label = () => panel.querySelector('[data-dial-strip] div')?.textContent || '';
+      const before = label();
+      panel.querySelector('[data-dial="1"]')?.click();
+      const after = label();
+      const earbudOffer = panel.querySelector('[data-buy-earbuds]') ? 'offered' : 'not-offered';
+      return { before, after, changed: before !== after && !!after, earbudOffer };
+    })()`,
+    returnByValue: true,
+  });
+  console.log('RADIO:', JSON.stringify(radioRes.result?.result?.value));
 }
 
 // Dismiss narrator/intro overlays, let a few more frames land.

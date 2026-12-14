@@ -1478,6 +1478,19 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   fuelSystem.update(1);
   assert.ok(fakeVehicle.userData.drive.fuel >= 39 && fakeVehicle.userData.drive.fuel <= 41, 'quick refuel 30%/s at station');
   assert.ok(fuelNotes >= 2, 'fuel notifications fire');
+  // v4.252 GTA VI-parity radio rules (earbuds on foot, scrolling dial)
+  const dial = await import('../src/systems/RadioDial.js');
+  assert.equal(dial.EARBUDS_PRICE, 119, 'earbuds priced SGD 119 (GTA VI parity)');
+  assert.equal(dial.canPlayRadio(true, false), true, 'car speakers work without earbuds');
+  assert.equal(dial.canPlayRadio(false, false), false, 'on foot needs earbuds');
+  assert.equal(dial.canPlayRadio(false, true), true, 'earbuds unlock on-foot radio');
+  assert.equal(dial.radioGainFor(true, false), 0.12, 'car gain 0.12');
+  assert.equal(dial.radioGainFor(false, true), 0.07, 'earbud gain 0.07');
+  assert.equal(dial.radioGainFor(false, false), 0, 'silent without earbuds on foot');
+  assert.equal(dial.nextStationIndex(0, 3, 1), 1, 'dial steps forward');
+  assert.equal(dial.nextStationIndex(0, 3, -1), 2, 'dial wraps backward');
+  assert.equal(dial.nextStationIndex(2, 3, 1), 0, 'dial wraps forward');
+  assert.equal(dial.nextStationIndex(1, 0, 1), 0, 'empty station list is safe');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');
