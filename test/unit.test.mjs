@@ -1758,6 +1758,10 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.services_trade_2024.exports_sgd_b, 533.7, 'services exports 2024 S$533.7B');
   assert.equal(cs.SingaporeCurrentState.transport.car_registrations_2026.byd_ev_monthly_jul_nov[4], 876, 'BYD EV registrations Nov-26: 876 (LTA M03)');
   assert.equal(cs.SingaporeCurrentState.transport.car_registrations_2026.byd_ev_monthly_jul_nov[0], 995, 'BYD EV registrations Jul-26: 995');
+  // v4.287 LTA new registrations under VQS Jan-Nov 2026
+  assert.equal(cs.SingaporeCurrentState.transport.new_registrations_2026.jan_nov_total, 69533, 'new registrations Jan-Nov26 69,533 (LTA M02)');
+  assert.equal(cs.SingaporeCurrentState.transport.new_registrations_2026.jan_nov_cat_a, 27247, 'Cat A registrations Jan-Nov26 27,247');
+  assert.equal(cs.SingaporeCurrentState.transport.new_registrations_2026.total_2025, 75677, 'new registrations 2025 total 75,677');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

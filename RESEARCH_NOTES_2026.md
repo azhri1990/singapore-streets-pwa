@@ -311,6 +311,10 @@
 - **New car registrations by make, 2H 2026 (LTA M03)**: BYD electric registrations
   ran 995 (Jul), 857 (Aug), 960 (Sep), 870 (Oct) and 876 (Nov) per month — the
   dominant new-car make by volume in late 2026.
+- **New vehicle registrations Jan-Nov 2026 (LTA M02, under Vehicle Quota System)**:
+  69,533 vehicles (Cat A 27,247; Cat B 22,208; Cat D motorcycles 11,419), vs
+  full-year 2025 total 75,677 and 2024 total 65,228; Nov 2026 alone 6,317
+  registrations (Cat A 2,455; Cat B 2,039).
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

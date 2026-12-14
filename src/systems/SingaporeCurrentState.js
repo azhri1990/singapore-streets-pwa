@@ -463,6 +463,10 @@ export const SingaporeCurrentState = {
             cars_excl_private_hire: 554806, private_hire_cars: 98621, taxis: 11827,
             buses: 18692, goods_other: 165771, motorcycles: 155295
         },
+        new_registrations_2026: { // v4.287 LTA M02 new registrations under Vehicle Quota System
+            jan_nov_total: 69533, jan_nov_cat_a: 27247, jan_nov_cat_b: 22208, jan_nov_cat_d: 11419,
+            nov2026_total: 6317, total_2025: 75677, total_2024: 65228
+        },
         car_registrations_2026: { // v4.286 LTA M03 new car registrations by make, 2H 2026 monthly (BYD electric)
             byd_ev_monthly_jul_nov: [995, 857, 960, 870, 876]
         },
