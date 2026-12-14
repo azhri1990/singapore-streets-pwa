@@ -365,7 +365,12 @@ export const SingaporeCurrentState = {
             mainland_china: { arrivals: 2616886, yoy_pct: 4.8 },
             japan: { arrivals: 517964, yoy_pct: 8.6 },
             south_korea: { arrivals: 398264, yoy_pct: -13.1 },
-            taiwan: { arrivals: 372855, yoy_pct: 11.3 }
+            taiwan: { arrivals: 372855, yoy_pct: 11.3 },
+            indonesia: { arrivals: 1655857, yoy_pct: -9.9 }, // v4.308
+            malaysia: { arrivals: 933699, yoy_pct: 0.2 }, // v4.308
+            australia: { arrivals: 926362, yoy_pct: 0.7 }, // v4.308
+            india: { arrivals: 868043, yoy_pct: -6.0 }, // v4.308
+            usa: { arrivals: 539837, yoy_pct: 1.5 } // v4.308
         },
         arrivals_by_mode_jan_sep_2026: { // v4.292 STB IVA by mode of transport, Jan-Sep 2026 (via TripDataset)
             air: 10146142, sea: 1192126, land: 1312516, air_share_pct: 80.2
