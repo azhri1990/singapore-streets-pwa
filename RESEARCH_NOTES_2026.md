@@ -351,7 +351,8 @@
   education assistance, preschool fee caps and healthcare subsidies).
 - **Arrivals by mode of transport, Jan-Sep 2026 (STB IVA via compilation)**:
   Air 10,146,142 (80.2% of arrivals), Sea 1,192,126 (9.4%), Land 1,312,516
-  (10.4%) — summing to the Jan-Sep total of ~12.7M.
+  (10.4%) — summing to the Jan-Sep total of ~12.7M. Fastest-growing market
+  Jan-Sep 2026: Myanmar +22.7% y/y (149,420 arrivals).
 - **Services trade growth by enterprise type, 2024 (DOS STEC)**: SME exports
   +9.9%, imports +5.2% (total +7.5%); non-SME exports +17.0%, imports +18.3%
   (total +17.6%); majority-local enterprises exports +15.5%, imports +13.5%
