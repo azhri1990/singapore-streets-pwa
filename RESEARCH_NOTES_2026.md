@@ -307,7 +307,9 @@
 - **Services trade annual 2024 (DOS International Trade in Services)**: total
   services trade S$1,021.4B in 2024 (+13.0% y/y); services exports S$533.7B
   (+13.2% from S$471.3B in 2023); top export markets EU-27 S$69.3B (-1.9%),
-  USA S$63.5B (+24.3%), Japan S$48.3B (+10.7%).
+  USA S$63.5B (+24.3%), Japan S$48.3B (+10.7%). Services imports S$487.6B
+  (+12.7% from S$432.6B in 2023), with the USA the largest import source
+  at S$121.6B (+13.7%), ahead of EU-27, Mainland China, Hong Kong and ASEAN.
 - **New car registrations by make, 2H 2026 (LTA M03)**: BYD electric registrations
   ran 995 (Jul), 857 (Aug), 960 (Sep), 870 (Oct) and 876 (Nov) per month — the
   dominant new-car make by volume in late 2026.

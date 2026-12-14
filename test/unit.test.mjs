@@ -1785,6 +1785,9 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   // v4.295 FDI top-5 inflow concentration + income-group basket weights
   assert.equal(cs.SingaporeCurrentState.economy.fdi_2024.top5_industries_inflows_share_pct, 99.1, 'top-5 industries 99.1% of FDI inflows (DOS)');
   assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.basket_weights_per_10000.food.lowest20, 2262, 'food basket weight L20 2,262/10,000 (DOS)');
+  // v4.296 DOS services imports 2024
+  assert.equal(cs.SingaporeCurrentState.economy.services_trade_2024.imports_sgd_b, 487.6, 'services imports 2024 S$487.6B (DOS TIS)');
+  assert.equal(cs.SingaporeCurrentState.economy.services_trade_2024.imports_yoy_pct, 12.7, 'services imports +12.7% y/y');
   // v4.292 STB arrivals by mode of transport Jan-Sep 2026
   assert.equal(cs.SingaporeCurrentState.tourism.arrivals_by_mode_jan_sep_2026.air, 10146142, 'air arrivals Jan-Sep26 10,146,142 (STB IVA)');
   assert.equal(cs.SingaporeCurrentState.tourism.arrivals_by_mode_jan_sep_2026.air_share_pct, 80.2, 'air share 80.2%');
