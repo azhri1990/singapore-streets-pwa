@@ -5,6 +5,7 @@ import { footstepSurfaceFor } from '../improvements/AudioManager.js';
 import { getSharedAudioContext } from '../core/SharedAudio.js'; // v4.138 radio on shared context
 import { mrtStationsOpenNow } from './MRTTravelSystem.js'; // v4.210 Mission Studio destinations; v4.243 open-now gating
 import { HURRY_TIP, SKIP_SURCHARGE, rideFare, sharedRide, rideDurationSeconds, hurryRemaining, pickLine, DRIVER_LINES, PASSENGER_LINES } from './RydeMe.js'; // v4.253 RydeMe parity
+import { BUILTIN_PACKS, MAX_PACKS, installPack, removePack, parseInstalled, resolvePacks, radioStationsFrom, missionJobsFrom } from './ModPacks.js'; // v4.254 data-only mod packs
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -321,6 +322,9 @@ export class GTAVISystems {
         // v4.252 GTA VI parity: on-foot radio needs owned earbuds (SGD 119).
         this._earbuds = false;
         try { this._earbuds = localStorage.getItem('sg-earbuds') === '1'; } catch (e) { /* no storage */ }
+        // v4.254 data-only mod packs: ids only, resolved against built-ins.
+        this._modPackIds = [];
+        try { this._modPackIds = parseInstalled(localStorage.getItem('sg-modpacks')); } catch (e) { /* no storage */ }
         this._radioGainMode = null;
         this._petMesh = null;
         this._petKind = null;
@@ -782,7 +786,16 @@ export class GTAVISystems {
             { name: 'SG98 FM — Pop Hits', root: 261.63, tempo: 0.34, wave: 'square', scale: [0, 2, 4, 7, 9], melody: [12, 16, 19, 24, 21, 19, 16, 12] },
             { name: 'Ria Beats — Dangdut', root: 220.0, tempo: 0.27, wave: 'sawtooth', scale: [0, 2, 3, 5, 7, 8, 10], melody: [0, 3, 5, 7, 10, 7, 5, 3] },
             { name: 'Night Drive — Synthwave', root: 196.0, tempo: 0.4, wave: 'triangle', scale: [0, 3, 5, 7, 10], melody: [24, 22, 19, 17, 19, 22, 24, 27] },
-        ];
+        ].concat(radioStationsFrom(this._installedPacks())); // v4.254 mod-packed stations
+    }
+
+    _installedPacks() {
+        return resolvePacks(this._modPackIds, BUILTIN_PACKS);
+    }
+
+    _saveModPacks(ids) {
+        this._modPackIds = ids.slice(0, MAX_PACKS);
+        try { localStorage.setItem('sg-modpacks', JSON.stringify(this._modPackIds)); } catch (e) { /* ignore */ }
     }
 
     _ensureRadioAudio() {
@@ -814,7 +827,9 @@ export class GTAVISystems {
 
     _radioStep() {
         if (!this._radioCtx || !this._radioOn) return;
-        const st = this._radioStations()[this._radioStationIdx];
+        const stations = this._radioStations();
+        this._radioStationIdx = ((this._radioStationIdx % stations.length) + stations.length) % stations.length; // v4.254: packs change the count
+        const st = stations[this._radioStationIdx];
         const ctx = this._radioCtx;
         const now = ctx.currentTime + 0.03;
         const step = this._radioStepIdx++;
@@ -833,7 +848,8 @@ export class GTAVISystems {
         this._radioTimer -= dt;
         while (this._radioTimer <= 0) {
             this._radioStep();
-            this._radioTimer += this._radioStations()[this._radioStationIdx].tempo;
+            const count = this._radioStations().length;
+            this._radioTimer += this._radioStations()[((this._radioStationIdx % count) + count) % count].tempo;
         }
     }
 
@@ -1001,6 +1017,54 @@ export class GTAVISystems {
         this._radioGainMode = mode;
         const g = radioGainFor(inVehicle, this._earbuds);
         try { this._radioGain.gain.setTargetAtTime(g, this._radioCtx.currentTime, 0.2); } catch (e) { this._radioGain.gain.value = g; }
+    }
+
+    /* ---------------- data-only mod packs (v4.254) ---------------- */
+
+    _renderMods(msg = '') {
+        const installed = this._installedPacks();
+        const has = (id) => installed.some(p => p.id === id);
+        const rows = BUILTIN_PACKS.map(p => {
+            const on = has(p.id);
+            const detail = p.kind === 'radio'
+                ? `📻 Extra station: ${p.station.name}`
+                : `🎬 Studio job: ${p.mission.name} → ${p.mission.to} (SGD ${p.mission.reward})`;
+            return `<div style="margin:8px 0;padding:8px;border:1px solid #334155;border-radius:8px">
+                <b>${p.name}</b> <span style="color:#94a3b8">v${p.version} · ${p.kind}</span><br>
+                <span style="color:#a5b4fc;font-size:12px">${detail}</span><br>
+                <button data-mod="${p.id}" data-act="${on ? 'remove' : 'install'}">${on ? '🗑 Remove' : '⬇️ Install'}</button>
+            </div>`;
+        }).join('');
+        const body = `${rows}
+            <div style="color:#94a3b8;font-size:12px;margin-top:6px">Data-only packs: validated manifest, no code execution or eval, max ${MAX_PACKS} installed. ${installed.length}/${MAX_PACKS} installed.</div>
+            <div style="color:#fde68a;margin-top:6px">${msg || 'Radio packs add a station; mission packs add a Mission Studio job.'}</div>`;
+        const bind = this._panel('🧩 Mod Packs', body);
+        bind('[data-mod]', (el) => {
+            const pack = BUILTIN_PACKS.find(p => p.id === el.dataset.mod);
+            if (!pack) return;
+            if (el.dataset.act === 'remove') {
+                this._saveModPacks(removePack(installed, pack.id).map(p => p.id));
+                if (pack.kind === 'mission') {
+                    const kept = this._studioList().filter(j => !(j.name === pack.mission.name && j.to === pack.mission.to));
+                    this._studioSave(kept);
+                }
+                this._notify('🧩 MOD REMOVED', `${pack.name} removed.`);
+                this._renderMods(`${pack.name} removed.`);
+                return;
+            }
+            const res = installPack(installed, pack);
+            if (!res.ok) return this._renderMods(`Install failed: ${res.errors.join('; ')}`);
+            this._saveModPacks(res.installed.map(p => p.id));
+            if (pack.kind === 'mission') {
+                const jobs = this._studioList();
+                if (!jobs.some(j => j.name === pack.mission.name && j.to === pack.mission.to)) {
+                    jobs.push({ ...pack.mission, done: false });
+                    this._studioSave(jobs);
+                }
+            }
+            this._notify('🧩 MOD INSTALLED', `${pack.name} ${pack.kind === 'radio' ? 'added to the radio dial' : 'added to Mission Studio'}.`);
+            this._renderMods(`${pack.name} installed.`);
+        });
     }
 
     /* ---------------- companion pet ---------------- */
@@ -2305,6 +2369,7 @@ export class GTAVISystems {
             ['🚓 Cop Scanner', 'cop', this.plugins.copScanner ? (this.plugins.copScannerOn ? 'Plugin ON' : 'Plugin OFF') : 'Plugin — buy SGD 250'],
             ['🤝 Fence', 'fence', `Sell loot bag (SGD ${this.lootBag})`],
             ['📻 Radio SG', 'radio', 'Generative synth stations'],
+            ['🧩 Mod Packs', 'mods', 'Data-only radio & job packs'],
             ['🎨 Graphics', 'graphics', 'Classic lighting · controls · resolution'],
             ['🌦 Weather & Time', 'weather', 'Force rain · set time of day'],
             ['☁️ Cloud Save', 'cloud', 'Export / import save code'],
@@ -2327,6 +2392,7 @@ export class GTAVISystems {
             else if (k === 'cop') this._renderCopScanner();
             else if (k === 'fence') this._renderFence();
             else if (k === 'radio') this._renderRadio();
+            else if (k === 'mods') this._renderMods();
             else if (k === 'graphics') this._renderGraphics();
             else if (k === 'weather') this._renderWeather();
             else if (k === 'cloud') this._renderCloudSave();

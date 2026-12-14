@@ -171,6 +171,30 @@ if (process.env.QA_DRIVE) {
     returnByValue: true,
   });
   console.log('RYDE:', JSON.stringify(rydeRes.result?.result?.value));
+  // v4.254: mod packs — install radio + mission packs, verify effects, remove.
+  const modsRes = await send('Runtime.evaluate', {
+    expression: `(() => {
+      const g = window.__game?.gtaVI; if (!g) return { err: 'no gtaVI' };
+      const base = g._radioStations().length;
+      g._renderMods();
+      g.phonePanel.querySelector('[data-mod="morning-kopi-fm"]')?.click();
+      const afterRadio = g._radioStations().length;
+      const hasKopi = g._radioStations().some(s => s.name.includes('Kopi'));
+      g._renderMods();
+      g.phonePanel.querySelector('[data-mod="hawker-run"]')?.click();
+      const jobs = g._studioList().filter(j => j.name === 'Hawker Run').length;
+      g._renderMods();
+      g.phonePanel.querySelector('[data-mod="morning-kopi-fm"]')?.click();
+      g._renderMods();
+      g.phonePanel.querySelector('[data-mod="hawker-run"]')?.click();
+      return { base, afterRadio, hasKopi, jobs,
+        afterRemoveStations: g._radioStations().length,
+        afterRemoveJobs: g._studioList().filter(j => j.name === 'Hawker Run').length,
+        installed: g._modPackIds.length };
+    })()`,
+    returnByValue: true,
+  });
+  console.log('MODS:', JSON.stringify(modsRes.result?.result?.value));
 }
 
 // Dismiss narrator/intro overlays, let a few more frames land.

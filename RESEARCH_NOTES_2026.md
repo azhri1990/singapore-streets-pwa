@@ -49,8 +49,8 @@
   GOSUB call stack; scripts compiled with extra SCM info get clearer errors.
 - **Next clean-room feature derived:** a data-only **mod pack** layer for the PWA — manifest
   (`id`, `name`, `version`, `kind`, capability caps) validated on load, no native code and no
-  `eval` (CSP-safe), packs can add radio stations and Mission Studio templates. This mirrors
-  AML's manifest/loader discipline without importing its native execution model.
+  `eval` (CSP-safe), packs can add radio stations and Mission Studio templates. Implemented in
+  v4.254 (`ModPacks.js` + phone Mod Packs app).
 
 ---
 
