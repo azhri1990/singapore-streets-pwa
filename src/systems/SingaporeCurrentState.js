@@ -111,6 +111,12 @@ export const SingaporeCurrentState = {
         hotel_occupancy_2024: 0.814,
         hotel_arr_sgd: 273.56, // average room rate 2025, -1% y/y
         hotel_revpar_sgd: 224.04, // revenue per available room 2025
+        hotel_q1_2026: { // STB data via Singapore Business Review, May 2026
+            occupancy: 0.8309, // Q1 2026 average occupancy
+            occupancy_q1_2025: 0.8054,
+            arr_sgd: 274.96, // average room rate Q1 2026
+            arr_yoy: 0.016 // +1.6% y/y
+        },
         forecast_2026: '17-18 million arrivals (STB, Feb 2026)',
         period: '2026-01..2026-10'
     },
@@ -166,6 +172,11 @@ export const SingaporeCurrentState = {
         tel_stations_after: 29, // TEL from Bayshore to Sungei Bedok (LTA)
         tel_length_km_after: 42.8,
         tel5_time_saved_min: 25, // up to 25 minutes saved (LTA)
+        tel5_journeys: [ // LTA news release, Nov 2026 (verified against lta.gov.sg)
+            { from: 'Havelock', to: 'Changi Business Park', before_min: 70, after_min: 45 },
+            { from: 'Marine Parade', to: 'Tampines', saved_up_to_min: 10 }
+        ],
+        tel_future_t5_daily_commuters: 1000000, // TEL with Changi T5 extension to serve ~1M daily commuters long-term (LTA)
         mrt_daily_rides: 3490000, // 2025 average daily MRT rides (LTA/SingStat M651351)
         bus_daily_rides: 3841000, // 2025 average daily public-bus rides (LTA)
         lrt_daily_rides: 209000, // 2025 average daily LRT rides (LTA)

@@ -1626,6 +1626,15 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.transport.tel_stations_after, 29, 'TEL 29 stations after opening');
   assert.equal(cs.SingaporeCurrentState.transport.tel_length_km_after, 42.8, 'TEL 42.8 km after opening');
   assert.equal(cs.SingaporeCurrentState.transport.tel5_time_saved_min, 25, 'up to 25 minutes saved');
+  // v4.262 LTA journey times + STB Q1 2026 hotel performance
+  assert.equal(cs.SingaporeCurrentState.transport.tel5_journeys[0].from, 'Havelock', 'journey origin Havelock');
+  assert.equal(cs.SingaporeCurrentState.transport.tel5_journeys[0].before_min, 70, 'Havelock->CBP 70 min before');
+  assert.equal(cs.SingaporeCurrentState.transport.tel5_journeys[0].after_min, 45, 'Havelock->CBP 45 min after');
+  assert.equal(cs.SingaporeCurrentState.transport.tel5_journeys[1].saved_up_to_min, 10, 'Marine Parade->Tampines save up to 10 min');
+  assert.equal(cs.SingaporeCurrentState.transport.tel_future_t5_daily_commuters, 1000000, 'TEL+T5 ~1M daily commuters long-term');
+  assert.equal(cs.SingaporeCurrentState.tourism.hotel_q1_2026.arr_sgd, 274.96, 'Q1 2026 ARR S$274.96 (STB)');
+  assert.equal(cs.SingaporeCurrentState.tourism.hotel_q1_2026.arr_yoy, 0.016, 'Q1 2026 ARR +1.6% y/y');
+  assert.equal(cs.SingaporeCurrentState.tourism.hotel_q1_2026.occupancy, 0.8309, 'Q1 2026 occupancy 83.09%');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

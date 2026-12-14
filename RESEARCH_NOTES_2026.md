@@ -101,6 +101,12 @@
 - **TEL5 + DTL3e (LTA, 2026)**: passenger service from 26 December 2026, 12:00; 4.3 km
   across three stations — TE30 Bedok South, TE31/DT37 Sungei Bedok interchange and DT36
   Xilin; TEL reaches 29 stations over 42.8 km; up to 25 minutes saved.
+  LTA journey examples (news release, Nov 2026): Havelock to Changi Business Park ~45 min
+  (from 70 min today, saving up to 25 min); Marine Parade to Tampines saving up to 10 min.
+  With the future Changi T5 extension, TEL is expected to serve about one million daily
+  commuters in the longer term.
+- **Hotels Q1 2026 (STB data via Singapore Business Review, May 2026)**: occupancy 83.09%
+  (Q1 2025: 80.54%); average room rate S$274.96 (+1.6% y/y), February strongest at S$289.41.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

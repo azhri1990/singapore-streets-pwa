@@ -200,7 +200,7 @@ export class MRTTravelSystem {
         
         const tr = SingaporeCurrentState.transport; // v4.261 verified 26 Dec 2026, 12:00 (LTA)
         const telOpen = Date.now() >= TEL5_OPEN_MS;
-        html += `<div style="margin-top:8px;color:#fbbf24;font-size:10px">TEL5 + DTL3e ${telOpen ? 'open since' : 'opens'} 26 Dec 2026, 12:00 · +${tr.tel5_dtl3e_km} km · 3 stations · TEL ${tr.tel_stations_after} stations / ${tr.tel_length_km_after} km</div>`;
+        html += `<div style="margin-top:8px;color:#fbbf24;font-size:10px">TEL5 + DTL3e ${telOpen ? 'open since' : 'opens'} 26 Dec 2026, 12:00 · +${tr.tel5_dtl3e_km} km · 3 stations · TEL ${tr.tel_stations_after} stations / ${tr.tel_length_km_after} km · ${tr.tel5_journeys[0].from}→Changi Business Park ${tr.tel5_journeys[0].before_min}→${tr.tel5_journeys[0].after_min} min</div>`;
         html += '<div style="margin-top: 10px; color: #888; font-size: 10px;">Press T to close</div>';
         this.ui.innerHTML = html;
     }
