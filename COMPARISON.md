@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.244 local build.
+Singapore Streets figures are from the v4.245 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.244 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.245 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 44,663,389 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 44,663,386 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4567,6 +4567,17 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.245 (S405 PIB 2026 citizen/PR split:
+  Population in Brief 2026 (25 Sep 2026, Jun 2026 reference):
+  citizens 3.68M, PRs 0.55M, non-residents 1.98M, residents 4.23M,
+  total 6.21M. Our split was still Jun-2025 (3.66M/0.54M) — now
+  3,680,000 / 550,000; foreign workers+talent (1.68M+0.30M) already
+  sum to the 1.98M non-resident residual. GTA7 upstream re-fetched:
+  still bd5ee61 (current, nothing new to port).
+  Tests: citizens/PR/residents-sum asserts. Unit 167/167,
+  integration PASS (version-sync 4.245 code 545).
+  APK 44,663,386 B (315 entries, 262 GLBs), SHA-256
+  `2628b1bf034c7bc5c68a2bc26aaed25296063829605995320b81fdbe1590494d`
 - v4.244 (S404 RTS Link Feb 2027 gate, generalised:
   LTA moved RTS Link opening to Feb 2027 (announced Oct 2026;
   Business Times/ST). Woodlands North (RTS) now gated with the

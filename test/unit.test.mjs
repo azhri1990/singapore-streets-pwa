@@ -1434,7 +1434,9 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.transport.coe_category_a, 128790, 'Dec 2026 Cat A COE');
   assert.equal(cs.SingaporeCurrentState.transport.coe_category_b, 128989, 'Dec 2026 Cat B COE');
   assert.equal(cs.SingaporeCurrentState.demographics.population, 6210000, 'Jun 2026 total population 6.21M (PIB 2026, v4.234)');
-  assert.equal(cs.SingaporeCurrentState.demographics.citizens, 3660000, 'citizens (Jun 2025 split retained)');
+  assert.equal(cs.SingaporeCurrentState.demographics.citizens, 3680000, 'citizens Jun 2026 PIB 2026 (v4.245)');
+  assert.equal(cs.SingaporeCurrentState.demographics.permanent_residents, 550000, 'PRs Jun 2026 PIB 2026 (v4.245)');
+  assert.equal(cs.SingaporeCurrentState.demographics.citizens + cs.SingaporeCurrentState.demographics.permanent_residents, 4230000, 'residents = citizens + PRs = 4.23M');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');
