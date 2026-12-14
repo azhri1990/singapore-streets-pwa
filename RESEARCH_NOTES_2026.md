@@ -240,6 +240,14 @@
   (17, 19, 20, 22 Dec) at the National Stadium; Singapore FinTech Festival 2026
   (18-20 Nov); BYD Singapore International Marathon (4-6 Dec, World Athletics Gold
   Label); Tour de France EFGH Singapore Criterium (7-8 Nov).
+- **Hotels Jan-Sep 2026 (STB Hotel Statistics Monthly, updated 30 Oct 2026)**:
+  gazetted-hotel occupancy 82.7%, ARR S$275.3, RevPAR S$227.6, room revenue S$4.08B;
+  by size — large 83.5% at ARR S$300, medium 79.7% at S$253.2, small 83.7% at S$139.3.
+  Exact Jan-Sep 2026 arrivals: China 2,616,886 (+4.8%), Japan 517,964 (+8.6%),
+  South Korea 398,264 (-13.1%), Taiwan 372,855 (+11.3%).
+- **Producer prices (DOS PPI, manufactured products)**: +48.9% y/y in Oct 2026,
+  accelerating from +47.5% in Sep and +40.1% in Aug — an all-time-high pace amid
+  AI/electronics demand and energy prices (via SBR reporting; DOS news slug unresolved).
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

@@ -147,6 +147,9 @@ export const SingaporeCurrentState = {
             household_liabilities_yoy_pct: 8.3, // Q2 2026
             housing_loan_npl_pct: 0.2 // 10-year average 0.35%
         },
+        ppi_manufactured_yoy_pct: { // v4.278 DOS Producer Price Index (manufactured products), via SBR/DOS release reporting
+            oct_2026: 48.9, sep_2026: 47.5, aug_2026: 40.1
+        },
         labour_force_2026: { // v4.274 MOM Labour Force in Singapore Advance Release 2026 (CLFS; full report end-Jan 2027)
             resident_lfpr_pct: 67.8, // residents aged 15+, down from 67.9% in 2025 on population ageing
             resident_lfpr_2025_pct: 67.9,
@@ -257,6 +260,20 @@ export const SingaporeCurrentState = {
         arrivals_jan_sep_2026: 12700000, // v4.276 STB: Jan-Sep 2026 arrivals 12.7M, -2% y/y (Sep alone 1.2M, -2%)
         arrivals_jan_sep_yoy: -0.02,
         arrivals_sep_2026: 1200000,
+        arrivals_markets_jan_sep_2026: { // v4.278 STB IVA Jan-Sep 2026 exact counts (via TripDataset compilation)
+            mainland_china: { arrivals: 2616886, yoy_pct: 4.8 },
+            japan: { arrivals: 517964, yoy_pct: 8.6 },
+            south_korea: { arrivals: 398264, yoy_pct: -13.1 },
+            taiwan: { arrivals: 372855, yoy_pct: 11.3 }
+        },
+        hotels_jan_sep_2026: { // v4.278 STB Hotel Statistics Monthly (updated 30 Oct 2026), Jan-Sep 2026
+            occupancy: 0.827, arr_sgd: 275.3, revpar_sgd: 227.6, room_revenue_sgd_b: 4.08,
+            by_size: {
+                large: { occupancy_pct: 83.5, arr_sgd: 300 },
+                medium: { occupancy_pct: 79.7, arr_sgd: 253.2 },
+                small: { occupancy_pct: 83.7, arr_sgd: 139.3 }
+            }
+        },
         hotel_occupancy_2025: 0.819, // from 81.4% in 2024 (STB)
         hotel_occupancy_2024: 0.814,
         hotel_arr_sgd: 273.56, // average room rate 2025, -1% y/y
