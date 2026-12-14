@@ -151,6 +151,11 @@ export const SingaporeCurrentState = {
         ppi_manufactured_yoy_pct: { // v4.278 DOS Producer Price Index (manufactured products), via SBR/DOS release reporting
             oct_2026: 48.9, sep_2026: 47.5, aug_2026: 40.1
         },
+        edb_expectations_4q2026: { // v4.283 EDB Business Expectations survey (Sep-Oct 2026, 397 firms): manufacturing outlook
+            outlook_net_balance_pct: 24, // Oct 2026-Mar 2027; 29% upbeat vs 5% pessimistic (prev survey +12%)
+            outlook_up_pct: 29, outlook_down_pct: 5,
+            hiring_net_balance_pct: 14 // net share expecting to hire more in 4Q26 vs 3Q26
+        },
         labour_force_2026: { // v4.274 MOM Labour Force in Singapore Advance Release 2026 (CLFS; full report end-Jan 2027)
             resident_lfpr_pct: 67.8, // residents aged 15+, down from 67.9% in 2025 on population ageing
             resident_lfpr_2025_pct: 67.9,
@@ -216,6 +221,11 @@ export const SingaporeCurrentState = {
             first_timer_family_4room_range: '0.7 (Sembawang Anchor) to 7.0 (Toa Payoh Hillside)',
             launch_total_2026: { bto: 19608, sbf: 4320, total: 23928 }, // v4.272 HDB: flats launched in 2026 incl Nov BTO exercise
             sbf_2026_applications: 17399 // v4.272 SBF 2026 compilation from HDB application data
+        },
+        bto_feb2027_preview: { // v4.283 HDB Feb 2027 exercise preview (via 99.co; HFE docs by 15 Dec 2026)
+            flats: 4300, projects: 5, towns: 'Bishan, Tampines, Tengah, Toa Payoh',
+            sbf_flats: 5000, bto_2027_plan: 20000, // first of three 2027 BTO exercises; ~9,300 combined with SBF
+            note: 'Bishan (Sin Ming) estimated wait under 3 years; Tampines first Community Care Apartments'
         },
         bto_waiting_time: 3.5, // years
         home_ownership: 0.89,

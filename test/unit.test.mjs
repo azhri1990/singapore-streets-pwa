@@ -1740,6 +1740,11 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.transport.coe_quota_nov26_jan27.total, 19298, 'COE quota Nov26-Jan27 total 19,298 (LTA)');
   assert.equal(cs.SingaporeCurrentState.transport.coe_quota_nov26_jan27.by_category.A, 7134, 'Cat A quota 7,134 for Nov26-Jan27');
   assert.deepEqual(cs.SingaporeCurrentState.transport.taxi_qos_sep2026.demerit_point_fails, ['Prime', 'Trans-Cab'], 'QoS demerit fails Sep-26');
+  // v4.283 HDB Feb 2027 BTO preview + EDB manufacturing expectations 4Q26
+  assert.equal(cs.SingaporeCurrentState.housing.bto_feb2027_preview.flats, 4300, 'Feb-27 BTO ~4,300 flats (HDB preview)');
+  assert.equal(cs.SingaporeCurrentState.housing.bto_feb2027_preview.bto_2027_plan, 20000, '2027 BTO plan ~20,000 flats');
+  assert.equal(cs.SingaporeCurrentState.economy.edb_expectations_4q2026.outlook_net_balance_pct, 24, 'EDB outlook net +24% (4Q26 survey)');
+  assert.equal(cs.SingaporeCurrentState.economy.edb_expectations_4q2026.hiring_net_balance_pct, 14, 'EDB hiring net +14%');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

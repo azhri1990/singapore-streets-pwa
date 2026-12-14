@@ -281,6 +281,17 @@
   100k trips), Prime and Trans-Cab failed while the other SSOL taxi operators passed;
   all SSOL operators passed accident and inspection standards, and all RSOL
   (ride-hail) operators passed their standards.
+- **BTO Feb 2027 preview (HDB via 99.co)**: around 4,300 flats across five projects
+  in Bishan, Tampines, Tengah and Toa Payoh, plus a Sale of Balance Flats exercise
+  of about 5,000 flats (combined ~9,300) — the first of three BTO exercises planned
+  for 2027, with around 20,000 BTO flats planned for the year; Bishan (Sin Ming)
+  estimated wait under three years; Tampines Street 11 gets the town's first
+  Community Care Apartments; HFE documents encouraged by 15 Dec 2026.
+- **Manufacturing expectations 4Q26 (EDB survey, Sep-Oct 2026)**: net weighted
+  balance +24% of manufacturers expect a positive outlook for Oct 2026-Mar 2027
+  (29% upbeat vs 5% pessimistic), up from +12% previously; hiring expectations
+  net +14% for 4Q26 (computer peripherals & data storage most optimistic at +72%;
+  printing most pessimistic at -31%).
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
