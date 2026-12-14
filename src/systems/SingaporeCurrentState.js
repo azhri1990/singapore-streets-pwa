@@ -316,6 +316,9 @@ export const SingaporeCurrentState = {
             south_korea: { arrivals: 398264, yoy_pct: -13.1 },
             taiwan: { arrivals: 372855, yoy_pct: 11.3 }
         },
+        arrivals_by_mode_jan_sep_2026: { // v4.292 STB IVA by mode of transport, Jan-Sep 2026 (via TripDataset)
+            air: 10146142, sea: 1192126, land: 1312516, air_share_pct: 80.2
+        },
         hotels_jan_sep_2026: { // v4.278 STB Hotel Statistics Monthly (updated 30 Oct 2026), Jan-Sep 2026
             occupancy: 0.827, arr_sgd: 275.3, revpar_sgd: 227.6, room_revenue_sgd_b: 4.08,
             by_size: {

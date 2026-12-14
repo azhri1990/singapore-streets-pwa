@@ -347,6 +347,9 @@
   costs; the lowest-20% group saw the smallest housing-cost rise excluding
   imputed rentals (lower motor-car/petrol weights; greater benefit from
   education assistance, preschool fee caps and healthcare subsidies).
+- **Arrivals by mode of transport, Jan-Sep 2026 (STB IVA via compilation)**:
+  Air 10,146,142 (80.2% of arrivals), Sea 1,192,126 (9.4%), Land 1,312,516
+  (10.4%) — summing to the Jan-Sep total of ~12.7M.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
