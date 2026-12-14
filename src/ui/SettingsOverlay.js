@@ -143,7 +143,7 @@ export class SettingsOverlay {
             inset: 0;
             z-index: 20000;
             display: none;
-            background: rgba(0, 0, 0, 0.95);
+            background: rgba(4, 10, 18, 0.96);
             font-family: 'Arial', sans-serif;
             color: #fff;
             overflow: auto;
@@ -152,9 +152,9 @@ export class SettingsOverlay {
         this.container.innerHTML = `
             <div style="max-width: 900px; margin: 0 auto; padding: 20px;">
                 <!-- Header -->
-                <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 2px solid #00ffff; margin-bottom: 20px;">
-                    <h1 style="margin: 0; font-size: 28px; color: #00ffff;">SETTINGS</h1>
-                    <button id="settings-close" style="width: 48px; height: 48px; border: 0; border-radius: 8px; background: rgba(255,0,0,0.3); color: #fff; font-size: 24px; cursor: pointer; touch-action: manipulation;">✕</button>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 2px solid #8fd0ff; margin-bottom: 20px;">
+                    <h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: .04em; color: #eef4fb;">SETTINGS</h1>
+                    <button id="settings-close" style="width: 48px; height: 48px; border: 1px solid rgba(255,90,82,.5); border-radius: 8px; background: rgba(224,49,49,.18); color: #ffb4ac; font-size: 24px; cursor: pointer; touch-action: manipulation;">✕</button>
                 </div>
 
                 <!-- Tab Bar -->
@@ -163,7 +163,7 @@ export class SettingsOverlay {
                         <button class="settings-tab" data-tab="${tab}" style="
                             flex: 1; min-width: 120px; padding: 12px 16px;
                             border: 0; border-radius: 8px 8px 0 0;
-                            background: ${tab === this.activeTab ? '#00ffff' : 'rgba(255,255,255,0.1)'};
+                            background: ${tab === this.activeTab ? '#8fd0ff' : 'rgba(255,255,255,0.1)'};
                             color: ${tab === this.activeTab ? '#000' : '#fff'};
                             font-weight: bold; font-size: 14px;
                             cursor: pointer; touch-action: manipulation;
@@ -183,7 +183,7 @@ export class SettingsOverlay {
                 <!-- Footer -->
                 <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #333; display: flex; gap: 12px; justify-content: flex-end;">
                     <button id="settings-reset" style="padding: 12px 24px; border: 1px solid #666; border-radius: 8px; background: transparent; color: #fff; cursor: pointer; touch-action: manipulation;">Reset to Defaults</button>
-                    <button id="settings-save" style="padding: 12px 24px; border: 0; border-radius: 8px; background: #00ffff; color: #000; font-weight: bold; cursor: pointer; touch-action: manipulation;">Save & Close</button>
+                    <button id="settings-save" style="padding: 12px 24px; border: 0; border-radius: 8px; background: #8fd0ff; color: #000; font-weight: bold; cursor: pointer; touch-action: manipulation;">Save & Close</button>
                 </div>
             </div>
         `;
@@ -196,7 +196,7 @@ export class SettingsOverlay {
         const g = this.settings.graphics;
         return `
             <div class="settings-panel" data-panel="graphics" style="${this.activeTab === 'graphics' ? '' : 'display:none'}">
-                <h2 style="color: #00ffff; margin-bottom: 16px;">Graphics</h2>
+                <h2 style="color: #8fd0ff; margin-bottom: 16px;">Graphics</h2>
                 <div style="display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
                     <div>
                         <label style="display: block; margin-bottom: 8px;">Quality Preset</label>
@@ -250,7 +250,7 @@ export class SettingsOverlay {
                         <label style="display: block; margin-bottom: 8px;">Draw Distance <span id="gfx-draw-value">${this.game.qualityManager?.preset?.lodDistance || 200}m</span></label>
                         <input type="range" id="gfx-draw" min="50" max="300" step="10" value="${this.game.qualityManager?.preset?.lodDistance || 200}" style="width: 100%;">
                     </div>
-                    <div style="grid-column: 1/-1; padding: 12px; background: rgba(0,255,255,0.1); border-radius: 8px; border: 1px solid #00ffff;">
+                    <div style="grid-column: 1/-1; padding: 12px; background: rgba(0,255,255,0.1); border-radius: 8px; border: 1px solid #8fd0ff;">
                         <strong>GPU Info:</strong>
                         <span id="gfx-gpu-info">Detecting...</span>
                         <span id="gfx-battery"></span>
@@ -264,7 +264,7 @@ export class SettingsOverlay {
         const s = this.settings.sound;
         return `
             <div class="settings-panel" data-panel="sound" style="${this.activeTab === 'sound' ? '' : 'display:none'}">
-                <h2 style="color: #00ffff; margin-bottom: 16px;">Sound</h2>
+                <h2 style="color: #8fd0ff; margin-bottom: 16px;">Sound</h2>
                 <div style="display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
                     <div>
                         <label style="display: block; margin-bottom: 8px;">Master Volume <span id="snd-master-value">${Math.round(s.master * 100)}%</span></label>
@@ -286,9 +286,9 @@ export class SettingsOverlay {
                         <h3 style="color: #ffaa00; margin: 16px 0 8px;">Speaker Test</h3>
                         <p style="color: #aaa; margin-bottom: 12px;">Test stereo output. Each tone plays for 0.5s.</p>
                         <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                            <button id="snd-test-left" style="flex: 1; min-width: 120px; padding: 12px; border: 0; border-radius: 8px; background: #0066cc; color: #fff; font-weight: bold; cursor: pointer; touch-action: manipulation;">Left Speaker</button>
-                            <button id="snd-test-right" style="flex: 1; min-width: 120px; padding: 12px; border: 0; border-radius: 8px; background: #cc0066; color: #fff; font-weight: bold; cursor: pointer; touch-action: manipulation;">Right Speaker</button>
-                            <button id="snd-test-both" style="flex: 1; min-width: 120px; padding: 12px; border: 0; border-radius: 8px; background: #6600cc; color: #fff; font-weight: bold; cursor: pointer; touch-action: manipulation;">Both Speakers</button>
+                            <button id="snd-test-left" style="flex: 1; min-width: 120px; padding: 12px; border: 0; border-radius: 8px; background: rgba(143,208,255,.22); color: #fff; font-weight: bold; cursor: pointer; touch-action: manipulation;">Left Speaker</button>
+                            <button id="snd-test-right" style="flex: 1; min-width: 120px; padding: 12px; border: 0; border-radius: 8px; background: rgba(242,201,76,.2); color: #fff; font-weight: bold; cursor: pointer; touch-action: manipulation;">Right Speaker</button>
+                            <button id="snd-test-both" style="flex: 1; min-width: 120px; padding: 12px; border: 0; border-radius: 8px; background: rgba(255,255,255,.1); color: #fff; font-weight: bold; cursor: pointer; touch-action: manipulation;">Both Speakers</button>
                         </div>
                     </div>
                 </div>
@@ -300,7 +300,7 @@ export class SettingsOverlay {
         const c = this.settings.controls;
         return `
             <div class="settings-panel" data-panel="controls" style="${this.activeTab === 'controls' ? '' : 'display:none'}">
-                <h2 style="color: #00ffff; margin-bottom: 16px;">Controls</h2>
+                <h2 style="color: #8fd0ff; margin-bottom: 16px;">Controls</h2>
                 <div style="display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
                     <div>
                         <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
@@ -336,7 +336,7 @@ export class SettingsOverlay {
                                 // rows (crouch/aim/chat/...) had zero consumers anywhere.
                             }).map(([label, action]) => `
                                 <button class="remap-btn" data-action="${action}" style="padding: 10px; border: 1px solid #444; border-radius: 6px; background: rgba(255,255,255,0.05); color: #fff; cursor: pointer; touch-action: manipulation; text-align: left;">
-                                    <span style="color: #00ffff;">${label}:</span> <span class="remap-value">${c.keyboardRemap[action] || 'default'}</span>
+                                    <span style="color: #8fd0ff;">${label}:</span> <span class="remap-value">${c.keyboardRemap[action] || 'default'}</span>
                                 </button>
                             `).join('')}
                         </div>
@@ -354,7 +354,7 @@ export class SettingsOverlay {
         const t = this.settings.touch;
         return `
             <div class="settings-panel" data-panel="touch" style="${this.activeTab === 'touch' ? '' : 'display:none'}">
-                <h2 style="color: #00ffff; margin-bottom: 16px;">Touch Controls</h2>
+                <h2 style="color: #8fd0ff; margin-bottom: 16px;">Touch Controls</h2>
                 <div style="display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
                     <div>
                         <label style="display: block; margin-bottom: 8px;">Joystick Size <span id="touch-joy-size-value">${t.joystickSize}px</span></label>
@@ -406,12 +406,12 @@ export class SettingsOverlay {
                         <h3 style="color: #ffaa00; margin: 16px 0 8px;">Position Editor</h3>
                         <p style="color: #aaa; margin-bottom: 12px;">Drag controls to reposition. Tap Save Positions when done.</p>
                         <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                            <button id="touch-edit-pos" style="flex: 1; min-width: 140px; padding: 12px; border: 0; border-radius: 8px; background: #0066cc; color: #fff; font-weight: bold; cursor: pointer; touch-action: manipulation;">Edit Positions</button>
+                            <button id="touch-edit-pos" style="flex: 1; min-width: 140px; padding: 12px; border: 0; border-radius: 8px; background: rgba(143,208,255,.22); color: #fff; font-weight: bold; cursor: pointer; touch-action: manipulation;">Edit Positions</button>
                             <button id="touch-save-pos" style="flex: 1; min-width: 140px; padding: 12px; border: 0; border-radius: 8px; background: #00cc66; color: #000; font-weight: bold; cursor: pointer; touch-action: manipulation; display: none;">Save Positions</button>
                             <button id="touch-reset-pos" style="flex: 1; min-width: 140px; padding: 12px; border: 0; border-radius: 8px; background: #cc0000; color: #fff; font-weight: bold; cursor: pointer; touch-action: manipulation;">Reset Positions</button>
                         </div>
                     </div>
-                    <div style="grid-column: 1/-1; padding: 12px; background: rgba(0,255,255,0.1); border-radius: 8px; border: 1px solid #00ffff;">
+                    <div style="grid-column: 1/-1; padding: 12px; background: rgba(0,255,255,0.1); border-radius: 8px; border: 1px solid #8fd0ff;">
                         <strong>Touch Target Minimum:</strong> 48×48px (enforced by MobileUISystem)
                     </div>
                 </div>
@@ -423,7 +423,7 @@ export class SettingsOverlay {
         const u = this.settings.updates;
         return `
             <div class="settings-panel" data-panel="updates" style="${this.activeTab === 'updates' ? '' : 'display:none'}">
-                <h2 style="color: #00ffff; margin-bottom: 16px;">Updates</h2>
+                <h2 style="color: #8fd0ff; margin-bottom: 16px;">Updates</h2>
                 <div style="display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
                     <div>
                         <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
@@ -443,7 +443,7 @@ export class SettingsOverlay {
                         <h3 style="color: #ffaa00; margin: 16px 0 8px;">Manual Check</h3>
                         <p style="color: #aaa; margin-bottom: 12px;">Checks GitHub releases for new versions.</p>
                         <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                            <button id="upd-check" style="flex: 1; min-width: 160px; padding: 14px; border: 0; border-radius: 8px; background: #00ffff; color: #000; font-weight: bold; cursor: pointer; touch-action: manipulation;">Check for Updates</button>
+                            <button id="upd-check" style="flex: 1; min-width: 160px; padding: 14px; border: 0; border-radius: 8px; background: #8fd0ff; color: #000; font-weight: bold; cursor: pointer; touch-action: manipulation;">Check for Updates</button>
                         </div>
                         <div id="upd-result" style="margin-top: 12px; min-height: 24px; color: #0f0;"></div>
                     </div>
@@ -821,7 +821,7 @@ export class SettingsOverlay {
     switchTab(tab) {
         this.activeTab = tab;
         this.container.querySelectorAll('.settings-tab').forEach(btn => {
-            btn.style.background = btn.dataset.tab === tab ? '#00ffff' : 'rgba(255,255,255,0.1)';
+            btn.style.background = btn.dataset.tab === tab ? '#8fd0ff' : 'rgba(255,255,255,0.1)';
             btn.style.color = btn.dataset.tab === tab ? '#000' : '#fff';
         });
         this.container.querySelectorAll('.settings-panel').forEach(panel => {

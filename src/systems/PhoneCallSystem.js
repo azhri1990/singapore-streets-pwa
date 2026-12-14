@@ -23,41 +23,49 @@ export class PhoneCallSystem {
         // Phone UI
         this.phoneUI = document.createElement('div');
         this.phoneUI.id = 'phone-ui';
+        this.phoneUI.className = 'ss-panel';
         this.phoneUI.style.cssText = `
             position: fixed;
-            bottom: 20px;
-            right: 20px;
-            width: 300px;
-            background: rgba(0, 0, 0, 0.9);
-            border: 2px solid #00ff00;
+            bottom: calc(16px + env(safe-area-inset-bottom));
+            right: calc(16px + env(safe-area-inset-right));
+            width: min(320px, calc(100vw - 32px));
+            background: rgba(6, 12, 20, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-top: 3px solid #8fd0ff;
             border-radius: 12px;
-            padding: 15px;
-            color: #fff;
-            font-family: monospace;
-            font-size: 12px;
+            padding: 16px;
+            color: #eef4fb;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            line-height: 1.5;
             z-index: 10000;
             display: none;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
         `;
         document.body.appendChild(this.phoneUI);
         
         // Ringing indicator
         this.ringIndicator = document.createElement('div');
         this.ringIndicator.id = 'ring-indicator';
+        this.ringIndicator.className = 'ss-panel';
         this.ringIndicator.style.cssText = `
             position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(0, 0, 0, 0.9);
-            border: 2px solid #00ff00;
-            border-radius: 12px;
-            padding: 20px;
-            color: #00ff00;
-            font-family: monospace;
+            width: min(320px, calc(100vw - 32px));
+            background: rgba(6, 12, 20, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-top: 3px solid #8fd0ff;
+            border-radius: 16px;
+            padding: 22px 18px;
+            color: #eef4fb;
+            font-family: Arial, Helvetica, sans-serif;
             font-size: 16px;
             z-index: 10001;
             display: none;
             text-align: center;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
         `;
         document.body.appendChild(this.ringIndicator);
         // v4.180: delegated pointerdown (was inline onclick -> window.game.*)
@@ -95,10 +103,10 @@ export class PhoneCallSystem {
         this.ringIndicator.innerHTML = `
             <div style="font-size: 24px; margin-bottom: 10px;">📞</div>
             <div style="font-weight: bold; margin-bottom: 5px;">${caller.name}</div>
-            <div style="font-size: 12px; color: #888; margin-bottom: 15px;">${caller.number}</div>
+            <div style="font-size: 12px; color: #9fb2c8; margin-bottom: 18px;">${caller.number}</div>
             <div style="display: flex; gap: 10px; justify-content: center;">
-                <button data-phone-action="answer" style="padding: 8px 20px; background: #00ff00; color: #000; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Answer</button>
-                <button data-phone-action="decline" style="padding: 8px 20px; background: #ff0000; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Decline</button>
+                <button data-phone-action="answer" style="padding: 10px 22px; background: #9fe8b1; color: #06121f; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; cursor: pointer; font-weight: 800;">Answer</button>
+                <button data-phone-action="decline" style="padding: 10px 22px; background: rgba(224,49,49,.18); color: #ffb4ac; border: 1px solid rgba(255,90,82,.5); border-radius: 999px; cursor: pointer; font-weight: 700;">Decline</button>
             </div>
         `;
         
@@ -135,7 +143,7 @@ export class PhoneCallSystem {
         this.phoneUI.style.display = 'block';
         
         this.phoneUI.innerHTML = `
-            <div style="color: #00ff00; font-weight: bold; margin-bottom: 10px;">
+            <div style="color: #eef4fb; font-weight: 800; margin-bottom: 10px;">
                 📞 ${caller.name}
             </div>
             <div style="margin-bottom: 15px; line-height: 1.6;">
@@ -144,13 +152,14 @@ export class PhoneCallSystem {
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 ${caller.choices.map((choice, i) => `
                     <button data-phone-action="choice" data-phone-choice="${i}" style="
-                        padding: 6px 12px;
-                        background: ${choice.color || '#333'};
-                        color: #fff;
-                        border: 1px solid ${choice.color || '#666'};
-                        border-radius: 4px;
+                        padding: 8px 14px;
+                        background: rgba(255,255,255,.05);
+                        color: ${choice.color || '#9fb2c8'};
+                        border: 1px solid ${choice.color || '#9fb2c8'};
+                        border-radius: 8px;
                         cursor: pointer;
-                        font-size: 11px;
+                        font-size: 12px;
+                        font-weight: 700;
                     ">${choice.label}</button>
                 `).join('')}
             </div>
@@ -201,9 +210,9 @@ export class PhoneCallSystem {
                 dialogue: 'Eh, you free or not? Got job for you. Meet at Geylang tonight. $5,000. Interested?',
                 voiceProfile: 'chinese_singaporean',
                 choices: [
-                    { label: 'Accept', color: '#ff0000', action: (g) => { g.player.money += 5000; if (g.wantedSystem) g.wantedSystem.commitCrime('theft', 2); } },
-                    { label: 'Decline', color: '#00ff00', action: () => {} },
-                    { label: 'Report', color: '#0000ff', action: (g) => { if (g.wantedSystem) g.wantedSystem.clearWanted(); } }
+                    { label: 'Accept', color: '#ff9d9d', action: (g) => { g.player.money += 5000; if (g.wantedSystem) g.wantedSystem.commitCrime('theft', 2); } },
+                    { label: 'Decline', color: '#9fe8b1', action: () => {} },
+                    { label: 'Report', color: '#8fd0ff', action: (g) => { if (g.wantedSystem) g.wantedSystem.clearWanted(); } }
                 ]
             },
             {
@@ -212,8 +221,8 @@ export class PhoneCallSystem {
                 dialogue: 'Ah boy, you eat already or not? Come to my house for dinner. I cook chicken rice.',
                 voiceProfile: 'chinese_singaporean',
                 choices: [
-                    { label: 'Come Over', color: '#00ff00', action: (g) => { if (g.player) g.player.health = Math.min(100, g.player.health + 20); } },
-                    { label: 'Busy', color: '#666', action: () => {} }
+                    { label: 'Come Over', color: '#9fe8b1', action: (g) => { if (g.player) g.player.health = Math.min(100, g.player.health + 20); } },
+                    { label: 'Busy', color: '#9fb2c8', action: () => {} }
                 ]
             },
             {
@@ -222,8 +231,8 @@ export class PhoneCallSystem {
                 dialogue: 'Eh, you want OT or not? Got project deadline. Pay extra $200.',
                 voiceProfile: 'chinese_singaporean',
                 choices: [
-                    { label: 'Accept OT', color: '#00ff00', action: (g) => { g.player.money += 200; } },
-                    { label: 'Decline', color: '#666', action: () => {} }
+                    { label: 'Accept OT', color: '#9fe8b1', action: (g) => { g.player.money += 200; } },
+                    { label: 'Decline', color: '#9fb2c8', action: () => {} }
                 ]
             },
             {
@@ -232,8 +241,8 @@ export class PhoneCallSystem {
                 dialogue: 'Assalamualaikum, you come to my house for Hari Raya. I cook rendang.',
                 voiceProfile: 'malay_singaporean',
                 choices: [
-                    { label: 'Come', color: '#00ff00', action: (g) => { if (g.player) g.player.health = Math.min(100, g.player.health + 15); } },
-                    { label: 'Busy', color: '#666', action: () => {} }
+                    { label: 'Come', color: '#9fe8b1', action: (g) => { if (g.player) g.player.health = Math.min(100, g.player.health + 15); } },
+                    { label: 'Busy', color: '#9fb2c8', action: () => {} }
                 ]
             },
             {
@@ -242,8 +251,8 @@ export class PhoneCallSystem {
                 dialogue: 'Vanakkam! You want to come to temple? Special prayer today.',
                 voiceProfile: 'indian_singaporean',
                 choices: [
-                    { label: 'Come', color: '#00ff00', action: (g) => { if (g.player) g.player.happiness = (g.player.happiness || 50) + 10; } },
-                    { label: 'Busy', color: '#666', action: () => {} }
+                    { label: 'Come', color: '#9fe8b1', action: (g) => { if (g.player) g.player.happiness = (g.player.happiness || 50) + 10; } },
+                    { label: 'Busy', color: '#9fb2c8', action: () => {} }
                 ]
             }
         ];
@@ -256,9 +265,9 @@ export class PhoneCallSystem {
                 dialogue: 'Got a job for you. Target in Marina Bay. $50,000. Interested?',
                 voiceProfile: 'chinese_singaporean',
                 choices: [
-                    { label: 'Accept', color: '#ff0000', action: (g) => { g.player.money += 50000; if (g.wantedSystem) g.wantedSystem.commitCrime('murder', 5); } },
-                    { label: 'Decline', color: '#00ff00', action: () => {} },
-                    { label: 'Report', color: '#0000ff', action: (g) => { if (g.wantedSystem) g.wantedSystem.clearWanted(); } }
+                    { label: 'Accept', color: '#ff9d9d', action: (g) => { g.player.money += 50000; if (g.wantedSystem) g.wantedSystem.commitCrime('murder', 5); } },
+                    { label: 'Decline', color: '#9fe8b1', action: () => {} },
+                    { label: 'Report', color: '#8fd0ff', action: (g) => { if (g.wantedSystem) g.wantedSystem.clearWanted(); } }
                 ]
             });
         }

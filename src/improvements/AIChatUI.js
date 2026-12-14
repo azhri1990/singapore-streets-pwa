@@ -14,36 +14,40 @@ export class AIChatUI {
     createUI() {
         this.container = document.createElement('div');
         this.container.id = 'ai-chat-ui';
+        this.container.className = 'ss-panel';
         this.container.style.cssText = `
             position: fixed;
-            bottom: 20px;
-            right: 20px;
-            width: 380px;
-            height: 500px;
-            background: rgba(10, 10, 30, 0.95);
-            border: 2px solid #00ffff;
+            bottom: calc(16px + env(safe-area-inset-bottom));
+            right: calc(16px + env(safe-area-inset-right));
+            width: min(380px, calc(100vw - 32px));
+            height: min(500px, calc(100dvh - 32px));
+            background: rgba(6, 12, 20, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-top: 3px solid #8fd0ff;
             border-radius: 12px;
             display: none;
             flex-direction: column;
             z-index: 10000;
-            font-family: 'Courier New', monospace;
-            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+            font-family: Arial, Helvetica, sans-serif;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
             overflow: hidden;
+            color: #eef4fb;
         `;
 
         this.container.innerHTML = `
             <div style="
-                background: linear-gradient(90deg, #00ffff, #ff00ff);
-                padding: 12px;
-                font-weight: bold;
-                color: #000;
+                background: rgba(255, 255, 255, 0.06);
+                border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+                padding: 12px 14px;
+                font-weight: 800;
+                color: #eef4fb;
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
             ">
                 <span>🤖 AI Game Master</span>
                 <button id="ai-chat-close" style="
-                    background: none; border: none; color: #000;
+                    background: none; border: none; color: #9fb2c8;
                     font-size: 20px; cursor: pointer; padding: 0 8px;
                 ">×</button>
             </div>
@@ -51,10 +55,10 @@ export class AIChatUI {
                 flex: 1; overflow-y: auto; padding: 12px;
                 display: flex; flex-direction: column; gap: 8px;
             "></div>
-            <div style="padding: 12px; border-top: 1px solid #333; display: flex; gap: 8px;">
+            <div style="padding: 12px; border-top: 1px solid rgba(255,255,255,.12); display: flex; gap: 8px;">
                 <select id="ai-chat-mode" style="
-                    flex: 1; background: #1a1a2e; color: #00ffff;
-                    border: 1px solid #00ffff; border-radius: 4px; padding: 8px;
+                    flex: 1; min-width: 0; background: rgba(255,255,255,.06); color: #eef4fb;
+                    border: 1px solid rgba(255,255,255,.16); border-radius: 8px; padding: 8px;
                 ">
                     <option value="mission">🎯 Generate Mission</option>
                     <option value="dialogue">💬 NPC Dialogue</option>
@@ -63,15 +67,15 @@ export class AIChatUI {
                     <option value="chat">💭 Free Chat</option>
                 </select>
                 <button id="ai-chat-send" style="
-                    background: linear-gradient(90deg, #00ffff, #ff00ff);
-                    border: none; color: #000; font-weight: bold;
-                    padding: 8px 16px; border-radius: 4px; cursor: pointer;
+                    background: #e8eef6;
+                    border: 1px solid rgba(255,255,255,.25); color: #06121f; font-weight: 800;
+                    padding: 8px 16px; border-radius: 8px; cursor: pointer;
                 ">Send</button>
             </div>
             <div style="padding: 0 12px 12px; display: flex; gap: 8px;">
                 <input type="text" id="ai-chat-input" placeholder="Ask anything about Singapore Streets..." style="
-                    flex: 1; background: #1a1a2e; color: #fff;
-                    border: 1px solid #333; border-radius: 4px; padding: 8px;
+                    flex: 1; min-width: 0; background: rgba(255,255,255,.05); color: #eef4fb;
+                    border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 8px;
                     outline: none;
                 ">
             </div>
@@ -109,12 +113,12 @@ export class AIChatUI {
             const btn = document.createElement('button');
             btn.textContent = a.label;
             btn.style.cssText = `
-                background: rgba(0, 255, 255, 0.1); border: 1px solid #00ffff;
-                color: #00ffff; padding: 4px 8px; border-radius: 3px;
-                font-size: 11px; cursor: pointer; transition: all 0.2s;
+                background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255,255,255,.14);
+                color: #cfe0ef; padding: 5px 10px; border-radius: 999px;
+                font-size: 11px; cursor: pointer; transition: background 0.15s;
             `;
-            btn.addEventListener('mouseover', () => btn.style.background = 'rgba(0, 255, 255, 0.3)'); // v4.186
-            btn.addEventListener('mouseout', () => btn.style.background = 'rgba(0, 255, 255, 0.1)');
+            btn.addEventListener('mouseover', () => btn.style.background = 'rgba(143, 208, 255, 0.22)'); // v4.186
+            btn.addEventListener('mouseout', () => btn.style.background = 'rgba(255, 255, 255, 0.05)');
             btn.addEventListener('click', () => this.quickAction(a.mode, a.prompt));
             quickActions.appendChild(btn);
         });
@@ -184,9 +188,9 @@ export class AIChatUI {
         div.style.cssText = `
             max-width: 85%; padding: 10px 14px; border-radius: 12px;
             font-size: 13px; line-height: 1.5; animation: slideIn 0.3s ease;
-            ${sender === 'user' ? 
-                'align-self: flex-end; background: linear-gradient(90deg, #00ffff, #ff00ff); color: #000;' : 
-                'align-self: flex-start; background: rgba(0, 255, 255, 0.1); color: #00ffff; border: 1px solid rgba(0, 255, 255, 0.3);'
+            ${sender === 'user' ?
+                'align-self: flex-end; background: #8fd0ff; color: #06121f;' :
+                'align-self: flex-start; background: rgba(255, 255, 255, 0.06); color: #eef4fb; border: 1px solid rgba(255, 255, 255, 0.12);'
             }
         `;
         // v4.180: escape user/AI text before <br> conversion (was raw
@@ -202,9 +206,9 @@ export class AIChatUI {
         const container = document.getElementById('ai-chat-messages');
         this.typingDiv = document.createElement('div');
         this.typingDiv.style.cssText = `
-            align-self: flex-start; background: rgba(255, 0, 255, 0.1); color: #ff00ff;
+            align-self: flex-start; background: rgba(255, 255, 255, 0.06); color: #9fb2c8;
             padding: 10px 14px; border-radius: 12px; font-size: 13px;
-            border: 1px solid rgba(255, 0, 255, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.12);
         `;
         this.typingDiv.innerHTML = '<span class="typing-dots">AI thinking</span>';
         container.appendChild(this.typingDiv);

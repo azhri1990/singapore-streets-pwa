@@ -397,13 +397,16 @@ export class GTAExpansionSystem {
 
     createDOM() {
         const prompt = document.createElement('button');
-        prompt.style.cssText = 'position:fixed;left:50%;bottom:175px;transform:translateX(-50%);z-index:1003;padding:10px 18px;border:2px solid #e879f9;border-radius:24px;background:rgba(22,4,26,.92);color:#f5d0fe;font:bold 14px Arial,sans-serif;display:none;cursor:pointer;';
+        prompt.className = 'ss-panel';
+        prompt.style.cssText = 'position:fixed;left:50%;bottom:175px;transform:translateX(-50%);z-index:1003;padding:10px 18px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(6,12,20,.92);color:#eef4fb;font:bold 13px Arial,Helvetica,sans-serif;display:none;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.4);';
         prompt.addEventListener('click', () => this.interact()); // v4.186
         document.body.appendChild(prompt);
         this.promptEl = prompt;
 
         const panel = document.createElement('div');
-        panel.style.cssText = 'position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:1004;width:min(330px,calc(100vw - 28px));max-height:82vh;overflow:auto;padding:14px;border:2px solid #e879f9;border-radius:14px;background:rgba(12,6,20,.96);color:#fff;font:13px/1.5 Arial,sans-serif;display:none;';
+        panel.id = 'expansion-panel';
+        panel.className = 'ss-panel ss-expansion-panel';
+        panel.style.cssText = 'position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:1004;width:min(330px,calc(100vw - 28px));max-height:82vh;overflow:auto;padding:14px;border:1px solid rgba(255,255,255,.18);border-top:3px solid #8fd0ff;border-radius:12px;background:rgba(6,12,20,.96);color:#eef4fb;font:13px/1.5 Arial,Helvetica,sans-serif;display:none;box-shadow:0 16px 40px rgba(0,0,0,.5);';
         document.body.appendChild(panel);
         this.panelEl = panel;
 
@@ -413,9 +416,9 @@ export class GTAExpansionSystem {
             <div style="position:absolute;top:0;left:0;right:0;height:11vh;background:#000"></div>
             <div style="position:absolute;bottom:0;left:0;right:0;height:11vh;background:#000"></div>
             <div id="cs-box" style="position:absolute;left:50%;bottom:13vh;transform:translateX(-50%);width:min(640px,92vw);padding:14px 18px;border-radius:12px;background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.25);display:flex;gap:14px;align-items:flex-start;">
-                <div id="cs-avatar" style="flex:0 0 auto;width:52px;height:52px;border-radius:50%;background:#38bdf8;color:#04111a;font:bold 22px Arial,sans-serif;display:flex;align-items:center;justify-content:center">?</div>
+                <div id="cs-avatar" style="flex:0 0 auto;width:52px;height:52px;border-radius:50%;background:#8fd0ff;color:#04111a;font:bold 22px Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center">?</div>
                 <div style="flex:1;min-width:0">
-                    <div id="cs-speaker" style="font-weight:bold;color:#7dd3fc;margin-bottom:4px">Narrator</div>
+                    <div id="cs-speaker" style="font-weight:700;color:#8fd0ff;margin-bottom:4px">Narrator</div>
                     <div id="cs-text" style="color:#fff;font-size:16px;min-height:44px"></div>
                     <div style="text-align:right;color:#94a3b8;font-size:11px;margin-top:6px">E / Click ▸</div>
                 </div>
@@ -436,14 +439,14 @@ export class GTAExpansionSystem {
     }
 
     _panel(title, bodyHtml) {
-        this.panelEl.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <strong style="color:#f0abfc;font-size:16px">${title}</strong>
-            <button data-close style="background:#3b0764;color:#fff;border:1px solid #e879f9;border-radius:8px;padding:4px 10px;cursor:pointer">Close ✕</button></div>
-            <div style="color:#a8ffb0;margin-bottom:8px">Cash: SGD ${Math.floor(this.player?.money || 0)}</div>${bodyHtml}`;
+        this.panelEl.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.1)">
+            <strong style="color:#eef4fb;font-size:16px;font-weight:800">${title}</strong>
+            <button data-close style="background:rgba(224,49,49,.16);color:#ffb4ac;border:1px solid rgba(255,90,82,.45);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;flex:0 0 auto">Close ✕</button></div>
+            <div style="color:#9fb2c8;margin-bottom:10px;font-variant-numeric:tabular-nums">Cash: SGD ${Math.floor(this.player?.money || 0)}</div>${bodyHtml}`;
         this.panelEl.style.display = 'block';
         this.panelEl.querySelector('[data-close]').addEventListener('click', () => this._closePanel()); // v4.186
         const bind = (sel, fn) => this.panelEl.querySelectorAll(sel).forEach(el => el.addEventListener('click', () => fn(el)));
-        const btn = 'display:block;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border-radius:8px;border:1px solid #86198f;background:#4a044e;color:#fff;cursor:pointer;font:inherit;';
+        const btn = 'display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#eef4fb;cursor:pointer;font:inherit;font-size:13px;line-height:1.45;';
         this.panelEl.querySelectorAll('button:not([data-close])').forEach(b => b.style.cssText = btn);
         return bind;
     }
@@ -5510,7 +5513,7 @@ export class GTAExpansionSystem {
         const p = this.player;
         const st = this._ktvState || (this._ktvState = { meter: 0, t: 0, notes: 0, hits: 0, active: false });
         const body = `<div style="margin-bottom:6px">🎤 Sing 5 notes: hit SING while the needle is in the <b>green</b>. SGD 18/note, +SGD 50 bonus for 4+.</div>
-            <div style="position:relative;height:18px;background:#3b0764;border:1px solid #e879f9;border-radius:6px;margin:8px 0">
+            <div style="position:relative;height:18px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:6px;margin:8px 0">
                 <div style="position:absolute;left:45%;width:20%;top:0;bottom:0;background:#22c55e;border-radius:4px"></div>
                 <div data-ktvmeter style="position:absolute;left:0;top:0;bottom:0;width:5%;background:#facc15;border-radius:6px"></div>
             </div>

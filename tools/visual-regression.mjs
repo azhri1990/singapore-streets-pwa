@@ -50,7 +50,8 @@ const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
 let seq = 0; const pending = new Map();
 ws.onmessage = (evm) => { const m = JSON.parse(evm.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
-const send = (method, params = {}, timeoutMs = 45000) => new Promise((res, rej) => {
+const CDP_TIMEOUT = Number(process.env.VISUAL_CDP_TIMEOUT || 45000);
+const send = (method, params = {}, timeoutMs = CDP_TIMEOUT) => new Promise((res, rej) => {
   const id = ++seq; pending.set(id, res);
   const t = setTimeout(() => { pending.delete(id); rej(new Error(`CDP timeout ${method} after ${timeoutMs}ms`)); }, timeoutMs);
   const orig = pending.get(id);
@@ -59,6 +60,7 @@ const send = (method, params = {}, timeoutMs = 45000) => new Promise((res, rej) 
 });
 await send('Page.enable'); await send('Runtime.enable');
 const ev = (expression, awaitPromise = false) => send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise });
+const evFast = (expression) => send('Runtime.evaluate', { expression, returnByValue: true }, Number(process.env.VISUAL_POLL_TIMEOUT || 15000));
 
 async function shot(name) {
   const s = await send('Page.captureScreenshot', { format: 'png' });
@@ -96,13 +98,13 @@ try {
   await send('Page.navigate', { url: `http://127.0.0.1:${SERVER_PORT}/` });
   for (let i = 0; i < 10; i++) {
     await new Promise(r => setTimeout(r, 700));
-    const st = await ev(`(() => { const l = document.getElementById('loading'); return l ? getComputedStyle(l).display : 'gone'; })()`);
+    const st = await evFast(`(() => { const l = document.getElementById('loading'); return l ? getComputedStyle(l).display : 'gone'; })()`).catch(() => null);
     if (i === 1) { try { shots.push(['title', await shot('title')]); } catch (e) { console.log(`FAIL title: capture error ${String(e).slice(0, 120)}`); failures++; } }
     if (st.result?.result?.value === 'none') break;
   }
   for (let i = 0; i < 24; i++) {
     await new Promise(r => setTimeout(r, 2500));
-    const r = await ev(`(() => window.__gameReady ? 'ready' : 'wait')()`);
+    const r = await evFast(`(() => window.__gameReady ? 'ready' : 'wait')()`).catch(() => null);
     if (r.result?.result?.value === 'ready') break;
   }
   await new Promise(r => setTimeout(r, 3000));

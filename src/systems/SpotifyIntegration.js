@@ -21,21 +21,25 @@ export class SpotifyIntegration {
         // Spotify player UI
         this.ui = document.createElement('div');
         this.ui.id = 'spotify-ui';
+        this.ui.className = 'ss-panel';
         this.ui.style.cssText = `
             position: fixed;
-            bottom: 20px;
+            bottom: calc(16px + env(safe-area-inset-bottom));
             left: 50%;
             transform: translateX(-50%);
-            width: 400px;
-            background: rgba(0, 0, 0, 0.9);
-            border: 2px solid #1DB954;
+            width: min(400px, calc(100vw - 32px));
+            background: rgba(6, 12, 20, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-top: 3px solid #1DB954;
             border-radius: 12px;
-            padding: 15px;
-            color: #fff;
-            font-family: monospace;
-            font-size: 12px;
+            padding: 16px;
+            color: #eef4fb;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            line-height: 1.5;
             z-index: 10000;
             display: none;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
         `;
         document.body.appendChild(this.ui);
         // v4.182: delegated pointerdown (was inline onclick x4)
@@ -109,19 +113,19 @@ export class SpotifyIntegration {
         this.ui.innerHTML = `
             <div style="text-align: center;">
                 <div style="font-size: 24px; margin-bottom: 10px;">🎵</div>
-                <div style="font-weight: bold; margin-bottom: 15px; color: #1DB954;">Spotify Integration</div>
-                <div style="margin-bottom: 15px; color: #888;">
+                <div style="font-weight: 800; margin-bottom: 10px; color: #eef4fb;">Spotify Integration</div>
+                <div style="margin-bottom: 16px; color: #9fb2c8;">
                     Connect your Spotify account to play music in-game.
                     <br>Requires Spotify Premium.
                 </div>
                 <button data-spotify-action="connect" style="
-                    padding: 10px 20px;
+                    padding: 11px 24px;
                     background: #1DB954;
                     color: #fff;
-                    border: none;
-                    border-radius: 20px;
+                    border: 1px solid rgba(255,255,255,.25);
+                    border-radius: 999px;
                     cursor: pointer;
-                    font-weight: bold;
+                    font-weight: 800;
                 ">Connect Spotify</button>
             </div>
         `;
@@ -149,19 +153,19 @@ export class SpotifyIntegration {
         
         this.ui.innerHTML = `
             <div style="display: flex; align-items: center; gap: 15px;">
-                <img src="${track.album.images[0]?.url || ''}" style="width: 60px; height: 60px; border-radius: 4px;">
-                <div style="flex: 1;">
-                    <div style="font-weight: bold; color: #1DB954;">${track.name}</div>
-                    <div style="font-size: 11px; color: #888;">${artists}</div>
-                    <div style="font-size: 10px; color: #666;">${track.album.name}</div>
+                <img src="${track.album.images[0]?.url || ''}" style="width: 60px; height: 60px; border-radius: 8px;">
+                <div style="flex: 1; min-width: 0;">
+                    <div style="font-weight: 800; color: #eef4fb;">${track.name}</div>
+                    <div style="font-size: 12px; color: #9fb2c8;">${artists}</div>
+                    <div style="font-size: 11px; color: #6e8299;">${track.album.name}</div>
                 </div>
             </div>
-            <div style="display: flex; gap: 10px; margin-top: 10px; justify-content: center;">
-                <button data-spotify-action="previous" style="padding: 5px 15px; background: #333; color: #fff; border: none; border-radius: 4px; cursor: pointer;">⏮</button>
-                <button data-spotify-action="togglePlay" style="padding: 5px 20px; background: #1DB954; color: #fff; border: none; border-radius: 4px; cursor: pointer;">${this.isPlaying ? '⏸' : '▶'}</button>
-                <button data-spotify-action="next" style="padding: 5px 15px; background: #333; color: #fff; border: none; border-radius: 4px; cursor: pointer;">⏭</button>
+            <div style="display: flex; gap: 8px; margin-top: 12px; justify-content: center;">
+                <button data-spotify-action="previous" style="padding: 8px 16px; background: rgba(255,255,255,.06); color: #eef4fb; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; cursor: pointer;">⏮</button>
+                <button data-spotify-action="togglePlay" style="padding: 8px 22px; background: #1DB954; color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; cursor: pointer; font-weight: 800;">${this.isPlaying ? '⏸' : '▶'}</button>
+                <button data-spotify-action="next" style="padding: 8px 16px; background: rgba(255,255,255,.06); color: #eef4fb; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; cursor: pointer;">⏭</button>
             </div>
-            <div style="margin-top: 10px; text-align: center; font-size: 10px; color: #666;">
+            <div style="margin-top: 10px; text-align: center; font-size: 11px; color: #6e8299;">
                 Spotify Connected • Press S to toggle
             </div>
         `;

@@ -31,8 +31,9 @@ export class MissionSystem {
     createHUD() {
         this.hud = document.createElement('div');
         this.hud.id = 'mission-hud';
+        this.hud.className = 'ss-panel ss-mission-hud';
         this._missionsOpen = false; // v4.33: list collapsed by default (SA-mobile minimal HUD)
-        this.hud.style.cssText = 'position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(140px + env(safe-area-inset-top));z-index:1001;width:min(288px,calc(100vw - 24px));max-height:calc(100dvh - 172px);overflow-y:auto;padding:10px 12px;border:1px solid rgba(148,197,255,.35);border-radius:8px;background:linear-gradient(180deg,rgba(20,30,46,.88),rgba(6,10,18,.88));color:#fff;font:13px/1.5 Arial,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07);';
+        this.hud.style.cssText = 'position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(178px + env(safe-area-inset-top));z-index:1001;width:min(288px,calc(100vw - 24px));max-height:calc(100dvh - 210px);overflow-y:auto;padding:12px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:linear-gradient(180deg,rgba(10,18,28,.88),rgba(5,9,16,.88));color:#eef4fb;font:13px/1.5 Arial,Helvetica,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.07);';
         document.body.appendChild(this.hud);
         this.renderHUD();
     }
@@ -47,19 +48,19 @@ export class MissionSystem {
         const vehicleHint = mission?.requiredVehicle && !this.hasRequiredVehicle()
             ? '<br><span style="color:#ffcf6d">Enter the nearby taxi to continue.</span>' : '';
         const status = mission
-            ? `<strong style="color:#e8f4ff">${mission.title}</strong><br><span>${mission.description}</span><br><span style="color:#ffd54a">Checkpoint ${mission.checkpointIndex + 1}/${mission.checkpoints.length}: ${this.distanceToTarget()} m</span>${vehicleHint}`
-            : '<strong style="color:#e8f4ff">City Campaign</strong><br><span>Visit a glowing start point or choose a mission below.</span>';
+            ? `<strong style="color:#eef4fb">${mission.title}</strong><br><span style="color:#c4d4e6">${mission.description}</span><br><span style="color:#f2c94c">Checkpoint ${mission.checkpointIndex + 1}/${mission.checkpoints.length}: ${this.distanceToTarget()} m</span>${vehicleHint}`
+            : '<strong style="color:#eef4fb">City Campaign</strong><br><span style="color:#c4d4e6">Visit a glowing start point or choose a mission below.</span>';
         const actions = mission ? '<button data-action="cancel">Cancel mission</button>'
             : `<button data-action="toggle-missions">${this._missionsOpen ? '▾' : '▸'} Missions (${this.missions.length})</button>` + (this._missionsOpen ? this.missions.map((item) => `<button data-mission="${item.id}">${item.type}: ${item.title}${this.bestScores[item.id] ? ` · ★ ${this.bestScores[item.id].stars}` : ''}</button>`).join('') : '');
-        this.hud.innerHTML = `${status}<div style="margin:8px 0;color:#cfe3c0">Cash: SGD ${cash} · Reputation: ${this.reputation} · Completed: ${this.completed}</div><div style="display:grid;gap:5px">${actions}</div>`;
+        this.hud.innerHTML = `${status}<div style="margin:10px 0;padding:8px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:#cfe0ef;font-variant-numeric:tabular-nums">Cash: SGD ${cash} · Reputation: ${this.reputation} · Completed: ${this.completed}</div><div style="display:grid;gap:6px">${actions}</div>`;
         this.hud.querySelectorAll('[data-mission]').forEach((button) => { button.style.cssText = this.buttonStyle(); button.addEventListener('click', () => this.start(button.dataset.mission)); }); // v4.186
         const cancel = this.hud.querySelector('[data-action="cancel"]');
-        if (cancel) { cancel.style.cssText = this.buttonStyle('#5c2430'); cancel.addEventListener('click', () => this.cancel()); } // v4.186
+        if (cancel) { cancel.style.cssText = this.buttonStyle('rgba(224,49,49,.18)'); cancel.addEventListener('click', () => this.cancel()); } // v4.186
         const tog = this.hud.querySelector('[data-action="toggle-missions"]');
-        if (tog) { tog.style.cssText = this.buttonStyle('#1d2b3a'); tog.addEventListener('click', () => { this._missionsOpen = !this._missionsOpen; this.renderHUD(); }); } // v4.186
+        if (tog) { tog.style.cssText = this.buttonStyle('rgba(143,208,255,.12)'); tog.addEventListener('click', () => { this._missionsOpen = !this._missionsOpen; this.renderHUD(); }); } // v4.186
     }
 
-    buttonStyle(background = '#16222e') { return `padding:11px 10px;border:1px solid rgba(148,197,255,.35);border-radius:5px;background:${background};color:#fff;text-align:left;cursor:pointer;font:inherit;`; }
+    buttonStyle(background = 'rgba(255,255,255,.05)') { return `padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:${background};color:#eef4fb;text-align:left;cursor:pointer;font:inherit;font-size:13px;line-height:1.45;`; }
 
     start(id) {
         const template = this.missions.find((mission) => mission.id === id);
@@ -147,8 +148,8 @@ export class MissionSystem {
         this._scoreCard?.remove(); // v4.121: single-instance (was stacking per completion)
         const card = document.createElement('div');
         this._scoreCard = card;
-        card.style.cssText = 'position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6);font-family:Arial,sans-serif;';
-        card.innerHTML = `<section style="width:min(360px,100%);padding:24px;border:1px solid rgba(148,197,255,.35);border-radius:14px;background:#0b1b2c;color:#fff;text-align:center;box-shadow:0 8px 30px #000"><h2 style="margin:0;color:#e8f4ff">Mission Complete</h2><h3>${mission.title}</h3><div style="font-size:30px;color:#ffd54a">${'★'.repeat(score.stars)}${'☆'.repeat(3 - score.stars)}</div><p>Time: ${score.seconds}s${isBest ? ' · New best!' : ''}</p><p style="color:#cfe3c0">+SGD ${mission.reward} · +${mission.reputation} reputation</p><button style="padding:9px 18px;border:0;border-radius:6px;background:#2b4a67;color:#fff;font-weight:bold;cursor:pointer">Continue</button></section>`;
+        card.style.cssText = 'position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,6,12,.62);font-family:Arial,Helvetica,sans-serif;';
+        card.innerHTML = `<section style="width:min(360px,100%);padding:24px;border:1px solid rgba(255,255,255,.18);border-top:3px solid #f2c94c;border-radius:12px;background:linear-gradient(180deg,#0d1826,#060d16);color:#eef4fb;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)"><h2 style="margin:0;color:#eef4fb;font-size:22px;letter-spacing:.02em">Mission Complete</h2><h3 style="margin:8px 0 4px;color:#9fb2c8;font-weight:600">${mission.title}</h3><div style="font-size:30px;color:#f2c94c;letter-spacing:.08em">${'★'.repeat(score.stars)}${'☆'.repeat(3 - score.stars)}</div><p>Time: ${score.seconds}s${isBest ? ' · New best!' : ''}</p><p style="color:#9fe8b1;font-variant-numeric:tabular-nums">+SGD ${mission.reward} · +${mission.reputation} reputation</p><button style="padding:11px 22px;border:1px solid rgba(255,255,255,.22);border-radius:8px;background:#e8eef6;color:#06121f;font-weight:800;cursor:pointer">Continue</button></section>`;
         card.querySelector('button').addEventListener('click', () => { if (this._scoreCard === card) this._scoreCard = null; card.remove(); }); document.body.appendChild(card); // v4.186
     }
 

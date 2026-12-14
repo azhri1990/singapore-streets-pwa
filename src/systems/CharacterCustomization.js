@@ -113,23 +113,26 @@ export class CharacterCustomization {
         // Character creation panel
         this.panel = document.createElement('div');
         this.panel.id = 'character-customization';
+        this.panel.className = 'ss-panel';
         this.panel.style.cssText = `
             position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: 500px;
-            max-height: 600px;
+            width: min(500px, calc(100vw - 32px));
+            max-height: min(600px, calc(100dvh - 32px));
             overflow-y: auto;
-            background: rgba(10, 10, 30, 0.95);
-            border: 2px solid #00ffff;
-            border-radius: 12px;
-            padding: 20px;
-            color: #fff;
-            font-family: monospace;
-            font-size: 12px;
+            background: rgba(6, 12, 20, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-top: 3px solid #8fd0ff;
+            border-radius: 10px;
+            padding: 18px;
+            color: #eef4fb;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
             z-index: 10000;
             display: none;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
         `;
         document.body.appendChild(this.panel);
         // v4.177: delegated pointer handling (was inline onclick= reaching
@@ -170,83 +173,83 @@ export class CharacterCustomization {
     }
     
     renderUI() {
-        let html = '<h2 style="color: #00ffff; margin-bottom: 15px;">👤 CHARACTER CUSTOMIZATION</h2>';
+        let html = '<h2 style="color: #8fd0ff; margin-bottom: 15px;">👤 CHARACTER CUSTOMIZATION</h2>';
         
         // Gender
         html += '<div style="margin-bottom: 15px;">';
-        html += '<label style="color: #00ff00;">Gender:</label><br>';
+        html += '<label style="color: #9fb2c8;font-weight:700;">Gender:</label><br>';
         for (const g of CharacterOptions.gender) {
-            html += `<button data-char-action="gender" data-char-value="${g}" style="margin: 2px; padding: 4px 8px; background: ${this.character.gender === g ? '#00ffff' : '#333'}; color: ${this.character.gender === g ? '#000' : '#fff'}; border: none; border-radius: 4px; cursor: pointer;">${g}</button>`;
+            html += `<button data-char-action="gender" data-char-value="${g}" style="margin: 2px; padding: 4px 8px; background: ${this.character.gender === g ? '#8fd0ff' : '#333'}; color: ${this.character.gender === g ? '#000' : '#fff'}; border: none; border-radius: 4px; cursor: pointer;">${g}</button>`;
         }
         html += '</div>';
         
         // Height
         html += '<div style="margin-bottom: 15px;">';
-        html += `<label style="color: #00ff00;">Height: ${this.character.height}cm</label><br>`;
+        html += `<label style="color: #9fb2c8;font-weight:700;">Height: ${this.character.height}cm</label><br>`;
         html += `<input type="range" min="${CharacterOptions.height.min}" max="${CharacterOptions.height.max}" value="${this.character.height}" data-char-change="setHeight" style="width: 100%;">`;
         html += '</div>';
         
         // Weight
         html += '<div style="margin-bottom: 15px;">';
-        html += `<label style="color: #00ff00;">Weight: ${this.character.weight}kg</label><br>`;
+        html += `<label style="color: #9fb2c8;font-weight:700;">Weight: ${this.character.weight}kg</label><br>`;
         html += `<input type="range" min="${CharacterOptions.weight.min}" max="${CharacterOptions.weight.max}" value="${this.character.weight}" data-char-change="setWeight" style="width: 100%;">`;
         html += '</div>';
         
         // Skin Tone
         html += '<div style="margin-bottom: 15px;">';
-        html += '<label style="color: #00ff00;">Skin Tone:</label><br>';
+        html += '<label style="color: #9fb2c8;font-weight:700;">Skin Tone:</label><br>';
         for (const [tone, color] of Object.entries(CharacterOptions.skinTone)) {
-            html += `<button data-char-action="skinTone" data-char-value="${tone}" style="margin: 2px; width: 30px; height: 30px; background: #${color.toString(16).padStart(6, '0')}; border: 2px solid ${this.character.skinTone === tone ? '#00ffff' : '#333'}; border-radius: 4px; cursor: pointer;"></button>`;
+            html += `<button data-char-action="skinTone" data-char-value="${tone}" style="margin: 2px; width: 30px; height: 30px; background: #${color.toString(16).padStart(6, '0')}; border: 2px solid ${this.character.skinTone === tone ? '#8fd0ff' : '#333'}; border-radius: 4px; cursor: pointer;"></button>`;
         }
         html += '</div>';
         
         // Hair Style
         html += '<div style="margin-bottom: 15px;">';
-        html += '<label style="color: #00ff00;">Hair Style:</label><br>';
+        html += '<label style="color: #9fb2c8;font-weight:700;">Hair Style:</label><br>';
         const hairStyles = CharacterOptions.hairStyles[this.character.gender] || CharacterOptions.hairStyles.male;
         for (const style of hairStyles) {
-            html += `<button data-char-action="hairStyle" data-char-value="${style}" style="margin: 2px; padding: 4px 8px; background: ${this.character.hairStyle === style ? '#00ffff' : '#333'}; color: ${this.character.hairStyle === style ? '#000' : '#fff'}; border: none; border-radius: 4px; cursor: pointer; font-size: 10px;">${style}</button>`;
+            html += `<button data-char-action="hairStyle" data-char-value="${style}" style="margin: 2px; padding: 4px 8px; background: ${this.character.hairStyle === style ? '#8fd0ff' : '#333'}; color: ${this.character.hairStyle === style ? '#000' : '#fff'}; border: none; border-radius: 4px; cursor: pointer; font-size: 10px;">${style}</button>`;
         }
         html += '</div>';
         
         // Hair Color
         html += '<div style="margin-bottom: 15px;">';
-        html += '<label style="color: #00ff00;">Hair Color:</label><br>';
+        html += '<label style="color: #9fb2c8;font-weight:700;">Hair Color:</label><br>';
         for (const [color, hex] of Object.entries(CharacterOptions.hairColors)) {
-            html += `<button data-char-action="hairColor" data-char-value="${color}" style="margin: 2px; width: 25px; height: 25px; background: #${hex.toString(16).padStart(6, '0')}; border: 2px solid ${this.character.hairColor === color ? '#00ffff' : '#333'}; border-radius: 4px; cursor: pointer;"></button>`;
+            html += `<button data-char-action="hairColor" data-char-value="${color}" style="margin: 2px; width: 25px; height: 25px; background: #${hex.toString(16).padStart(6, '0')}; border: 2px solid ${this.character.hairColor === color ? '#8fd0ff' : '#333'}; border-radius: 4px; cursor: pointer;"></button>`;
         }
         html += '</div>';
         
         // Eye Color
         html += '<div style="margin-bottom: 15px;">';
-        html += '<label style="color: #00ff00;">Eye Color:</label><br>';
+        html += '<label style="color: #9fb2c8;font-weight:700;">Eye Color:</label><br>';
         for (const [color, hex] of Object.entries(CharacterOptions.eyeColors)) {
-            html += `<button data-char-action="eyeColor" data-char-value="${color}" style="margin: 2px; width: 25px; height: 25px; background: #${hex.toString(16).padStart(6, '0')}; border: 2px solid ${this.character.eyeColor === color ? '#00ffff' : '#333'}; border-radius: 4px; cursor: pointer;"></button>`;
+            html += `<button data-char-action="eyeColor" data-char-value="${color}" style="margin: 2px; width: 25px; height: 25px; background: #${hex.toString(16).padStart(6, '0')}; border: 2px solid ${this.character.eyeColor === color ? '#8fd0ff' : '#333'}; border-radius: 4px; cursor: pointer;"></button>`;
         }
         html += '</div>';
         
         // Face Shape
         html += '<div style="margin-bottom: 15px;">';
-        html += '<label style="color: #00ff00;">Face Shape:</label><br>';
+        html += '<label style="color: #9fb2c8;font-weight:700;">Face Shape:</label><br>';
         for (const shape of CharacterOptions.faceShapes) {
-            html += `<button data-char-action="faceShape" data-char-value="${shape}" style="margin: 2px; padding: 4px 8px; background: ${this.character.faceShape === shape ? '#00ffff' : '#333'}; color: ${this.character.faceShape === shape ? '#000' : '#fff'}; border: none; border-radius: 4px; cursor: pointer; font-size: 10px;">${shape}</button>`;
+            html += `<button data-char-action="faceShape" data-char-value="${shape}" style="margin: 2px; padding: 4px 8px; background: ${this.character.faceShape === shape ? '#8fd0ff' : '#333'}; color: ${this.character.faceShape === shape ? '#000' : '#fff'}; border: none; border-radius: 4px; cursor: pointer; font-size: 10px;">${shape}</button>`;
         }
         html += '</div>';
         
         // Clothes
         html += '<div style="margin-bottom: 15px;">';
-        html += '<label style="color: #00ff00;">Clothes:</label><br>';
-        html += '<select data-char-change="setClothes" data-char-slot="top" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
+        html += '<label style="color: #9fb2c8;font-weight:700;">Clothes:</label><br>';
+        html += '<select data-char-change="setClothes" data-char-slot="top" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #8fd0ff; border-radius: 4px;">';
         for (const item of CharacterOptions.clothes.casual.shirts) {
             html += `<option value="${item}" ${this.character.clothes.top === item ? 'selected' : ''}>${item}</option>`;
         }
         html += '</select>';
-        html += '<select data-char-change="setClothes" data-char-slot="bottom" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
+        html += '<select data-char-change="setClothes" data-char-slot="bottom" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #8fd0ff; border-radius: 4px;">';
         for (const item of CharacterOptions.clothes.casual.pants) {
             html += `<option value="${item}" ${this.character.clothes.bottom === item ? 'selected' : ''}>${item}</option>`;
         }
         html += '</select>';
-        html += '<select data-char-change="setClothes" data-char-slot="shoes" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
+        html += '<select data-char-change="setClothes" data-char-slot="shoes" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #8fd0ff; border-radius: 4px;">';
         for (const item of CharacterOptions.clothes.casual.shoes) {
             html += `<option value="${item}" ${this.character.clothes.shoes === item ? 'selected' : ''}>${item}</option>`;
         }
@@ -255,13 +258,13 @@ export class CharacterCustomization {
         
         // Accessories
         html += '<div style="margin-bottom: 15px;">';
-        html += '<label style="color: #00ff00;">Accessories:</label><br>';
-        html += '<select data-char-change="setAccessory" data-char-slot="glasses" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
+        html += '<label style="color: #9fb2c8;font-weight:700;">Accessories:</label><br>';
+        html += '<select data-char-change="setAccessory" data-char-slot="glasses" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #8fd0ff; border-radius: 4px;">';
         for (const item of CharacterOptions.accessories.glasses) {
             html += `<option value="${item}" ${this.character.accessories.glasses === item ? 'selected' : ''}>Glasses: ${item}</option>`;
         }
         html += '</select>';
-        html += '<select data-char-change="setAccessory" data-char-slot="hat" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #00ffff; border-radius: 4px;">';
+        html += '<select data-char-change="setAccessory" data-char-slot="hat" style="margin: 2px; padding: 4px; background: #333; color: #fff; border: 1px solid #8fd0ff; border-radius: 4px;">';
         for (const item of CharacterOptions.accessories.hats) {
             html += `<option value="${item}" ${this.character.accessories.hat === item ? 'selected' : ''}>Hat: ${item}</option>`;
         }
@@ -270,15 +273,15 @@ export class CharacterCustomization {
         
         // Tattoos
         html += '<div style="margin-bottom: 15px;">';
-        html += '<label style="color: #00ff00;">Tattoos:</label><br>';
+        html += '<label style="color: #9fb2c8;font-weight:700;">Tattoos:</label><br>';
         for (const design of CharacterOptions.tattoos.designs) {
-            html += `<button data-char-action="tattoo" data-char-value="${design}" style="margin: 2px; padding: 4px 8px; background: #333; color: #fff; border: 1px solid #ff00ff; border-radius: 4px; cursor: pointer; font-size: 10px;">${design}</button>`;
+            html += `<button data-char-action="tattoo" data-char-value="${design}" style="margin: 2px; padding: 4px 8px; background: #333; color: #fff; border: 1px solid rgba(255,90,82,.55); border-radius: 4px; cursor: pointer; font-size: 10px;">${design}</button>`;
         }
         html += '</div>';
         
         // Save button
         html += '<div style="margin-top: 20px; text-align: center;">';
-        html += '<button data-char-action="save" style="padding: 10px 30px; background: linear-gradient(90deg, #00ffff, #ff00ff); color: #000; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Save Character</button>';
+        html += '<button data-char-action="save" style="padding: 10px 30px; background: #e8eef6; color: #06121f; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; cursor: pointer; font-weight: 800;">Save Character</button>';
         html += '</div>';
         
         this.panel.innerHTML = html;

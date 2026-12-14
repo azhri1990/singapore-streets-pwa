@@ -1030,9 +1030,9 @@ export class GTAVISystems {
             const detail = p.kind === 'radio'
                 ? `📻 Extra station: ${p.station.name}`
                 : `🎬 Studio job: ${p.mission.name} → ${p.mission.to} (SGD ${p.mission.reward})`;
-            return `<div style="margin:8px 0;padding:8px;border:1px solid #334155;border-radius:8px">
-                <b>${p.name}</b> <span style="color:#94a3b8">v${p.version} · ${p.kind}</span><br>
-                <span style="color:#a5b4fc;font-size:12px">${detail}</span><br>
+            return `<div class="sg-mod-row">
+                <b>${p.name}</b> <span style="color:#9fb2c8">v${p.version} · ${p.kind}</span><br>
+                <span style="color:#a9bed4;font-size:12px">${detail}</span><br>
                 <button data-mod="${p.id}" data-act="${on ? 'remove' : 'install'}">${on ? '🗑 Remove' : '⬇️ Install'}</button>
             </div>`;
         }).join('');
@@ -1092,8 +1092,8 @@ export class GTAVISystems {
             ['🏨 Hotels (2025/Q1 2026)', `Occupancy ${(tr.hotel_occupancy_2025 * 100).toFixed(1)}% (from ${(tr.hotel_occupancy_2024 * 100).toFixed(1)}% in 2024) · ARR SGD ${tr.hotel_arr_sgd.toFixed(2)} · RevPAR SGD ${tr.hotel_revpar_sgd.toFixed(2)} · Q1 2026 occupancy ${(tr.hotel_q1_2026.occupancy * 100).toFixed(2)}% (from ${(tr.hotel_q1_2026.occupancy_q1_2025 * 100).toFixed(2)}% Q1 2025), ARR SGD ${tr.hotel_q1_2026.arr_sgd} · Jan-Sep 2026: occupancy ${(tr.hotels_jan_sep_2026.occupancy * 100).toFixed(1)}%, ARR SGD ${tr.hotels_jan_sep_2026.arr_sgd}, RevPAR SGD ${tr.hotels_jan_sep_2026.revpar_sgd} · Oct-26 (F1): occupancy ${tr.hotels_oct2026.occupancy_pct}%, ADR SGD ${tr.hotels_oct2026.adr_sgd}`],
             ['🏭 Industry pay (2025)', `Median gross/mo incl CPF: Manufacturing $${fmt(e.industry_income_2025.manufacturing)} · Construction $${fmt(e.industry_income_2025.construction)} · Retail $${fmt(e.industry_income_2025.wholesale_retail)} · Transport $${fmt(e.industry_income_2025.transport_storage)} · F&B $${fmt(e.industry_income_2025.accommodation_food)} · ICT $${fmt(e.industry_income_2025.infocomm)} · Finance $${fmt(e.industry_income_2025.finance_insurance)}`],
         ];
-        const body = rows.map(([k, v]) => `<div style="margin:7px 0"><b>${k}</b><br><span style="color:#a5b4fc;font-size:12px">${v}</span></div>`).join('')
-            + `<div style="color:#94a3b8;font-size:11px;margin-top:8px">Sources: PIB 2026 (25 Sep), LTA (9 Dec 2026 / 2025), HDB (23 Oct 2026), STB (Nov 2026), MOM Advance Release 2026 (27 Nov), CAG (Oct 2026), MOH (2024), pricehip (12 Dec 2026).</div>`;
+        const body = rows.map(([k, v]) => `<div class="sg-data-row"><span class="sg-data-row-title">${k}</span><span class="sg-data-row-value">${v}</span></div>`).join('')
+            + `<div class="sg-data-source">Sources: PIB 2026 (25 Sep), LTA (9 Dec 2026 / 2025), HDB (23 Oct 2026), STB (Nov 2026), MOM Advance Release 2026 (27 Nov), CAG (Oct 2026), MOH (2024), pricehip (12 Dec 2026).</div>`;
         this._panel('🇸🇬 SG 2026 Data', body);
     }
 
@@ -2339,25 +2339,31 @@ export class GTAVISystems {
 
     createDOM() {
         const btn = document.createElement('button');
+        btn.id = 'sg-phone-btn';
+        btn.className = 'sg-phone-btn';
+        btn.title = 'Phone';
         btn.textContent = '📱';
-        btn.style.cssText = 'position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(230px + env(safe-area-inset-bottom));z-index:1004;width:52px;height:52px;border-radius:50%;border:1px solid rgba(148,197,255,.45);background:linear-gradient(180deg,rgba(52,66,88,.92),rgba(10,14,22,.92));box-shadow:0 4px 14px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.16);color:#fff;font-size:24px;cursor:pointer;';
+        btn.style.cssText = 'position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(230px + env(safe-area-inset-bottom));z-index:1004;width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:linear-gradient(180deg,rgba(30,44,62,.94),rgba(8,14,24,.94));box-shadow:0 6px 18px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16);color:#fff;font-size:24px;cursor:pointer;';
         btn.addEventListener('click', () => this._togglePhone()); // v4.186
         document.body.appendChild(btn);
         this.phoneBtn = btn;
 
         const panel = document.createElement('div');
-        panel.style.cssText = 'position:fixed;right:calc(14px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:1005;width:min(340px,calc(100vw - 28px));max-height:84vh;overflow:auto;padding:14px;border:1px solid rgba(148,197,255,.4);border-radius:16px;background:linear-gradient(180deg,rgba(20,30,46,.96),rgba(6,12,22,.96));box-shadow:0 12px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);color:#fff;font:13px/1.5 Arial,sans-serif;display:none;';
+        panel.id = 'sg-phone-panel';
+        panel.className = 'ss-panel sg-phone-panel';
+        panel.style.cssText = 'position:fixed;right:calc(14px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:1005;width:min(340px,calc(100vw - 28px));max-height:84vh;overflow:auto;padding:14px;border:1px solid rgba(255,255,255,.18);border-radius:22px;background:linear-gradient(180deg,rgba(13,22,34,.97),rgba(5,9,16,.97));box-shadow:0 16px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.09);color:#eef4fb;font:13px/1.5 Arial,Helvetica,sans-serif;display:none;';
         document.body.appendChild(panel);
         this.phonePanel = panel;
 
         const chip = document.createElement('div');
         chip.id = 'gta-vi-profile';
-        chip.style.cssText = 'position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(68px + env(safe-area-inset-top));z-index:1002;width:200px;padding:8px 10px;border-radius:10px;background:rgba(5,12,22,.82);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
-        chip.innerHTML = `<div style="font-size:12px;color:#cbd5f5">CRIMINAL PROFILE · <span id="gta-vi-tier" style="font-weight:bold">Hardened</span></div>
-            <div style="font-size:10px;color:#fde68a;margin-top:4px">FOCUS <span id="gta-vi-focus-pct">30%</span></div>
-            <div style="height:7px;background:#332e11;border:1px solid #000"><div id="gta-vi-focus" style="height:100%;width:30%;background:#facc15"></div></div>
-            <div style="font-size:12px;margin-top:4px">👜 Loot bag: SGD <span id="gta-vi-loot">0</span></div>
-            <div id="gta-vi-copscan" style="font-size:12px;color:#7dd3fc"></div>`;
+        chip.className = 'ss-panel';
+        chip.style.cssText = 'position:fixed;left:calc(16px + env(safe-area-inset-left));top:calc(68px + env(safe-area-inset-top));z-index:1002;width:208px;padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(6,12,20,.82);color:#eef4fb;font-family:Arial,Helvetica,sans-serif;pointer-events:none;';
+        chip.innerHTML = `<div style="font-size:10px;letter-spacing:.04em;white-space:nowrap;color:#9fb2c8">CRIMINAL PROFILE · <span id="gta-vi-tier" style="font-weight:bold;color:#eef4fb">Hardened</span></div>
+            <div style="font-size:10px;color:#f2c94c;margin-top:6px">FOCUS <span id="gta-vi-focus-pct">30%</span></div>
+            <div style="height:6px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin-top:2px"><div id="gta-vi-focus" style="height:100%;width:30%;background:#f2c94c"></div></div>
+            <div style="font-size:12px;margin-top:6px">👜 Loot bag: SGD <span id="gta-vi-loot">0</span></div>
+            <div id="gta-vi-copscan" style="font-size:12px;color:#8fd0ff"></div>`;
         document.body.appendChild(chip);
         this.chipEl = chip;
         this.chip = {
@@ -2370,15 +2376,16 @@ export class GTAVISystems {
     }
 
     _panel(title, bodyHtml) {
-        this.phonePanel.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <strong style="color:#7dd3fc;font-size:16px">${title}</strong>
-            <span><button data-back style="background:#0c2a44;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:4px 10px;cursor:pointer;margin-right:6px">⬅ Apps</button>
-            <button data-close style="background:#3b0764;color:#fff;border:1px solid #38bdf8;border-radius:8px;padding:4px 10px;cursor:pointer">Close ✕</button></span></div>${bodyHtml}`;
+        this.phonePanel.innerHTML = `<div class="sg-phone-status" aria-hidden="true"><span class="sg-pips"><i></i><i></i><i></i><i></i></span><span class="sg-battery"></span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.1)">
+            <strong style="color:#eef4fb;font-size:16px;font-weight:800">${title}</strong>
+            <span style="display:flex;gap:6px;flex:0 0 auto"><button data-back style="background:rgba(255,255,255,.06);color:#eef4fb;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer">⬅ Apps</button>
+            <button data-close style="background:rgba(224,49,49,.16);color:#ffb4ac;border:1px solid rgba(255,90,82,.45);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer">Close ✕</button></span></div>${bodyHtml}`;
         this.phonePanel.style.display = 'block';
         this.phonePanel.querySelector('[data-close]').addEventListener('click', () => { this.phonePanel.style.display = 'none'; }); // v4.186
         this.phonePanel.querySelector('[data-back]').addEventListener('click', () => this._renderPhoneHome());
         this.phonePanel.querySelectorAll('button:not([data-close]):not([data-back])').forEach(b => {
-            b.style.cssText = 'display:block;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border-radius:8px;border:1px solid #0369a1;background:#082f49;color:#fff;cursor:pointer;font:inherit;';
+            b.style.cssText = 'display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#eef4fb;cursor:pointer;font:inherit;font-size:13px;line-height:1.45;';
         });
         return (sel, fn) => this.phonePanel.querySelectorAll(sel).forEach(el => el.addEventListener('click', () => fn(el))); // v4.186
     }
@@ -2409,11 +2416,11 @@ export class GTAVISystems {
             ['🎬 Mission Studio', 'studio', 'Create & run your own jobs (DYOM-style)'],
             ['💼 Business', 'business', `Passive income · earned SGD ${Math.floor(this._bizEarnings || 0)}`],
         ];
-        const body = apps.map(([label, key, sub]) => `<button data-app="${key}" style="min-height:48px;padding:10px 12px;text-align:left;width:100%">${label}<br><span style="color:#a5b4fc;font-size:12px">${sub}</span></button>`).join('')
-            + `<div style="color:#a8ffb0;margin-top:8px">Wallet: SGD ${Math.floor(this.player?.money || 0)} · Bank: SGD ${this.bank.checking} · Savings: SGD ${this.bank.savings}</div>`
+        const body = `<div class="sg-app-grid">${apps.map(([label, key, sub]) => `<button data-app="${key}" class="sg-app"><span class="sg-app-label">${label}</span><span class="sg-app-sub">${sub}</span></button>`).join('')}</div>`
+            + `<div class="sg-phone-wallet">Wallet: SGD ${Math.floor(this.player?.money || 0)} · Bank: SGD ${this.bank.checking} · Savings: SGD ${this.bank.savings}</div>`
             + (() => {
                 const t = SingaporeCurrentState.transport; // v4.255 verified 9 Dec 2026 / 12 Dec 2026
-                return `<div style="color:#94a3b8;font-size:11px;margin-top:4px">SG 2026 · COE A SGD ${t.coe_category_a.toLocaleString('en-SG')} · B ${t.coe_category_b.toLocaleString('en-SG')} · 95 RON SGD ${t.petrol_95_per_litre.toFixed(2)}/L</div>`;
+                return `<div class="sg-phone-footnote">SG 2026 · COE A SGD ${t.coe_category_a.toLocaleString('en-SG')} · B ${t.coe_category_b.toLocaleString('en-SG')} · 95 RON SGD ${t.petrol_95_per_litre.toFixed(2)}/L</div>`;
             })();
         const bind = this._panel('📱 SG Phone', body);
         bind('[data-app]', (el) => {

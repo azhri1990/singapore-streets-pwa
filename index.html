@@ -11,22 +11,58 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
     <title>Singapore Streets</title>
     <style>
+        /* ============================================================
+           SINGAPORE STREETS — visual design system (UI redesign)
+           Original CSS wordmark + HUD/phone chrome. Conventions only
+           (title lockups, bottom-left radar, top-right stat cluster,
+           translucent dark panels) — no third-party logos/fonts/art.
+           JS creators still set layout inline (cssText); the rules
+           below own the shared chrome values, hover/focus states and
+           pointer-media adjustments (!important is scoped to those).
+           Rhythm: 8px spacing · 1px hairlines · radius 6 HUD / 10 menus.
+           ============================================================ */
+        :root {
+            --ss-ink: #040a12;
+            --ss-panel: rgba(6, 12, 20, 0.86);
+            --ss-panel-soft: rgba(10, 18, 28, 0.78);
+            --ss-line: rgba(255, 255, 255, 0.16);
+            --ss-line-strong: rgba(255, 255, 255, 0.28);
+            --ss-text: #eef4fb;
+            --ss-steel: #9fb2c8;
+            --ss-faint: #6e8299;
+            --ss-accent: #8fd0ff;
+            --ss-red: #e03131;
+            --ss-red-hi: #ff5a52;
+            --ss-money: #9fe8b1;
+            --ss-amber: #f2c94c;
+            --ss-health: #e5484d;
+            --ss-font: Arial, Helvetica, sans-serif;
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
-        
+
         body {
             overflow: hidden;
             background: #000;
-            font-family: 'Arial', sans-serif;
+            font-family: var(--ss-font);
+            color: var(--ss-text);
             touch-action: none;
             -webkit-user-select: none;
             user-select: none;
             -webkit-touch-callout: none; /* v4.148: no long-press callout over controls */
         }
-        
+
+        button { font-family: inherit; }
+        button:focus-visible {
+            outline: 2px solid var(--ss-accent);
+            outline-offset: 2px;
+        }
+
+        /* ---------------- Title screen / main menu ---------------- */
         #loading {
             position: fixed;
             top: 0;
@@ -38,68 +74,167 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
+            padding: 24px 16px 40px;
+            overflow-y: auto;
             z-index: 10000;
             color: #e8e8e8;
         }
-        
+
+        /* Wordmark lockup: original "SINGAPORE STREETS" set in CSS.
+           Chrome-gradient first word, signal-red second word, hard
+           offset shadow + one soft drop (filter, not text-shadow,
+           so the gradient clip stays clean). */
         .logo {
-            font-size: 56px;
             font-weight: 900;
-            letter-spacing: 0.08em;
-            margin-bottom: 60px;
-            text-shadow: 0 0 30px rgba(255,255,255,0.15);
-            color: #ffffff;
+            font-size: clamp(26px, 9vw, 80px);
+            letter-spacing: 0.045em;
+            line-height: 0.98;
+            text-align: center;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            color: #fff;
+            filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 14px 28px rgba(0, 0, 0, 0.45));
+        }
+        .logo-word {
+            background: linear-gradient(180deg, #ffffff 0%, #e6eef7 42%, #9db4cc 78%, #dfeaf6 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .logo-word-accent {
+            background: linear-gradient(180deg, #ff7a6e 0%, #f04438 45%, #c81e2b 75%, #ff6b5e 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        @supports not (background-clip: text) {
+            .logo-word { color: #fff; }
+            .logo-word-accent { color: var(--ss-red-hi); }
+        }
+        .logo::after {
+            content: "";
+            display: block;
+            width: 72px;
+            height: 4px;
+            margin: 18px auto 0;
+            background: var(--ss-red);
         }
 
         .loading-label {
-            font-size: 20px;
-            letter-spacing: 0.2em;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.34em;
+            text-indent: 0.34em; /* optically re-centres tracked caps */
             text-transform: uppercase;
-            color: #8aa0b8;
-            margin-bottom: 40px;
+            color: var(--ss-steel);
+            margin-bottom: 12px;
         }
-        
+
         .loading-bar {
-            width: min(520px, 86vw);
-            height: 6px;
-            background: rgba(255,255,255,0.08);
-            border-radius: 3px;
+            width: min(480px, 84vw);
+            height: 4px;
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 2px;
             overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.12);
-            margin-bottom: 48px;
+            margin-bottom: 18px;
         }
-        
+
         .loading-progress {
             height: 100%;
-            background: linear-gradient(90deg, #ffffff 0%, #b0c4de 60%, #8aa0b8 100%);
+            background: linear-gradient(90deg, var(--ss-accent) 0%, #ffffff 100%);
             width: 0%;
             transition: width 0.3s ease;
         }
 
         .loading-tip {
             font-size: 13px;
-            color: #6b8ba6;
-            font-style: italic;
-            margin-top: 32px;
-            max-width: 520px;
+            color: #8fa5bd;
+            margin-top: 4px;
+            max-width: 480px;
             text-align: center;
-            line-height: 1.5;
+            line-height: 1.55;
         }
+
+        /* Age gate as the title screen's single primary menu action */
+        .age-gate {
+            margin: 28px auto 0;
+            width: min(340px, 100%);
+            padding: 20px;
+            text-align: center;
+            background: var(--ss-panel);
+            border: 1px solid var(--ss-line);
+            border-top: 3px solid var(--ss-red);
+            border-radius: 10px;
+        }
+        .age-gate-title {
+            color: var(--ss-amber);
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.22em;
+            margin-bottom: 10px;
+        }
+        .age-gate-body {
+            color: #f3c1c1;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+        .age-gate-note {
+            color: var(--ss-steel);
+            font-size: 13px;
+        }
+        .age-gate-btn {
+            display: block;
+            width: 100%;
+            min-height: 52px;
+            margin-top: 18px;
+            padding: 14px 24px;
+            background: linear-gradient(180deg, #d92632 0%, #b91c28 100%);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 8px;
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+            transition: transform 0.12s ease, filter 0.12s ease;
+        }
+        @media (hover: hover) {
+            .age-gate-btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+        }
+        .age-gate-btn:active { transform: translateY(0); filter: brightness(0.96); }
+
+        .menu-footer {
+            position: absolute;
+            left: calc(16px + env(safe-area-inset-left));
+            bottom: calc(16px + env(safe-area-inset-bottom));
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.22em;
+            color: rgba(205, 220, 238, 0.55);
+            pointer-events: none;
+        }
+        .menu-footer-version { color: rgba(143, 208, 255, 0.75); }
 
         .rating-corner {
             position: absolute;
             right: calc(16px + env(safe-area-inset-right));
             bottom: calc(16px + env(safe-area-inset-bottom));
-            border: 2px solid rgba(255,255,255,0.9);
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            border-radius: 4px;
             padding: 6px 10px;
             text-align: center;
             line-height: 1.05;
-            background: rgba(0,0,0,0.7);
+            background: rgba(4, 8, 14, 0.72);
             color: #fff;
-            font-family: 'Arial', sans-serif;
+            font-family: var(--ss-font);
+            pointer-events: none;
         }
+        .rating-main { font-size: 20px; font-weight: 900; }
+        .rating-sub { font-size: 7.5px; letter-spacing: 0.18em; color: #c7d5e6; }
 
-        /* v4.44: animated menu backdrop — Seedance MP4 when present
+        /* Animated menu backdrop — Seedance MP4 when present
            (public/menu-bg.mp4), Ken Burns photo pan otherwise. */
         #menu-bg-video, #menu-bg-fallback {
             position: absolute; inset: 0; width: 100%; height: 100%;
@@ -113,10 +248,26 @@
         }
         #menu-bg-shade {
             position: absolute; inset: 0; pointer-events: none;
-            background: linear-gradient(180deg, rgba(4,10,18,.55) 0%, rgba(4,10,18,.42) 45%, rgba(4,10,18,.85) 100%);
+            background:
+                radial-gradient(120% 90% at 50% 38%, transparent 52%, rgba(2, 6, 12, 0.55) 100%),
+                linear-gradient(180deg, rgba(4,10,18,.62) 0%, rgba(4,10,18,.28) 38%, rgba(4,10,18,.88) 100%);
         }
-        #loading > *:not(#menu-bg-video):not(#menu-bg-fallback):not(#menu-bg-shade) { position: relative; z-index: 1; }
-        
+        #loading > *:not(#menu-bg-video):not(#menu-bg-fallback):not(#menu-bg-shade):not(.rating-corner):not(.menu-footer) { position: relative; z-index: 1; }
+
+        /* Short landscape phones: keep lockup + gate on one screen */
+        @media (max-height: 600px) {
+            #loading { justify-content: flex-start; padding-top: 18px; }
+            .logo { font-size: clamp(30px, 9vh, 52px); margin-bottom: 8px; }
+            .logo::after { margin-top: 10px; }
+            .loading-tip { display: none; }
+            .loading-bar { margin-bottom: 10px; }
+            .age-gate { margin-top: 16px; padding: 14px 16px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #menu-bg-fallback { animation: none; }
+            #menu-bg-video, .loading-progress, .age-gate-btn { transition: none; }
+        }
+
         canvas {
             display: block;
             width: 100vw;
@@ -124,19 +275,19 @@
             height: 100vh;
             height: 100dvh;
         }
-        
+
         /* Mobile controls */
         #mobile-controls {
             display: none;
         }
-        
+
         @media (max-width: 768px) {
             #mobile-controls {
                 display: flex;
             }
         }
-        
-        /* UI Elements */
+
+        /* ---------------- Legacy HUD (speed/location, hidden shell) ---------------- */
         .hud {
             position: fixed;
             top: 20px;
@@ -147,13 +298,161 @@
             z-index: 100;
             pointer-events: none;
         }
-        
+
         .hud-item {
-            background: rgba(0,0,0,0.6);
-            padding: 10px 15px;
-            margin-bottom: 5px;
-            border-radius: 5px;
-            border-left: 3px solid #00ffff;
+            background: var(--ss-panel-soft);
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            border: 1px solid var(--ss-line);
+            border-left: 3px solid var(--ss-accent);
+            font-size: 14px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ============================================================
+           In-game chrome shared by JS-created panels.
+           Creators set positioning/size inline (cssText); these
+           rules add the states inline styles cannot express
+           (hover/focus) and the coarse-pointer layout lifts.
+           ============================================================ */
+        .ss-panel { overscroll-behavior: contain; }
+        .ss-panel button:hover { filter: brightness(1.18); }
+        .ss-panel button:active { filter: brightness(0.92); }
+
+        /* Wanted stars sit over the scene — keep them legible */
+        #wanted-ui-enhanced { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65)); }
+
+        /* Very narrow portrait: the profile chip would collide with the
+           top-right stat cluster — the mission panel carries the same info. */
+        @media (max-width: 560px) {
+            #gta-vi-profile { display: none !important; }
+        }
+
+        /* The touch health pill duplicates the top-right stat cluster on
+           mouse/keyboard play (and sits over the wanted stars) — touch only. */
+        @media (pointer: fine) {
+            #mobile-hud { display: none !important; }
+        }
+
+        /* Radar: bottom-left on fine pointers (desktop). On touch the
+           joystick owns bottom-left, so the radar lifts above it and
+           shrinks; the driving HUD lifts above the pedal cluster. */
+        @media (pointer: coarse) {
+            /* Touch health pill owns top-center; drop wanted stars below it */
+            #wanted-ui-enhanced { top: 54px !important; }
+            #minimap {
+                left: calc(12px + env(safe-area-inset-left)) !important;
+                right: auto !important;
+                bottom: calc(168px + env(safe-area-inset-bottom)) !important;
+                width: min(124px, 34vw) !important;
+            }
+            #driving-hud {
+                bottom: calc(154px + env(safe-area-inset-bottom)) !important;
+                right: calc(12px + env(safe-area-inset-right)) !important;
+            }
+        }
+
+        /* ---------------- Smartphone (GTAVISystems phone) ---------------- */
+        .sg-phone-status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 14px;
+            margin: 0 2px 10px;
+        }
+        .sg-pips { display: flex; gap: 2px; align-items: flex-end; }
+        .sg-pips i { width: 3px; background: #cfe0ef; border-radius: 1px; display: block; }
+        .sg-pips i:nth-child(1) { height: 4px; }
+        .sg-pips i:nth-child(2) { height: 6px; }
+        .sg-pips i:nth-child(3) { height: 8px; }
+        .sg-pips i:nth-child(4) { height: 10px; opacity: 0.35; }
+        .sg-battery {
+            width: 22px; height: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 3px;
+            position: relative;
+        }
+        .sg-battery::after {
+            content: "";
+            position: absolute;
+            top: 1.5px; bottom: 1.5px; left: 1.5px;
+            width: 62%;
+            background: var(--ss-money);
+            border-radius: 1px;
+        }
+
+        .sg-phone-panel button:hover { filter: brightness(1.18); }
+        .sg-phone-panel button:active { filter: brightness(0.92); }
+
+        .sg-app-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .sg-phone-panel .sg-app { margin: 0 !important; min-height: 64px; }
+        .sg-app-label { display: block; font-weight: 700; font-size: 13px; line-height: 1.35; }
+        .sg-app-sub { display: block; font-weight: 400; font-size: 11px; line-height: 1.35; color: #a9bed4; margin-top: 2px; }
+
+        .sg-phone-wallet {
+            margin-top: 12px;
+            padding: 10px 12px;
+            background: rgba(159, 232, 177, 0.08);
+            border: 1px solid rgba(159, 232, 177, 0.22);
+            border-radius: 8px;
+            color: var(--ss-money);
+            font-size: 12px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.5;
+        }
+        .sg-phone-footnote {
+            margin-top: 8px;
+            color: var(--ss-faint);
+            font-size: 11px;
+            line-height: 1.5;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* SG 2026 dashboard rows — structure only; text is QA-pinned */
+        .sg-data-row {
+            padding: 10px 12px;
+            margin: 0 0 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-left: 3px solid var(--ss-accent);
+            border-radius: 8px;
+        }
+        .sg-data-row-title {
+            display: block;
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--ss-text);
+            margin-bottom: 4px;
+        }
+        .sg-data-row-value {
+            display: block;
+            font-size: 12px;
+            line-height: 1.55;
+            color: #a9bed4;
+            overflow-wrap: anywhere;
+        }
+        .sg-data-source {
+            color: var(--ss-faint);
+            font-size: 11px;
+            line-height: 1.5;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .sg-mod-row {
+            padding: 10px 12px;
+            margin: 0 0 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.5;
         }
     </style>
   <script src="./boot.js"></script>
@@ -165,30 +464,30 @@
         <img id="menu-bg-fallback" src="./menu-poster.jpg" alt="" aria-hidden="true">
         <video id="menu-bg-video" autoplay muted loop playsinline poster="./menu-poster.jpg" aria-hidden="true"><source src="./menu-bg.mp4" type="video/mp4"></video>
         <div id="menu-bg-shade"></div>
-        <div class="logo" style="position:relative;z-index:1;">Singapore Streets</div>
-        <div class="loading-label" style="position:relative;z-index:1;">LOADING</div>
-        <img src="./logo.png" alt="Singapore Streets" style="width:min(640px,88vw);height:auto;display:block;margin:0 auto 40px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.75));position:relative;z-index:1;">
-        <div class="loading-bar" style="position:relative;z-index:1;"><div class="loading-progress" id="loading-progress"></div></div>
-        <div class="loading-tip" id="loading-tip" style="position:relative;z-index:1;">Night driving pays more, radar icons mark jobs, Pay'n Spray clears wanted heat.</div>
+        <h1 class="logo"><span class="logo-word">Singapore</span> <span class="logo-word logo-word-accent">Streets</span></h1>
+        <div class="loading-label">LOADING</div>
+        <div class="loading-bar"><div class="loading-progress" id="loading-progress"></div></div>
+        <div class="loading-tip" id="loading-tip">Night driving pays more, radar icons mark jobs, Pay'n Spray clears wanted heat.</div>
         <script src="./tips.js"></script>
         <script src="./menu-video.js"></script>
-        <div id="age-gate" style="margin: 28px auto; max-width: 320px; text-align: center; font-size: 16px;">
-            <p style="color:#ffaa00; margin-bottom:15px; font-weight:bold;">ADULT CONTENT</p>
-            <p style="color:#ff9999; margin-bottom:15px;">This simulation contains realistic gore, violence and sexual content.</p>
-            <p style="color:#cccccc;">Players must be 18+ to access.</p>
-            <button id="confirm-18" style="padding:16px 32px; background:#ff0000; color:white; border:0; border-radius:8px; font-size:18px; cursor:pointer; font-weight:bold; margin-top:20px;">I am 18+</button>
+        <div id="age-gate" class="age-gate">
+            <p class="age-gate-title">ADULT CONTENT</p>
+            <p class="age-gate-body">This simulation contains realistic gore, violence and sexual content.</p>
+            <p class="age-gate-note">Players must be 18+ to access.</p>
+            <button id="confirm-18" class="age-gate-btn">I am 18+</button>
         </div>
-        <div style="position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));border:2px solid rgba(255,255,255,.9);padding:6px 10px;text-align:center;line-height:1.05;background:rgba(0,0,0,.7);color:#fff;">
-            <div style="font-size:22px;font-weight:900;">18+</div>
-            <div style="font-size:8px;letter-spacing:.14em;">SIMULATION</div>
+        <div class="menu-footer">SINGAPORE STREETS <span class="menu-footer-version">v4.325.0</span></div>
+        <div class="rating-corner">
+            <div class="rating-main">18+</div>
+            <div class="rating-sub">SIMULATION</div>
         </div>
     </div>
-    
+
     <div class="hud" style="display:none;">
         <div class="hud-item">Speed: <span id="speed">0</span> km/h</div>
         <div class="hud-item">Location: Marina Bay</div>
     </div>
-    
+
     <!-- PWA Service Worker Registration -->
     <script src="./pwa.js"></script>
 </body>

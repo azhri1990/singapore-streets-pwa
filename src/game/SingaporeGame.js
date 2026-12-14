@@ -218,8 +218,8 @@ export class SingaporeGame {
         if (loading) loading.style.display = 'none';
         const overlay = document.createElement('div');
         overlay.id = 'webgl-fallback';
-        overlay.style.cssText = 'position:fixed;inset:0;background:linear-gradient(135deg,#101827,#1d3043);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10001;padding:24px;text-align:center;font-family:Arial,sans-serif;';
-        overlay.innerHTML = `<h1 style="color:#00e5ff">Singapore Streets needs 3D graphics</h1><p style="max-width:520px;line-height:1.55">This device or browser could not start WebGL, the technology used to render the city. Try updating your browser, enabling hardware acceleration, closing other graphics-heavy apps, or using a newer device.</p><button style="margin-top:16px;padding:10px 18px;border:0;border-radius:6px;background:#00bcd4;color:#07131c;font-weight:bold;cursor:pointer">Try again</button>`;
+        overlay.style.cssText = 'position:fixed;inset:0;background:linear-gradient(180deg,#08111d,#040a12);color:#eef4fb;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10001;padding:24px;text-align:center;font-family:Arial,Helvetica,sans-serif;';
+        overlay.innerHTML = `<h1 style="color:#eef4fb;font-size:26px">Singapore Streets needs 3D graphics</h1><p style="max-width:520px;line-height:1.55;color:#9fb2c8">This device or browser could not start WebGL, the technology used to render the city. Try updating your browser, enabling hardware acceleration, closing other graphics-heavy apps, or using a newer device.</p><button style="margin-top:16px;padding:12px 22px;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:#e8eef6;color:#06121f;font-weight:800;cursor:pointer">Try again</button>`;
         overlay.querySelector('button').addEventListener('click', () => location.reload()); // v4.186
         document.body.appendChild(overlay);
         console.warn('[SingaporeGame] WebGL unavailable:', error);
@@ -227,7 +227,7 @@ export class SingaporeGame {
 
     showErrorOverlay(error) {
         const overlay = document.createElement('div');
-        overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);color:#ff4444;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10000;font-family:monospace;padding:20px;text-align:center;';
+        overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(4,10,18,0.92);color:#ffb4ac;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10000;font-family:monospace;padding:20px;text-align:center;';
         overlay.innerHTML = `<h2>Game Initialization Failed</h2><pre style="max-height:300px;overflow:auto;"></pre><button style="margin-top:20px;padding:10px 20px;font-size:16px;background:#ff4444;color:white;border:none;border-radius:4px;cursor:pointer;">Reload</button>`;
         // v4.179: error text via textContent (was innerHTML interpolation);
         // reload via listener (was inline onclick)
@@ -1127,24 +1127,28 @@ export class SingaporeGame {
     showGTAHelp() {
         const help = document.createElement('div');
         help.id = 'gta-help';
+        help.className = 'ss-panel';
         help.style.cssText = `
             position: fixed;
-            top: 20px;
-            right: 20px;
-            background: rgba(0, 0, 0, 0.85);
-            color: #00ffff;
-            padding: 15px;
-            border-radius: 8px;
-            font-family: monospace;
-            font-size: 11px;
+            top: 186px;
+            right: calc(16px + env(safe-area-inset-right));
+            background: rgba(6, 12, 20, 0.88);
+            color: #c4d4e6;
+            padding: 14px 16px;
+            border-radius: 10px;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12px;
             z-index: 1000;
-            border: 1px solid #00ffff;
-            line-height: 1.8;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+            line-height: 1.7;
             max-width: 280px;
+            max-height: calc(100dvh - 210px);
+            overflow-y: auto;
         `;
         help.innerHTML = `
-            <strong>🎮 SINGAPORE STREETS - GTA MODE</strong><br>
-            <hr style="border-color: #00ffff; margin: 8px 0;">
+            <strong style="color:#eef4fb">🎮 SINGAPORE STREETS - GTA MODE</strong><br>
+            <hr style="border-color: rgba(255,255,255,.16); margin: 8px 0;">
             <strong>MOVEMENT</strong><br>
             WASD - Walk/Drive<br>
             Mouse - Look around<br>
@@ -1165,10 +1169,10 @@ export class SingaporeGame {
             R - 📻 Radio DJ<br>
             Esc - 💾 Save Game<br>
             <br>
-            <span style="color: #ff00ff;">Mobile: Touch + on-screen buttons</span><br>
+            <span style="color: #8fd0ff;">Mobile: Touch + on-screen buttons</span><br>
             <br>
-            <strong style="color: #ff0000;">⚖️ SINGAPORE LAW APPLIES</strong><br>
-            <span style="font-size: 10px;">Left-hand driving, ERP gantries, strict penalties<br>
+            <strong style="color: #ff9d9d;">⚖️ SINGAPORE LAW APPLIES</strong><br>
+            <span style="font-size: 11px;color:#9fb2c8;">Left-hand driving, ERP gantries, strict penalties<br>
             Drugs: Death penalty | Vandalism: Caning | Littering: SGD 300 fine</span>
         `;
         document.body.appendChild(help);
@@ -1212,20 +1216,24 @@ export class SingaporeGame {
 
     showNotification(title, message) {
         const notif = document.createElement('div');
+        notif.className = 'ss-panel ss-notif';
         notif.style.cssText = `
             position: fixed;
             top: 80px;
             left: 50%;
             transform: translateX(-50%);
-            background: linear-gradient(135deg, #1a1a2e, #16213e);
-            border: 2px solid #00ffff;
-            border-radius: 12px;
-            padding: 20px 30px;
-            color: #00ffff;
-            font-family: monospace;
+            background: rgba(6, 12, 20, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-top: 3px solid #8fd0ff;
+            border-radius: 10px;
+            padding: 14px 18px;
+            color: #eef4fb;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            line-height: 1.5;
             z-index: 10000;
-            max-width: 500px;
-            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+            max-width: min(500px, calc(100vw - 32px));
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
             animation: slideDown 0.5s ease;
         `;
         notif.innerHTML = `<strong>${title}</strong><br><br>${message}`;
@@ -1273,26 +1281,29 @@ export class SingaporeGame {
     createJobsPanel() {
         this.jobsPanel = document.createElement('div');
         this.jobsPanel.id = 'jobs-panel';
+        this.jobsPanel.className = 'ss-panel';
         this.jobsPanel.style.cssText = `
             position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: 400px;
-            max-height: 500px;
+            width: min(400px, calc(100vw - 32px));
+            max-height: min(500px, calc(100dvh - 32px));
             overflow-y: auto;
-            background: rgba(10, 10, 30, 0.95);
-            border: 2px solid #00ff00;
-            border-radius: 12px;
-            padding: 20px;
-            color: #fff;
-            font-family: monospace;
-            font-size: 12px;
+            background: rgba(6, 12, 20, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-top: 3px solid #8fd0ff;
+            border-radius: 10px;
+            padding: 18px;
+            color: #eef4fb;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
             z-index: 10000;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
         `;
-        
-        let html = '<h2 style="color: #00ff00; margin-bottom: 15px;">💼 SINGAPORE JOBS</h2>';
-        html += '<div style="margin-bottom: 10px; color: #ffff00;">Press J to close</div>';
+
+        let html = '<h2 style="color: #eef4fb; font-size: 18px; margin-bottom: 6px;">💼 SINGAPORE JOBS</h2>';
+        html += '<div style="margin-bottom: 12px; color: #6e8299; font-size: 12px;">Press J to close</div>';
         
         const jobs = {
             'hawker_assistant': 'Hawker Assistant',
@@ -1314,9 +1325,9 @@ export class SingaporeGame {
         
         for (const [key, name] of Object.entries(jobs)) {
             html += `<button data-job-id="${key}" style="
-                display: block; width: 100%; padding: 8px; margin-bottom: 5px;
-                background: rgba(0, 255, 0, 0.1); border: 1px solid #00ff00;
-                color: #00ff00; border-radius: 4px; cursor: pointer; text-align: left;
+                display: block; width: 100%; padding: 10px 12px; margin-bottom: 6px;
+                background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+                color: #eef4fb; border-radius: 8px; cursor: pointer; text-align: left; font: inherit;
             ">${name}</button>`;
         }
         
@@ -1341,26 +1352,29 @@ export class SingaporeGame {
     createActivitiesPanel() {
         this.activitiesPanel = document.createElement('div');
         this.activitiesPanel.id = 'activities-panel';
+        this.activitiesPanel.className = 'ss-panel';
         this.activitiesPanel.style.cssText = `
             position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: 400px;
-            max-height: 500px;
+            width: min(400px, calc(100vw - 32px));
+            max-height: min(500px, calc(100dvh - 32px));
             overflow-y: auto;
-            background: rgba(10, 10, 30, 0.95);
-            border: 2px solid #ff00ff;
-            border-radius: 12px;
-            padding: 20px;
-            color: #fff;
-            font-family: monospace;
-            font-size: 12px;
+            background: rgba(6, 12, 20, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-top: 3px solid #8fd0ff;
+            border-radius: 10px;
+            padding: 18px;
+            color: #eef4fb;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
             z-index: 10000;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
         `;
-        
-        let html = '<h2 style="color: #ff00ff; margin-bottom: 15px;">🎯 SINGAPORE ACTIVITIES</h2>';
-        html += '<div style="margin-bottom: 10px; color: #ffff00;">Press G to close</div>';
+
+        let html = '<h2 style="color: #eef4fb; font-size: 18px; margin-bottom: 6px;">🎯 SINGAPORE ACTIVITIES</h2>';
+        html += '<div style="margin-bottom: 12px; color: #6e8299; font-size: 12px;">Press G to close</div>';
         
         const activities = {
             'hawker_eating': 'Eat at Hawker Centre',
@@ -1378,9 +1392,9 @@ export class SingaporeGame {
         
         for (const [key, name] of Object.entries(activities)) {
             html += `<button data-activity-id="${key}" style="
-                display: block; width: 100%; padding: 8px; margin-bottom: 5px;
-                background: rgba(255, 0, 255, 0.1); border: 1px solid #ff00ff;
-                color: #ff00ff; border-radius: 4px; cursor: pointer; text-align: left;
+                display: block; width: 100%; padding: 10px 12px; margin-bottom: 6px;
+                background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+                color: #eef4fb; border-radius: 8px; cursor: pointer; text-align: left; font: inherit;
             ">${name}</button>`;
         }
         
@@ -1412,22 +1426,25 @@ export class SingaporeGame {
     createGangPanel() {
         this.gangPanel = document.createElement('div');
         this.gangPanel.id = 'gang-panel';
+        this.gangPanel.className = 'ss-panel';
         this.gangPanel.style.cssText = `
             position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: 450px;
-            max-height: 600px;
+            width: min(450px, calc(100vw - 32px));
+            max-height: min(600px, calc(100dvh - 32px));
             overflow-y: auto;
-            background: rgba(10, 10, 30, 0.95);
-            border: 2px solid #ff00ff;
-            border-radius: 12px;
-            padding: 20px;
-            color: #fff;
-            font-family: monospace;
-            font-size: 11px;
+            background: rgba(6, 12, 20, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-top: 3px solid #e03131;
+            border-radius: 10px;
+            padding: 18px;
+            color: #eef4fb;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
             z-index: 10000;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
         `;
         
         const gangs = {
@@ -1442,14 +1459,14 @@ export class SingaporeGame {
             'indian_gang': 'Indian Gang - Little India'
         };
         
-        let html = '<h2 style="color: #ff00ff; margin-bottom: 15px;">🚫 SINGAPORE GANGS</h2>';
-        html += '<div style="margin-bottom: 10px; color: #ffff00;">Press B to close</div>';
-        
+        let html = '<h2 style="color: #eef4fb; font-size: 18px; margin-bottom: 6px;">🚫 SINGAPORE GANGS</h2>';
+        html += '<div style="margin-bottom: 12px; color: #6e8299; font-size: 12px;">Press B to close</div>';
+
         for (const [key, name] of Object.entries(gangs)) {
             html += `<button data-gang-id="${key}" style="
-                display: block; width: 100%; padding: 8px; margin-bottom: 5px;
-                background: rgba(255, 0, 255, 0.1); border: 1px solid #ff00ff;
-                color: #ff00ff; border-radius: 4px; cursor: pointer; text-align: left;
+                display: block; width: 100%; padding: 10px 12px; margin-bottom: 6px;
+                background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+                color: #eef4fb; border-radius: 8px; cursor: pointer; text-align: left; font: inherit;
             ">${name}</button>`;
         }
         
@@ -1467,20 +1484,23 @@ export class SingaporeGame {
     createMinimap() {
         this.minimap = document.createElement('canvas');
         this.minimap.id = 'minimap';
+        this.minimap.className = 'ss-minimap';
         this.minimap.width = 200;
         this.minimap.height = 200;
         this.minimap.style.cssText = `
             position: fixed;
-            bottom: calc(20px + env(safe-area-inset-bottom));
-            right: calc(20px + env(safe-area-inset-right));
-            width: min(200px, 38vw);
+            bottom: calc(16px + env(safe-area-inset-bottom));
+            left: calc(16px + env(safe-area-inset-left));
+            width: min(176px, 38vw);
             height: auto;
             aspect-ratio: 1;
-            background: rgba(0, 0, 0, 0.8);
-            border: 1px solid rgba(148, 197, 255, 0.45);
+            background: rgba(4, 10, 18, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.22);
             border-radius: 50%;
+            box-shadow: 0 0 0 4px rgba(4, 10, 18, 0.45), 0 12px 30px rgba(0, 0, 0, 0.45);
             z-index: 1000;
             overflow: hidden;
+            pointer-events: none;
         `;
         // v4.35: draw on the DISPLAYED canvas itself — the old code drew to
         // a child canvas nested inside this canvas (never rendered: black box).

@@ -65,14 +65,15 @@ export class GTAStandardSystem {
     createHUD() {
         const hud = document.createElement('div');
         hud.id = 'gta-standard-hud';
-        hud.style.cssText = 'position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));z-index:1002;width:min(210px,calc(100vw - 28px));padding:10px 12px;border-radius:12px;border:1px solid rgba(148,197,255,.3);background:linear-gradient(180deg,rgba(22,32,48,.88),rgba(6,12,22,.88));box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);color:#fff;font-family:Arial,sans-serif;pointer-events:none;';
+        hud.className = 'ss-panel ss-hud-stats';
+        hud.style.cssText = 'position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));z-index:1002;width:min(210px,calc(100vw - 28px));padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(10,18,28,.88),rgba(5,9,16,.88));box-shadow:0 10px 28px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.07);color:#eef4fb;font-family:Arial,Helvetica,sans-serif;pointer-events:none;';
         hud.innerHTML = `
-            <div style="text-align:right;font-family:monospace;font-size:22px;color:#b8e6c0" id="gta-cash">$0000500</div>
-            <div style="text-align:right;font-size:12px;color:#bcd;margin-bottom:6px" id="gta-clock">--:-- SGT</div>
-            <div style="font-size:10px;color:#ffb3b3">HEALTH</div><div style="height:9px;background:#331111;border:1px solid #000;margin-bottom:4px"><div id="gta-health" style="height:100%;width:100%;background:#e33"></div></div>
-            <div style="font-size:10px;color:#a9c8ff">ARMOR</div><div style="height:8px;background:#112033;border:1px solid #000;margin-bottom:4px"><div id="gta-armor" style="height:100%;width:0%;background:#39f"></div></div>
-            <div style="font-size:10px;color:#ffe9a9">STAMINA</div><div style="height:7px;background:#332e11;border:1px solid #000;margin-bottom:6px"><div id="gta-stamina" style="height:100%;width:100%;background:#fc3"></div></div>
-            <div style="font-size:13px">🌺 Orchids: <span id="gta-orchids">0</span>/20</div>`;
+            <div style="text-align:right;font-size:22px;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:#9fe8b1" id="gta-cash">$0000500</div>
+            <div style="text-align:right;font-size:12px;color:#9fb2c8;letter-spacing:.06em;font-variant-numeric:tabular-nums;margin-bottom:8px" id="gta-clock">--:-- SGT</div>
+            <div style="font-size:9px;font-weight:700;letter-spacing:.14em;color:#f2b0b0;margin-bottom:2px">HEALTH</div><div style="height:8px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-bottom:6px"><div id="gta-health" style="height:100%;width:100%;background:#e5484d"></div></div>
+            <div style="font-size:9px;font-weight:700;letter-spacing:.14em;color:#a9c8ff;margin-bottom:2px">ARMOR</div><div style="height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-bottom:6px"><div id="gta-armor" style="height:100%;width:0%;background:#5ea8ff"></div></div>
+            <div style="font-size:9px;font-weight:700;letter-spacing:.14em;color:#f2d492;margin-bottom:2px">STAMINA</div><div style="height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-bottom:8px"><div id="gta-stamina" style="height:100%;width:100%;background:#f2c94c"></div></div>
+            <div style="font-size:12px;color:#cfe0ef">🌺 Orchids: <span id="gta-orchids">0</span>/20</div>`;
         document.body.appendChild(hud);
         this.hud = hud;
         this.el = {
@@ -86,7 +87,7 @@ export class GTAStandardSystem {
 
         const prompt = document.createElement('button');
         prompt.id = 'gta-prompt';
-        prompt.style.cssText = 'position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:1003;padding:10px 18px;border:1px solid rgba(255,213,74,.55);border-radius:24px;background:rgba(20,16,2,.92);color:#ffe082;font:bold 14px Arial,sans-serif;display:none;cursor:pointer;';
+        prompt.style.cssText = 'position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:1003;padding:10px 18px;border:1px solid rgba(242,201,76,.55);border-radius:999px;background:rgba(6,12,20,.92);color:#f2d492;font:bold 13px Arial,Helvetica,sans-serif;display:none;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.4);';
         prompt.addEventListener('click', () => this.interact()); // v4.186
         document.body.appendChild(prompt);
         this.promptEl = prompt;
@@ -94,7 +95,7 @@ export class GTAStandardSystem {
         const overlay = document.createElement('div');
         overlay.id = 'gta-state-overlay';
         overlay.style.cssText = 'position:fixed;inset:0;z-index:10060;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);pointer-events:none;';
-        overlay.innerHTML = '<div id="gta-state-text" style="font:bold 72px Arial,sans-serif;letter-spacing:14px;color:#ccc;text-shadow:0 4px 24px #000">WASTED</div>';
+        overlay.innerHTML = '<div id="gta-state-text" style="font-weight:900;font-size:72px;font-family:Arial,Helvetica,sans-serif;letter-spacing:12px;color:#e8eef6;text-shadow:0 3px 0 rgba(0,0,0,.6),0 12px 32px rgba(0,0,0,.7)">WASTED</div>';
         document.body.appendChild(overlay);
         this.overlayEl = overlay;
         this.overlayTextEl = overlay.querySelector('#gta-state-text');
@@ -612,7 +613,7 @@ export class GTAStandardSystem {
         this.el.cash.textContent = '$' + String(Math.max(0, Math.floor(p.money || 0))).padStart(6, '0');
         const hp = Math.max(0, (p.health ?? 100) / (p.maxHealth || 100) * 100);
         this.el.health.style.width = hp + '%';
-        this.el.health.style.background = hp > 50 ? '#e33' : hp > 25 ? '#f80' : '#f00';
+        this.el.health.style.background = hp > 50 ? '#e5484d' : hp > 25 ? '#f08c3c' : '#e03131';
         this.el.armor.style.width = Math.max(0, (p.armor || 0) / (p.maxArmor || 100) * 100) + '%';
         this.el.stamina.style.width = this.stamina + '%';
         this.el.orchids.textContent = String(this.collectedOrchids.size);

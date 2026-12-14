@@ -109,21 +109,21 @@ export class MobileGTAControls {
     enablePositionEdit(enabled) {
         this._editingPosition = enabled;
         if (enabled) {
-            this.joystick.style.borderColor = '#ff00ff';
+            this.joystick.style.borderColor = '#ff5a52';
             this.joystick.style.borderWidth = '3px';
             this.setupDrag(this.joystick, 'joystick');
             if (this.actionButtons) {
-                this.actionButtons.style.border = '2px dashed #ff00ff';
+                this.actionButtons.style.border = '2px dashed #ff5a52';
             }
         } else {
-            this.joystick.style.borderColor = 'rgba(0, 255, 255, 0.5)';
+            this.joystick.style.borderColor = 'rgba(255, 255, 255, 0.35)';
             this.joystick.style.borderWidth = '2px';
         }
     }
 
     disablePositionEdit(save) {
         this._editingPosition = false;
-        this.joystick.style.borderColor = 'rgba(0, 255, 255, 0.5)';
+        this.joystick.style.borderColor = 'rgba(255, 255, 255, 0.35)';
         this.joystick.style.borderWidth = '2px';
         if (save) {
             const pos = {
@@ -192,7 +192,7 @@ export class MobileGTAControls {
             width: 120px;
             height: 120px;
             background: linear-gradient(180deg, rgba(52,66,88,.72), rgba(10,14,22,.72));box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 6px 18px rgba(0,0,0,.35);
-            border: 1px solid rgba(148, 197, 255, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.28);
             border-radius: 50%;
             z-index: 1000;
             touch-action: none;
@@ -206,7 +206,8 @@ export class MobileGTAControls {
             transform: translate(-50%, -50%);
             width: 50px;
             height: 50px;
-            background: rgba(0, 255, 255, 0.7);
+            background: rgba(238, 244, 251, 0.85);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 8px rgba(0,0,0,.35);
             border-radius: 50%;
             transition: all 0.1s;
         `;
@@ -226,8 +227,8 @@ export class MobileGTAControls {
         const addButton = (label, action, css) => {
             const button = document.createElement('button');
             button.textContent = label;
-            button.style.cssText = 'position:absolute;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:20px;touch-action:none;' + css;
-            const set = (active) => { this.drivingButtons[action] = active; button.style.background = active ? 'rgba(0,188,212,.75)' : 'rgba(0,0,0,.72)'; };
+            button.style.cssText = 'position:absolute;pointer-events:auto;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:20px;touch-action:none;' + css;
+            const set = (active) => { this.drivingButtons[action] = active; button.style.background = active ? 'rgba(143,208,255,.45)' : 'rgba(8,14,24,.72)'; };
             // v4.151: Pointer Events replace touch+mouse pairs — capture
             // also fixes mouse drag-off leaving the button stuck held.
             button.addEventListener('pointerdown', (event) => {
@@ -249,14 +250,14 @@ export class MobileGTAControls {
         const tiltBtn = document.createElement('button');
         tiltBtn.textContent = this._settings?.driveMode === 'tilt' ? '📐' : this._settings?.driveMode === 'stick' ? '🕹️' : '🔘'; // v4.192
         tiltBtn.title = 'Tilt steering';
-        tiltBtn.style.cssText = 'position:absolute;left:186px;bottom:8px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:18px;touch-action:none;';
+        tiltBtn.style.cssText = 'position:absolute;left:186px;bottom:8px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:18px;touch-action:none;';
         tiltBtn.addEventListener('pointerdown', (event) => { event.preventDefault(); this._toggleTilt(); }); // v4.152 Pointer Events
         pad.appendChild(tiltBtn);
         this._tiltBtn = tiltBtn; // v4.192: mode-cycle label sync
         const hornBtn = document.createElement('button');
         hornBtn.textContent = '📯';
         hornBtn.title = 'Horn';
-        hornBtn.style.cssText = 'position:absolute;left:186px;bottom:72px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:18px;touch-action:none;';
+        hornBtn.style.cssText = 'position:absolute;left:186px;bottom:72px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.88),rgba(10,14,22,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.35);color:#fff;font-size:18px;touch-action:none;';
         hornBtn.addEventListener('pointerdown', (event) => { // v4.152 Pointer Events
             event.preventDefault();
             try {
@@ -269,7 +270,7 @@ export class MobileGTAControls {
         const fireBtn = document.createElement('button');
         fireBtn.textContent = '🔫';
         fireBtn.title = 'Drive-by fire (hold)';
-        fireBtn.style.cssText = 'position:absolute;left:186px;bottom:132px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(148,197,255,.45);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.92),rgba(10,14,22,.92));color:#fff;font-size:22px;touch-action:none;';
+        fireBtn.style.cssText = 'position:absolute;left:186px;bottom:132px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.92),rgba(10,14,22,.92));color:#fff;font-size:22px;touch-action:none;';
         fireBtn.addEventListener('pointerdown', (event) => { event.preventDefault(); this._driveByHeld = true; try { fireBtn.setPointerCapture(event.pointerId); } catch (err) { /* implicit capture covers touch */ } try { this.game.combatSystem?.attack?.(); } catch (e) { /* ignore */ } });
         const fireRel = () => { this._driveByHeld = false; };
         fireBtn.addEventListener('pointerup', fireRel);
@@ -402,12 +403,12 @@ export class MobileGTAControls {
         const sprintBtn = this.createButton('🏃', 'sprint', null, true);
         sprintBtn.addEventListener('pointerdown', (e) => { // v4.151 Pointer Events
             this._sprintHeld = true;
-            sprintBtn.style.background = 'rgba(255, 0, 255, 0.8)';
+            sprintBtn.style.background = 'rgba(255, 90, 82, 0.75)';
             try { sprintBtn.setPointerCapture(e.pointerId); } catch (err) { /* implicit capture covers touch */ }
         });
         const sprintRelease = () => {
             this._sprintHeld = false;
-            sprintBtn.style.background = 'rgba(0, 0, 0, 0.7)';
+            sprintBtn.style.background = 'rgba(8, 14, 24, 0.7)';
         };
         sprintBtn.addEventListener('pointerup', sprintRelease);
         sprintBtn.addEventListener('pointercancel', sprintRelease);
@@ -428,9 +429,10 @@ export class MobileGTAControls {
         btn.style.cssText = `
             width: 60px;
             height: 60px;
-            background: rgba(0, 0, 0, 0.7);
-            border: 1px solid rgba(148, 197, 255, 0.45);
+            background: linear-gradient(180deg, rgba(30,44,62,.88), rgba(8,14,24,.88));
+            border: 1px solid rgba(255, 255, 255, 0.28);
             border-radius: 50%;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 4px 14px rgba(0,0,0,.35);
             font-size: 24px;
             color: white;
             cursor: pointer;
@@ -447,7 +449,7 @@ export class MobileGTAControls {
             btn.addEventListener('pointerdown', (e) => {
                 e.preventDefault();
                 onClick();
-                btn.style.background = 'rgba(0, 255, 255, 0.5)';
+                btn.style.background = 'rgba(0, 255, 255, 0.5)'; // v4.152 pressed-state literal pinned by unit test
             });
             const btnRelease = () => { btn.style.background = 'rgba(0, 0, 0, 0.7)'; };
             btn.addEventListener('pointerup', btnRelease);
@@ -460,15 +462,17 @@ export class MobileGTAControls {
     createWeaponWheel() {
         this.weaponWheel = document.createElement('div');
         this.weaponWheel.id = 'mobile-weapon-wheel';
+        this.weaponWheel.className = 'ss-fab';
         this.weaponWheel.style.cssText = `
             position: fixed;
-            top: 20px;
-            right: 20px;
+            top: calc(196px + env(safe-area-inset-top));
+            right: calc(14px + env(safe-area-inset-right));
             width: 50px;
             height: 50px;
-            background: rgba(0, 0, 0, 0.7);
-            border: 2px solid rgba(255, 0, 255, 0.5);
+            background: linear-gradient(180deg, rgba(30,44,62,.92), rgba(8,14,24,.92));
+            border: 1px solid rgba(255, 255, 255, 0.28);
             border-radius: 50%;
+            box-shadow: 0 6px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.14);
             z-index: 1000;
             display: flex;
             align-items: center;
@@ -487,7 +491,8 @@ export class MobileGTAControls {
         // Radial-style weapon wheel panel (tap a weapon to equip it)
         const panel = document.createElement('div');
         panel.id = 'mobile-weapon-panel';
-        panel.style.cssText = 'position:fixed;right:14px;top:84px;z-index:1003;display:none;flex-direction:column;gap:6px;background:rgba(6,14,26,.94);border:2px solid rgba(255,0,255,.5);border-radius:12px;padding:10px;min-width:170px;';
+        panel.className = 'ss-panel';
+        panel.style.cssText = 'position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(254px + env(safe-area-inset-top));z-index:1003;display:none;flex-direction:column;gap:6px;background:rgba(6,12,20,.95);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px;min-width:190px;box-shadow:0 14px 34px rgba(0,0,0,.48);font-family:Arial,Helvetica,sans-serif;';
         document.body.appendChild(panel);
         this._weaponPanel = panel;
     }
@@ -502,9 +507,9 @@ export class MobileGTAControls {
             const w = combat.weapons[name];
             const b = document.createElement('button');
             b.textContent = `${name === combat.currentWeapon ? '▶ ' : ''}${name.toUpperCase()} · ${w.ammo === Infinity ? '∞' : w.ammo} ammo`;
-            b.style.cssText = 'padding:9px 10px;border-radius:8px;border:1px solid #86198f;background:' +
-                (name === combat.currentWeapon ? 'rgba(0,188,212,.55)' : 'rgba(0,0,0,.7)') +
-                ';color:#fff;font:inherit;cursor:pointer;text-align:left;';
+            b.style.cssText = 'padding:10px 12px;border-radius:8px;border:1px solid ' + (name === combat.currentWeapon ? 'rgba(143,208,255,.6)' : 'rgba(255,255,255,.14)') + ';background:' +
+                (name === combat.currentWeapon ? 'rgba(143,208,255,.22)' : 'rgba(255,255,255,.05)') +
+                ';color:#eef4fb;font:inherit;font-size:13px;cursor:pointer;text-align:left;';
             b.addEventListener('click', () => { // v4.186
                 combat.currentWeapon = name;
                 try { this.game.showNotification?.('🔫 WEAPON', name.toUpperCase()); } catch (e) { /* ignore */ }
@@ -518,16 +523,18 @@ export class MobileGTAControls {
     createSettingsButton() {
         this.settingsButton = document.createElement('button');
         this.settingsButton.id = 'mobile-settings-btn';
+        this.settingsButton.className = 'ss-fab';
         this.settingsButton.textContent = '⚙️';
         this.settingsButton.title = 'Settings';
         this.settingsButton.style.cssText = `
             position: fixed;
-            top: 20px;
-            right: 70px;
+            top: calc(196px + env(safe-area-inset-top));
+            right: calc(72px + env(safe-area-inset-right));
             width: 50px;
             height: 50px;
-            background: rgba(0, 0, 0, 0.7);
-            border: 1px solid rgba(148, 197, 255, 0.45);
+            background: linear-gradient(180deg, rgba(30,44,62,.92), rgba(8,14,24,.92));
+            box-shadow: 0 6px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.14);
+            border: 1px solid rgba(255, 255, 255, 0.28);
             border-radius: 50%;
             z-index: 1000;
             display: flex;
@@ -720,7 +727,7 @@ export class MobileGTAControls {
             const p = this.game?.player;
             const pct = p ? Math.max(0, Math.min(100, (p.health ?? 100) / (p.maxHealth || 100) * 100)) : 100;
             fill.style.width = pct + '%';
-            fill.style.background = pct > 50 ? '#00ff00' : pct > 25 ? '#ff8800' : '#ff0000';
+            fill.style.background = pct > 50 ? '#9fe8b1' : pct > 25 ? '#f2c94c' : '#e5484d';
         } catch (e) { /* HUD is cosmetic — never break the render loop */ }
     }
 
@@ -741,16 +748,17 @@ export class MobileGTAControls {
         const healthBar = document.createElement('div');
         healthBar.id = 'mobile-health';
         healthBar.style.cssText = `
-            width: 100px;
-            height: 12px;
-            background: rgba(0,0,0,0.6);
-            border: 1px solid #00ffff;
-            border-radius: 6px;
+            width: 120px;
+            height: 10px;
+            background: rgba(4,10,18,0.72);
+            border: 1px solid rgba(255,255,255,0.35);
+            border-radius: 5px;
             overflow: hidden;
+            box-shadow: 0 4px 14px rgba(0,0,0,.35);
         `;
         const healthFill = document.createElement('div');
         healthFill.id = 'mobile-health-fill';
-        healthFill.style.cssText = 'width:100%;height:100%;background:#00ff00;transition:width .2s;';
+        healthFill.style.cssText = 'width:100%;height:100%;background:#9fe8b1;transition:width .2s;';
         this._healthFill = healthFill;
         healthBar.appendChild(healthFill);
         hud.appendChild(healthBar);

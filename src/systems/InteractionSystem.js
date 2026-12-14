@@ -10,7 +10,8 @@ export class InteractionSystem {
     createPrompt() {
         this.prompt = document.createElement('button');
         this.prompt.id = 'interaction-prompt';
-        this.prompt.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:1100;display:none;padding:10px 14px;border:1px solid #00e5ff;border-radius:20px;background:rgba(5,15,28,.9);color:#fff;font:600 13px Arial,sans-serif;box-shadow:0 3px 14px #000;cursor:pointer;';
+        this.prompt.className = 'ss-panel';
+        this.prompt.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1100;display:none;padding:11px 18px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(6,12,20,.92);color:#eef4fb;font:700 13px Arial,Helvetica,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.42);cursor:pointer;';
         this.prompt.addEventListener('click', () => this.interact()); // v4.186
         document.body.appendChild(this.prompt);
     }

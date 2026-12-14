@@ -304,8 +304,8 @@ export class QualityManager {
     btn.textContent = `⚙ ${this.quality.toUpperCase()}`;
     btn.style.cssText = `
       position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(232px + env(safe-area-inset-right)); z-index: 1000;
-      background: linear-gradient(180deg, rgba(52,66,88,.92), rgba(10,14,22,.92)); color: white; border: 1px solid rgba(148,197,255,.45); box-shadow: 0 4px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.16);
-      min-height: 48px; padding: 0 14px; border-radius: 24px;
+      background: linear-gradient(180deg, rgba(30,44,62,.92), rgba(8,14,24,.92)); color: #eef4fb; border: 1px solid rgba(255,255,255,.24); box-shadow: 0 6px 18px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.12);
+      min-height: 48px; padding: 0 14px; border-radius: 10px;
       font-size: 13px; font-weight: 700; cursor: pointer;
     `;
     btn.addEventListener('click', () => this.showMenu()); // v4.186
@@ -318,11 +318,13 @@ export class QualityManager {
 
     menu = document.createElement('div');
     menu.id = 'quality-menu';
+    menu.className = 'ss-panel';
     menu.style.cssText = `
       position: fixed; top: 50px; right: 10px; z-index: 1001;
-      background: rgba(20,20,30,0.95); color: white; padding: 12px;
-      border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-      font-family: Arial, sans-serif; min-width: 220px;
+      background: rgba(6,12,20,0.96); color: #eef4fb; padding: 16px;
+      border: 1px solid rgba(255,255,255,.18); border-top: 3px solid #8fd0ff;
+      border-radius: 10px; box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+      font-family: Arial, Helvetica, sans-serif; font-size: 13px; min-width: 220px;
     `;
 
     const auto = this.detectQuality();
@@ -331,9 +333,9 @@ export class QualityManager {
     try { const rs = parseFloat(localStorage.getItem('sg-res-scale')); if (rs >= 0.5 && rs <= 1.5) resPct = Math.round(rs * 100); } catch (e) { /* ignore */ }
     menu.innerHTML = `
       <div style="font-weight: bold; margin-bottom: 8px;">Graphics Quality</div>
-      <button data-quality="low" style="width:100%; margin:2px 0; padding:10px 8px; background:${this.quality==='low'?'#00ffff':'#333'}; color:black; border:none; border-radius:4px; cursor:pointer">Low</button>
-      <button data-quality="mid" style="width:100%; margin:2px 0; padding:10px 8px; background:${this.quality==='mid'?'#00ffff':'#333'}; color:black; border:none; border-radius:4px; cursor:pointer">Medium</button>
-      <button data-quality="high" style="width:100%; margin:2px 0; padding:10px 8px; background:${this.quality==='high'?'#00ffff':'#333'}; color:black; border:none; border-radius:4px; cursor:pointer">High</button>
+      <button data-quality="low" style="width:100%; margin:2px 0; padding:10px 12px; background:${this.quality==='low'?'#8fd0ff':'rgba(255,255,255,.06)'}; color:${this.quality==='low'?'#06121f':'#eef4fb'}; font-weight:${this.quality==='low'?'800':'600'}; border:1px solid rgba(255,255,255,.14); border-radius:8px; cursor:pointer">Low</button>
+      <button data-quality="mid" style="width:100%; margin:2px 0; padding:10px 12px; background:${this.quality==='mid'?'#8fd0ff':'rgba(255,255,255,.06)'}; color:${this.quality==='mid'?'#06121f':'#eef4fb'}; font-weight:${this.quality==='mid'?'800':'600'}; border:1px solid rgba(255,255,255,.14); border-radius:8px; cursor:pointer">Medium</button>
+      <button data-quality="high" style="width:100%; margin:2px 0; padding:10px 12px; background:${this.quality==='high'?'#8fd0ff':'rgba(255,255,255,.06)'}; color:${this.quality==='high'?'#06121f':'#eef4fb'}; font-weight:${this.quality==='high'?'800':'600'}; border:1px solid rgba(255,255,255,.14); border-radius:8px; cursor:pointer">High</button>
       <div style="margin:10px 0 4px; font-size:12px;">Brightness</div>
       <input id="quality-brightness" type="range" min="0.5" max="1.5" step="0.05" value="${this.brightness||1}" style="width:100%">
       <div style="margin:10px 0 4px; font-size:12px;">FPS Cap <span id="fps-value">${this.preset.fpsCap}</span></div>
@@ -344,7 +346,7 @@ export class QualityManager {
       <input id="quality-day" type="range" min="60" max="1800" step="60" value="${daySec}" style="width:100%">
       <div style="margin:10px 0 4px; font-size:12px;">Resolution <span id="res-value">${resPct}%</span></div>
       <input id="quality-res" type="range" min="50" max="150" step="5" value="${resPct}" style="width:100%">
-      <button id="quality-auto-reset" style="width:100%; margin:8px 0 2px; padding:10px 8px; background:#555; color:white; border:none; border-radius:4px; cursor:pointer">Reset to Auto</button>
+      <button id="quality-auto-reset" style="width:100%; margin:8px 0 2px; padding:10px 12px; background:rgba(255,255,255,.1); color:#eef4fb; border:1px solid rgba(255,255,255,.16); border-radius:8px; cursor:pointer">Reset to Auto</button>
       <div style="font-size:11px; margin-top:8px; opacity:0.7;">Auto-detected: ${auto}</div>
     `;
 

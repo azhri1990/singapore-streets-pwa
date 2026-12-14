@@ -13,9 +13,10 @@ export class DrivingHUD {
         this._lastFuel = -1;
         this.element = document.createElement('div');
         this.element.id = 'driving-hud';
-        this.element.style.cssText = 'position:fixed;right:16px;bottom:18px;z-index:1002;display:none;min-width:132px;padding:10px 12px;border:1px solid #00d9ff;border-radius:9px;background:rgba(5,15,28,.88);color:#fff;font:12px Arial,sans-serif;text-align:right;pointer-events:none;';
+        this.element.className = 'ss-panel ss-driving-hud';
+        this.element.style.cssText = 'position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:1002;display:none;min-width:148px;padding:12px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:linear-gradient(180deg,rgba(10,18,28,.88),rgba(5,9,16,.88));box-shadow:0 10px 28px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.07);color:#eef4fb;font:12px/1.55 Arial,Helvetica,sans-serif;text-align:right;pointer-events:none;font-variant-numeric:tabular-nums;';
         this._speedEl = document.createElement('strong');
-        this._speedEl.style.cssText = 'font-size:23px;color:#00e5ff';
+        this._speedEl.style.cssText = 'font-size:26px;font-weight:800;color:#eef4fb;letter-spacing:.01em;';
         this.element.appendChild(this._speedEl);
         const unitEl = document.createElement('span');
         unitEl.textContent = ' km/h';
@@ -28,7 +29,7 @@ export class DrivingHUD {
         this.element.appendChild(this._fuelEl);
         this.element.appendChild(document.createElement('br'));
         const hintEl = document.createElement('span');
-        hintEl.style.color = '#b4cbe0';
+        hintEl.style.color = '#6e8299';
         hintEl.textContent = 'WASD / arrows · Space brake · F exit';
         this.element.appendChild(hintEl);
         document.body.appendChild(this.element);
@@ -51,14 +52,14 @@ export class DrivingHUD {
         if (cond !== this._lastCond) {
             this._lastCond = cond;
             this._condEl.textContent = `Vehicle condition ${cond}%`;
-            this._condEl.style.color = drive.condition > 30 ? '#a8ffb0' : '#ff8b8b';
+            this._condEl.style.color = drive.condition > 30 ? '#9fe8b1' : '#ff9d9d';
         }
         const fuel = typeof drive.fuel === 'number' ? drive.fuel : 100;
         const fuelRounded = Math.round(fuel);
         if (fuelRounded !== this._lastFuel) {
             this._lastFuel = fuelRounded;
             this._fuelEl.textContent = `Fuel ${fuelRounded}% · ≈ ${Math.round(fuelRangeKm(fuelRounded))} km`;
-            this._fuelEl.style.color = fuelRounded > 25 ? '#a8ffb0' : fuelRounded > 10 ? '#ffd479' : '#ff8b8b';
+            this._fuelEl.style.color = fuelRounded > 25 ? '#9fe8b1' : fuelRounded > 10 ? '#f2c94c' : '#ff9d9d';
         }
     }
 

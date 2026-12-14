@@ -133,6 +133,7 @@ export class EnhancedWantedSystem {
     setupUI() {
         this.ui = document.createElement('div');
         this.ui.id = 'wanted-ui-enhanced';
+        this.ui.className = 'ss-wanted';
         this.ui.style.cssText = `
             position: fixed;
             top: 20px;
@@ -153,12 +154,14 @@ export class EnhancedWantedSystem {
         for (let i = 0; i < this.maxStars; i++) {
             const star = document.createElement('div');
             star.style.cssText = `
-                width: 28px;
-                height: 28px;
-                font-size: 22px;
-                color: ${i < stars ? '#ff0000' : '#444'};
-                text-shadow: 0 0 8px ${i < stars ? '#ff0000' : 'transparent'};
-                transition: all 0.3s;
+                width: 26px;
+                height: 26px;
+                font-size: 20px;
+                line-height: 26px;
+                text-align: center;
+                color: ${i < stars ? '#f5f7fa' : 'rgba(255,255,255,0.22)'};
+                text-shadow: 0 0 10px ${i < stars ? 'rgba(255,255,255,0.35)' : 'transparent'};
+                transition: color 0.2s, text-shadow 0.2s;
             `;
             star.textContent = '★';
             this.ui.appendChild(star);
