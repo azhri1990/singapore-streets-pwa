@@ -1572,9 +1572,12 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.housing.hdb_rpi_qoq, -0.1, 'RPI -0.1% q/q, third straight fall');
   assert.equal(cs.SingaporeCurrentState.housing.hdb_rpi_peak, 203.7, 'RPI peak Q3 2025');
   assert.equal(cs.SingaporeCurrentState.housing.hdb_resale_transactions_q3_2026, 7645, 'Q3 2026 resale transactions');
-  assert.equal(cs.SingaporeCurrentState.tourism.arrivals_2026_ytd, 14000000, '~14.0M arrivals Jan-Oct 2026 (STB)');
+  assert.equal(cs.SingaporeCurrentState.tourism.arrivals_2026_ytd, 14037651, 'exact Jan-Oct 2026 arrivals sum (STB monthly file v4.323)');
   assert.equal(cs.SingaporeCurrentState.tourism.arrivals_2026_yoy, -0.015, 'arrivals 1.5% below 2025');
-  assert.equal(cs.SingaporeCurrentState.tourism.october_2026_arrivals, 1390000, 'October 2026 arrivals 1.39M');
+  assert.equal(cs.SingaporeCurrentState.tourism.october_2026_arrivals, 1385303, 'exact October 2026 arrivals (STB monthly file v4.323)');
+  assert.equal(cs.SingaporeCurrentState.tourism.october_2026_exact.overnight_visitors, 1046531, 'Oct 2026 overnight visitors exact');
+  assert.equal(cs.SingaporeCurrentState.tourism.october_2026_exact.by_mode.air, 1137063, 'Oct 2026 arrivals by air exact');
+  assert.equal(cs.SingaporeCurrentState.tourism.october_2026_exact.top_markets.india, 107918, 'Oct 2026 India arrivals exact');
   // v4.257 MOM Advance Release 2026 income + MOH healthcare + CAG Changi traffic
   assert.equal(cs.SingaporeCurrentState.economy.median_income_incl_cpf, 6021, 'median gross income incl employer CPF, Jun 2026 (MOM advance, 27 Nov 2026)');
   assert.equal(cs.SingaporeCurrentState.economy.median_income, 5250, 'median gross income excl employer CPF, Jun 2026');
@@ -1620,7 +1623,7 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.tourism.source_markets_2026.mainland_china.yoy, 0.05, 'China +5% y/y');
   assert.equal(cs.SingaporeCurrentState.tourism.source_markets_2026.indonesia.arrivals, 1800000, 'Indonesia 1.8M');
   assert.equal(cs.SingaporeCurrentState.tourism.source_markets_2026.indonesia.yoy, -0.10, 'Indonesia -10% y/y');
-  assert.equal(cs.SingaporeCurrentState.tourism.source_markets_2026.october_china, 251000, 'China largest in October 2026');
+  assert.equal(cs.SingaporeCurrentState.tourism.source_markets_2026.october_china, 251348, 'China largest in October 2026 (exact)');
   assert.equal(cs.SingaporeCurrentState.transport.tel5_dtl3e_km, 4.3, 'TEL5+DTL3e 4.3 km');
   assert.deepEqual(cs.SingaporeCurrentState.transport.tel5_dtl3e_new_stations, ['TE30 Bedok South', 'TE31/DT37 Sungei Bedok', 'DT36 Xilin'], 'three new stations');
   assert.equal(cs.SingaporeCurrentState.transport.tel_stations_after, 29, 'TEL 29 stations after opening');

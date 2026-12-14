@@ -325,9 +325,15 @@ export const SingaporeCurrentState = {
     },
 
     tourism: {
-        arrivals_2026_ytd: 14000000, // v4.256 ~14.0M international arrivals Jan-Oct 2026 (STB, Nov 2026)
+        arrivals_2026_ytd: 14037651, // v4.323 exact sum Jan-Oct 2026 from STB monthly IVA file (20261130); v4.256 rounded ~14.0M
         arrivals_2026_yoy: -0.015, // 1.5% below the same period of 2025 (Jan-Sep was -1.7%)
-        october_2026_arrivals: 1390000, // 1.39M in Oct 2026, +0.5% y/y (STB)
+        october_2026_arrivals: 1385303, // v4.323 exact Oct 2026 (STB monthly file); press rounded 1.39M, +0.5% y/y
+        october_2026_exact: { // v4.323 STB MONTHLY_VA_20261130.xlsx primary file (data through Oct 2026)
+            overnight_visitors: 1046531,
+            avg_length_of_stay_nights: 3.29,
+            by_mode: { air: 1137063, land: 121298, sea: 125753 },
+            top_markets: { china: 251348, indonesia: 164805, australia: 117218, malaysia: 109191, india: 107918 }
+        },
         arrivals_2025: 16900000, // 2025 full year, post-pandemic high (STB)
         receipts_2025: 32800000000, // S$32.8B tourism receipts, all-time record (STB)
         receipts_2026_forecast: 'S$31.0-32.5 billion (STB, Feb 2026)',
@@ -357,7 +363,7 @@ export const SingaporeCurrentState = {
             mainland_china: { arrivals: 2900000, yoy: 0.05 }, // largest market
             indonesia: { arrivals: 1800000, yoy: -0.10 },
             australia: { arrivals: 1000000, yoy: 0.01 },
-            october_china: 251000 // largest source market in October 2026
+            october_china: 251348 // v4.323 exact; largest source market in October 2026 (STB monthly file)
         },
         receipts_markets_1h2026: { // v4.276 STB media note (15 Oct 2026): top receipt markets, 1H 2026 (excl. SEG)
             mainland_china_sgd_b: 2.3, china_yoy: 0.01,
