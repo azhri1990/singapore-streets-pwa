@@ -173,6 +173,8 @@ export const SingaporeCurrentState = {
             main_upward_contributors: 'Food, Motor Cars, Health Insurance, Accommodation and Petrol', // v4.291 DOS 1H26
             basket_weights_per_10000: { food: { lowest20: 2262, middle60: 2177, highest20: 1742 }, housing_utilities: { lowest20: 3256, middle60: 2835, highest20: 2987 } }, // v4.295 DOS Annex 1 (2024 base)
             transport_weights_per_10000: { lowest20: 875, middle60: 1206, highest20: 1642 }, // v4.298 DOS Annex 1
+            health_weights_per_10000: { lowest20: 1169, middle60: 1080, highest20: 807 }, // v4.301 DOS Annex 1
+            ict_weights_per_10000: { lowest20: 455, middle60: 410, highest20: 310 }, // v4.301 DOS Annex 1
             transport_inflation_1h2026_pct: { lowest20: 5.9, middle60: 6.1, highest20: 4.6 }, // v4.298 DOS income-group CPI by division, 1H26 y/y
             division_yoy_1h2026_pct: { // v4.299 DOS income-group CPI by division, 1H26 y/y
                 food: { lowest20: 1.8, middle60: 1.7, highest20: 1.6 },

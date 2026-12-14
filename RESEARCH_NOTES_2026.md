@@ -377,6 +377,8 @@
   +1.7%/+1.6%; Health +1.7%/+3.8%/+4.4%; Education -3.6%/-0.5%/-0.8%;
   Clothing -0.8%/+0.1%/+0.1%; Housing +0.6%/+0.5%/+0.4%; Durables
   +0.6%/+0.6%/+0.9%; ICT -1.6%/-1.5%/-1.4%; Recreation +1.3% across groups.
+  Health basket weights: lowest-20% 1,169 (11.7%), middle-60% 1,080,
+  highest-20% 807 (8.1%); ICT weights: 455 / 410 / 310.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
