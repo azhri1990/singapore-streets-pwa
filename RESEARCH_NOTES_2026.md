@@ -35,6 +35,23 @@
   scripts over a web runtime; our PWA mods stay first-party JS panels (Mission Studio), and we
   borrow only the layering idea (host loader + versioned opcode surface).
 
+### CLEO 5 / AML loader depth (repos + docs, Dec 2026)
+- AML (`RusJJ/AndroidModLoader`, docs/DOCUMENTATION_EN.MD): loads native `.so` mods from
+  `/sdcard/Android/data/<game>/mods` (with an internal mods dir given priority when set), and
+  exposes a Source-Engine-style **interface registry** (`RegisterInterface`, `GetLib`,
+  `GetInternalModsPath`) for hooking, memory patching, config and mod-to-mod APIs. AML 1.4.1+
+  can start "slightly before" the app.
+- SAUtils: a mod-library that wraps game functions/scripting for other mods, detects
+  Fastman92 Limit Adjuster (`libplugin_fastman92limitAdjuster.so`), builds `armeabi-v7a` +
+  `arm64-v8a`, `android-21`, `c++_static`.
+- CLEO5: official SDK registers new opcodes via `CLEO_RegisterOpcode(WORD, handler)`; 0A8C
+  `write_memory` now accepts strings; 0DD5 `get_platform`; 0AB1 SCM functions keep their own
+  GOSUB call stack; scripts compiled with extra SCM info get clearer errors.
+- **Next clean-room feature derived:** a data-only **mod pack** layer for the PWA — manifest
+  (`id`, `name`, `version`, `kind`, capability caps) validated on load, no native code and no
+  `eval` (CSP-safe), packs can add radio stations and Mission Studio templates. This mirrors
+  AML's manifest/loader discipline without importing its native execution model.
+
 ---
 
 ## Date: November 2026
