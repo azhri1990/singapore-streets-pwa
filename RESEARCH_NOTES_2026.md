@@ -320,6 +320,13 @@
   (computer hardware and accessories); Metals, Timber & Construction Materials
   foreign sales -1.4%. BYD total new registrations Nov 2026: 1,050 (876 electric
   + 174 plug-in hybrid, LTA M03).
+- **Services trade by enterprise 2024 (DOS)**: Transport & Storage services trade
+  S$285.8B (+20.1% y/y, largest growth contribution); ICT S$198.7B; Professional
+  Services S$65.1B; SME services trade +7.5%, non-SME +17.6%; local enterprises
+  +16.2%, foreign +12.5%; foreign enterprises account for 89.1% of transport
+  services trade (S$336.7B).
+- **Total merchandise trade Oct 2026 (Enterprise SG)**: +50.7% y/y in Oct 2026
+  (exports +55.8%, imports +44.9%), following +50.8% in Sep.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

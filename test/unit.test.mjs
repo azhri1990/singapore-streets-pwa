@@ -1765,6 +1765,10 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   // v4.288 DOS foreign wholesale segments + BYD Nov-26 total
   assert.equal(cs.SingaporeCurrentState.economy.wholesale_trade_3q2026.foreign_electronics_components_yoy_pct, 67.5, 'foreign electronics wholesale +67.5% (DOS WTS)');
   assert.equal(cs.SingaporeCurrentState.transport.car_registrations_2026.byd_total_nov2026, 1050, 'BYD total registrations Nov-26 1,050 (LTA M03)');
+  // v4.289 DOS services trade by enterprise 2024 + Enterprise SG total trade Oct-26
+  assert.equal(cs.SingaporeCurrentState.economy.services_trade_by_enterprise_2024.transport_storage_sgd_b, 285.8, 'transport services trade 2024 S$285.8B (DOS)');
+  assert.equal(cs.SingaporeCurrentState.economy.services_trade_by_enterprise_2024.foreign_share_transport_pct, 89.1, 'foreign share of transport services 89.1%');
+  assert.equal(cs.SingaporeCurrentState.economy.total_trade_oct2026_yoy_pct.merchandise, 50.7, 'total merchandise trade Oct-26 +50.7% (Enterprise SG)');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

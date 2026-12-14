@@ -169,6 +169,13 @@ export const SingaporeCurrentState = {
             exports_sgd_b: 533.7, exports_yoy_pct: 13.2, // from S$471.3B in 2023
             top_export_market: 'EU-27 S$69.3B (-1.9% y/y), ahead of USA S$63.5B (+24.3%) and Japan S$48.3B (+10.7%)'
         },
+        services_trade_by_enterprise_2024: { // v4.289 DOS Services Trade by Enterprise Characteristics 2024
+            transport_storage_sgd_b: 285.8, transport_storage_yoy_pct: 20.1,
+            ict_sgd_b: 198.7, professional_sgd_b: 65.1,
+            sme_yoy_pct: 7.5, non_sme_yoy_pct: 17.6,
+            foreign_share_transport_pct: 89.1 // foreign enterprises' share of transport services trade (S$336.7B)
+        },
+        total_trade_oct2026_yoy_pct: { merchandise: 50.7, exports: 55.8, imports: 44.9 }, // v4.289 Enterprise SG monthly Oct 2026
         labour_force_2026: { // v4.274 MOM Labour Force in Singapore Advance Release 2026 (CLFS; full report end-Jan 2027)
             resident_lfpr_pct: 67.8, // residents aged 15+, down from 67.9% in 2025 on population ageing
             resident_lfpr_2025_pct: 67.9,
