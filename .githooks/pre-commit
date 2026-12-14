@@ -1,0 +1,15 @@
+#!/bin/sh
+# Block commits whose staged diff contains secret-pattern hits.
+# Scanner: tools/security/scope_scan.py (vendored from the local
+# CodeRabbit-style suite; reports pattern+location only, never values).
+# Enable per-clone with: git config core.hooksPath .githooks
+ROOT=$(git rev-parse --show-toplevel)
+OUT=$(python3 "$ROOT/tools/security/scope_scan.py" --repo "$ROOT" --mode staged 2>/dev/null) || exit 0
+HITS=$(printf '%s' "$OUT" | python3 -c "import json,sys; print(json.load(sys.stdin).get('secret_hit_count', 0))" 2>/dev/null) || exit 0
+if [ "$HITS" -gt 0 ] 2>/dev/null; then
+  echo "pre-commit: blocked — $HITS secret-pattern hit(s) in staged diff:" >&2
+  printf '%s' "$OUT" | python3 -c "import json,sys; [print(' ', h['pattern'], h['file']+':'+str(h['line'])) for h in json.load(sys.stdin).get('secret_hits', [])]" >&2
+  echo "Remove the credential(s) and re-stage. Values are never printed." >&2
+  exit 1
+fi
+exit 0
