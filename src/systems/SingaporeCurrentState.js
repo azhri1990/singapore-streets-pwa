@@ -133,6 +133,14 @@ export const SingaporeCurrentState = {
             bop_surplus_sgd_b: 8.0, // overall balance of payments surplus in 3Q26 (2Q: $9.0B)
             current_account_surplus_sgd_b: 16.6 // widened in 3Q26 on lower travel net payments
         },
+        business_receipts_3q2026: { // v4.275 DOS Quarterly Business Receipts for Services Industries, 3Q 2026
+            services_yoy_pct: 33.8, // excl. accommodation, finance & insurance, real estate developers
+            services_ex_wholesale_yoy_pct: 23.5,
+            services_qoq_nsa_pct: 9.3,
+            wholesale_yoy_pct: 36.1, // telecom & computers, electronic components for AI applications
+            transport_storage_yoy_pct: 41.9, // all segments grew; driven by water transport
+            infocomm_yoy_pct: 25.4 // all segments grew: social networking, online marketplaces, software developers
+        },
         labour_force_2026: { // v4.274 MOM Labour Force in Singapore Advance Release 2026 (CLFS; full report end-Jan 2027)
             resident_lfpr_pct: 67.8, // residents aged 15+, down from 67.9% in 2025 on population ageing
             resident_lfpr_2025_pct: 67.9,

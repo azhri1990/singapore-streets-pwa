@@ -215,6 +215,14 @@
   of residents (2025: 6.2%) with ~7 in 10 seeing real income gains; permanent employment
   91.0% of resident employees; PMETs 65.2% of employed residents; time-related
   underemployment 1.7% (from 1.9%). Full LFIS report due end-Jan 2027.
+- **Business receipts 3Q 2026 (DOS QBRS)**: services business receipts (excl.
+  accommodation, finance & insurance, real estate developers) +33.8% y/y in 3Q26
+  (+23.5% excluding wholesale trade; +9.3% q/q NSA). By industry y/y: transportation
+  & storage +41.9% (all segments grew, driven by water transport), wholesale trade
+  +36.1% (telecom & computers and electronic components incl. AI equipment and
+  semiconductors), information & communications +25.4% (social networking sites,
+  online marketplaces, software developers); all covered industries grew except
+  Recreation & Personal Services and Food & Beverage Services.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
