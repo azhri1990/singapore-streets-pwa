@@ -354,6 +354,12 @@
   +9.9%, imports +5.2% (total +7.5%); non-SME exports +17.0%, imports +18.3%
   (total +17.6%); majority-local enterprises exports +15.5%, imports +13.5%
   (total +16.2%); majority-foreign exports +17.8%, imports +11.3% (total +12.5%).
+- **Foreign direct investment 2024 (DOS)**: FDI stock S$3,130B at end-2024
+  (+9.5% y/y); top source region North America S$875B (27.9% of stock), Europe
+  S$791B (25.3%); Finance & Insurance 65.5% of stock (Wholesale & Retail Trade
+  13.4%, Manufacturing 8.0%). FDI inflows S$192B in 2024 (+5.6% y/y), mostly
+  equity capital and retained earnings; top-5 sources USA, UK, Japan, Mainland
+  China and Ireland = 54.0% of inflows; Finance & Insurance 60.4% of inflows.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.

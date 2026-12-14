@@ -125,6 +125,13 @@ export const SingaporeCurrentState = {
             domestic_ship_chandlers_yoy_pct: 45.7, // bunker fuel prices
             domestic_metals_yoy_pct: -29.6
         },
+        fdi_2024: { // v4.294 DOS Foreign Direct Investment in Singapore 2024 (stock) + Flows 2024
+            stock_sgd_b: 3130, stock_yoy_pct: 9.5, // end-2024, from S$2,859B at end-2023
+            inflows_sgd_b: 192, inflows_yoy_pct: 5.6,
+            top_region_stock: 'North America S$875B (27.9% of stock)',
+            finance_share_stock_pct: 65.5,
+            finance_share_inflows_pct: 60.4
+        },
         demand_3q2026_yoy: { // v4.273 MTI Economic Survey 3Q26: expenditure-side growth, year-on-year
             external_demand: 14.7, // strengthening from +13.6% in 2Q26
             domestic_demand_total: 2.7, // slowing from +9.4% in 2Q26

@@ -1778,6 +1778,10 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.wholesale_trade_3q2026.domestic_chemicals_yoy_pct, 90.3, 'domestic chemicals wholesale +90.3% (DOS WTS)');
   assert.equal(cs.SingaporeCurrentState.economy.wholesale_trade_3q2026.domestic_ship_chandlers_yoy_pct, 45.7, 'ship chandlers domestic +45.7%');
   assert.ok(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.main_upward_contributors.includes('Food'), 'income-CPI contributors listed (DOS)');
+  // v4.294 DOS FDI stock/flows 2024
+  assert.equal(cs.SingaporeCurrentState.economy.fdi_2024.stock_sgd_b, 3130, 'FDI stock end-2024 S$3,130B (DOS)');
+  assert.equal(cs.SingaporeCurrentState.economy.fdi_2024.inflows_sgd_b, 192, 'FDI inflows 2024 S$192B');
+  assert.equal(cs.SingaporeCurrentState.economy.fdi_2024.finance_share_stock_pct, 65.5, 'finance share of FDI stock 65.5%');
   // v4.292 STB arrivals by mode of transport Jan-Sep 2026
   assert.equal(cs.SingaporeCurrentState.tourism.arrivals_by_mode_jan_sep_2026.air, 10146142, 'air arrivals Jan-Sep26 10,146,142 (STB IVA)');
   assert.equal(cs.SingaporeCurrentState.tourism.arrivals_by_mode_jan_sep_2026.air_share_pct, 80.2, 'air share 80.2%');
