@@ -52,6 +52,15 @@
   `eval` (CSP-safe), packs can add radio stations and Mission Studio templates. Implemented in
   v4.254 (`ModPacks.js` + phone Mod Packs app).
 
+### Singapore 2026 verified primary-source figures (v4.255)
+- **COE, LTA 9 Dec 2026 exercise**: Cat A S$128,790; Cat B S$128,989; Cat C S$93,001;
+  Cat D S$10,501; Cat E S$128,889 (-5.2% from S$136,000). Source: LTA COE results via
+  littlebigreddot (quota/bids table) and The Online Citizen.
+- **Public transport ridership, 2025 (latest annual, LTA)**: bus 3.841M, MRT 3.490M,
+  LRT 209k average daily = 7.540M combined, +1.09% y/y.
+- **Petrol 95 RON, 12 Dec 2026 pump prices**: Smart Energy S$3.50, Caltex/Shell/SPC S$3.56,
+  Esso/Sinopec S$3.60 per litre (pricehip.sg, checked 12 Dec 2026); S$3.56 used in-game.
+
 ---
 
 ## Date: November 2026

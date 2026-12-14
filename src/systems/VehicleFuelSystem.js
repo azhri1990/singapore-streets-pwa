@@ -18,12 +18,22 @@
  * renderer.
  */
 import { FUEL_STATION_SPOTS } from '../improvements/GltfHeroVehicles.js';
+import { SingaporeCurrentState } from './SingaporeCurrentState.js'; // v4.255 real 95 RON pump price
 
 export { FUEL_STATION_SPOTS };
 
 export const FUEL_STATION_RADIUS = 14;
 export const REFUEL_PER_SECOND = 30;
 export const KM_PER_PERCENT = 6;
+export const TANK_LITRES = 50; // game design tank size (not a measured figure)
+
+/** Refuel cost in SGD for a fuel-percent swing at a given pump price. */
+export function refuelCost(fromFuel, toFuel, pricePerLitre = SingaporeCurrentState.transport.petrol_95_per_litre) {
+    const from = Math.max(0, Math.min(100, Number(fromFuel) || 0));
+    const to = Math.max(0, Math.min(100, Number(toFuel) || 0));
+    const litres = Math.max(0, to - from) / 100 * TANK_LITRES;
+    return Math.round(litres * pricePerLitre * 100) / 100;
+}
 
 /** Fuel burn in percent per second for a speed ratio (0..1) and throttle. */
 export function fuelBurnPerSecond(speedRatio, throttle) {
@@ -94,14 +104,20 @@ export class VehicleFuelSystem {
         if (station && stationary && drive.fuel < 100) {
             if (!this._refueling) {
                 this._refueling = true;
-                this._notify('⛽ REFUELLING', 'Quick stop — pump running.');
+                drive._refuelFrom = drive.fuel;
+                const price = SingaporeCurrentState.transport.petrol_95_per_litre;
+                this._notify('⛽ REFUELLING', `Quick stop — 95 RON at SGD ${price.toFixed(2)}/L.`);
             }
             drive.fuel = Math.min(100, drive.fuel + REFUEL_PER_SECOND * delta);
             if (drive.fuel >= 100) {
                 this._refueling = false;
+                const from = typeof drive._refuelFrom === 'number' ? drive._refuelFrom : 0;
+                const litres = (Math.max(0, 100 - from) / 100 * TANK_LITRES).toFixed(1);
+                const cost = refuelCost(from, 100);
+                delete drive._refuelFrom;
                 drive._fuelCut = false;
                 drive._warn15 = false; drive._warn5 = false; drive._emptyNotified = false;
-                this._notify('⛽ FULL TANK', `100% · about ${Math.round(fuelRangeKm(100))} km of range.`);
+                this._notify('⛽ FULL TANK', `100% · ${Math.round(fuelRangeKm(100))} km · ${litres} L ≈ SGD ${cost.toFixed(2)}.`);
             }
         } else if (this._refueling && (!station || !stationary)) {
             this._refueling = false;

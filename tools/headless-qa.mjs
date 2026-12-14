@@ -155,6 +155,21 @@ if (process.env.QA_DRIVE) {
     returnByValue: true,
   });
   console.log('RADIO:', JSON.stringify(radioRes.result?.result?.value));
+  // v4.255: refuel at an authored station, full tank clears the refuel marker.
+  const refuelRes = await send('Runtime.evaluate', {
+    expression: `(() => {
+      const g = window.__game?.gtaVI; const gc = window.__game;
+      const v = gc?.player?.currentVehicle;
+      if (!v) return { err: 'no vehicle' };
+      v.position.set(38, 0, 24);
+      const d = v.userData.drive;
+      d.speed = 0; d.fuel = 90;
+      for (let i = 0; i < 20; i++) gc.vehicleFuelSystem.update(0.05);
+      return { fuel: Math.round(d.fuel * 10) / 10, refuelFromCleared: d._refuelFrom === undefined, cut: !!d._fuelCut };
+    })()`,
+    returnByValue: true,
+  });
+  console.log('REFUEL:', JSON.stringify(refuelRes.result?.result?.value));
   // v4.253: RydeMe — book, hurry (SGD 5), skip (SGD 100) and arrive.
   const rydeRes = await send('Runtime.evaluate', {
     expression: `(() => {
@@ -195,6 +210,17 @@ if (process.env.QA_DRIVE) {
     returnByValue: true,
   });
   console.log('MODS:', JSON.stringify(modsRes.result?.result?.value));
+  // v4.255: phone footer shows verified 2026 COE + petrol figures.
+  const coeRes = await send('Runtime.evaluate', {
+    expression: `(() => {
+      const g = window.__game?.gtaVI; if (!g) return { err: 'no gtaVI' };
+      g._renderPhoneHome();
+      const txt = g.phonePanel.textContent || '';
+      return { hasCoeA: txt.includes('COE A SGD 128,790'), hasPetrol: txt.includes('95 RON SGD 3.56/L'), len: txt.length };
+    })()`,
+    returnByValue: true,
+  });
+  console.log('COE:', JSON.stringify(coeRes.result?.result?.value));
 }
 
 // Dismiss narrator/intro overlays, let a few more frames land.

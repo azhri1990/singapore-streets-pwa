@@ -68,14 +68,22 @@ export const SingaporeCurrentState = {
         mrt_stations_post_tel5: 149, // v4.246 from 26 Dec 2026: +Bedok South, Sungei Bedok, Xilin (LTA)
         rail_network_km: 271.3, // v4.226 verified Oct 2026 (DOS via Propkaki compilation)
         rail_network_km_post_tel5: 275.6, // v4.246 TEL5 2.1km + DTL3e 2.2km = +4.3km from 26 Dec 2026 (LTA)
-        mrt_daily_rides: 3490000,
+        mrt_daily_rides: 3490000, // 2025 average daily MRT rides (LTA/SingStat M651351)
+        bus_daily_rides: 3841000, // 2025 average daily public-bus rides (LTA)
+        lrt_daily_rides: 209000, // 2025 average daily LRT rides (LTA)
+        public_transport_daily_rides: 7540000, // 2025 combined daily rides, +1.09% y/y (LTA)
         bus_services: 360, // v4.247 ~360 routes (LTA presentation Jun 2026; LTA site: more than 350 daily)
         electric_buses_2026: '660 e-buses (incl. first large e-double-decker order) deploying from end-2026', // v4.216 LTA
         electric_targets: '50% electric bus fleet by 2030, 100% cleaner-energy by 2040',
         taxi_fleet: 11827, // v4.247 LTA vehicle population Sep 2026 (M06B); P2P fleet Oct-26: 11,709
         private_hire: 98621, // v4.247 private-hire cars Sep 2026 (LTA M06B summary; was stale 70,000)
-        coe_category_a: 128790, // v4.227: 9 Dec 2026 exercise (LTA results)
-        coe_category_b: 128989, // v4.227: Cat B back above Cat A
+        coe_category_a: 128790, // 9 Dec 2026 LTA exercise (v4.227; re-verified v4.255)
+        coe_category_b: 128989, // 9 Dec 2026 Cat B back above Cat A
+        coe_category_c: 93001, // 9 Dec 2026 goods vehicles & buses
+        coe_category_d: 10501, // 9 Dec 2026 motorcycles
+        coe_category_e: 128889, // 9 Dec 2026 open category, -5.2% from 136,000
+        coe_round: '2026-12-09',
+        petrol_95_per_litre: 3.56, // 12 Dec 2026 pump price, SGD/L (pricehip: S$3.50 Smart Energy - S$3.60 Esso/Sinopec; majors 3.56)
         erp_gantries: 33,
         erp_note: '33 operational gantries charge until 31 Dec 2026; all 95 removed/modified by Jun 2027',
         erp2_transition: '2027-01-01',

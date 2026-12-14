@@ -1546,6 +1546,27 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   const packedJobs = mods.missionJobsFrom(inst2.installed);
   assert.equal(packedJobs.length, 1, 'installed mission pack yields a job');
   assert.equal(packedJobs[0].done, false, 'packed job starts unfinished');
+  // v4.255 Singapore 2026 transport/COE/petrol figures + cost helpers
+  const tr = cs.SingaporeCurrentState.transport;
+  assert.equal(tr.coe_category_a, 128790, 'COE Cat A 9 Dec 2026 (LTA)');
+  assert.equal(tr.coe_category_b, 128989, 'COE Cat B 9 Dec 2026 (LTA)');
+  assert.equal(tr.coe_category_c, 93001, 'COE Cat C 9 Dec 2026 (LTA)');
+  assert.equal(tr.coe_category_d, 10501, 'COE Cat D 9 Dec 2026 (LTA)');
+  assert.equal(tr.coe_category_e, 128889, 'COE Cat E 9 Dec 2026 (LTA)');
+  assert.equal(tr.coe_round, '2026-12-09', 'COE round date recorded');
+  assert.equal(tr.bus_daily_rides + tr.mrt_daily_rides + tr.lrt_daily_rides, tr.public_transport_daily_rides, '2025 daily rides sum to 7.54M');
+  assert.equal(tr.public_transport_daily_rides, 7540000, '2025 public transport daily rides (LTA)');
+  assert.equal(tr.petrol_95_per_litre, 3.56, '95 RON pump price 12 Dec 2026 (SGD/L)');
+  assert.equal(fuel.TANK_LITRES, 50, 'game tank size 50 L');
+  assert.equal(fuel.refuelCost(0, 100, 3.56), 178, 'empty-to-full = 50 L x 3.56');
+  assert.equal(fuel.refuelCost(50, 100, 3.56), 89, 'half tank = 25 L x 3.56');
+  assert.equal(fuel.refuelCost(80, 20, 3.56), 0, 'no negative refuel cost');
+  const traffic = await import('../src/systems/SingaporeTrafficSystem.js');
+  const trafficSystem = new traffic.SingaporeTrafficSystem({});
+  assert.equal(trafficSystem.calculateCOE('car'), 128790, 'in-game COE car = Cat A');
+  assert.equal(trafficSystem.calculateCOE('motorcycle'), 10501, 'in-game COE motorcycle = Cat D');
+  assert.equal(trafficSystem.calculateCOE('commercial'), 93001, 'in-game COE commercial = Cat C');
+  assert.equal(trafficSystem.calculateCOE('bus'), 128889, 'unknown type falls back to Open category');
   assert.equal(cs.SingaporeCurrentState.demographics.birth_rate, 0.87, 'resident TFR 2025 (v4.229)');
   assert.equal(cs.SingaporeCurrentState.demographics.median_age, 43.6, 'resident median age Jun 2026 (v4.234)');
   assert.equal(cs.SingaporeCurrentState.demographics.ethnic_composition.chinese, 0.739, 'resident ethnic mix Jun 2026');

@@ -6,6 +6,7 @@ import { getSharedAudioContext } from '../core/SharedAudio.js'; // v4.138 radio 
 import { mrtStationsOpenNow } from './MRTTravelSystem.js'; // v4.210 Mission Studio destinations; v4.243 open-now gating
 import { HURRY_TIP, SKIP_SURCHARGE, rideFare, sharedRide, rideDurationSeconds, hurryRemaining, pickLine, DRIVER_LINES, PASSENGER_LINES } from './RydeMe.js'; // v4.253 RydeMe parity
 import { BUILTIN_PACKS, MAX_PACKS, installPack, removePack, parseInstalled, resolvePacks, radioStationsFrom, missionJobsFrom } from './ModPacks.js'; // v4.254 data-only mod packs
+import { SingaporeCurrentState } from './SingaporeCurrentState.js'; // v4.255 verified 2026 COE/petrol footer
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -2379,7 +2380,11 @@ export class GTAVISystems {
             ['💼 Business', 'business', `Passive income · earned SGD ${Math.floor(this._bizEarnings || 0)}`],
         ];
         const body = apps.map(([label, key, sub]) => `<button data-app="${key}" style="min-height:48px;padding:10px 12px;text-align:left;width:100%">${label}<br><span style="color:#a5b4fc;font-size:12px">${sub}</span></button>`).join('')
-            + `<div style="color:#a8ffb0;margin-top:8px">Wallet: SGD ${Math.floor(this.player?.money || 0)} · Bank: SGD ${this.bank.checking} · Savings: SGD ${this.bank.savings}</div>`;
+            + `<div style="color:#a8ffb0;margin-top:8px">Wallet: SGD ${Math.floor(this.player?.money || 0)} · Bank: SGD ${this.bank.checking} · Savings: SGD ${this.bank.savings}</div>`
+            + (() => {
+                const t = SingaporeCurrentState.transport; // v4.255 verified 9 Dec 2026 / 12 Dec 2026
+                return `<div style="color:#94a3b8;font-size:11px;margin-top:4px">SG 2026 · COE A SGD ${t.coe_category_a.toLocaleString('en-SG')} · B ${t.coe_category_b.toLocaleString('en-SG')} · 95 RON SGD ${t.petrol_95_per_litre.toFixed(2)}/L</div>`;
+            })();
         const bind = this._panel('📱 SG Phone', body);
         bind('[data-app]', (el) => {
             const k = el.dataset.app;

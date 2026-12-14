@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SingaporeCurrentState } from './SingaporeCurrentState.js'; // v4.255 live COE premiums
 /**
  * Singapore Traffic System
  * Realistic Singapore traffic: ERP, traffic lights, lane discipline, COE
@@ -128,14 +129,16 @@ export class SingaporeTrafficSystem {
         }
     }
 
-    // COE (Certificate of Entitlement) system
+    // COE (Certificate of Entitlement) system — 9 Dec 2026 LTA premiums.
     calculateCOE(vehicleType) {
-        const coePrices = {
-            'car': 80000,
-            'motorcycle': 10000,
-            'commercial': 60000
+        const t = SingaporeCurrentState.transport;
+        const byType = {
+            car: t.coe_category_a,
+            motorcycle: t.coe_category_d,
+            commercial: t.coe_category_c,
+            open: t.coe_category_e,
         };
-        return coePrices[vehicleType] || 50000;
+        return byType[vehicleType] || t.coe_category_e;
     }
 
     // Traffic density by time of day
