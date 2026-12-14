@@ -366,7 +366,8 @@
   Belgium & Luxembourg 29,801 (+0.7%), South Africa 25,498 (+11.3%),
   Denmark 23,271 (-0.1%), Sweden 22,814 (-1.8%), Finland 20,035 (+4.4%),
   Norway 19,668 (+0.2%), Ireland 19,649 (-9.6%), Israel 18,644 (+8.9%),
-  Saudi Arabia 17,902 (-26.7%).
+  Saudi Arabia 17,902 (-26.7%), Pakistan 14,978 (-7.6%), Mauritius 3,881
+  (+3.9%), Kuwait 2,598 (-62.0%).
 - **Services trade growth by enterprise type, 2024 (DOS STEC)**: SME exports
   +9.9%, imports +5.2% (total +7.5%); non-SME exports +17.0%, imports +18.3%
   (total +17.6%); majority-local enterprises exports +15.5%, imports +13.5%
