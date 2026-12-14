@@ -253,7 +253,13 @@
   (electrical machinery & parts +84.5%), chemicals +20.7%, food & live animals -2.5%.
 - **ERP rates Dec 2026/Jan 2027 (LTA revision, 16 Nov 2026)**: temporary reductions
   at 12 locations across 31 time periods during the December school holidays
-  (23 Nov-31 Dec 2026), reverting 4 Jan 2027; from 4 Jan 2027 rates rise $1.00 at
+  (23 Nov-31 Dec 2026) — AYE before Alexandra; AYE after Jurong Town Hall
+  (set of 3); Southbound CTE before/after Braddell Road & PIE slip (sets of
+  4); Southbound CTE Auxiliary Lane to PIE/Serangoon Rd; Northbound CTE
+  after PIE (set of 2) & before PIE; MCE Eastbound (Central Blvd/Marina Blvd,
+  set of 2); KPE(ECP) after Defu Flyover; PIE (Adam & Mount Pleasant, set of
+  2); PIE (Kallang Bahru & Bendemeer slip, set of 2); Westbound PIE before
+  Eunos Link — reverting 4 Jan 2027; from 4 Jan 2027 rates rise $1.00 at
   congested locations incl. PIE (Kallang Bahru & slip into Bendemeer) 08:30-09:00
   $4→$5 and Northbound CTE before PIE 17:00-17:30 $0→$1; LTA assessing resumption
   of Orchard cordon Saturday ERP next quarter (Saturday speeds below optimal

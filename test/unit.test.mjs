@@ -1863,6 +1863,9 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   // v4.320 LTA ERP Dec-26/Jan-27 changes + DOS PPI components Oct-26
   assert.equal(cs.SingaporeCurrentState.transport.erp_dec2026.school_holiday_reductions.locations, 12, 'ERP Dec school-holiday reductions at 12 locations (LTA)');
   assert.equal(cs.SingaporeCurrentState.transport.erp_dec2026.jan2027_increases[0].to_sgd, 5, 'PIE Bendemeer ERP rises to $5 from 4 Jan 2027');
+  // v4.321 LTA ERP school-holiday reduction locations list
+  assert.equal(cs.SingaporeCurrentState.transport.erp_dec2026.school_holiday_reductions.locations_list.length, 12, 'ERP Dec reductions span 12 named locations (LTA)');
+  assert.ok(cs.SingaporeCurrentState.transport.erp_dec2026.school_holiday_reductions.locations_list.some((l) => l.includes('Jurong Town Hall')), 'AYE Jurong Town Hall in ERP reduction list');
   assert.equal(cs.SingaporeCurrentState.economy.ppi_components_oct2026_yoy_pct.electrical_machinery_parts, 84.5, 'electrical machinery PPI Oct26 +84.5% (DOS via SBR)');
   // v4.293 DOS enterprise services trade growth split 2024
   assert.equal(cs.SingaporeCurrentState.economy.services_trade_by_enterprise_2024.sme_exports_yoy_pct, 9.9, 'SME services exports +9.9% 2024 (DOS STEC)');

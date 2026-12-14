@@ -554,7 +554,8 @@ export const SingaporeCurrentState = {
             pricing_basis: 'congestion-based for now; no immediate distance-based pricing'
         },
         erp_dec2026: { // v4.320 LTA ERP rate revision (release 16 Nov 2026)
-            school_holiday_reductions: { locations: 12, time_periods: 31, from: '2026-11-23', to: '2026-12-31' },
+            school_holiday_reductions: { locations: 12, time_periods: 31, from: '2026-11-23', to: '2026-12-31',
+                locations_list: ['AYE before Alexandra towards City', 'AYE After Jurong Town Hall towards City (Set of 3 Gantries)', 'Southbound CTE before Braddell Road', 'Southbound CTE after Braddell Road and PIE slip road into Southbound CTE (Set of 4 Gantries)', 'Southbound CTE Auxiliary Lane to PIE (Changi)/Serangoon Road', 'Northbound CTE after PIE (Set of 2 Gantries)', 'Northbound CTE before PIE', 'MCE Eastbound before exit to Central Boulevard and at slip road from Marina Boulevard (Set of 2 Gantries)', 'KPE(ECP) after Defu Flyover', 'PIE (Adam and Mount Pleasant) (Set of 2 Gantries)', 'PIE (Kallang Bahru & Slip road into Bendemeer) (Set of 2 Gantries)', 'Westbound PIE before Eunos Link'] }, // v4.321 LTA release tables
             jan2027_increases: [
                 { location: 'PIE (Kallang Bahru & slip road into Bendemeer)', time: '08:30-09:00', from_sgd: 4, to_sgd: 5 },
                 { location: 'Northbound CTE before PIE', time: '17:00-17:30', from_sgd: 0, to_sgd: 1 }
