@@ -1788,6 +1788,9 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   // v4.298 DOS income-group transport weights + transport inflation 1H26
   assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.transport_weights_per_10000.lowest20, 875, 'transport basket weight L20 875/10,000 (DOS)');
   assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.transport_inflation_1h2026_pct.middle60, 6.1, 'transport inflation M60 +6.1% 1H26');
+  // v4.299 DOS income-group division inflation 1H26
+  assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.division_yoy_1h2026_pct.health.highest20, 4.4, 'health CPI H20 +4.4% 1H26 (DOS)');
+  assert.equal(cs.SingaporeCurrentState.economy.cpi_income_groups_1h2026.division_yoy_1h2026_pct.education.lowest20, -3.6, 'education CPI L20 -3.6% 1H26');
   // v4.296 DOS services imports 2024
   assert.equal(cs.SingaporeCurrentState.economy.services_trade_2024.imports_sgd_b, 487.6, 'services imports 2024 S$487.6B (DOS TIS)');
   assert.equal(cs.SingaporeCurrentState.economy.services_trade_2024.imports_yoy_pct, 12.7, 'services imports +12.7% y/y');
