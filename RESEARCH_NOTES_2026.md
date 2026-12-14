@@ -361,7 +361,8 @@
   Hong Kong 247,627 (-6.6%), France 149,906 (-5.3%), New Zealand 123,435
   (-1.1%), Canada 113,693 (+0.9%), Bangladesh 105,293 (-9.3%), Italy
   78,689 (-4.5%), Netherlands 74,934 (-0.4%), Switzerland 69,412 (-2.4%),
-  UAE 66,226 (-15.4%), Spain 53,525 (-15.3%).
+  UAE 66,226 (-15.4%), Spain 53,525 (-15.3%), Russian Federation 51,010
+  (-0.1%), Sri Lanka 50,879 (+0.3%), Brunei Darussalam 37,937 (-3.5%).
 - **Services trade growth by enterprise type, 2024 (DOS STEC)**: SME exports
   +9.9%, imports +5.2% (total +7.5%); non-SME exports +17.0%, imports +18.3%
   (total +17.6%); majority-local enterprises exports +15.5%, imports +13.5%
