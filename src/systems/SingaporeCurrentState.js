@@ -113,6 +113,7 @@ export const SingaporeCurrentState = {
             ulc_retail_yoy: 7.0
         },
         mas_core_forecast_2027_avg: '1.5-2.5% (MAS Oct 2026 statement; core picks up in Q1 2027, eases from mid-2027)',
+        mas_policy_oct2026: 'maintained prevailing rate of appreciation of S$NEER band, no change to width/centre (MAS MPS, 14 Oct 2026; July review had raised appreciation very slightly)',
         budget_2027: { // v4.266 MOF: Budget 2027 to be presented Feb 2027; pre-Budget consultation 12 Nov 2026-6 Jan 2027
             presentation: 'February 2027',
             consultation: '12 Nov 2026 - 6 Jan 2027'
@@ -146,6 +147,14 @@ export const SingaporeCurrentState = {
         hdb_rpi_qoq: -0.1, // third consecutive quarterly fall (Q1 -0.1%, Q2 -0.3%, Q3 -0.1%)
         hdb_rpi_peak: 203.7, // Q3 2025 peak
         hdb_resale_transactions_q3_2026: 7645, // +19.5% q/q from 6,396; +5.9% y/y (HDB)
+        ura_private_q3_2026: { // v4.270 URA final Q3 2026 stats (23 Oct 2026); index base Q1 2009=100
+            price_index: 222.5, price_qoq_pct: 1.4, price_yoy_pct: 3.4,
+            rental_index: 164.5, rental_qoq_pct: 1.3 // after +0.7% in Q2 2026
+        },
+        hdb_resale_nov_2026: { // v4.270 99.co flash compilation of HDB registrations, Nov 2026
+            transactions: 2063, transactions_oct: 2178, // -5.3% m/m, 4th consecutive monthly fall; +23.2% vs Nov 2025
+            price_change_mom_pct: 0.6
+        },
         bto_waiting_time: 3.5, // years
         home_ownership: 0.89,
         new_towns: ['Tengah', 'Punggol', 'Sengkang'],

@@ -166,6 +166,15 @@
 - **MAS inflation outlook (Oct 2026 statement)**: MAS Core projected to average 1.5-2.0%
   in 2026 and 1.5-2.5% in 2027, picking up in Q1 2027 before easing from mid-2027;
   imported inflation expected to ease over 2027 as supply disruptions fade.
+- **Private property 3Q 2026 (URA final stats, 23 Oct 2026)**: price index 222.5
+  (Q1 2009=100), +1.4% q/q and +3.4% y/y; rental index 164.5, +1.3% q/q (after +0.7% in 2Q).
+- **HDB resale Nov 2026 (flash compilation of HDB registrations)**: 2,063 transactions
+  (Oct: 2,178; -5.3% m/m, fourth consecutive monthly fall; +23.2% vs Nov 2025);
+  resale prices +0.6% m/m.
+- **MAS policy stance Oct 2026 (MPS, 14 Oct 2026)**: maintained the prevailing rate of
+  appreciation of the S$NEER policy band with no change to width or centre, after a very
+  slight increase in appreciation in July 2026; the S$NEER had strengthened modestly
+  within the upper half of the appreciating band.
 - **Changi Airport traffic (CAG, Oct 2026 release)**: 58.3M passenger movements
   Jan-Oct 2026 (6.02M in October); Jan-Sep 52.2M, +0.4% y/y and +3.4% vs 2019;
   Q3 2026 17.4M, +0.4% y/y. T5 design capacity 50M, opening mid-2030s.
