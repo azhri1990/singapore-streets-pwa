@@ -107,7 +107,7 @@ test('res governor: target-relative steps at 60 and 30', () => {
   assert.equal(AUTO_RES_FLOOR, 0.55);
 });
 
-test('res caps: 1600 mobile / 1920 ultra, floor pr at governor floor', () => {
+test('res caps: tiered 1024 low / 1600 mid / 2560 high (v4.344), floor pr at governor floor', () => {
   const inst = Object.create(GraphicsUpgradeSystem.prototype);
   let captured = null;
   const savedWindow = globalThis.window, savedLS = globalThis.localStorage;
@@ -121,8 +121,11 @@ test('res caps: 1600 mobile / 1920 ultra, floor pr at governor floor', () => {
     return captured;
   };
   const close = (a, b) => Math.abs(a - b) < 1e-9;
-  assert.ok(close(run({ dpr: 3.25 }, 720, 3.25, '1'), 1600 / 720));
-  assert.ok(close(run({ dpr: 2, ssao: true }, 1170, 2, '1'), 1920 / 1170));
+  // tier derived from preset.dpr when qualityManager.quality absent (mock)
+  assert.ok(close(run({ dpr: 3.25 }, 720, 3.25, '1'), 3.25), 'high tier: 2560 cap does not bind at dpr 3.25/720css');
+  assert.ok(close(run({ dpr: 2, ssao: true }, 1170, 2, '1'), 2), 'high tier dpr2 under 2560 cap');
+  assert.ok(close(run({ dpr: 1.5 }, 800, 3.25, '1'), 1.5), 'mid tier: dpr 1.5 under 1600 cap');
+  assert.ok(close(run({ dpr: 1 }, 800, 3.25, '1'), 1), 'low tier: dpr 1 under 1024 cap');
   assert.ok(close(run({ dpr: 3.25 }, 720, 3.25, '1', AUTO_RES_FLOOR), 3.25 * 0.55));
   globalThis.window = savedWindow; globalThis.localStorage = savedLS;
 });
@@ -647,7 +650,7 @@ test('parseBrightness clamps + defaults (v4.93)', () => {
   assert.equal(qm.game.renderer.toneMappingExposure, 0.8, 'applyBrightness drives exposure');
 });
 
-test('applyPreset caps internal width at 1600px on mobile presets (v4.94)', () => {
+test('applyPreset caps internal width tiered (v4.94, tiered v4.344)', () => {
   globalThis.window = { devicePixelRatio: 3.25, innerWidth: 800, innerHeight: 400 };
   try {
     let seen = null;
@@ -660,7 +663,7 @@ test('applyPreset caps internal width at 1600px on mobile presets (v4.94)', () =
       realisticGraphics: { syncComposer: () => {} },
     };
     qm.applyPreset();
-    assert.equal(seen, 2, 'min(3.25 dpr, 3.25 device, 1600/800=2 cap) = 2');
+    assert.equal(seen, 3.2, 'high tier: min(3.25 dpr, 3.25 device, 2560/800=3.2 cap) = 3.2 (v4.344)');
   } finally {
     delete globalThis.window;
   }

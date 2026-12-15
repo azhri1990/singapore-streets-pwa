@@ -888,7 +888,11 @@ export class GraphicsUpgradeSystem {
             // 1920px on the desktop-class ultra preset (ssao). Beats the
             // high-preset DPR raise to 3.25 on 520dpi screens.
             const cssW = window.innerWidth || 1280;
-            const capPx = this.game.qualityManager?.get?.()?.ssao ? 1920 : 1600;
+            // v4.344: tiered caps (see QualityManager.applyPreset) - a flat
+            // 1600px cap made high render identically to mid on phones.
+            const _qm = this.game.qualityManager;
+            const _tier = _qm?.quality || ((_qm?.get?.()?.dpr || 1) >= 2 ? 'high' : (_qm?.get?.()?.dpr || 1) >= 1.25 ? 'mid' : 'low');
+            const capPx = (_tier === 'high' || _tier === 'ultra') ? 2560 : _tier === 'mid' ? 1600 : 1024;
             const cap = capPx / cssW;
             const pr = Math.min(base * (isNaN(user) ? 1 : user) * (this._autoResScale || 1), cap);
             this.game.renderer?.setPixelRatio(Math.max(pr, 0.5));

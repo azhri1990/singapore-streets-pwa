@@ -187,7 +187,11 @@ export class QualityManager {
     // previously the cap only applied inside the governor, so boot and
     // preset switches ran uncapped (e.g. DPR-lifted 3.25) until it stepped.
     {
-      const capPx = preset.ssao ? 1920 : 1600;
+      // v4.344: tiered width caps - the old flat 1600px cap collapsed
+      // mid (DPR 1.5) and high (DPR 2) to the same effective resolution
+      // on typical phones (~1.48x), so High looked like Mid and Mid
+      // like Low once the governor shed. Caps now scale with tier.
+      const capPx = (this.quality === 'high' || this.quality === 'ultra') ? 2560 : this.quality === 'mid' ? 1600 : 1024;
       const cap = capPx / (window.innerWidth || 1280);
       renderer.setPixelRatio(Math.max(0.5, Math.min(preset.dpr, window.devicePixelRatio, cap)));
     }
