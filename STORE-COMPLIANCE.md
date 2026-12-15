@@ -30,7 +30,7 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
 | Target API 35 (Android 15) | OK | `aapt2 dump badging`: targetSdkVersion 35 |
 | 64-bit native libs | N/A | Pure WebView shell; no native `.so` — Play requires 64-bit only when native code is shipped `[verify: policy still N/A for pure-WebView]` |
 | Permissions declared & justified | OK (2 only) | INTERNET, ACCESS_NETWORK_STATE; no others |
-| Data safety section | TODO at submission | App fetches public Singapore statistics (DOS/LTA/CAAS/NEA/URA/PUB/EMA); no user accounts, no PII collected, no ads SDK, no analytics. Declare: data collected = none; data shared = none; encrypted in transit = HTTPS |
+| Data safety section | DRAFT READY | `STORE-LISTING.md` holds the console-ready answers: data collected = none; data shared = none; encrypted in transit = HTTPS; user-initiated fetches (public stats, optional Spotify SDK, optional mod packs, CDN models SHA-256-verified). Paste into Play Console / App Store privacy labels at submission |
 | Privacy policy URL | OK (published) | `public/privacy.html` ships in `dist/` via the Pages workflow; live at `https://azhri1990.github.io/singapore-streets-pwa/privacy.html` (verified HTTP 200 after deploy). Covers: no collection/accounts/analytics, HTTPS public-stats fetches, optional Spotify SDK + mod-pack fetches (user-initiated), on-device saves/PIN, the 2 permissions |
 | Content rating (IARC) | TODO | Open-world driving, mild violence (wanted/police systems), no gambling content. Expect PEGI 12 / ESRB Teen territory `[verify questionnaire at submission]` |
 | Ads declaration | N/A | No ads SDK linked |
@@ -40,7 +40,7 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
 | Feature graphic 1024×500 | OK | `store-assets/feature-graphic-1024x500.png` |
 | Screenshots (min 2 phone) | OK with caveat | 4 store screenshots exist; HUD/phone/SG-Data shots predate the intro redesign — refresh post-intro captures (headless capture at 1280×720 times out under llvmpipe; needs device or low-load window) |
 | App icon 512×512 | OK | 512² + 192² adaptive/maskable icons shipped |
-| Short + full description | TODO | Draft from COMPARISON.md positioning (mobile-first SG open world, no sign-in) |
+| Short + full description | DRAFT READY | `STORE-LISTING.md`: short (≤80 chars) + full descriptions from COMPARISON.md positioning (mobile-first SG open world, no sign-in, no ads) plus IARC rating basis |
 | Release notes | TODO per release | COMPARISON.md changelog is the source |
 
 ## Apple App Store (secondary; no iOS build yet)

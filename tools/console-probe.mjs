@@ -12,6 +12,8 @@
 //                       reported separately: llvmpipe artifact, does not gate)
 //   --strict            exit 1 when anything was logged before capture
 // Env: CHROME_BIN overrides the Chromium binary path.
+// Env: PROBE_SIZE=WxH overrides the capture window (default 300,500;
+// store screenshots use 800,450 — larger windows timeout under load).
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -50,7 +52,7 @@ const chrome = spawn(CHROME, [
   '--no-sandbox', '--disable-dev-shm-usage', '--ignore-gpu-blocklist',
   '--use-angle=gles-egl', '--enable-unsafe-swiftshader', // Mesa llvmpipe (SwiftShader Vulkan fails VALIDATE)
   `--user-data-dir=/data/data/com.termux/files/usr/tmp/opencode/probe-profile-${Date.now()}`,
-  '--window-size=300,500', 'about:blank',
+  `--window-size=${process.env.PROBE_SIZE || '300,500'}`, 'about:blank',
 ], { stdio: 'ignore' });
 
 async function waitJson(url, tries = 40) {
