@@ -1630,6 +1630,8 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.transport.fare_review_2026.granted_pct, 7.0, 'FRE 2026 granted +7.0% (PTC primary, v4.326)');
   assert.equal(cs.SingaporeCurrentState.transport.fare_review_2026.adult_card_cents.over_3_2km, 13, 'FRE 2026 adult card +13c over 3.2km');
   assert.equal(cs.SingaporeCurrentState.transport.fare_review_2026.effective, '2026-12-26', 'FRE 2026 fares effective 26 Dec 2026');
+  assert.equal(cs.SingaporeCurrentState.transport.utility_tariffs_q4_2026.electricity_ex_gst_cents_per_kwh, 28.59, 'Q4-26 electricity tariff ex-GST (SP primary, v4.327)');
+  assert.equal(cs.SingaporeCurrentState.current_prices_2026.electricity_kwh, 0.2859, 'electricity_kwh corrected to exact Q4-26 rate');
   assert.equal(cs.SingaporeCurrentState.transport.tel_length_km_after, 42.8, 'TEL 42.8 km after opening');
   assert.equal(cs.SingaporeCurrentState.transport.tel5_time_saved_min, 25, 'up to 25 minutes saved');
   // v4.262 LTA journey times + STB Q1 2026 hotel performance

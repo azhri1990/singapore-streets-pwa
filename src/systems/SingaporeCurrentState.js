@@ -532,6 +532,12 @@ export const SingaporeCurrentState = {
             monthly_passes: 'unchanged', wtcs_card: 'no change', pt_vouchers_sgd: 80,
             effective: '2026-12-26'
         },
+        utility_tariffs_q4_2026: { // v4.327 SP Group release 30 Sep 2026 (spgroup.com.sg primary), wef 1 Oct-31 Dec 2026
+            electricity_ex_gst_cents_per_kwh: 28.59, // down 3.32c (-10.4%) from Q3 31.91c
+            electricity_incl_gst_cents_per_kwh: 31.16, // incl 9% GST
+            gas_ex_gst_cents_per_kwh: 21.45,
+            hdb_4room_avg_monthly_bill_delta_sgd: -12.99 // before GST, vs Q3 2026
+        },
         mrt_daily_rides: 3490000, // 2025 average daily MRT rides (LTA/SingStat M651351)
         bus_daily_rides: 3841000, // 2025 average daily public-bus rides (LTA)
         lrt_daily_rides: 209000, // 2025 average daily LRT rides (LTA)
@@ -752,7 +758,7 @@ export const SingaporeCurrentState = {
         'petrol_95': 2.85,
         'hdb_4room_resale': 550000,
         'condo_median': 1800000,
-        'electricity_kwh': 0.28,
+        'electricity_kwh': 0.2859, // v4.327 Q4 2026 household tariff ex-GST (SP Group); was rounded 0.28
         'mobile_plan': 30,
         'netflix': 15,
         'spotify': 10

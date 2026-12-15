@@ -796,5 +796,10 @@ Integrates 14 specialized agents:
   adult card +12c (≤3.2km) / +13c (>3.2km), concession card +5c,
   adult cash +20c, concession cash +10c, monthly passes unchanged,
   PT Vouchers $60→$80; effective 26 Dec 2026.
+- **SP Group Q4 2026 tariffs** (spgroup.com.sg, 30 Sep 2026):
+  electricity household 28.59c/kWh ex-GST (31.16c incl GST),
+  down 3.32c from Q3's 31.91c; gas 21.45c/kWh ex-GST; HDB
+  4-room avg bill -$12.99 before GST. Q1 2027 tariff not yet
+  announced at primary (secondary estimate only - unwired).
 - **Pending-primaries probe:** tools/primary/probe_pending.py
   (DOS CPI / LTA COE / CAAS / NEA in one command).
