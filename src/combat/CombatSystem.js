@@ -161,7 +161,7 @@ export class CombatSystem {
     _autoAimAttack(weapon) {
         try {
             const mgc = this.game.mobileGTAControls;
-            if (!mgc?.isMobile || mgc._settings?.autoAim !== true) return false;
+            if (!mgc?.isMobile || mgc._settings?.autoAim === false) return false; // v4.350: default ON (undefined = on)
             const entries = [];
             this.game.scene.traverse((obj) => {
                 if (obj.userData?.health && obj !== this.game.player?.mesh && obj.position) {

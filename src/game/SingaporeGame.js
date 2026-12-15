@@ -134,6 +134,17 @@ export class SingaporeGame {
         
         this.atmosphere = new SingaporeAtmosphere(this.scene);
         this.qualityManager = new QualityManager(this);
+        // v4.350 (DESIGN audit): explicit pause on hide (was incidental via
+        // rAF starvation while setInterval systems kept running). Flag
+        // distinguishes visibility-pause from Settings pause so showing
+        // the tab never unpauses behind an open menu.
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                if (!this._paused) { this._visPaused = true; this.pause(); }
+            } else if (this._visPaused) {
+                this._visPaused = false; this.resume();
+            }
+        });
         this.realisticGraphics = new RealisticGraphics(this);
         this.progression = new ProgressionSystem(this); // v4.129: was constructed twice (first instance leaked)
         try { this.progression.load(); } catch (e) { /* ignore */ } // v4.197: save blob was never loaded

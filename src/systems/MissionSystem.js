@@ -126,6 +126,7 @@ export class MissionSystem {
         mission.checkpointIndex += 1;
         if (mission.checkpointIndex >= mission.checkpoints.length) return this.complete();
         this.createMarker(mission.checkpoints[mission.checkpointIndex]);
+        this.game.saveSystem?.save(); // v4.350: checkpoint actually checkpoints (was autosave-only, up to 60s rollback)
         this.renderHUD();
         this.game.showNotification?.('✓ CHECKPOINT', `Checkpoint ${mission.checkpointIndex}/${mission.checkpoints.length} reached.`);
     }

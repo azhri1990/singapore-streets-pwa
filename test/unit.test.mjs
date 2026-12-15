@@ -735,6 +735,20 @@ test('applyGraphics wires brightness + fov to QM/camera (v4.347)', () => {
   assert.equal(projUpdated, 1, 'projection updated');
 });
 
+test('DESIGN quick wins: auto-aim default, checkpoint save, visibility pause, dead-zone (v4.350)', () => {
+  const mgc = readFileSync(new URL('../src/improvements/MobileGTAControls.js', import.meta.url), 'utf8');
+  assert.ok(mgc.includes('autoAim: true'), 'touch settings merge autoAim default');
+  assert.ok(mgc.includes('_driveByHeld = false'), 'visibility clear resets held flags');
+  assert.ok(mgc.includes('safe-area-inset-left, 0px'), 'applySettings preserves safe-area insets');
+  const cs = readFileSync(new URL('../src/combat/CombatSystem.js', import.meta.url), 'utf8');
+  assert.ok(cs.includes("autoAim === false"), 'combat gate defaults auto-aim ON');
+  const ms = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');
+  const rcIdx = ms.indexOf('reachCheckpoint()');
+  assert.ok(ms.slice(rcIdx, rcIdx + 600).includes('saveSystem?.save()'), 'reachCheckpoint persists immediately');
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(sg.includes('_visPaused'), 'visibility pause wired in SingaporeGame');
+});
+
 test('visual style: modern default + SA segmented control (v4.348)', () => {
   const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
   assert.ok(gu.includes("localStorage.getItem('sg-classic-lighting') === '1'"), 'classicLighting defaults OFF (modern) unless saved SA choice');

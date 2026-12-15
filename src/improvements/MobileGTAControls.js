@@ -21,13 +21,24 @@ export class MobileGTAControls {
         if (this.isMobile) {
             this.setupMobileControls();
         }
+        // v4.350: clear held touch state on hide (missed pointercancel must
+        // not leave joystick/throttle stuck on resume).
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) { this.joystickActive = false; this._sprintHeld = false; this._driveByHeld = false; }
+            });
+        }
     }
 
     loadSettings() {
+        // v4.350 (DESIGN audit): merge defaults UNDER stored JSON - fresh
+        // installs previously had no autoAim key, so the combat gate
+        // (=== true) silently disabled auto-aim out of the box.
+        const defaults = { autoAim: true, joystickSize: 120, joystickOpacity: 0.5, buttonScale: 1.0, mirrorMode: false };
         try {
-            return JSON.parse(localStorage.getItem('sg-touch') || '{}');
+            return { ...defaults, ...JSON.parse(localStorage.getItem('sg-touch') || '{}') };
         } catch {
-            return {};
+            return { ...defaults };
         }
     }
 
@@ -59,12 +70,14 @@ export class MobileGTAControls {
             this.joystick.style.width = `${size}px`;
             this.joystick.style.height = `${size}px`;
             this.joystick.style.background = `rgba(0, 0, 0, ${opacity})`;
-            this.joystick.style.left = `${pos.x}px`;
-            this.joystick.style.bottom = `${pos.y}px`;
+            // v4.350: preserve safe-area insets (was clobbered to plain px,
+            // losing notch/home-indicator clearance from createJoystick).
+            this.joystick.style.left = `calc(${pos.x}px + env(safe-area-inset-left, 0px))`;
+            this.joystick.style.bottom = `calc(${pos.y}px + env(safe-area-inset-bottom, 0px))`;
 
             if (mirror) {
                 this.joystick.style.left = 'auto';
-                this.joystick.style.right = `${pos.x}px`;
+                this.joystick.style.right = `calc(${pos.x}px + env(safe-area-inset-right, 0px))`;
             }
         }
 
@@ -628,9 +641,13 @@ export class MobileGTAControls {
             _mgEuler.set(0, player.rotation.y, 0);
             const forward = _mgFwd.set(0, 0, -1).applyEuler(_mgEuler);
             const right = _mgRight.set(1, 0, 0).applyEuler(_mgEuler);
+            // v4.350: 0.12 dead-zone on foot (was raw - 2px drift = creep;
+            // stick-steering already had one, on-foot stick did not)
+            const _jx = Math.abs(this.joystickInput.x) > 0.12 ? this.joystickInput.x : 0;
+            const _jy = Math.abs(this.joystickInput.y) > 0.12 ? this.joystickInput.y : 0;
             const moveDir = _mgMoveDir.set(0, 0, 0);
-            moveDir.addScaledVector(forward, -this.joystickInput.y);
-            moveDir.addScaledVector(right, this.joystickInput.x);
+            moveDir.addScaledVector(forward, -_jy);
+            moveDir.addScaledVector(right, _jx);
             // Auto-sprint: push the stick to the edge (GTA SA mobile style) or hold 🏃
             const stickMag = Math.hypot(this.joystickInput.x, this.joystickInput.y);
             const sprinting = this._sprintHeld || stickMag > 0.92;

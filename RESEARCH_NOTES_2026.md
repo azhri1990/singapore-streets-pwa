@@ -866,6 +866,11 @@ Integrates 14 specialized agents:
   false) - now tier-gated with unit-box batching.
   Hero tris recount: lod0 8.5-10.1k (PASS <25k) - the
   ~40k audit figure miscounted non-indexed verts.
+- **DESIGN audit quick wins (v4.350):** auto-aim default
+  was silently OFF on fresh touch installs (gate ===
+  true vs missing key); checkpoints now save on reach;
+  visibilitychange wires the previously dead
+  pause()/resume() API; on-foot stick dead-zone 0.12.
 - **Tobacco excise +20%** (Budget 2026; Customs primary
   $0.589/g): cigarettes 49.1c -> 58.9c/stick from
   12 Feb 2026, all tobacco products +20%.
