@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.359 local build.
+Singapore Streets figures are from the v4.360 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.359 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.360 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 42730083 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 42730089 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4572,6 +4572,20 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.360 (S520 test-harness hang fix + title store shot):
+  `test:unit` got `--test-force-exit`: the suite's event loop
+  never drained (pre-existing stray handle), so every run
+  ended in a cancelled/hung runner that blocked pipeline
+  sequencing. Suite now exits clean: 181 pass / 0 fail /
+  0 cancelled. Title store screenshot refreshed from a fresh
+  headless capture (post-intro resting frame, 1280x720,
+  variance 799). HUD/phone/SGData headless captures still
+  stall in swiftshader at 1280x720 (120s CDP timeouts) -
+  documented tooling limit, existing shots kept.
+  Tests: unit 181 pass/0 fail/0 cancelled (clean exit),
+  build OK, integration PASS (4.360/code 660). APK
+  42730089 B, SHA-256
+  `6d43ff49195fa151310c6215f550daa88c553eafa3c1e5bf6239e1f2cd414cac`.
 - v4.359 (S519 ART slice 2 vehicle stragglers):
   Remaining 13 vehicle LOD2s at 5.0k-7.4k tris decimated to
   3.65k-4.02k (farm-tractor 7368->3670, cruiser-motorcycle
