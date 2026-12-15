@@ -1656,6 +1656,7 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.family_support.medisave_grant_newborns.born_from_2025_04_01, 5000, 'MGN $5,000 for births from 1 Apr 2025');
   assert.equal(cs.SingaporeCurrentState.economy.tobacco_excise_2026.cigarettes_new_cents_per_stick, 58.9, 'cigarette excise 58.9c/stick from 12 Feb 2026 (Customs primary, v4.341)');
   assert.equal(cs.SingaporeCurrentState.economy.silver_support.quarterly_by_flat_pchi_le_1500_and_above.one_two_room[0], 1080, 'Silver Support 1-2 room top tier $1,080/qtr (CPFB primary, v4.342)');
+  assert.equal(cs.SingaporeCurrentState.economy.skillsfuture_credit.mid_career_age40_sgd, 4000, 'SkillsFuture Mid-Career $4,000 from May 2024 (SSG/MOE, v4.343)');
   assert.equal(cs.SingaporeCurrentState.transport.tel_length_km_after, 42.8, 'TEL 42.8 km after opening');
   assert.equal(cs.SingaporeCurrentState.transport.tel5_time_saved_min, 25, 'up to 25 minutes saved');
   // v4.262 LTA journey times + STB Q1 2026 hotel performance

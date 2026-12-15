@@ -845,6 +845,9 @@ Integrates 14 specialized agents:
 - **Silver Support** (CPFB primary): quarterly
   $1,080/$860/$650/$430 by flat (PCHI<=1,500; half above
   to $2,300 cap); +20% from Jan 2025, ~290k seniors.
+- **SkillsFuture Credit** (SSG/MOE): Opening $500 at
+  25+ (non-expiring); Mid-Career $4,000 at 40+ from
+  May 2024; 2020 one-off top-ups expired Dec 2025.
 - **CSP unsafe-eval exception (v4.333):** Basis Universal
   transcoder (Emscripten embind) builds invokers with the
   Function constructor in its blob worker; script-src now
