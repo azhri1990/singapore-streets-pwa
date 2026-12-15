@@ -38,7 +38,7 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
 | Signing | OK | R8 release build, signer cert MD5 pinned `53a04916aa787726207fb11c61285fe8`; credentials only in gitignored `keystore.properties`; Play App Signing enrollment at submission |
 | AAB for Play | OK (built) | `build-apk.sh --aab` emits `base.aab` (44 MB) via bundletool 1.18.3: proto-format relink (`aapt2 link --proto-format`, bundle-layout single base module) + `build-bundle` + `validate` clean, manifest 661/4.361 verified via `dump manifest`. Local `.apks` generation is blocked on-device (bundletool's embedded glibc aapt2 cannot run on Termux) — Play App Signing generates split APKs server-side at upload, which is the store path. Keystore password stays out of the bundle (AAB uploaded unsigned, signed by Play) |
 | Feature graphic 1024×500 | OK | `store-assets/feature-graphic-1024x500.png` |
-| Screenshots (min 2 phone) | OK with caveat | 4 store screenshots exist; HUD/phone/SG-Data shots predate the intro redesign — refresh post-intro captures (headless capture at 1280×720 times out under llvmpipe; needs device or low-load window) |
+| Screenshots (min 2 phone) | OK with caveat | 4 store screenshots exist; HUD/phone/SG-Data shots predate the intro redesign. Passive headless capture now WORKS (`tools/store-shot.mjs`: navigate → silent wait → one evaluate → settle → pause → capture; active harness starves on llvmpipe). Frames captured at 800×450 `?q=low` daytime; close-range vantages vetted by luminance/variance before promotion — fog/skywall frames rejected, stale shots kept |
 | App icon 512×512 | OK | 512² + 192² adaptive/maskable icons shipped |
 | Short + full description | DRAFT READY | `STORE-LISTING.md`: short (≤80 chars) + full descriptions from COMPARISON.md positioning (mobile-first SG open world, no sign-in, no ads) plus IARC rating basis |
 | Release notes | TODO per release | COMPARISON.md changelog is the source |
@@ -71,7 +71,7 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
 2. ~~**Privacy policy URL**~~ ✅ published (GitHub Pages `/privacy.html`,
    verified live); data-safety / privacy-label declarations remain for
    the submission console.
-3. **Refreshed screenshots** post-intro (device capture or low-load headless).
+3. **Refreshed screenshots** post-intro (`tools/store-shot.mjs` passive path; promote only vetted frames over the Dec-15 HUD/phone/SGData set).
 4. **IARC/age-rating questionnaires** + descriptions.
 5. **iOS spike decision** (Capacitor wrap) — separate gate, needs explicit go.
 6. **CDN district chunking** — plan in `STORE-CDN-PLAN.md`; gates any
