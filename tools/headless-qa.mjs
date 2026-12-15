@@ -70,7 +70,16 @@ ws.onmessage = (ev) => {
   else if (PROBE && m.method === 'Network.loadingFailed') errors.push(`NETFAIL(${m.params.type}): ${m.params.errorText}`);
   else if (PROBE && m.method === 'Network.responseReceived' && m.params.response.status >= 400) errors.push(`HTTP ${m.params.response.status}: ${m.params.response.url.slice(-140)}`);
 };
-const send = (method, params = {}) => new Promise(res => { const id = ++seq; pending.set(id, res); ws.send(JSON.stringify({ id, method, params })); });
+// v4.336: per-call CDP timeout (env QA_CDP_TIMEOUT_MS, default 120s) so a
+// busy swiftshader main thread yields a FAIL verdict instead of hanging
+// the whole harness until the outer timeout kills it.
+const CDP_TIMEOUT_MS = Number(process.env.QA_CDP_TIMEOUT_MS || 120000);
+const send = (method, params = {}) => new Promise(res => {
+  const id = ++seq;
+  const timer = setTimeout(() => { if (pending.delete(id)) { errors.push(`CDP TIMEOUT ${method} after ${CDP_TIMEOUT_MS}ms`); res({ timeout: true, result: { result: { value: undefined } } }); } }, CDP_TIMEOUT_MS);
+  pending.set(id, (m) => { clearTimeout(timer); res(m); });
+  try { ws.send(JSON.stringify({ id, method, params })); } catch (e) { clearTimeout(timer); pending.delete(id); errors.push(`CDP SEND FAIL ${method}: ${String(e).slice(0, 120)}`); res({ timeout: true, result: { result: { value: undefined } } }); }
+});
 
 await send('Page.enable');
 await send('Runtime.enable');
