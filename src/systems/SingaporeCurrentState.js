@@ -286,6 +286,11 @@ export const SingaporeCurrentState = {
                 jul2027: { principal_specialist: 3935, supervisor: 3875, senior_specialist: 3620 }
             }
         },
+        lqs_2026: { // v4.332 MOM LQS page + parliamentary answer (mom.gov.sg): raised 1 Jul 2026 under Budget 2026
+            full_time_monthly_sgd: 1800, previous_full_time_sgd: 1600,
+            part_time_hourly_sgd: 10.5, effective: '2026-07-01',
+            note: 'minimum salary for locals in firms hiring foreign workers; ~6th percentile of resident FT wages'
+        },
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
         income_p20: 3270, // 20th percentile incl employer CPF, +3.4% y/y (from 3,164)
