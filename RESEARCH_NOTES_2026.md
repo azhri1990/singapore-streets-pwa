@@ -801,5 +801,11 @@ Integrates 14 specialized agents:
   down 3.32c from Q3's 31.91c; gas 21.45c/kWh ex-GST; HDB
   4-room avg bill -$12.99 before GST. Q1 2027 tariff not yet
   announced at primary (secondary estimate only - unwired).
+- **CPF rates from 1 Jan 2027** (CPFB primary PDF
+  jan2027cpfcontributionrates.pdf): OW ceiling $8,000;
+  total rates <=55: 37% (ee 20%), >55-60: 35.5% (ee 19%),
+  >60-65: 26% (ee 13%), >65-70: 16.5% (ee 7.5%), >70: 12.5%
+  (ee 5%); senior increase +1.5pp/+1.0pp reaching target
+  rates, extra to RA up to FRS.
 - **Pending-primaries probe:** tools/primary/probe_pending.py
   (DOS CPI / LTA COE / CAAS / NEA in one command).

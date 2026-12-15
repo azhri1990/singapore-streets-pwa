@@ -251,6 +251,15 @@ export const SingaporeCurrentState = {
             consultation: '12 Nov 2026 - 6 Jan 2027'
         },
         inflation: 0.9, // v4.235 CPI-All Items full-year 2025 (DOS; was stale 2.5)
+        cpf_rates_jan2027: { // v4.328 CPFB primary rate table (jan2027cpfcontributionrates.pdf), citizens/SPR 3rd-yr+, wages >$750
+            ow_ceiling_sgd: 8000, effective: '2027-01-01',
+            age_55_and_below: { total_pct: 37, employee_pct: 20, employer_pct: 17 },
+            age_above_55_to_60: { total_pct: 35.5, employee_pct: 19, employer_pct: 16.5 },
+            age_above_60_to_65: { total_pct: 26, employee_pct: 13, employer_pct: 13 },
+            age_above_65_to_70: { total_pct: 16.5, employee_pct: 7.5, employer_pct: 9 },
+            age_above_70: { total_pct: 12.5, employee_pct: 5, employer_pct: 7.5 },
+            senior_note: 'Jan-27: total +1.5pp (>55-60), +1.0pp (>60-65) reaching target rates; extra to RA up to FRS'
+        },
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
         income_p20: 3270, // 20th percentile incl employer CPF, +3.4% y/y (from 3,164)
