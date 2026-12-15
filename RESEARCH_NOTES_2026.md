@@ -807,6 +807,10 @@ Integrates 14 specialized agents:
   >60-65: 26% (ee 13%), >65-70: 16.5% (ee 7.5%), >70: 12.5%
   (ee 5%); senior increase +1.5pp/+1.0pp reaching target
   rates, extra to RA up to FRS.
+- **LQS $1,800** (MOM, mom.gov.sg): full-time locals in
+  firms hiring foreign workers must earn >=$1,800/mo from
+  1 Jul 2026 (was $1,600); part-time >=$10.50/hr. Counted
+  toward WP/S Pass quota entitlement.
 - **PWM wage floors 2027** (MOM sector pages, mom.gov.sg):
   security in-house monthly officer >=$2,635 (senior
   $2,835, supervisor $3,065); outsourced hourly officer
