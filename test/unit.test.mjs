@@ -805,6 +805,25 @@ test('serialization: combat ammo + jobs survive save/restore (v4.355)', () => {
   }
 });
 
+test('DESIGN slice 3: hold-to-fire repeats attack while held; aim toggle wired (v4.356)', () => {
+  const mgc = Object.create(MobileGTAControls.prototype);
+  let attacks = 0;
+  mgc.isMobile = true;
+  mgc.joystickActive = false;
+  mgc._attackHeld = true;
+  mgc.game = { player: { isInVehicle: false, position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 } },
+    combatSystem: { attack() { attacks++; } }, actionInput: { setTouchDriving() {} } };
+  mgc.update(1 / 60);
+  mgc.update(1 / 60);
+  assert.equal(attacks, 2, 'held attack fires every update (cooldown lives in CombatSystem)');
+  mgc._attackHeld = false;
+  mgc.update(1 / 60);
+  assert.equal(attacks, 2, 'released attack stops firing');
+  const src = readFileSync(new URL('../src/improvements/MobileGTAControls.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('toggleAim'), 'aim button wired to toggleAim');
+  assert.ok(src.indexOf('appendChild(attackBtn)') > src.indexOf('appendChild(sprintBtn)'), 'attack appended after sprint (prime thumb position)');
+});
+
 test('AUDIO fixes: no ghost context, no cross-context connect, no spatial double-connect, no shared-ctx suspend (v4.351)', () => {
   const am = readFileSync(new URL('../src/improvements/AudioManager.js', import.meta.url), 'utf8');
   assert.ok(!am.includes('export const audioManager = new AudioManager()'), 'ghost singleton removed');

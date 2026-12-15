@@ -25,7 +25,7 @@ export class MobileGTAControls {
         // not leave joystick/throttle stuck on resume).
         if (typeof document !== 'undefined') {
             document.addEventListener('visibilitychange', () => {
-                if (document.hidden) { this.joystickActive = false; this._sprintHeld = false; this._driveByHeld = false; }
+                if (document.hidden) { this.joystickActive = false; this._sprintHeld = false; this._driveByHeld = false; this._attackHeld = false; }
             });
         }
     }
@@ -407,10 +407,32 @@ export class MobileGTAControls {
             this.game.interactionSystem?.interact();
         });
 
-        const attackBtn = this.createButton('⚔️', 'attack', () => {
-            if (this.game.combatSystem) {
-                this.game.combatSystem.attack();
-            }
+        // v4.356: hold-to-fire (was tap-per-shot; rifle cooldown 150ms made
+        // thumbs tap every round). Immediate first shot on pointerdown,
+        // then update() repeats while held (CombatSystem cooldown gates).
+        const attackBtn = this.createButton('⚔️', 'attack', null, true);
+        attackBtn.setAttribute('aria-label', 'Attack (hold to fire)');
+        attackBtn.addEventListener('pointerdown', (e) => { // v4.151 Pointer Events
+            e.preventDefault();
+            this._attackHeld = true;
+            attackBtn.style.background = 'rgba(255, 90, 82, 0.75)';
+            try { attackBtn.setPointerCapture(e.pointerId); } catch (err) { /* implicit capture covers touch */ }
+            try { this.game.combatSystem?.attack?.(); } catch (err) { /* ignore */ }
+        });
+        const attackRelease = () => {
+            this._attackHeld = false;
+            attackBtn.style.background = 'rgba(8, 14, 24, 0.7)';
+        };
+        attackBtn.addEventListener('pointerup', attackRelease);
+        attackBtn.addEventListener('pointercancel', attackRelease);
+        // v4.356: AIM toggle (was right-mouse only; crosshair unreachable on touch)
+        const aimBtn = this.createButton('🎯', 'aim', null, true);
+        aimBtn.setAttribute('aria-label', 'Aim (toggle)');
+        aimBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            try { this.game.combatSystem?.toggleAim?.(); } catch (err) { /* ignore */ }
+            const aiming = !!this.game.combatSystem?.isAiming;
+            aimBtn.style.background = aiming ? 'rgba(255, 170, 60, 0.85)' : 'rgba(8, 14, 24, 0.7)';
         });
 
         const sprintBtn = this.createButton('🏃', 'sprint', null, true);
@@ -426,11 +448,16 @@ export class MobileGTAControls {
         sprintBtn.addEventListener('pointerup', sprintRelease);
         sprintBtn.addEventListener('pointercancel', sprintRelease);
 
+        // v4.356 DESIGN reorder: attack bottom-most (prime thumb), aim above
+        // it, sprint above aim (was: sprint bottom, attack ~120px up).
         this.actionButtons.appendChild(jumpBtn);
         enterBtn.title = 'Interact';
+        enterBtn.setAttribute('aria-label', 'Interact');
+        jumpBtn.setAttribute('aria-label', 'Jump');
         this.actionButtons.appendChild(enterBtn);
-        this.actionButtons.appendChild(attackBtn);
         this.actionButtons.appendChild(sprintBtn);
+        this.actionButtons.appendChild(aimBtn);
+        this.actionButtons.appendChild(attackBtn);
 
         document.body.appendChild(this.actionButtons);
     }
@@ -637,6 +664,9 @@ export class MobileGTAControls {
             return;
         }
         this.game.actionInput?.setTouchDriving({ throttle: 0, brake: 0, steer: 0, handbrake: false });
+        // v4.356 DESIGN slice 3: hold-to-fire on foot (parity with drive-by;
+        // weapon cooldown inside CombatSystem.attack rate-limits)
+        if (this._attackHeld) { try { this.game.combatSystem?.attack?.(); } catch (e) { /* ignore */ } }
         if (this.joystickActive) {
             _mgEuler.set(0, player.rotation.y, 0);
             const forward = _mgFwd.set(0, 0, -1).applyEuler(_mgEuler);

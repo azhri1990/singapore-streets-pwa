@@ -891,6 +891,9 @@ Integrates 14 specialized agents:
 - **Serialization slice (v4.355):** jobs earnings/
   progress, PropertySystem owned+rental, combat ammo
   now in SaveSystem payload (were RAM-only: OS-kill
+- **Touch combat (v4.356):** hold-to-fire on foot,
+  AIM toggle button (crosshair was mouse-only),
+  attack moved to prime bottom-thumb slot.
   lost up to 300s of job work and any bought property).
   (payload 3.64->2.09MB); rain now .ogg seamless 30s.
   IDM scan over 316 vehicles. Spawn calls: mid 1244,
