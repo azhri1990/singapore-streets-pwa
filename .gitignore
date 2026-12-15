@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# generated CDN pack manifests/payloads (tools/cdn_pack_manifest.py, Phase 6)
+public/models-cdn/
 dist_backup/
 dist_assets_backup/
 *.zip

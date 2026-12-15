@@ -2,7 +2,10 @@
 // Run: npm run test:unit   (node:test; integration suite stays `npm test`)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
@@ -3723,4 +3726,54 @@ test('LOD1 mid tier: heroModelLod parses lod1, upgrade admits lod1/lod2, LOD0 no
   const hv = readFileSync(new URL('../src/improvements/GltfHeroVehicles.js', import.meta.url), 'utf8');
   assert.ok(hv.includes('cur !== 1 && cur !== 2'), 'upgrade gate admits LOD1 and LOD2');
   assert.ok(hv.includes('LOD1_BASES.has(HERO_MODELS[type]?.base) ? 1 : 2'), 'traffic spawn chooses LOD1 for hero bases');
+});
+
+test('CDN pack manifest generator: deterministic, tier-split, oversized own-pack (Phase 6 Gate 1)', () => {
+  const tool = new URL('../tools/cdn_pack_manifest.py', import.meta.url).pathname;
+  const modelsDir = new URL('../public/models', import.meta.url).pathname;
+  assert.ok(existsSync(tool), 'tools/cdn_pack_manifest.py shipped');
+  const run = (args) => {
+    const r = spawnSync('python3', [tool, ...args], { encoding: 'utf8' });
+    assert.equal(r.status, 0, 'cdn_pack_manifest exit 0: ' + (r.stderr || ''));
+    return r.stdout;
+  };
+  // Real tree: census at v4.361 (254 LOD2 fleet, 25 core = 8 lod0 + 8 lod1 + 9 other).
+  const out1 = mkdtempSync(join(tmpdir(), 'cdn-manifest-'));
+  const out2 = mkdtempSync(join(tmpdir(), 'cdn-manifest-'));
+  try {
+    run(['--models', modelsDir, '--out', out1]);
+    run(['--models', modelsDir, '--out', out2]);
+    const b1 = readFileSync(join(out1, 'manifest.json'));
+    const b2 = readFileSync(join(out2, 'manifest.json'));
+    assert.ok(b1.equals(b2), 'manifest byte-identical across runs (determinism)');
+    const m = JSON.parse(b1.toString('utf8'));
+    assert.equal(m.format, 1);
+    assert.equal(m.totals.files, 279);
+    assert.equal(m.totals.fleet_files, 254);
+    assert.equal(m.totals.core_files, 25);
+    assert.equal(m.totals.fleet_packs, 4);
+    assert.ok(m.totals.fleet_bytes > m.totals.core_bytes, 'fleet payload dominates (chunking value)');
+    const fleetNames = new Set(m.fleet_packs.flatMap(p => p.sha256.map(f => f.name)));
+    assert.equal(fleetNames.size, 254, 'every lod2 file in exactly one pack');
+    assert.ok(m.fleet_packs.every(p => p.bytes <= m.pack_max_bytes), 'packs within pack_max');
+    assert.ok(m.fleet_packs.every(p => p.id.startsWith('fleet-')), 'content-derived pack ids');
+    const coreTiers = new Set(m.core.files.map(f => f.tier));
+    assert.ok(coreTiers.has('lod0') && coreTiers.has('lod1') && coreTiers.has('core'), 'core tiers present');
+    assert.ok(!m.core.files.some(f => f.tier === 'lod2'), 'no lod2 leaks into core');
+    // Synthetic tree: oversized file gets its own pack, never dropped.
+    const syn = mkdtempSync(join(tmpdir(), 'cdn-syn-'));
+    writeFileSync(join(syn, 'a-lod2.glb'), Buffer.alloc(6000, 0x61));
+    writeFileSync(join(syn, 'big-lod2.glb'), Buffer.alloc(20000, 0x62));
+    writeFileSync(join(syn, 'car-lod0.glb'), Buffer.alloc(100, 0x63));
+    const synOut = mkdtempSync(join(tmpdir(), 'cdn-syn-out-'));
+    run(['--models', syn, '--out', synOut, '--version', 'test', '--pack-max-bytes', '10000']);
+    const sm = JSON.parse(readFileSync(join(synOut, 'manifest.json'), 'utf8'));
+    assert.equal(sm.totals.fleet_packs, 2, 'a-pack + oversized-own-pack');
+    assert.ok(sm.fleet_packs.some(p => p.sha256.length === 1 && p.sha256[0].name === 'big-lod2.glb'), 'oversized file isolated');
+    rmSync(syn, { recursive: true, force: true });
+    rmSync(synOut, { recursive: true, force: true });
+  } finally {
+    rmSync(out1, { recursive: true, force: true });
+    rmSync(out2, { recursive: true, force: true });
+  }
 });
