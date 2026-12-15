@@ -299,7 +299,9 @@ export const SingaporeCurrentState = {
         gstv_2026: { // v4.337 MOF Annex A FY2026 (9 Jul 2026 primary PDF): paid Aug 2026
             cash: { max_ai_sgd: 39000, av_up_to_21000_sgd: 850, av_21000_to_31000_sgd: 450, eligible_adults: 1500000 },
             medisave: { max_sgd: 450, eligible_seniors: 710000, by_age_av_bands: { age_65_to_74: [250, 150], age_75_to_84: [350, 250], age_85_and_above: [450, 350] } },
-            paid: 'August 2026'
+            paid: 'August 2026',
+            u_save_fy2026_quarterly: { one_two_room: 190, three_room: 170, four_room: 150, five_room: 130, executive_mg: 110 }, // v4.338 MOH FY2026 U-Save (doubled regular GSTV U-Save; annual max $760)
+            scc_rebate_months_fy2026: { min: 1.5, max: 3.5, period: 'Apr 2026 - Jan 2027' } // v4.338 GSTV S&CC rebate range by flat type (MND)
         },
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real

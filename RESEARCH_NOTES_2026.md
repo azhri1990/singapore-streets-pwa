@@ -827,6 +827,9 @@ Integrates 14 specialized agents:
   Cash AI<= $39k: AV<=21k -> $850, AV 21-31k -> $450
   (1.5M adults); MediSave seniors 65-74 $250/$150,
   75-84 $350/$250, 85+ $450/$350 by AV band (710k).
+- **U-Save FY2026** (MOH announcement): quarterly
+  $190/$170/$150/$130/$110 by flat type ($760/yr max,
+  doubled); S&CC rebate 1.5-3.5 months Apr26-Jan27.
 - **CSP unsafe-eval exception (v4.333):** Basis Universal
   transcoder (Emscripten embind) builds invokers with the
   Function constructor in its blob worker; script-src now
