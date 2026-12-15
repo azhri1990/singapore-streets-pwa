@@ -362,6 +362,97 @@ export function resolveModelUrl(base, lod) {
     return `${import.meta.env?.BASE_URL || './'}models/${file}`;
 }
 
+// ---------------------------------------------------------------------------
+// Phase 6 Gate 3 (CDN split): prefetcher. Downloads Split B packs from a
+// static CDN base, SHA-256-verifies every file against the Gate 1
+// manifest, stores verified bytes in the injected cache store, and only
+// then registers them for resolveModelUrl. Post-first-frame background
+// work: NEVER throws (report carries per-file failures); idempotent
+// (already-verified files are skipped without network). The shipped game
+// does not call this yet — Gate 4 (--cdn-split APK) wires the invocation
+// post-first-frame; until then the CDN base stays disarmed and every
+// URL is the bundled one.
+// ---------------------------------------------------------------------------
+async function _sha256Hex(buf) {
+    const digest = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Default store: Cache Storage (survives reloads, same-origin only).
+// Tests inject an in-memory store with the same {get,put} surface.
+async function _defaultCdnStore(cacheName) {
+    if (typeof caches === 'undefined' || !caches.open) return null;
+    const cache = await caches.open(cacheName);
+    return {
+        async get(url) {
+            const hit = await cache.match(url);
+            return hit ? hit.arrayBuffer() : null;
+        },
+        async put(url, buf) {
+            await cache.put(url, new Response(buf, {
+                headers: { 'Content-Type': 'model/gltf-binary' },
+            }));
+        },
+    };
+}
+
+/**
+ * Prefetch CDN fleet packs. opts: { cacheName, fetchImpl, store }.
+ * Returns { ok, packs, files, verified, skipped, failed: [{file, reason}] }.
+ * Safe to call repeatedly; safe with no network (reports failures).
+ */
+export async function prefetchCdnPacks(cdnBase, opts = {}) {
+    const report = { ok: false, packs: 0, files: 0, verified: 0, skipped: 0, failed: [] };
+    const base = (typeof cdnBase === 'string' && cdnBase) ? cdnBase.replace(/\/?$/, '/') : null;
+    if (!base) { report.failed.push({ file: '(manifest)', reason: 'no cdnBase' }); return report; }
+    const fetchImpl = opts.fetchImpl || (typeof fetch !== 'undefined' ? fetch : null);
+    if (!fetchImpl) { report.failed.push({ file: '(manifest)', reason: 'no fetch' }); return report; }
+    const store = opts.store || await _defaultCdnStore(opts.cacheName || 'sgstreets-cdn-fleet');
+    if (!store) { report.failed.push({ file: '(manifest)', reason: 'no cache store' }); return report; }
+
+    let manifest;
+    try {
+        const res = await fetchImpl(`${base}manifest.json`);
+        if (!res.ok) throw new Error(`manifest HTTP ${res.status}`);
+        manifest = await res.json();
+    } catch (e) {
+        report.failed.push({ file: '(manifest)', reason: String(e && e.message || e) });
+        return report;
+    }
+    const packs = (manifest.fleet_packs || []).slice().sort((a, b) => (a.seq ?? a.index) - (b.seq ?? b.index));
+    report.packs = packs.length;
+    setCdnModelBase(base);
+
+    for (const pack of packs) {
+        const readyNames = [];
+        for (const entry of pack.sha256 || []) {
+            report.files++;
+            const url = `${base}${entry.name}`;
+            try {
+                const cached = await store.get(url).catch(() => null);
+                if (cached && (await _sha256Hex(cached)) === entry.sha256) {
+                    report.skipped++;
+                    readyNames.push(entry.name);
+                    continue;
+                }
+                const res = await fetchImpl(url);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const buf = await res.arrayBuffer();
+                if ((await _sha256Hex(buf)) !== entry.sha256) throw new Error('sha256 mismatch');
+                await store.put(url, buf);
+                report.verified++;
+                readyNames.push(entry.name);
+            } catch (e) {
+                report.failed.push({ file: entry.name, reason: String(e && e.message || e) });
+            }
+        }
+        // Register per pack — a half-failed pack still exposes its good files.
+        registerCdnPackFiles(readyNames);
+    }
+    report.ok = report.failed.length === 0;
+    return report;
+}
+
 function getLoader(renderer) {
     if (_loader) return _loader;
     // v4.69: no setTranscoderPath. With the default empty path, r187

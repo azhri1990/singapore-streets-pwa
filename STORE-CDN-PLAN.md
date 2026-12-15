@@ -82,6 +82,17 @@ mechanism.
    resolver core itself is bundled (verified in dist expansion chunk).
 3. **Prefetcher** (post-first-frame, idempotent, checksum-verified);
    headless test with a local static server serving only Split B.
+   ✅ DONE (Phase 6 Gate 3): `prefetchCdnPacks(cdnBase, opts)` in
+   `GltfHeroVehicles.js` — fetches Gate 1 `manifest.json`, SHA-256-
+   verifies every fleet file (Web Crypto), stores only verified bytes
+   (Cache Storage by default; injectable store for tests), registers
+   per-pack via `registerCdnPackFiles`. Never throws; idempotent
+   (verified cache hits skip network). Server-only-Split-B headless
+   test (127.0.0.1 static server + in-memory store): corrupt file
+   rejected & never stored/registered, re-run skips cached, fixed
+   server completes, missing manifest = report-only. Not yet invoked
+   from game code — Gate 4 wires the post-first-frame call (so the
+   exported surface still tree-shakes from dist until then).
 4. **Ship-variant build** (`build-apk.sh --cdn-split` flag): APK
    excludes Split B; integration test asserts core-only boot reaches
    title + first chunk with zero failed requests except expected

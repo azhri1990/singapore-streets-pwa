@@ -6,13 +6,15 @@ import { readFileSync, readdirSync, existsSync, mkdtempSync, writeFileSync, rmSy
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
 import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor } from '../src/systems/GraphicsUpgradeSystem.js';
-import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount } from '../src/improvements/GltfHeroVehicles.js';
+import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount, prefetchCdnPacks } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, StreamedWorld, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -3810,4 +3812,85 @@ test('CDN Gate 2 resolver: bundled by default, CDN only for registered lod2 (Pha
   assert.ok(hv.includes('const url = resolveModelUrl(base, lod);'), 'loadModel via resolver');
   assert.ok(hv.includes('const url = resolveModelUrl(slug, 2);'), 'loadPerson via resolver');
   assert.ok(hv.includes("`${base}-color-1k.ktx2`"), 'ground KTX2 path untouched');
+});
+
+test('CDN Gate 3 prefetcher: SHA-256 verified, corrupt rejected, idempotent (Phase 6)', async () => {
+  setCdnModelBase(null);
+  const files = new Map();
+  const sha = (buf) => createHash('sha256').update(buf).digest('hex');
+  const put = (name, bytes) => { files.set(name, bytes); };
+  put('a-lod2.glb', Buffer.alloc(2048, 0x61));
+  put('b-lod2.glb', Buffer.alloc(4096, 0x62));
+  put('bad-lod2.glb', Buffer.alloc(1024, 0x63));
+  // Manifest hashes the GOOD bytes for bad-lod2 (server serves corrupt instead).
+  const pack = (idx, entries) => ({ id: 'fleet-test', index: idx, seq: idx, bytes: entries.reduce((s, e) => s + e.bytes, 0), sha256: entries });
+  const ent = (name, goodBytes) => ({ name, sha256: sha(goodBytes), bytes: goodBytes.length });
+  const manifest = {
+    format: 1, version: 'test', pack_max_bytes: 10 * 1024 * 1024,
+    core: { bytes: 0, files: [] },
+    fleet_packs: [
+      pack(0, [ent('a-lod2.glb', Buffer.alloc(2048, 0x61)), ent('b-lod2.glb', Buffer.alloc(4096, 0x62))]),
+      pack(1, [ent('bad-lod2.glb', Buffer.alloc(1024, 0x63))]),
+    ],
+    totals: { files: 3, core_files: 0, fleet_files: 3, fleet_packs: 2, core_bytes: 0, fleet_bytes: 7168, total_bytes: 7168 },
+  };
+  let serveBad = false;
+  const server = createServer((req, res) => {
+    const p = (req.url || '').split('?')[0];
+    if (p === '/manifest.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(manifest)); return; }
+    const name = p.replace(/^\//, '');
+    if (!files.has(name)) { res.writeHead(404); res.end(); return; }
+    let buf = files.get(name);
+    if (name === 'bad-lod2.glb' && serveBad) buf = Buffer.alloc(1024, 0x7a);
+    res.writeHead(200, { 'Content-Type': 'model/gltf-binary' }); res.end(buf);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}/`;
+  const mem = new Map();
+  const store = {
+    async get(url) { const b = mem.get(url); return b ? new Uint8Array(b).buffer : null; },
+    async put(url, buf) { mem.set(url, Buffer.from(buf)); },
+  };
+  try {
+    // 1) Clean run: 2 verified, corrupt rejected, resolution arms only good files.
+    serveBad = true;
+    const r1 = await prefetchCdnPacks(base, { store });
+    assert.equal(r1.packs, 2);
+    assert.equal(r1.files, 3);
+    assert.equal(r1.verified, 2, 'a+b verified');
+    assert.equal(r1.skipped, 0);
+    assert.deepEqual(r1.failed.map((f) => f.file), ['bad-lod2.glb']);
+    assert.match(r1.failed[0].reason, /sha256 mismatch/);
+    assert.equal(r1.ok, false, 'not ok while a file failed');
+    assert.equal(cdnReadyCount(), 2, 'only verified files registered');
+    assert.equal(resolveModelUrl('a', 2), `${base}a-lod2.glb`, 'a resolves to CDN');
+    assert.equal(resolveModelUrl('bad', 2), './models/bad-lod2.glb', 'corrupt file stays bundled');
+    assert.ok(!mem.has(`${base}bad-lod2.glb`), 'corrupt bytes never stored');
+
+    // 2) Idempotent re-run: cached verified files skipped, no re-verify of good ones.
+    const r2 = await prefetchCdnPacks(base, { store });
+    assert.equal(r2.verified, 0);
+    assert.equal(r2.skipped, 2, 'a+b skipped from cache');
+    assert.equal(r2.failed.length, 1, 'bad still failing (not cached)');
+    assert.equal(cdnReadyCount(), 2);
+
+    // 3) Server fixed: bad now verifies and registers.
+    serveBad = false;
+    const r3 = await prefetchCdnPacks(base, { store });
+    assert.equal(r3.ok, true);
+    assert.equal(r3.verified, 1);
+    assert.equal(r3.skipped, 2);
+    assert.equal(cdnReadyCount(), 3);
+    assert.equal(resolveModelUrl('bad', 2), `${base}bad-lod2.glb`);
+
+    // 4) Missing manifest: report failure, never throw, registry untouched.
+    const r4 = await prefetchCdnPacks(`${base}nope/`, { store });
+    assert.equal(r4.ok, false);
+    assert.ok(r4.failed.some((f) => f.file === '(manifest)'));
+    assert.equal(cdnReadyCount(), 3, 'registry preserved on manifest failure');
+  } finally {
+    server.close();
+    setCdnModelBase(null);
+  }
 });
