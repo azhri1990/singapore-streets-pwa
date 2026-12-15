@@ -704,6 +704,14 @@ test('applyGraphics wires brightness + fov to QM/camera (v4.347)', () => {
   assert.equal(projUpdated, 1, 'projection updated');
 });
 
+test('visual style: modern default + SA segmented control (v4.348)', () => {
+  const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
+  assert.ok(gu.includes("localStorage.getItem('sg-classic-lighting') === '1'"), 'classicLighting defaults OFF (modern) unless saved SA choice');
+  const so = readFileSync(new URL('../src/ui/SettingsOverlay.js', import.meta.url), 'utf8');
+  assert.ok(so.includes('data-gfx-visual="modern"') && so.includes('data-gfx-visual="classic"'), 'segmented Modern/Classic SA control present');
+  assert.ok(!so.includes("querySelector('#gfx-classic')"), 'old lone checkbox binding gone');
+});
+
 test('resolution governor steps on real fps + cooldown (v4.95)', () => {
   const gu = Object.create(GraphicsUpgradeSystem.prototype);
   gu._fpsFrames = 0; gu._fpsTime = 0; gu._autoResScale = 1; gu._lastResChangeAt = -10000; // expired cooldown (performance.now is process-relative)

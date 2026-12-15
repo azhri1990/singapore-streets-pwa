@@ -109,13 +109,23 @@ try {
   for (let i = 0; i < 10; i++) {
     await new Promise(r => setTimeout(r, 700));
     const st = await evFast(`(() => { const l = document.getElementById('loading'); return l ? getComputedStyle(l).display : 'gone'; })()`).catch(() => null);
-    if (i === 1) {
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        try { shots.push(['title', await shot('title')]); break; }
-        catch (e) { console.log(`capture title attempt ${attempt} failed: ${String(e).slice(0, 100)}`); if (attempt === 2) failures++; }
-      }
-    }
     if (st?.result?.result?.value === 'none') break;
+  }
+  // v4.348: settle the title intro first (skip via pointerdown on #loading,
+  // then poll for .intro-done) so the title baseline is the resting frame,
+  // not a mid-animation frame that flake-compares later.
+  try { await evFast(`(() => { const l = document.getElementById('loading'); if (l) l.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return 'skipped'; })()`); } catch (e) {}
+  for (let i = 0; i < 24; i++) {
+    const r = await evFast(`(() => document.querySelector('.intro-done') ? 'done' : 'wait')()`).catch(() => null);
+    if (r?.result?.result?.value === 'done') break;
+    await new Promise(r2 => setTimeout(r2, 250));
+  }
+  // Pausing the menu video unblocks headless surface capture (swiftshader
+  // video presentation can stall Page.captureScreenshot indefinitely).
+  try { await evFast(`(() => { document.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) {} }); return 'paused'; })()`); } catch (e) {}
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try { shots.push(['title', await shot('title')]); break; }
+    catch (e) { console.log(`capture title attempt ${attempt} failed: ${String(e).slice(0, 100)}`); if (attempt === 2) failures++; }
   }
   for (let i = 0; i < 24; i++) {
     await new Promise(r => setTimeout(r, 2500));

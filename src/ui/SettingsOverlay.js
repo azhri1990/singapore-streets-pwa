@@ -225,7 +225,10 @@ export class SettingsOverlay {
                 ${row('Quality Preset', 'Adaptive auto quality still sheds resolution under load.', `<div style="display:flex;gap:6px;">${presetBtn('low', 'LOW')}${presetBtn('mid', 'MED')}${presetBtn('high', 'HIGH')}${presetBtn('ultra', 'ULTRA')}</div>`)}
                 ${row('Shadows', 'Real-time shadow maps. Off for maximum performance.', toggle('gfx-shadows', g.shadows))}
                 ${row('Particles & Effects', 'Weather, smoke and impact particles.', toggle('gfx-particles', g.particles))}
-                ${row('Classic Lighting (GTA SA)', 'Retro flat lighting grade from the classic trilogy era.', toggle('gfx-classic', this.game.graphicsUpgrade?.classicLighting))}
+                ${row('Visual Style', 'Modern HD = full next-gen rendering. Classic SA = San Andreas flat lighting & smog.', `<div style="display:flex;gap:6px;">
+                    <button data-gfx-visual="modern" style="flex:1;padding:10px 4px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,.16);font-weight:800;font-size:12px;letter-spacing:.06em;background:${!this.game.graphicsUpgrade?.classicLighting ? '#8fd0ff' : 'rgba(255,255,255,.06)'};color:${!this.game.graphicsUpgrade?.classicLighting ? '#06121f' : '#eef4fb'};">MODERN HD</button>
+                    <button data-gfx-visual="classic" style="flex:1;padding:10px 4px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,.16);font-weight:800;font-size:12px;letter-spacing:.06em;background:${this.game.graphicsUpgrade?.classicLighting ? '#e8945a' : 'rgba(255,255,255,.06)'};color:${this.game.graphicsUpgrade?.classicLighting ? '#1a0e02' : '#eef4fb'};">CLASSIC SA</button>
+                </div>`)} // v4.348 segmented visual-style (replaces lone classic checkbox)
                 ${sect('PERFORMANCE')}
                 ${row('FPS Cap', 'Frame rate limit. 30 matches the mobile cinematic lock.', slider('gfx-fps', 30, 60, 5, g.fpsCap, 'gfx-fps-value', g.fpsCap))}
                 ${row('Draw Distance', 'How far buildings and props stream in. Shorter is faster.', slider('gfx-draw', 50, 300, 10, this.game.qualityManager?.preset?.lodDistance || 200, 'gfx-draw-value', (this.game.qualityManager?.preset?.lodDistance || 200) + 'm'))}
@@ -522,7 +525,17 @@ export class SettingsOverlay {
         });
 
         // v4.91: Classic Lighting + Day Length (GU setters existed but had no UI)
-        this.container.querySelector('#gfx-classic').addEventListener('change', e => { this.game.graphicsUpgrade?.setClassicLighting?.(e.target.checked); }); // v4.186
+        this.container.querySelectorAll('[data-gfx-visual]').forEach(btn => { // v4.348 segmented (was #gfx-classic checkbox)
+            btn.addEventListener('click', () => {
+                const classic = btn.dataset.gfxVisual === 'classic';
+                this.game.graphicsUpgrade?.setClassicLighting?.(classic);
+                this.container.querySelectorAll('[data-gfx-visual]').forEach(b => {
+                    const on = b === btn;
+                    b.style.background = on ? (classic ? '#e8945a' : '#8fd0ff') : 'rgba(255,255,255,.06)';
+                    b.style.color = on ? (classic ? '#1a0e02' : '#06121f') : '#eef4fb';
+                });
+            });
+        });
         let _dayDebounce = null;
         this.container.querySelector('#gfx-daylen').addEventListener('input', e => { // v4.186
             const v = parseInt(e.target.value);

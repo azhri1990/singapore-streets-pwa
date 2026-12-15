@@ -855,6 +855,11 @@ Integrates 14 specialized agents:
   QM exposure, FOV -> camera; segmented preset control.
   (GTA VII itself remains unannounced - no official
   settings exist to copy; this mirrors GTA-family UX.)
+- **Title intro + visual style (v4.348):** letterbox/
+  Ken Burns attract trailer on menu-bg.mp4, wordmark
+  slam, skip-on-tap, reduced-motion safe. Visual Style
+  segmented Modern HD (now default) vs Classic SA
+  flat lighting; saved SA choice persists.
 - **Tobacco excise +20%** (Budget 2026; Customs primary
   $0.589/g): cigarettes 49.1c -> 58.9c/stick from
   12 Feb 2026, all tobacco products +20%.

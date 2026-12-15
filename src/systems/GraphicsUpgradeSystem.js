@@ -265,9 +265,11 @@ export class GraphicsUpgradeSystem {
         this.scene = game.scene;
         this._time = 0;
         // Definitive-style "Classic Lighting" toggle (PS2-era fog/colour palettes).
-        // Default ON for the GTA look unless the player turned it off.
-        try { this.classicLighting = localStorage.getItem('sg-classic-lighting') !== '0'; }
-        catch (e) { this.classicLighting = true; }
+        // v4.348: default MODERN (full GTA7-tier look) - SA flat lighting was
+        // the silent default before, making High/Mid look a tier down.
+        // Saved choice ('1'/'0') always wins; unset = modern.
+        try { this.classicLighting = localStorage.getItem('sg-classic-lighting') === '1'; }
+        catch (e) { this.classicLighting = false; }
         // v4.27: day length (gta7 options pattern; default 720s = shipped 12-min cycle)
         try { const dl = parseFloat(localStorage.getItem('sg-day-length')); this._dayLengthMs = (dl >= 60 && dl <= 1800) ? dl * 1000 : 720000; }
         catch (e) { this._dayLengthMs = 720000; }
