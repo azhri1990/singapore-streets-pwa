@@ -303,6 +303,11 @@ export const SingaporeCurrentState = {
             u_save_fy2026_quarterly: { one_two_room: 190, three_room: 170, four_room: 150, five_room: 130, executive_mg: 110 }, // v4.338 MOH FY2026 U-Save (doubled regular GSTV U-Save; annual max $760)
             scc_rebate_months_fy2026: { min: 1.5, max: 3.5, period: 'Apr 2026 - Jan 2027' } // v4.338 GSTV S&CC rebate range by flat type (MND)
         },
+        wis: { // v4.339 CPFB Workfare Income Supplement (cpfb.gov.sg primary): enhanced maxima from Work Year 2025
+            employee_max_per_year: { age_30_34: 2450, age_35_44: 3500, age_45_59: 4200, age_60_plus_and_pwd: 4900 },
+            cash_pct: 40, cpf_pct: 60,
+            note: 'WY2024 maxima were $2,100/$3,000/$3,600/$4,200; PwD receive the 60+ tier at any qualifying age'
+        },
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
         income_p20: 3270, // 20th percentile incl employer CPF, +3.4% y/y (from 3,164)

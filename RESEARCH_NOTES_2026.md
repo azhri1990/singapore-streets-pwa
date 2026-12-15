@@ -830,6 +830,9 @@ Integrates 14 specialized agents:
 - **U-Save FY2026** (MOH announcement): quarterly
   $190/$170/$150/$130/$110 by flat type ($760/yr max,
   doubled); S&CC rebate 1.5-3.5 months Apr26-Jan27.
+- **WIS** (CPFB primary): WY2025 employee maxima
+  $2,450/$3,500/$4,200/$4,900 by age (60+/PwD top);
+  40% cash, 60% CPF. SEP/platform = 2/3 tiers.
 - **CSP unsafe-eval exception (v4.333):** Basis Universal
   transcoder (Emscripten embind) builds invokers with the
   Function constructor in its blob worker; script-src now
