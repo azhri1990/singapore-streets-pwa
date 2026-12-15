@@ -1,6 +1,6 @@
 {
   "name": "singapore-streets",
-  "version": "4.329.0",
+  "version": "4.330.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",

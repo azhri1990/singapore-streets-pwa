@@ -264,7 +264,27 @@ export const SingaporeCurrentState = {
             security_inhouse_monthly_2027: { security_officer: 2635, senior_security_officer: 2835, security_supervisor: 3065 },
             security_outsourced_hourly_2027: { security_officer: 12.65, senior_security_officer: 13.80, security_supervisor: 14.90, senior_security_supervisor: 16.05 },
             cleaning_monthly_jul2026: { supervisor: 2870, multi_skilled: 2700, outdoor_healthcare_restroom: 2495, general_indoor: 2080 },
-            cleaning_monthly_jul2027: { supervisor: 3040, multi_skilled: 2870, outdoor_healthcare_restroom: 2665, general_indoor: 2250 }
+            cleaning_monthly_jul2027: { supervisor: 3040, multi_skilled: 2870, outdoor_healthcare_restroom: 2665, general_indoor: 2250 },
+            retail_monthly: { // v4.330 MOM retail sector page; periods Sep-Aug
+                sep2026: { assistant_supervisor: 2950, senior_cashier: 2680, retail_assistant: 2435 },
+                sep2027: { assistant_supervisor: 3100, senior_cashier: 2820, retail_assistant: 2565 }
+            },
+            food_monthly: { // v4.330 MOM food services page; periods Jul-Jun
+                jul2026: { cook: 2470, kitchen_assistant: 2295, stall_assistant: 2220 },
+                jul2027: { cook: 2610, kitchen_assistant: 2435, stall_assistant: 2360 }
+            },
+            waste_collection_monthly: { // v4.330 MOM waste management page (collection sub-sector)
+                jul2026: { senior_driver: 3540, hooklift_driver: 3340, driver: 3240 },
+                jul2027: { senior_driver: 3750, hooklift_driver: 3550, driver: 3450 }
+            },
+            landscape_monthly: { // v4.330 MOM landscape page
+                jul2026: { supervisor: 3060, assistant_supervisor: 2685, technician: 2490 },
+                jul2027: { supervisor: 3220, assistant_supervisor: 2825, technician: 2650 }
+            },
+            lift_escalator_monthly: { // v4.330 MOM lift & escalator page
+                jul2026: { principal_specialist: 3720, supervisor: 3660, senior_specialist: 3420, specialist: 3090 },
+                jul2027: { principal_specialist: 3935, supervisor: 3875, senior_specialist: 3620 }
+            }
         },
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real

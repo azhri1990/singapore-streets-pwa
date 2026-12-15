@@ -812,5 +812,9 @@ Integrates 14 specialized agents:
   $2,835, supervisor $3,065); outsourced hourly officer
   >=$12.65; cleaning general cleaner $2,080 (Jul-26) ->
   $2,250 (Jul-27), supervisor $2,870 -> $3,040.
+  Remaining PWM sectors (MOM pages): retail assistant
+  $2,435 (Sep-26) -> $2,565 (Sep-27); food cook $2,470
+  (Jul-26) -> $2,610; waste senior driver $3,540; landscape
+  supervisor $3,060; L&E principal specialist $3,720.
 - **Pending-primaries probe:** tools/primary/probe_pending.py
   (DOS CPI / LTA COE / CAAS / NEA in one command).
