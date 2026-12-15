@@ -68,6 +68,10 @@ export class SaveSystem {
                 completed: this.game.aiMissionDirector ? this.game.aiMissionDirector.completedMissions : [],
                 city: this.game.missionSystem ? this.game.missionSystem.serialize() : null
             },
+            // v4.355 DESIGN slice 2: jobs/property/ammo persistence
+            jobs: this.game.jobsSystem?.serialize?.() || null,
+            property: this.game.propertySystem?.save?.() || null,
+            combat: this.game.combatSystem?.serializeAmmo?.() || null,
             // Extended systems (GTA VI pass) — cloud-save export includes these too
             systems: {
                 gtaVI: this.game.gtaVI?.serialize?.() || null,
@@ -131,6 +135,12 @@ export class SaveSystem {
             if (saveData.missions?.city && this.game.missionSystem) {
                 this.game.missionSystem.restore(saveData.missions.city);
             }
+            // v4.355 DESIGN slice 2 restore (guarded; old saves lack keys)
+            try {
+                if (saveData.jobs) this.game.jobsSystem?.restore?.(saveData.jobs);
+                if (saveData.property) this.game.propertySystem?.load?.(saveData.property);
+                if (saveData.combat) this.game.combatSystem?.restoreAmmo?.(saveData.combat);
+            } catch (e) { console.warn('Slice-2 restore failed:', e); }
 
             // Restore extended systems (profile/bank/weapons/graphics mode)
             try {

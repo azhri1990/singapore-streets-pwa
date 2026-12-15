@@ -46,6 +46,26 @@ export class CombatSystem {
         this.createCrosshair();
     }
     
+    // v4.355 (DESIGN slice 2): ammo persistence (was reset to full on
+    // every load - free refill exploit).
+    serializeAmmo() {
+        const ammo = {};
+        for (const [k, w] of Object.entries(this.weapons)) {
+            if (Number.isFinite(w.ammo)) ammo[k] = Math.max(0, Math.floor(w.ammo));
+        }
+        return { ammo, currentWeapon: this.weapons[this.currentWeapon] ? this.currentWeapon : 'fists' };
+    }
+
+    restoreAmmo(data) {
+        if (!data || typeof data !== 'object') return;
+        if (data.ammo) {
+            for (const [k, v] of Object.entries(data.ammo)) {
+                if (this.weapons[k] && Number.isFinite(v)) this.weapons[k].ammo = Math.max(0, Math.floor(v));
+            }
+        }
+        if (data.currentWeapon && this.weapons[data.currentWeapon]) this.currentWeapon = data.currentWeapon;
+    }
+
     setupControls() {
         window.addEventListener('mousedown', (e) => {
             if (e.button === 0) this.attack();

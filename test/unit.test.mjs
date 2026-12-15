@@ -29,6 +29,7 @@ import { Fdx } from '../src/core/Fdx.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { pickAutoAimTarget, CombatSystem } from '../src/combat/CombatSystem.js';
 import { AITrafficSystem } from '../src/improvements/AIFeatures.js'; // v4.352 traffic visibility test
+import { SingaporeJobsSystem } from '../src/systems/SingaporeJobsSystem.js'; // v4.355 serialization test
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor } from '../src/systems/GTAVISystems.js';
@@ -772,6 +773,36 @@ test('traffic visibility tier-scaled + hidden cheap-advance skips IDM (v4.352)',
   sys.updateVehicleAI(follower2, 0.5, gsVis);
   assert.equal(follower2.mesh.visible, true, 'visible within tier radius');
   assert.ok(follower2._speed < 5, 'visible: IDM brakes for stopped leader');
+});
+
+test('serialization: combat ammo + jobs survive save/restore (v4.355)', () => {
+  const cs = Object.create(CombatSystem.prototype);
+  cs.weapons = { fists: { ammo: Infinity }, pistol: { ammo: 37 }, rifle: { ammo: 0 } };
+  cs.currentWeapon = 'pistol';
+  const snap = cs.serializeAmmo();
+  assert.equal(snap.ammo.pistol, 37);
+  assert.ok(!('fists' in snap.ammo), 'infinite-ammo weapons excluded');
+  const cs2 = Object.create(CombatSystem.prototype);
+  cs2.weapons = { fists: { ammo: Infinity }, pistol: { ammo: 50 }, rifle: { ammo: 120 } };
+  cs2.currentWeapon = 'fists';
+  cs2.restoreAmmo(snap);
+  assert.equal(cs2.weapons.pistol.ammo, 37, 'ammo restored (no free refill)');
+  assert.equal(cs2.currentWeapon, 'pistol', 'current weapon restored');
+  cs2.restoreAmmo({ ammo: { pistol: -5 }, currentWeapon: 'bogus' });
+  assert.equal(cs2.weapons.pistol.ammo, 0, 'negative ammo clamped');
+  assert.equal(cs2.currentWeapon, 'pistol', 'bogus weapon ignored');
+  const jobs = Object.create(SingaporeJobsSystem.prototype);
+  jobs.currentJob = { name: 'hawker_assistant' }; jobs.jobProgress = 3; jobs.jobTimer = 12.5; jobs.earnings = 240; jobs.completedJobs = 2;
+  jobs.activeActivity = { name: 'hawker_eating' }; jobs.activityTimer = 7;
+  if (jobs.serialize) {
+    const js = jobs.serialize();
+    const jobs2 = Object.create(SingaporeJobsSystem.prototype);
+    jobs2.restore(js);
+    assert.equal(jobs2.earnings, 240, 'job earnings preserved across OS-kill');
+    assert.equal(jobs2.completedJobs, 2);
+    assert.equal(jobs2.currentJob?.name, 'Hawker Assistant', 'job rebuilt by key (display name restored via def spread, mirroring startJob)');
+    assert.equal(jobs2.jobProgress, 3);
+  }
 });
 
 test('AUDIO fixes: no ghost context, no cross-context connect, no spatial double-connect, no shared-ctx suspend (v4.351)', () => {

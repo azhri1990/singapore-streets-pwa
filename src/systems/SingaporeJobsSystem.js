@@ -22,6 +22,53 @@ export class SingaporeJobsSystem {
         this.setupUI();
     }
     
+    // v4.355 (DESIGN slice 2): serialize/restore so OS-kill loses nothing
+    serialize() {
+        // startJob spreads the def AFTER name, so currentJob.name is the
+        // DISPLAY name - resolve back to the SingaporeJobs key for restore.
+        let currentJobName = null;
+        if (this.currentJob?.name) {
+            if (SingaporeJobs[this.currentJob.name]) currentJobName = this.currentJob.name;
+            else {
+                const hit = Object.entries(SingaporeJobs).find(([, def]) => def.name === this.currentJob.name);
+                currentJobName = hit ? hit[0] : null;
+            }
+        }
+        let activeActivityName = null;
+        if (this.activeActivity?.name) {
+            if (SingaporeActivities[this.activeActivity.name]) activeActivityName = this.activeActivity.name;
+            else {
+                const hitA = Object.entries(SingaporeActivities).find(([, def]) => def.name === this.activeActivity.name);
+                activeActivityName = hitA ? hitA[0] : null;
+            }
+        }
+        return {
+            currentJobName,
+            jobProgress: this.jobProgress || 0,
+            jobTimer: this.jobTimer || 0,
+            earnings: this.earnings || 0,
+            completedJobs: this.completedJobs || 0,
+            activeActivityName,
+            activityTimer: this.activityTimer || 0,
+        };
+    }
+
+    restore(data) {
+        if (!data || typeof data !== 'object') return;
+        this.completedJobs = Number.isFinite(data.completedJobs) ? data.completedJobs : 0;
+        if (data.currentJobName && SingaporeJobs[data.currentJobName]) {
+            this.currentJob = { name: data.currentJobName, ...SingaporeJobs[data.currentJobName] };
+            this.jobProgress = Number.isFinite(data.jobProgress) ? data.jobProgress : 0;
+            this.jobTimer = Number.isFinite(data.jobTimer) ? data.jobTimer : 0;
+            this.earnings = Number.isFinite(data.earnings) ? data.earnings : 0;
+            try { this.showJobUI?.(); } catch (e) { /* ignore */ }
+        }
+        if (data.activeActivityName && SingaporeActivities[data.activeActivityName]) {
+            this.activeActivity = { name: data.activeActivityName, ...SingaporeActivities[data.activeActivityName] };
+            this.activityTimer = Number.isFinite(data.activityTimer) ? data.activityTimer : 0;
+        }
+    }
+
     setupUI() {
         this.ui = document.createElement('div');
         this.ui.id = 'singapore-jobs-ui';

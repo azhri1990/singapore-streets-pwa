@@ -888,6 +888,10 @@ Integrates 14 specialized agents:
 - **Audio beds (v4.354):** _playRecordedBed lifecycle
   (stop+disconnect at target 0, restart from cached
   buffer); city-rain/wind/crickets re-compressed mono
+- **Serialization slice (v4.355):** jobs earnings/
+  progress, PropertySystem owned+rental, combat ammo
+  now in SaveSystem payload (were RAM-only: OS-kill
+  lost up to 300s of job work and any bought property).
   (payload 3.64->2.09MB); rain now .ogg seamless 30s.
   IDM scan over 316 vehicles. Spawn calls: mid 1244,
   high 1216 (headless probe).
