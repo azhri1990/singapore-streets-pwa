@@ -315,6 +315,11 @@ export const SingaporeCurrentState = {
                 cda_comatch_cap: 5000, psea_topup_age17: 10000, applies_to_born_from: '2027-04-01' },
             medisave_grant_newborns: { born_from_2025_04_01: 5000, born_2015_to_2025_03_31: 4000, born_2012_08_26_to_2014: 3000 }
         },
+        tobacco_excise_2026: { // v4.341 Budget 2026 + Singapore Customs (customs.gov.sg primary): +20% from 12 Feb 2026
+            increase_pct: 20, effective: '2026-02-12',
+            cigarettes_prev_cents_per_stick: 49.1, cigarettes_new_cents_per_stick: 58.9,
+            customs_rate_sgd_per_gram: 0.589
+        },
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
         income_p20: 3270, // 20th percentile incl employer CPF, +3.4% y/y (from 3,164)

@@ -839,6 +839,9 @@ Integrates 14 specialized agents:
   $2k/yr Child Credits ages 1-16, $5k CDA First Step +
   $5k co-match cap, $10k PSEA at 17); MGN $5,000 for
   births from 1 Apr 2025.
+- **Tobacco excise +20%** (Budget 2026; Customs primary
+  $0.589/g): cigarettes 49.1c -> 58.9c/stick from
+  12 Feb 2026, all tobacco products +20%.
 - **CSP unsafe-eval exception (v4.333):** Basis Universal
   transcoder (Emscripten embind) builds invokers with the
   Function constructor in its blob worker; script-src now
