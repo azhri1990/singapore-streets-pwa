@@ -860,6 +860,12 @@ Integrates 14 specialized agents:
   slam, skip-on-tap, reduced-motion safe. Visual Style
   segmented Modern HD (now default) vs Classic SA
   flat lighting; saved SA choice persists.
+- **Perf audits (ENG/ART, v4.349):** dead 240Hz traffic
+  physics removed (316 bodies, zero input); building
+  BatchedMesh gate was postProcessing||ssao (always
+  false) - now tier-gated with unit-box batching.
+  Hero tris recount: lod0 8.5-10.1k (PASS <25k) - the
+  ~40k audit figure miscounted non-indexed verts.
 - **Tobacco excise +20%** (Budget 2026; Customs primary
   $0.589/g): cigarettes 49.1c -> 58.9c/stick from
   12 Feb 2026, all tobacco products +20%.

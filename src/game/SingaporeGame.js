@@ -1011,10 +1011,12 @@ export class SingaporeGame {
         ];
         
         vehicles.forEach(v => {
-            // Create physics vehicle
+            // v4.349 perf (ENG audit): traffic no longer creates
+            // EnhancedVehiclePhysics bodies - they stepped at 240Hz x316
+            // with zero input and mesh never linked (pure waste). Traffic
+            // drives on route/IDM; the player car uses ArcadeVehicleController.
             const spec = vehicleSpecs[v.specKey];
-            const physicsVehicle = this.enhancedVehiclePhysics.createVehicle(v.specKey || 'taxi', 
-                new THREE.Vector3(...v.pos), new THREE.Euler());
+            const physicsVehicle = null;
             
             // Create Three.js visual mesh
             const vehicle = SingaporeVehicleFactory.createVehicle(v.type);
@@ -1025,7 +1027,7 @@ export class SingaporeGame {
             vehicle.userData.type = 'Vehicle_' + v.type;
             vehicle.userData.health = 100;
             vehicle.userData.spec = spec;
-            vehicle.userData.physicsId = physicsVehicle.id;
+            vehicle.userData.physicsId = null; // v4.349: no EVP body for traffic (see above)
             this.scene.add(vehicle);
             
             // Add to traffic system (with a driving loop route around its block)
@@ -1034,7 +1036,7 @@ export class SingaporeGame {
                 mesh: vehicle,
                 type: v.type,
                 maxSpeed: spec.maxSpeed,
-                physicsId: physicsVehicle.id,
+                physicsId: null, // v4.349 (horn key falls back to 't')
                 route: [
                     { x: v.pos[0] - 28, z: v.pos[2] - 28 },
                     { x: v.pos[0] + 28, z: v.pos[2] - 28 },

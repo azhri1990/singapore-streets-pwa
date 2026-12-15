@@ -381,6 +381,37 @@ test('optimizeStaticBuildings: batches same-geometry meshes via real r187 Batche
   assert.ok(originals.every(m => m.userData.batched === true), 'originals marked batched');
 });
 
+test('optimizeStaticBuildings: varied-size boxes batch via unit box; sector meshes skipped; low tier skips (v4.349)', () => {
+  const scene = new THREE.Scene();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+  const boxes = [];
+  for (const [w, h, d] of [[10, 30, 10], [20, 50, 15], [5, 12, 5]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(w * 3, h / 2, 0); m.castShadow = true;
+    scene.add(m); boxes.push(m);
+  }
+  const sector = new THREE.Group(); sector.name = 'AuthoredSector_0:0';
+  const sectorMesh = new THREE.Mesh(new THREE.BoxGeometry(8, 20, 8), mat);
+  sectorMesh.position.set(0, 10, 40); sectorMesh.castShadow = true;
+  sector.add(sectorMesh); scene.add(sector);
+  scene.updateMatrixWorld(true);
+  const rg = Object.create(RealisticGraphics.prototype);
+  rg.game = { scene, qualityManager: { quality: 'high', get: () => ({}) } };
+  rg.optimizeStaticBuildings();
+  const batches = scene.children.filter(o => (o.name || '').startsWith('BatchedBuildings_'));
+  assert.equal(batches.length, 1, 'varied-size boxes batch onto shared unit box');
+  assert.ok(boxes.every(m => m.parent === null), 'box originals removed');
+  assert.equal(sectorMesh.parent, sector, 'authored-sector mesh untouched');
+  // low tier: gate skips entirely
+  const scene2 = new THREE.Scene();
+  const keep = new THREE.Mesh(new THREE.BoxGeometry(4, 9, 4), mat);
+  keep.position.set(0, 4.5, 0); keep.castShadow = true; scene2.add(keep); scene2.updateMatrixWorld(true);
+  const rg2 = Object.create(RealisticGraphics.prototype);
+  rg2.game = { scene: scene2, qualityManager: { quality: 'low', get: () => ({}) } };
+  rg2.optimizeStaticBuildings();
+  assert.equal(keep.parent, scene2, 'low tier does not batch');
+});
+
 test('composer render target carries a DepthTexture (v4.67 depth passes)', () => {
   // Bare EffectComposer RTs have depthTexture=null, leaving the
   // contact-shadows and volumetric-fog passes sampling an empty texture.

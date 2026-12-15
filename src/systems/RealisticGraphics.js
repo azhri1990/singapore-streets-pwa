@@ -759,17 +759,28 @@ export class RealisticGraphics {
     optimizeStaticBuildings() {
         const scene = this.game.scene;
         const quality = this.game.qualityManager?.get() || {};
-        if (!quality.postProcessing && !quality.ssao) return; // Only on High+
+        // v4.349 (ART audit): the old gate (postProcessing||ssao) is false on
+        // EVERY preset since v4.202 direct rendering - this batcher was a
+        // permanent no-op. New gate: runs on mid/high/ultra (tier != low;
+        // undefined tier in tests/mocks proceeds).
+        if (this.game.qualityManager?.quality === 'low') return;
 
         // Group meshes by material (shared material = same BatchedMesh)
         const materialGroups = new Map();
 
+        const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1); // v4.349 shared unit box for varied-size box buildings
         scene.traverse((obj) => {
-            if (!obj.isMesh) return;
+            if (!obj.isMesh || obj.isBatchedMesh) return;
             // Only batch static buildings (not vehicles, peds, dynamic props)
             // Heuristics: MeshStandardMaterial + casts shadow + at/near ground level + static
             if (obj.userData?.batched === true) return; // Already batched
             if (obj.userData?.isVehicle || obj.userData?.isPed || obj.userData?.isDynamic) return;
+            // v4.349: never steal meshes from authored sector batches (their
+            // cull registry toggles the sector group; re-parenting them to a
+            // BatchedMesh at scene root would break distance culling).
+            for (let anc = obj.parent; anc; anc = anc.parent) {
+                if ((anc.name || '').startsWith('AuthoredSector_')) return;
+            }
 
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             for (const mat of mats) {
@@ -782,9 +793,14 @@ export class RealisticGraphics {
                 // v4.66: BatchedMesh instances share one geometry per batch;
                 // grouping by material alone forced the first mesh's geometry
                 // onto differently-shaped buildings.
-                const key = `${mat.uuid}-${mat.color.getHexString()}-${mat.roughness.toFixed(2)}-${mat.metalness.toFixed(2)}-${obj.geometry?.uuid || 'nogeo'}`;
+                // v4.349: BoxGeometry buildings batch onto ONE shared unit box
+                // (per-instance matrix carries size via geometry.parameters),
+                // so varied-size towers finally group together; other
+                // geometries keep per-geometry batches.
+                const isBox = obj.geometry?.type === 'BoxGeometry';
+                const key = `${mat.uuid}-${mat.color.getHexString()}-${mat.roughness.toFixed(2)}-${mat.metalness.toFixed(2)}-${isBox ? 'unitbox' : (obj.geometry?.uuid || 'nogeo')}`;
                 if (!materialGroups.has(key)) {
-                    materialGroups.set(key, { material: mat, meshes: [] });
+                    materialGroups.set(key, { material: mat, meshes: [], isBox });
                 }
                 materialGroups.get(key).meshes.push(obj);
             }
@@ -793,7 +809,7 @@ export class RealisticGraphics {
         let totalBatched = 0;
         let totalDrawCallsSaved = 0;
 
-        for (const { material, meshes } of materialGroups.values()) {
+        for (const { material, meshes, isBox } of materialGroups.values()) {
             if (meshes.length < 2) continue; // Not worth batching single meshes
 
             try {
@@ -802,7 +818,9 @@ export class RealisticGraphics {
                 // geometry object in the maxVertexCount slot — and setMatrixAt(loopIndex)
                 // without addInstance() threw validateInstanceId. Both were swallowed
                 // by this per-group try/catch, so building batching never ran.
-                const geometry = meshes[0].geometry;
+                // v4.349: box groups batch onto the shared unit box; per-instance
+                // matrices multiply matrixWorld by the source geometry's size.
+                const geometry = isBox ? UNIT_BOX : meshes[0].geometry;
                 const count = meshes.length;
                 const vertCount = geometry.attributes.position.count;
                 const idxCount = geometry.index ? geometry.index.count : vertCount * 3;
@@ -819,7 +837,13 @@ export class RealisticGraphics {
                     const mesh = meshes[i];
                     mesh.updateWorldMatrix(true, false);
                     const instanceId = batchedMesh.addInstance(geometryId);
-                    batchedMesh.setMatrixAt(instanceId, mesh.matrixWorld);
+                    if (isBox) {
+                        const gp = mesh.geometry.parameters || {};
+                        const m = mesh.matrixWorld.clone().multiply(new THREE.Matrix4().makeScale(gp.width || 1, gp.height || 1, gp.depth || 1));
+                        batchedMesh.setMatrixAt(instanceId, m);
+                    } else {
+                        batchedMesh.setMatrixAt(instanceId, mesh.matrixWorld);
+                    }
                     mesh.userData.batched = true;
                     totalBatched++;
                 }
