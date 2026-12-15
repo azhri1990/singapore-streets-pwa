@@ -50,7 +50,9 @@ await new Promise(r => server.listen(SERVER_PORT, r));
 await mkdir(BASE_DIR, { recursive: true });
 await mkdir(CUR_DIR, { recursive: true });
 
-const chrome = spawn(CHROME, ['--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${CDP_PORT}`, '--no-sandbox', '--disable-dev-shm-usage', '--ignore-gpu-blocklist', '--use-angle=gles-egl', '--enable-unsafe-swiftshader', `--user-data-dir=/data/data/com.termux/files/usr/tmp/opencode/vr-profile-${Date.now()}`, '--window-size=1280,720', 'about:blank'], { stdio: 'ignore' });
+const WIN_W = process.env.VISUAL_W || 1280;
+const WIN_H = process.env.VISUAL_H || 720;
+const chrome = spawn(CHROME, ['--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${CDP_PORT}`, '--no-sandbox', '--disable-dev-shm-usage', '--ignore-gpu-blocklist', '--use-angle=gles-egl', '--enable-unsafe-swiftshader', `--user-data-dir=/data/data/com.termux/files/usr/tmp/opencode/vr-profile-${Date.now()}`, `--window-size=${WIN_W},${WIN_H}`, 'about:blank'], { stdio: 'ignore' });
 async function waitJson(url, tries = 40) { for (let i = 0; i < tries; i++) { try { const r = await fetch(url); if (r.ok) return await r.json(); } catch (e) {} await new Promise(r => setTimeout(r, 500)); } throw new Error(url); }
 const targets = await waitJson(`http://127.0.0.1:${CDP_PORT}/json/list`);
 const page = targets.find(t => t.type === 'page') || targets[0];
