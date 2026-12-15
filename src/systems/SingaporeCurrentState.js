@@ -308,6 +308,13 @@ export const SingaporeCurrentState = {
             cash_pct: 40, cpf_pct: 60,
             note: 'WY2024 maxima were $2,100/$3,000/$3,600/$4,200; PwD receive the 60+ tier at any qualifying age'
         },
+        family_support: { // v4.340 MadeForFamilies + LifeSG primaries (updated Oct 2026)
+            baby_bonus_current: { cash_gift_total: { first_second_child: 11000, third_and_subsequent: 13000 },
+                note: 'replaced by SG Child Support Package from Apr 2027; existing beneficiaries auto-transition, payouts continue' },
+            sg_child_support_from_apr2027: { baby_gift: 10000, child_credits_annual_ages_1_16: 2000, cda_first_step: 5000,
+                cda_comatch_cap: 5000, psea_topup_age17: 10000, applies_to_born_from: '2027-04-01' },
+            medisave_grant_newborns: { born_from_2025_04_01: 5000, born_2015_to_2025_03_31: 4000, born_2012_08_26_to_2014: 3000 }
+        },
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
         income_p20: 3270, // 20th percentile incl employer CPF, +3.4% y/y (from 3,164)
