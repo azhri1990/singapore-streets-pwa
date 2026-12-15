@@ -749,6 +749,19 @@ test('DESIGN quick wins: auto-aim default, checkpoint save, visibility pause, de
   assert.ok(sg.includes('_visPaused'), 'visibility pause wired in SingaporeGame');
 });
 
+test('AUDIO fixes: no ghost context, no cross-context connect, no spatial double-connect, no shared-ctx suspend (v4.351)', () => {
+  const am = readFileSync(new URL('../src/improvements/AudioManager.js', import.meta.url), 'utf8');
+  assert.ok(!am.includes('export const audioManager = new AudioManager()'), 'ghost singleton removed');
+  assert.equal(am.split('gainNode.connect(this.sfxGain)').length - 1, 0, 'engine/collision/horn direct-bus double-connects removed');
+  assert.equal(am.split('osc.connect(this.sfxGain)').length - 1, 0, 'siren direct-bus connect removed');
+  assert.equal(am.split('filter.connect(this.musicGain)').length - 1, 0, 'hawker direct-bus connect removed');
+  assert.ok(am.includes('s.lfoGain?.disconnect'), 'engine stop cleans up LFO/filter/gain nodes');
+  const so = readFileSync(new URL('../src/ui/SettingsOverlay.js', import.meta.url), 'utf8');
+  assert.ok(!so.includes('masterGain || ctx.destination'), 'speaker test no longer cross-connects contexts');
+  const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(!gv.includes('_radioCtx?.suspend'), 'radio no longer suspends the shared context');
+});
+
 test('visual style: modern default + SA segmented control (v4.348)', () => {
   const gu = readFileSync(new URL('../src/systems/GraphicsUpgradeSystem.js', import.meta.url), 'utf8');
   assert.ok(gu.includes("localStorage.getItem('sg-classic-lighting') === '1'"), 'classicLighting defaults OFF (modern) unless saved SA choice');

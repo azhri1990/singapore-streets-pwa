@@ -965,7 +965,9 @@ export class GTAVISystems {
             if (this._radioOn) {
                 this._radioOn = false;
                 this._radioGainMode = null;
-                try { this._radioCtx?.suspend?.(); } catch (e) { /* ignore */ }
+                // v4.351: ramp gain to 0 instead of suspending the SHARED ctx
+                // (suspend silenced phone/UI tones too - AUDIO audit)
+                try { this._radioGain?.gain.setTargetAtTime(0, this._radioCtx.currentTime, 0.05); } catch (e) { /* ignore */ }
                 this._renderRadio('Radio stopped.');
             } else if (!canPlayRadio(!!this.game.player?.isInVehicle, this._earbuds)) {
                 this._renderRadio(`On foot needs earbuds — SGD ${EARBUDS_PRICE}.`);
@@ -1008,7 +1010,7 @@ export class GTAVISystems {
             // GTA VI parity: car speakers do not follow you out of the car.
             this._radioOn = false;
             this._radioGainMode = null;
-            try { this._radioCtx?.suspend?.(); } catch (e) { /* ignore */ }
+            try { this._radioGain?.gain.setTargetAtTime(0, this._radioCtx.currentTime, 0.05); } catch (e) { /* ignore */ } // v4.351: gain ramp, not shared-ctx suspend
             this._notify('📻 RADIO OFF', `Car speakers left behind — buy earbuds (SGD ${EARBUDS_PRICE}) to listen on foot.`);
             return;
         }

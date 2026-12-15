@@ -561,21 +561,20 @@ export class AudioManager {
         osc.connect(filter);
         filter.connect(gainNode);
         gainNode.gain.setValueAtTime(config.gain, this.audioContext.currentTime);
-        gainNode.connect(spatialSource.panner);
-        gainNode.connect(this.sfxGain);
+        gainNode.connect(spatialSource.panner); // v4.351: panner only (direct-bus double-connect defeated attenuation)
         // Two-stroke putter (v2.63): LFO amplitude modulation for bikes.
-        let lfo = null;
+        let lfo = null; let lfoGain = null; // v4.351: retained for stopEngineSound cleanup
         if (config.putter) {
             try {
                 lfo = this.audioContext.createOscillator();
                 lfo.type = 'square';
                 lfo.frequency.setValueAtTime(8, this.audioContext.currentTime);
-                const lfoGain = this.audioContext.createGain();
+                lfoGain = this.audioContext.createGain();
                 lfoGain.gain.value = config.gain * 0.6;
                 lfo.connect(lfoGain);
                 lfoGain.connect(gainNode.gain);
                 lfo.start();
-            } catch (e) { lfo = null; }
+            } catch (e) { lfo = null; lfoGain = null; }
         }
 
         // RPM-based frequency sweep
@@ -590,7 +589,7 @@ export class AudioManager {
         };
 
         osc.start();
-        this.engineSounds.set(vehicleId, { osc, filter, gainNode, lfo, stop: osc.stop.bind(osc), updateRPM });
+        this.engineSounds.set(vehicleId, { osc, filter, gainNode, lfo, lfoGain, stop: osc.stop.bind(osc), updateRPM });
         return { osc, updateRPM };
     }
 
@@ -602,7 +601,13 @@ export class AudioManager {
     stopEngineSound(vehicleId) {
         const s = this.engineSounds.get(vehicleId);
         if (s) {
-            try { s.stop(this.audioContext.currentTime + 0.5); } catch (e) {}
+            const tStop = this.audioContext ? this.audioContext.currentTime + 0.5 : 0;
+            try { s.stop(tStop); } catch (e) {}
+            // v4.351: stop LFO + disconnect filter/gain (were orphaned per cycle)
+            try { s.lfo?.stop?.(tStop); } catch (e) {}
+            try { s.lfoGain?.disconnect?.(); } catch (e) {}
+            try { s.gainNode?.disconnect?.(); } catch (e) {}
+            try { s.filter?.disconnect?.(); } catch (e) {}
             this.engineSounds.delete(vehicleId);
         }
         this.spatialAudio?.unregisterSound(vehicleId);
@@ -641,8 +646,7 @@ export class AudioManager {
         filter.Q.value = 0.7;
 
         noise.connect(filter);
-        filter.connect(source.panner);
-        filter.connect(this.musicGain);
+        filter.connect(source.panner); // v4.351: panner only (direct connect made stopHawkerAmbience inaudible-to-stop)
         noise.start();
     }
 
@@ -692,8 +696,7 @@ export class AudioManager {
             const osc = this.audioContext.createOscillator();
             osc.type = 'square';
             osc.frequency.setValueAtTime(freq, now + t);
-            osc.connect(source.panner);
-            osc.connect(this.sfxGain);
+            osc.connect(source.panner); // v4.351: panner only
             osc.start(now + t);
             osc.stop(now + t + 0.1);
         });
@@ -736,8 +739,7 @@ export class AudioManager {
         gainNode.gain.setValueAtTime(Math.min(0.5, impactForce * 0.05), now);
 
         osc.connect(gainNode);
-        gainNode.connect(source.panner);
-        gainNode.connect(this.sfxGain);
+        gainNode.connect(source.panner); // v4.351: panner only
         gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
 
         osc.start(now);
@@ -2110,8 +2112,7 @@ export class AudioManager {
         gainNode.gain.setValueAtTime(0.3, now);
 
         osc.connect(gainNode);
-        gainNode.connect(source.panner);
-        gainNode.connect(this.sfxGain);
+        gainNode.connect(source.panner); // v4.351: panner only
 
         osc.start(now);
         osc.stop(now + 0.5);
@@ -2224,5 +2225,6 @@ export class AudioManager {
     }
 }
 
-// Singleton for convenience
-export const audioManager = new AudioManager();
+// v4.351: module-load singleton REMOVED (per AUDIO audit) - importing any
+// helper constructed a ghost AudioManager (extra AudioContext + duplicate
+// gesture listeners, never used). SingaporeGame constructs the real one.

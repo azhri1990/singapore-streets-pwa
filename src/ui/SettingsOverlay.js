@@ -135,7 +135,7 @@ export class SettingsOverlay {
                 osc.type = 'sine';
                 gain.gain.value = 0.1;
                 panner.pan.value = pan;
-                osc.connect(gain).connect(panner).connect(this.game.audioManager?.masterGain || ctx.destination); // v4.90: via master bus when available
+                osc.connect(gain).connect(panner).connect(ctx.destination); // v4.351: masterGain is a DIFFERENT AudioContext - cross-connect threw InvalidStateError; same-context destination is correct
                 osc.start();
                 osc.stop(ctx.currentTime + 0.5);
             }, delay);
@@ -593,7 +593,7 @@ export class SettingsOverlay {
         osc.type = 'sine';
         gain.gain.value = 0.15;
         panner.pan.value = pan;
-        osc.connect(gain).connect(panner).connect(this.game.audioManager?.masterGain || ctx.destination); // v4.90: via master bus when available
+        osc.connect(gain).connect(panner).connect(ctx.destination); // v4.351: masterGain is a DIFFERENT AudioContext - cross-connect threw InvalidStateError; same-context destination is correct
         osc.start();
         osc.stop(ctx.currentTime + 0.4);
     }

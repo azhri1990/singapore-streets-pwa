@@ -871,6 +871,12 @@ Integrates 14 specialized agents:
   true vs missing key); checkpoints now save on reach;
   visibilitychange wires the previously dead
   pause()/resume() API; on-foot stick dead-zone 0.12.
+- **Audio audit fixes (v4.351):** ghost singleton ctx
+  removed; speaker-test cross-context connect (threw);
+  spatial double-connects cut (5 sites); radio stop =
+  gain ramp not shared-ctx suspend; engine-stop node
+  cleanup. Queued: bed lifecycle/re-compression,
+  voice queue, Spotify lazy-or-remove.
 - **Tobacco excise +20%** (Budget 2026; Customs primary
   $0.589/g): cigarettes 49.1c -> 58.9c/stick from
   12 Feb 2026, all tobacco products +20%.
