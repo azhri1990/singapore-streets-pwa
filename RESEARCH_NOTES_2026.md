@@ -823,6 +823,10 @@ Integrates 14 specialized agents:
   tax $45/tCO2e in 2026-2027 (from $25 in 2024-25);
   household water all-in $3.24/m3 (<=40m3) / $4.39 (>40m3)
   before GST since 1 Apr 2025.
+- **GST Voucher 2026** (MOF Annex A PDF, 9 Jul 2026):
+  Cash AI<= $39k: AV<=21k -> $850, AV 21-31k -> $450
+  (1.5M adults); MediSave seniors 65-74 $250/$150,
+  75-84 $350/$250, 85+ $450/$350 by AV band (710k).
 - **CSP unsafe-eval exception (v4.333):** Basis Universal
   transcoder (Emscripten embind) builds invokers with the
   Function constructor in its blob worker; script-src now

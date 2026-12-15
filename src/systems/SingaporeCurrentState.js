@@ -296,6 +296,11 @@ export const SingaporeCurrentState = {
             ep: { general: 6000, general_age45plus: 11500, financial_services: 6600, financial_age45plus: 12700 },
             s_pass: { general: 3600, general_age45plus: 5100, financial_services: 4000, financial_age45plus: 5650 }
         },
+        gstv_2026: { // v4.337 MOF Annex A FY2026 (9 Jul 2026 primary PDF): paid Aug 2026
+            cash: { max_ai_sgd: 39000, av_up_to_21000_sgd: 850, av_21000_to_31000_sgd: 450, eligible_adults: 1500000 },
+            medisave: { max_sgd: 450, eligible_seniors: 710000, by_age_av_bands: { age_65_to_74: [250, 150], age_75_to_84: [350, 250], age_85_and_above: [450, 350] } },
+            paid: 'August 2026'
+        },
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
         income_p20: 3270, // 20th percentile incl employer CPF, +3.4% y/y (from 3,164)
