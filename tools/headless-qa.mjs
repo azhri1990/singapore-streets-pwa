@@ -17,6 +17,7 @@ const NIGHT = process.argv.includes('--night');
 const PROBE = process.argv.includes('--probe'); // v4.250: full console args + network failures
 const PANEL = (process.argv.find(a => a.startsWith('--panel=')) || '').split('=')[1] || ''; // phone|sgdata: open panel before capture (store shots)
 const CAPTURE_ONLY = process.argv.includes('--capture-only'); // store shots: skip assertion battery (fragile/slow under load)
+const FREEZE = process.argv.includes('--freeze'); // store shots: pause game loop before capture (llvmpipe main-thread starvation workaround)
 const OUT = process.argv.find(a => a.endsWith('.png')) || '/data/data/com.termux/files/usr/tmp/opencode/sg-qa.png';
 const CDP_PORT = 10000 + (Date.now() % 20000); // unique: stale chromes squat fixed ports
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.mp3': 'audio/mpeg', '.webp': 'image/webp' };
@@ -41,7 +42,7 @@ const chrome = spawn(CHROME, [
   '--no-sandbox', '--disable-dev-shm-usage', '--ignore-gpu-blocklist',
   '--use-angle=gles-egl', '--enable-unsafe-swiftshader', // Mesa llvmpipe: renders three r187 shaders (SwiftShader Vulkan fails VALIDATE)
   `--user-data-dir=/data/data/com.termux/files/usr/tmp/opencode/qa-profile-${Date.now()}`,
-  '--window-size=300,500', 'about:blank',
+  `--window-size=${process.env.QA_SIZE || '300,500'}`, 'about:blank', // QA_SIZE=WxH for store shots
 ], { stdio: 'ignore' });
 
 async function waitJson(url, tries = 40) {
@@ -86,19 +87,23 @@ const send = (method, params = {}) => new Promise(res => {
 await send('Page.enable');
 await send('Runtime.enable');
 if (PROBE) await send('Network.enable'); // v4.250: --probe
-const url = NIGHT ? 'http://127.0.0.1:8907/?q=mid&t=21.5' : 'http://127.0.0.1:8907/'; // v4.242: Mid (pool on, cheaper than High on llvmpipe)
+const url = process.env.QA_QUERY ? `http://127.0.0.1:8907/${process.env.QA_QUERY}` : (NIGHT ? 'http://127.0.0.1:8907/?q=mid&t=21.5' : 'http://127.0.0.1:8907/'); // v4.242: Mid (pool on, cheaper than High on llvmpipe); QA_QUERY='?q=low&t=10' for light store captures
 await send('Page.navigate', { url });
 
 // Poll until mesh count stabilises (authored GLB loads complete), max ~60s.
 let lastTotal = -1, stable = 0;
-for (let i = 0; i < 24; i++) {
+const MAX_POLLS = Number(process.env.QA_MAX_POLLS || 24);
+for (let i = 0; i < MAX_POLLS; i++) {
   await new Promise(r => setTimeout(r, 2500));
   const t = await send('Runtime.evaluate', {
-    expression: `(() => { const g = window.__game; let total = 0;
-      try { g?.scene?.traverse(o => { if (o.isMesh) total++; }); } catch (e) {}
+    // Cheap poll: count via renderer.info geometries is O(1); full-scene
+    // traverse + getPerfStats() (also traverses for shadow casters) starve
+    // CDP during the async GLB wave on llvmpipe. meshes= retained for logs.
+    expression: `(() => { const g = window.__game; let gx = 0;
+      try { gx = g?.renderer?.info?.memory?.geometries ?? 0; } catch (e) {}
       let s2 = 'samples=0';
-      try { s2 = 'samples=' + (g?.getPerfStats?.()?.samples ?? 0); } catch (e) { s2 = 'err'; }
-      return 'game=' + (!!g) + ' meshes=' + total + ' ' + s2; })()`,
+      try { s2 = 'samples=' + (g?._frameSamples?.length ?? 0); } catch (e) { s2 = 'err'; }
+      return 'game=' + (!!g) + ' meshes=' + gx + ' ' + s2; })()`,
     returnByValue: true,
   });
   const label = String(t.result?.result?.value);
@@ -110,23 +115,25 @@ for (let i = 0; i < 24; i++) {
   lastTotal = tot;
 }
 
-const evalRes = await send('Runtime.evaluate', {
-  expression: `(() => {
-    const g = window.__game;
-    const canvas = document.querySelector('canvas');
-    let stats = null;
-    try { stats = g?.getPerfStats?.() ?? null; } catch (e) { stats = 'err:' + e.message; }
-    let census = null;
-    try {
-      const counts = {}; let total = 0;
-      g.scene.traverse(o => { if (o.isMesh) { total++; const k = (o.name || '(anon)').slice(0, 28) || '(anon)'; counts[k] = (counts[k] || 0) + 1; } });
-      census = { total, top: Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 12) };
-    } catch (e) { census = 'err ' + e.message; }
-    return { hasGame: !!g, canvas: canvas ? { w: canvas.width, h: canvas.height } : null, stats, census, title: document.title };
-  })()`,
-  returnByValue: true,
-});
-console.log('INFO:', JSON.stringify(evalRes.result?.result?.value ?? evalRes, null, 1));
+if (!CAPTURE_ONLY) {
+  const evalRes = await send('Runtime.evaluate', {
+    expression: `(() => {
+      const g = window.__game;
+      const canvas = document.querySelector('canvas');
+      let stats = null;
+      try { stats = g?.getPerfStats?.() ?? null; } catch (e) { stats = 'err:' + e.message; }
+      let census = null;
+      try {
+        const counts = {}; let total = 0;
+        g.scene.traverse(o => { if (o.isMesh) { total++; const k = (o.name || '(anon)').slice(0, 28) || '(anon)'; counts[k] = (counts[k] || 0) + 1; } });
+        census = { total, top: Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 12) };
+      } catch (e) { census = 'err ' + e.message; }
+      return { hasGame: !!g, canvas: canvas ? { w: canvas.width, h: canvas.height } : null, stats, census, title: document.title };
+    })()`,
+    returnByValue: true,
+  });
+  console.log('INFO:', JSON.stringify(evalRes.result?.result?.value ?? evalRes, null, 1));
+}
 
 if (!CAPTURE_ONLY && process.env.QA_DRIVE) {
   const entered = await send('Runtime.evaluate', {
@@ -282,8 +289,9 @@ for (let i = 0; i < 6; i++) {
   await new Promise(r => setTimeout(r, 2000));
 }
 if (process.env.QA_TELEPORT) {
-  await send('Runtime.evaluate', { expression: `(() => { const g = window.__game; try { g.player.position.set(0, 1, 40); g.player.rotation.y = 0; g.graphicsUpgrade?.setTimeOfDay?.(21.5); } catch(e){} return 'teleported'; })()`, returnByValue: true });
-  await new Promise(r => setTimeout(r, 20000));
+  const tpExpr = `(() => { const g = window.__game; try { const tp = ${JSON.stringify(process.env.QA_TELEPORT)}; const [x,y,z,h] = (tp === '1' ? [0,1,40,10.5] : tp.split(',').map(Number)); g.player.position.set(x, y, z); g.player.rotation.y = 0; g.graphicsUpgrade?.setTimeOfDay?.(h); } catch(e){} return 'teleported'; })()`;
+  await send('Runtime.evaluate', { expression: tpExpr, returnByValue: true });
+  await new Promise(r => setTimeout(r, Number(process.env.QA_SETTLE_MS || 20000)));
 }
 if (PANEL) {
   // Store shots: open the phone panel (or SG-data view) over the live
@@ -300,6 +308,21 @@ if (PANEL) {
 // evidence). Those are software-renderer artifacts, so they are counted
 // separately and never gating; every other console error still reports.
 const isBlobDecode = s => /Couldn't load texture blob:|fetch-fail|\[cib-fail\].*webp/.test(s);
+if (FREEZE) {
+  // Store-shot freeze: pause the sim/render loop so CDP gets the main
+  // thread on llvmpipe (animate() early-returns when _paused but keeps
+  // rAF registered, so the last presented frame stays on the compositor).
+  // Then force one explicit render so panel/teleport state is presented.
+  const fr = await send('Runtime.evaluate', {
+    expression: `(() => { const g = window.__game; if (!g) return 'no game';
+      try { g.pause?.(); } catch (e) {}
+      try { g.renderer?.render?.(g.scene, g.camera); } catch (e) { return 'render-err:' + e.message; }
+      return 'frozen'; })()`,
+    returnByValue: true,
+  });
+  console.log('FREEZE:', JSON.stringify(fr.result?.result?.value));
+  await new Promise(r => setTimeout(r, 3000));
+}
 const preShotErrors = errors.length;
 const shot = await send('Page.captureScreenshot', { format: 'png', timeout: 90000 });
 if (shot.result?.data) {
