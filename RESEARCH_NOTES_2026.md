@@ -811,6 +811,10 @@ Integrates 14 specialized agents:
   firms hiring foreign workers must earn >=$1,800/mo from
   1 Jul 2026 (was $1,600); part-time >=$10.50/hr. Counted
   toward WP/S Pass quota entitlement.
+- **EP/S Pass thresholds Jan-27** (MOM primaries): EP
+  general $6,000 (FS $6,600), S Pass general $3,600 (FS
+  $4,000), age-scaled caps $11,500/$12,700 EP, $5,100/
+  $5,650 S Pass. Levy changes deferred to 2028.
 - **CSP unsafe-eval exception (v4.333):** Basis Universal
   transcoder (Emscripten embind) builds invokers with the
   Function constructor in its blob worker; script-src now

@@ -291,6 +291,11 @@ export const SingaporeCurrentState = {
             part_time_hourly_sgd: 10.5, effective: '2026-07-01',
             note: 'minimum salary for locals in firms hiring foreign workers; ~6th percentile of resident FT wages'
         },
+        pass_thresholds_jan2027: { // v4.334 MOM EP/S Pass eligibility pages (mom.gov.sg primary), Budget 2026 measures
+            effective: '2027-01-01', // new apps from 1 Jan 2027; renewals of passes expiring from 1 Jan 2028
+            ep: { general: 6000, general_age45plus: 11500, financial_services: 6600, financial_age45plus: 12700 },
+            s_pass: { general: 3600, general_age45plus: 5100, financial_services: 4000, financial_age45plus: 5650 }
+        },
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
         income_p20: 3270, // 20th percentile incl employer CPF, +3.4% y/y (from 3,164)
