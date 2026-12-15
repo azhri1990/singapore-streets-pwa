@@ -833,6 +833,12 @@ Integrates 14 specialized agents:
 - **WIS** (CPFB primary): WY2025 employee maxima
   $2,450/$3,500/$4,200/$4,900 by age (60+/PwD top);
   40% cash, 60% CPF. SEP/platform = 2/3 tiers.
+- **Family support 2026-27** (MadeForFamilies/LifeSG):
+  Baby Bonus being replaced by SG Child Support Package
+  from Apr 2027 (born >=1 Apr 2027: $10k Baby Gift,
+  $2k/yr Child Credits ages 1-16, $5k CDA First Step +
+  $5k co-match cap, $10k PSEA at 17); MGN $5,000 for
+  births from 1 Apr 2025.
 - **CSP unsafe-eval exception (v4.333):** Basis Universal
   transcoder (Emscripten embind) builds invokers with the
   Function constructor in its blob worker; script-src now
