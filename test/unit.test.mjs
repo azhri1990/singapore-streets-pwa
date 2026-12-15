@@ -3927,3 +3927,12 @@ test('AAB variant: --aab flag, proto link, bundletool validate (Phase 6)', () =>
   assert.ok(sh.includes('validate --bundle'), 'bundletool validate invoked');
   assert.ok(sh.includes('BUNDLETOOL_JAR'), 'bundletool jar path configurable');
 });
+
+test('Privacy policy page exists for store URL (Phase 6)', () => {
+  const html = readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8');
+  assert.match(html, /Privacy Policy/, 'title present');
+  assert.match(html, /collects nothing/, 'no-collection statement');
+  assert.match(html, /sdk\.scdn\.co/, 'optional Spotify network use disclosed');
+  assert.match(html, /raw\.githubusercontent\.com/, 'optional mod-pack fetch disclosed');
+  assert.ok(!/<script/i.test(html), 'no scripts on policy page');
+});

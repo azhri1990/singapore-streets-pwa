@@ -31,7 +31,7 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
 | 64-bit native libs | N/A | Pure WebView shell; no native `.so` — Play requires 64-bit only when native code is shipped `[verify: policy still N/A for pure-WebView]` |
 | Permissions declared & justified | OK (2 only) | INTERNET, ACCESS_NETWORK_STATE; no others |
 | Data safety section | TODO at submission | App fetches public Singapore statistics (DOS/LTA/CAAS/NEA/URA/PUB/EMA); no user accounts, no PII collected, no ads SDK, no analytics. Declare: data collected = none; data shared = none; encrypted in transit = HTTPS |
-| Privacy policy URL | TODO | Required because INTERNET permission is declared. Hosting candidate: the repo's GitHub Pages (public/) — needs a `privacy` page published there; not yet deployed. Do not submit without the live URL |
+| Privacy policy URL | OK (published) | `public/privacy.html` ships in `dist/` via the Pages workflow; live at `https://azhri1990.github.io/singapore-streets-pwa/privacy.html` (verified HTTP 200 after deploy). Covers: no collection/accounts/analytics, HTTPS public-stats fetches, optional Spotify SDK + mod-pack fetches (user-initiated), on-device saves/PIN, the 2 permissions |
 | Content rating (IARC) | TODO | Open-world driving, mild violence (wanted/police systems), no gambling content. Expect PEGI 12 / ESRB Teen territory `[verify questionnaire at submission]` |
 | Ads declaration | N/A | No ads SDK linked |
 | Families policy | N/A | Not targeting children (rated content) |
@@ -68,7 +68,9 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
 ## Submission Blockers (in order)
 
 1. **AAB packaging** for Play (`build-apk.sh` variant) — small, do first.
-2. **Privacy policy URL** + data-safety / privacy-label declarations.
+2. ~~**Privacy policy URL**~~ ✅ published (GitHub Pages `/privacy.html`,
+   verified live); data-safety / privacy-label declarations remain for
+   the submission console.
 3. **Refreshed screenshots** post-intro (device capture or low-load headless).
 4. **IARC/age-rating questionnaires** + descriptions.
 5. **iOS spike decision** (Capacitor wrap) — separate gate, needs explicit go.

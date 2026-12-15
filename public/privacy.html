@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Singapore Streets — Privacy Policy</title>
+<meta name="description" content="Privacy policy for Singapore Streets: no accounts, no data collection, no ads or analytics.">
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 2rem auto; max-width: 44rem; padding: 0 1rem; line-height: 1.6; color: #1a1a1a; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 1.8rem; }
+  .updated { color: #555; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>Singapore Streets — Privacy Policy</h1>
+<p class="updated">Effective: 16 December 2026</p>
+
+<p>Singapore Streets is a mobile-first open-world driving game set in
+Singapore. This policy describes exactly what the app does with data.
+Short version: <strong>the app collects nothing, shares nothing, and
+requires no account or sign-in anywhere.</strong></p>
+
+<h2>Data we collect</h2>
+<p>None. The app has no registration, no user accounts, no analytics,
+no advertising SDKs, and no tracking identifiers. We do not collect,
+store, or transmit personal information, device identifiers, location,
+contacts, or usage statistics.</p>
+
+<h2>Network use</h2>
+<p>The app fetches publicly published Singapore statistics (for example
+transport, weather, and official-data endpoints) over HTTPS so the
+in-game data dashboards can show current figures. These requests carry
+no personal data. Two optional features use the network only when you
+choose to use them:</p>
+<ul>
+  <li><strong>Spotify playback (optional):</strong> if you connect your
+  own Spotify account, the Spotify Web Playback SDK loads from
+  <code>sdk.scdn.co</code>. Your token stays on your device.</li>
+  <li><strong>Community mod packs (optional):</strong> data-only mod
+  packs are fetched from <code>raw.githubusercontent.com</code> only
+  when you install a pack in-game. Packs are validated data manifests,
+  not executable code.</li>
+</ul>
+<p>On store builds, optional high-detail vehicle models may also be
+downloaded from a CDN host; every file is SHA-256-verified before use
+and nothing about you is sent with those requests.</p>
+
+<h2>On-device data</h2>
+<p>Game saves, settings, and progress are stored only on your device.
+If you set an Adult-content PIN, it is stored locally (hashed) and
+never leaves the device. Clearing app storage deletes all of it.</p>
+
+<h2>Permissions</h2>
+<ul>
+  <li><strong>INTERNET</strong> — fetch the public statistics and
+  optional content described above.</li>
+  <li><strong>ACCESS_NETWORK_STATE</strong> — detect connectivity so
+  fetches fail gracefully offline.</li>
+</ul>
+<p>No other permissions are requested.</p>
+
+<h2>Children</h2>
+<p>The game is not directed at children and collects no data from
+anyone, including children.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the updated version will be published at
+this URL with a new effective date.</p>
+
+<h2>Contact</h2>
+<p>Questions about this policy can be raised via the project
+repository: <code>github.com/azhri1990/singapore-streets-pwa</code>.</p>
+</body>
+</html>
