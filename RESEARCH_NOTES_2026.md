@@ -814,6 +814,10 @@ Integrates 14 specialized agents:
 - **EP/S Pass thresholds Jan-27** (MOM primaries): EP
   general $6,000 (FS $6,600), S Pass general $3,600 (FS
   $4,000), age-scaled caps $11,500/$12,700 EP, $5,100/
+- **Mobile perf (v4.335):** measured ~1.4k draw calls at
+  spawn all tiers (maxDrawCalls unenforced dead config);
+  phones now auto-cap at mid tier, canvas MSAA off on
+  mobile, governor sheds below 95% of target fps.
   $5,650 S Pass. Levy changes deferred to 2028.
 - **CSP unsafe-eval exception (v4.333):** Basis Universal
   transcoder (Emscripten embind) builds invokers with the

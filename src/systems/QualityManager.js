@@ -170,6 +170,11 @@ export class QualityManager {
 
     if (!supportsWebGL2 || ram < 2) return 'low';
     if (isLowEnd) return 'mid';
+    // v4.335 perf: phones default to 'mid' (DPR 1.5, LOD 100) unless clearly
+    // flagship-class - 'high' (DPR 2, LOD 200) measured ~1.4k draw calls at
+    // spawn and janks on midrange GPUs sharing the device with other apps.
+    // Manual Settings choice / ?q= override still wins (constructor order).
+    if (isMobile && !(cores >= 8 && ram >= 8)) return 'mid';
     return 'high';
   }
 

@@ -91,7 +91,10 @@ export class SingaporeGame {
         try {
             // v4.135 (WebView WebGL playbook): alpha/stencil off — scene bg
             // is opaque, so the compositor need not blend the GL layer.
-            this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false });
+            // v4.335 perf: canvas MSAA off on mobile UAs (tile-GPU resolve
+            // cost); high-DPR rendering covers edges. Desktop keeps MSAA.
+            const _isMobileUA = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+            this.renderer = new THREE.WebGLRenderer({ antialias: !_isMobileUA, powerPreference: 'high-performance', alpha: false, stencil: false });
             console.log('[SingaporeGame] WebGL renderer created');
             console.log('[SingaporeGame] Renderer size:', window.innerWidth, window.innerHeight);
         } catch (error) {

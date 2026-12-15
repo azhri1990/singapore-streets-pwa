@@ -96,12 +96,14 @@ test('res governor: target-relative steps at 60 and 30', () => {
   const g = Object.create(GraphicsUpgradeSystem.prototype);
   assert.equal(g._resGovernorStep(29, 60), -0.2);
   assert.equal(g._resGovernorStep(49, 60), -0.1);
-  assert.equal(g._resGovernorStep(55, 60), 0);
-  assert.equal(g._resGovernorStep(58, 60), 0.05);
+  assert.equal(g._resGovernorStep(55, 60), -0.1, 'v4.335: shed earlier below 95% target');
+  assert.equal(g._resGovernorStep(58, 60), 0);
+  assert.equal(g._resGovernorStep(59, 60), 0.05);
   assert.equal(g._resGovernorStep(14, 30), -0.2);
   assert.equal(g._resGovernorStep(24, 30), -0.1);
-  assert.equal(g._resGovernorStep(27, 30), 0);
-  assert.equal(g._resGovernorStep(29, 30), 0.05);
+  assert.equal(g._resGovernorStep(27, 30), -0.1, 'v4.335: shed earlier at 30 cap too');
+  assert.equal(g._resGovernorStep(29, 30), 0);
+  assert.equal(g._resGovernorStep(30, 30), 0.05);
   assert.equal(AUTO_RES_FLOOR, 0.55);
 });
 
@@ -670,11 +672,11 @@ test('resolution governor steps on real fps + cooldown (v4.95)', () => {
   gu.game = { qualityManager: { get: () => ({ fpsCap: 30 }) } };
   let applied = 0;
   gu._applyResScale = () => { applied++; };
-  for (let i = 0; i < 16; i++) gu.updateGovernor(0.0625); // 16fps real vs 30 target -> -0.1 step (0.0625 exact in binary)
-  assert.equal(gu._autoResScale, 0.9, 'steps down 0.1 at 16fps vs 30 target');
+  for (let i = 0; i < 16; i++) gu.updateGovernor(0.0625); // 16fps real vs 30 target -> -0.2 step (v4.335 earlier shed; 0.0625 exact in binary)
+  assert.equal(gu._autoResScale, 0.8, 'steps down 0.2 at 16fps vs 30 target (v4.335)');
   assert.equal(applied, 1);
   for (let i = 0; i < 16; i++) gu.updateGovernor(0.0625);
-  assert.equal(gu._autoResScale, 0.9, '1.5s cooldown blocks immediate second step');
+  assert.equal(gu._autoResScale, 0.8, '1.5s cooldown blocks immediate second step');
 });
 
 test('cloud drift is a continuous triangle wave, no 900m teleport (v4.109)', () => {

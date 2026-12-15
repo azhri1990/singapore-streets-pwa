@@ -869,9 +869,11 @@ export class GraphicsUpgradeSystem {
     // tuning exactly (30 / 49.8 / 57).
     _resGovernorStep(fps, target = 60) {
         const t = target || 60;
-        if (fps < t * 0.5) return -0.2;
-        if (fps < t * 0.83) return -0.1;
-        if (fps > t * 0.95) return 0.05;
+        // v4.335 perf: shed earlier (below 95% of target) so the governor
+        // reacts before the 25fps jank zone on a 30fps-locked mobile cap.
+        if (fps < t * 0.6) return -0.2;
+        if (fps < t * 0.95) return -0.1;
+        if (fps > t * 0.98) return 0.05;
         return 0;
     }
 
