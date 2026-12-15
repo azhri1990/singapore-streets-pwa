@@ -885,6 +885,10 @@ Integrates 14 specialized agents:
   castShadow off (restores on recovery); traffic GLB
   clones cast nothing (blob-grounded). Spawn calls
   mid 1109 / high 1201 (probe).
+- **Audio beds (v4.354):** _playRecordedBed lifecycle
+  (stop+disconnect at target 0, restart from cached
+  buffer); city-rain/wind/crickets re-compressed mono
+  (payload 3.64->2.09MB); rain now .ogg seamless 30s.
   IDM scan over 316 vehicles. Spawn calls: mid 1244,
   high 1216 (headless probe).
 - **Tobacco excise +20%** (Budget 2026; Customs primary

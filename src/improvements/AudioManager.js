@@ -763,8 +763,36 @@ export class AudioManager {
 
     // ============ RAIN LOOP (driven by GraphicsUpgradeSystem weather) ============
 
+    // v4.354 (AUDIO audit): recorded-bed lifecycle. Restart from cached
+    // buffer when target > 0; on target 0 ramp down, stop + disconnect the
+    // live source (buffer retained for cheap restart). Previously every
+    // triggered bed ran forever at gain 0 (24 live nodes, 56MiB decoded).
+    _playRecordedBed(rec, busNode, target, now, dur = 1.5) {
+        if (!rec || !this.audioContext) return;
+        try {
+            if (target > 0 && !rec.src && rec.buffer) {
+                const src = this.audioContext.createBufferSource();
+                src.buffer = rec.buffer; src.loop = true;
+                const g = this.audioContext.createGain(); g.gain.value = 0;
+                src.connect(g); g.connect(busNode || this.audioContext.destination);
+                src.start();
+                rec.src = src; rec.gainNode = g;
+            }
+            const g = rec.gainNode;
+            if (!g) return;
+            g.gain.cancelScheduledValues?.(now);
+            g.gain.setValueAtTime(g.gain.value, now);
+            g.gain.linearRampToValueAtTime(target, now + dur);
+            if (target <= 0 && rec.src) {
+                try { rec.src.stop(now + dur + 0.15); } catch (e) { /* ignore */ }
+                try { g.disconnect(); } catch (e) { /* ignore */ }
+                rec.src = null; rec.gainNode = null;
+            }
+        } catch (e) { /* ignore */ }
+    }
+
     // Recorded CC0 rain loop (v3.16, S78): OpenGameArt "Rain in the
-    // Gutter Loop" (CC0, public/audio/city-rain.mp3) decoded once and
+    // Gutter Loop" (CC0, public/audio/city-rain.ogg) decoded once and
     // looped under the synthesized noise (which drops to 35% when the
     // recording is live). Any failure keeps the pure-noise rain.
     _ensureRainRecording() {
@@ -773,8 +801,8 @@ export class AudioManager {
         const ctx = this.audioContext;
         if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return;
         const base = import.meta.env?.BASE_URL || './';
-        fetch(`${base}audio/city-rain.mp3`)
-            .then(r => { if (!r.ok) throw new Error('city-rain.mp3'); return r.arrayBuffer(); })
+        fetch(`${base}audio/city-rain.ogg`)
+            .then(r => { if (!r.ok) throw new Error('city-rain.ogg'); return r.arrayBuffer(); })
             .then(ab => ctx.decodeAudioData(ab))
             .then(buf => {
                 if (!buf || this.audioContext !== ctx) return;
@@ -786,6 +814,7 @@ export class AudioManager {
                 src.connect(g); g.connect(this.sfxGain);
                 src.start();
                 this._rainRec = { src, gainNode: g, buffer: buf };
+                if (!(this._rainTarget > 0)) { try { src.stop(); } catch (e) {} this._rainRec.src = null; this._rainRec.gainNode = null; } // v4.354
                 if (this._rainTarget > 0) {
                     g.gain.linearRampToValueAtTime(this._rainTarget, ctx.currentTime + 1.5);
                 }
@@ -815,6 +844,7 @@ export class AudioManager {
                 src.connect(g); g.connect(this.sfxGain);
                 src.start();
                 this._trafficRec = { src, gainNode: g, buffer: buf };
+                if (!(this._trafficTarget > 0)) { try { src.stop(); } catch (e) {} this._trafficRec.src = null; this._trafficRec.gainNode = null; } // v4.354
                 if (this._trafficTarget > 0) {
                     g.gain.linearRampToValueAtTime(this._trafficTarget, ctx.currentTime + 1.5);
                 }
@@ -828,16 +858,7 @@ export class AudioManager {
         this._trafficTarget = target;
         if (!this.audioContext) return;
         this._ensureTrafficRecording();
-        if (this._trafficRec) {
-            try {
-                const ctx = this.audioContext;
-                const now = ctx.currentTime;
-                const g = this._trafficRec.gainNode;
-                g.gain.cancelScheduledValues?.(now);
-                g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + 1.0);
-            } catch (e) { /* ignore */ }
-        }
+        this._playRecordedBed(this._trafficRec, this.sfxGain, target, this.audioContext.currentTime, 1.0); // v4.354 lifecycle
     }
 
     // Recorded CC0 night crickets (v3.22, S84): OpenGameArt "Crickets
@@ -862,6 +883,7 @@ export class AudioManager {
                 src.connect(g); g.connect(this.musicGain);
                 src.start();
                 this._cricketRec = { src, gainNode: g, buffer: buf };
+                if (!(this._cricketTarget > 0)) { try { src.stop(); } catch (e) {} this._cricketRec.src = null; this._cricketRec.gainNode = null; } // v4.354
                 if (this._cricketTarget > 0) {
                     g.gain.linearRampToValueAtTime(this._cricketTarget, ctx.currentTime + 1.5);
                 }
@@ -875,16 +897,7 @@ export class AudioManager {
         this._cricketTarget = target;
         if (!this.audioContext) return;
         this._ensureCricketRecording();
-        if (this._cricketRec) {
-            try {
-                const ctx = this.audioContext;
-                const now = ctx.currentTime;
-                const g = this._cricketRec.gainNode;
-                g.gain.cancelScheduledValues?.(now);
-                g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + 1.0);
-            } catch (e) { /* ignore */ }
-        }
+        this._playRecordedBed(this._cricketRec, this.musicGain, target, this.audioContext.currentTime, 1.0); // v4.354 lifecycle
     }
 
     // Recorded CC0 wind bed (v3.24, S86): OpenGameArt "wind whoosh
@@ -909,6 +922,7 @@ export class AudioManager {
                 src.connect(g); g.connect(this.musicGain);
                 src.start();
                 this._windRec = { src, gainNode: g, buffer: buf };
+                if (!(this._windTarget > 0)) { try { src.stop(); } catch (e) {} this._windRec.src = null; this._windRec.gainNode = null; } // v4.354
                 if (this._windBedTarget > 0) {
                     g.gain.linearRampToValueAtTime(this._windBedTarget, ctx.currentTime + 1.5);
                 }
@@ -922,16 +936,7 @@ export class AudioManager {
         this._windBedTarget = target;
         if (!this.audioContext) return;
         this._ensureWindRecording();
-        if (this._windRec) {
-            try {
-                const ctx = this.audioContext;
-                const now = ctx.currentTime;
-                const g = this._windRec.gainNode;
-                g.gain.cancelScheduledValues?.(now);
-                g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + 1.0);
-            } catch (e) { /* ignore */ }
-        }
+        this._playRecordedBed(this._windRec, this.musicGain, target, this.audioContext.currentTime, 1.0); // v4.354 lifecycle
     }
 
     // Recorded CC0 ocean bed (v3.25, S87): SpritePilot "Ocean" loop
@@ -956,6 +961,7 @@ export class AudioManager {
                 src.connect(g); g.connect(this.musicGain);
                 src.start();
                 this._oceanRec = { src, gainNode: g, buffer: buf };
+                if (!(this._oceanTarget > 0)) { try { src.stop(); } catch (e) {} this._oceanRec.src = null; this._oceanRec.gainNode = null; } // v4.354
                 if (this._oceanTarget > 0) {
                     g.gain.linearRampToValueAtTime(this._oceanTarget, ctx.currentTime + 1.5);
                 }
@@ -969,16 +975,7 @@ export class AudioManager {
         this._oceanTarget = target;
         if (!this.audioContext) return;
         this._ensureOceanRecording();
-        if (this._oceanRec) {
-            try {
-                const ctx = this.audioContext;
-                const now = ctx.currentTime;
-                const g = this._oceanRec.gainNode;
-                g.gain.cancelScheduledValues?.(now);
-                g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + 1.0);
-            } catch (e) { /* ignore */ }
-        }
+        this._playRecordedBed(this._oceanRec, this.musicGain, target, this.audioContext.currentTime, 1.0); // v4.354 lifecycle
     }
 
     // Recorded CC0 campfire crackle (v3.27, S89): SpritePilot
@@ -1003,6 +1000,7 @@ export class AudioManager {
                 src.connect(g); g.connect(this.musicGain);
                 src.start();
                 this._campfireRec = { src, gainNode: g, buffer: buf };
+                if (!(this._campfireTarget > 0)) { try { src.stop(); } catch (e) {} this._campfireRec.src = null; this._campfireRec.gainNode = null; } // v4.354
                 if (this._campfireTarget > 0) {
                     g.gain.linearRampToValueAtTime(this._campfireTarget, ctx.currentTime + 1.5);
                 }
@@ -1016,16 +1014,7 @@ export class AudioManager {
         this._campfireTarget = target;
         if (!this.audioContext) return;
         this._ensureCampfireRecording();
-        if (this._campfireRec) {
-            try {
-                const ctx = this.audioContext;
-                const now = ctx.currentTime;
-                const g = this._campfireRec.gainNode;
-                g.gain.cancelScheduledValues?.(now);
-                g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + 1.0);
-            } catch (e) { /* ignore */ }
-        }
+        this._playRecordedBed(this._campfireRec, this.musicGain, target, this.audioContext.currentTime, 1.0); // v4.354 lifecycle
     }
 
     // Recorded CC0 forest bed (v3.33, S95): SpritePilot "Forest" loop
@@ -1050,6 +1039,7 @@ export class AudioManager {
                 src.connect(g); g.connect(this.musicGain);
                 src.start();
                 this._forestRec = { src, gainNode: g, buffer: buf };
+                if (!(this._forestTarget > 0)) { try { src.stop(); } catch (e) {} this._forestRec.src = null; this._forestRec.gainNode = null; } // v4.354
                 if (this._forestTarget > 0) {
                     g.gain.linearRampToValueAtTime(this._forestTarget, ctx.currentTime + 1.5);
                 }
@@ -1063,16 +1053,7 @@ export class AudioManager {
         this._forestTarget = target;
         if (!this.audioContext) return;
         this._ensureForestRecording();
-        if (this._forestRec) {
-            try {
-                const ctx = this.audioContext;
-                const now = ctx.currentTime;
-                const g = this._forestRec.gainNode;
-                g.gain.cancelScheduledValues?.(now);
-                g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + 1.0);
-            } catch (e) { /* ignore */ }
-        }
+        this._playRecordedBed(this._forestRec, this.musicGain, target, this.audioContext.currentTime, 1.0); // v4.354 lifecycle
     }
 
     // Recorded CC0 river bed (v3.35, S97): SpritePilot "River" loop
@@ -1097,6 +1078,7 @@ export class AudioManager {
                 src.connect(g); g.connect(this.musicGain);
                 src.start();
                 this._riverRec = { src, gainNode: g, buffer: buf };
+                if (!(this._riverTarget > 0)) { try { src.stop(); } catch (e) {} this._riverRec.src = null; this._riverRec.gainNode = null; } // v4.354
                 if (this._riverTarget > 0) {
                     g.gain.linearRampToValueAtTime(this._riverTarget, ctx.currentTime + 1.5);
                 }
@@ -1110,16 +1092,7 @@ export class AudioManager {
         this._riverTarget = target;
         if (!this.audioContext) return;
         this._ensureRiverRecording();
-        if (this._riverRec) {
-            try {
-                const ctx = this.audioContext;
-                const now = ctx.currentTime;
-                const g = this._riverRec.gainNode;
-                g.gain.cancelScheduledValues?.(now);
-                g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + 1.0);
-            } catch (e) { /* ignore */ }
-        }
+        this._playRecordedBed(this._riverRec, this.musicGain, target, this.audioContext.currentTime, 1.0); // v4.354 lifecycle
     }
 
     // Recorded CC0 city-at-night bed (v3.36, S98): SpritePilot
@@ -1144,6 +1117,7 @@ export class AudioManager {
                 src.connect(g); g.connect(this.musicGain);
                 src.start();
                 this._cityNightRec = { src, gainNode: g, buffer: buf };
+                if (!(this._cityNightTarget > 0)) { try { src.stop(); } catch (e) {} this._cityNightRec.src = null; this._cityNightRec.gainNode = null; } // v4.354
                 if (this._cityNightTarget > 0) {
                     g.gain.linearRampToValueAtTime(this._cityNightTarget, ctx.currentTime + 1.5);
                 }
@@ -1157,16 +1131,7 @@ export class AudioManager {
         this._cityNightTarget = target;
         if (!this.audioContext) return;
         this._ensureCityNightRecording();
-        if (this._cityNightRec) {
-            try {
-                const ctx = this.audioContext;
-                const now = ctx.currentTime;
-                const g = this._cityNightRec.gainNode;
-                g.gain.cancelScheduledValues?.(now);
-                g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + 1.0);
-            } catch (e) { /* ignore */ }
-        }
+        this._playRecordedBed(this._cityNightRec, this.musicGain, target, this.audioContext.currentTime, 1.0); // v4.354 lifecycle
     }
 
     // Recorded CC0 cave/tunnel drip bed (v3.37, S99): SpritePilot
@@ -1191,6 +1156,7 @@ export class AudioManager {
                 src.connect(g); g.connect(this.musicGain);
                 src.start();
                 this._caveRec = { src, gainNode: g, buffer: buf };
+                if (!(this._caveTarget > 0)) { try { src.stop(); } catch (e) {} this._caveRec.src = null; this._caveRec.gainNode = null; } // v4.354
                 if (this._caveTarget > 0) {
                     g.gain.linearRampToValueAtTime(this._caveTarget, ctx.currentTime + 1.5);
                 }
@@ -1204,16 +1170,7 @@ export class AudioManager {
         this._caveTarget = target;
         if (!this.audioContext) return;
         this._ensureCaveRecording();
-        if (this._caveRec) {
-            try {
-                const ctx = this.audioContext;
-                const now = ctx.currentTime;
-                const g = this._caveRec.gainNode;
-                g.gain.cancelScheduledValues?.(now);
-                g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + 1.0);
-            } catch (e) { /* ignore */ }
-        }
+        this._playRecordedBed(this._caveRec, this.musicGain, target, this.audioContext.currentTime, 1.0); // v4.354 lifecycle
     }
 
     // Recorded CC0 desert-wind bed (v3.38, S100): SpritePilot
@@ -1238,6 +1195,7 @@ export class AudioManager {
                 src.connect(g); g.connect(this.musicGain);
                 src.start();
                 this._desertWindRec = { src, gainNode: g, buffer: buf };
+                if (!(this._desertWindTarget > 0)) { try { src.stop(); } catch (e) {} this._desertWindRec.src = null; this._desertWindRec.gainNode = null; } // v4.354
                 if (this._desertWindTarget > 0) {
                     g.gain.linearRampToValueAtTime(this._desertWindTarget, ctx.currentTime + 1.5);
                 }
@@ -1251,16 +1209,7 @@ export class AudioManager {
         this._desertWindTarget = target;
         if (!this.audioContext) return;
         this._ensureDesertWindRecording();
-        if (this._desertWindRec) {
-            try {
-                const ctx = this.audioContext;
-                const now = ctx.currentTime;
-                const g = this._desertWindRec.gainNode;
-                g.gain.cancelScheduledValues?.(now);
-                g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + 1.0);
-            } catch (e) { /* ignore */ }
-        }
+        this._playRecordedBed(this._desertWindRec, this.musicGain, target, this.audioContext.currentTime, 1.0); // v4.354 lifecycle
     }
 
     // Recorded CC0 dungeon bed (v3.41, S103): SpritePilot "Dungeon"
@@ -1285,6 +1234,7 @@ export class AudioManager {
                 src.connect(g); g.connect(this.musicGain);
                 src.start();
                 this._dungeonRec = { src, gainNode: g, buffer: buf };
+                if (!(this._dungeonTarget > 0)) { try { src.stop(); } catch (e) {} this._dungeonRec.src = null; this._dungeonRec.gainNode = null; } // v4.354
                 if (this._dungeonTarget > 0) {
                     g.gain.linearRampToValueAtTime(this._dungeonTarget, ctx.currentTime + 1.5);
                 }
@@ -1298,16 +1248,7 @@ export class AudioManager {
         this._dungeonTarget = target;
         if (!this.audioContext) return;
         this._ensureDungeonRecording();
-        if (this._dungeonRec) {
-            try {
-                const ctx = this.audioContext;
-                const now = ctx.currentTime;
-                const g = this._dungeonRec.gainNode;
-                g.gain.cancelScheduledValues?.(now);
-                g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + 1.0);
-            } catch (e) { /* ignore */ }
-        }
+        this._playRecordedBed(this._dungeonRec, this.musicGain, target, this.audioContext.currentTime, 1.0); // v4.354 lifecycle
     }
 
     setRainIntensity(intensity) {
@@ -1349,12 +1290,7 @@ export class AudioManager {
                     try { src.stop(now + 1.1); } catch (e) { /* ignore */ }
                 }
             }
-            if (this._rainRec) {
-                const g = this._rainRec.gainNode;
-                g.gain.cancelScheduledValues?.(now);
-                g.gain.setValueAtTime(g.gain.value, now);
-                g.gain.linearRampToValueAtTime(target, now + 1.5);
-            }
+            this._playRecordedBed(this._rainRec, this.sfxGain, target, now, 1.5); // v4.354 lifecycle
         } catch (e) { /* ignore */ }
     }
 

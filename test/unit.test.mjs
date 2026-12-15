@@ -785,6 +785,8 @@ test('AUDIO fixes: no ghost context, no cross-context connect, no spatial double
   assert.ok(!so.includes('masterGain || ctx.destination'), 'speaker test no longer cross-connects contexts');
   const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
   assert.ok(!gv.includes('_radioCtx?.suspend'), 'radio no longer suspends the shared context');
+  assert.equal(am.split('this._playRecordedBed(this._').length - 1, 12, 'all 12 recorded beds route through lifecycle helper (v4.354)');
+  assert.ok(am.includes('rec.src.stop(now + dur + 0.15)'), 'beds stop source on target 0 (buffer retained)');
 });
 
 test('visual style: modern default + SA segmented control (v4.348)', () => {
