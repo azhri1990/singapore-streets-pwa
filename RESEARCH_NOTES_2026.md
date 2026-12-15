@@ -880,6 +880,11 @@ Integrates 14 specialized agents:
 - **ENG#2 traffic visibility (v4.352):** radius =
   lodDistance*1.25 (was flat 250m all tiers); hidden
   cars cheap-advance along route, skipping the O(n^2)
+- **Governor shadow shed + traffic shadow opt-out
+  (v4.353):** at res floor, shadows halve then sun
+  castShadow off (restores on recovery); traffic GLB
+  clones cast nothing (blob-grounded). Spawn calls
+  mid 1109 / high 1201 (probe).
   IDM scan over 316 vehicles. Spawn calls: mid 1244,
   high 1216 (headless probe).
 - **Tobacco excise +20%** (Budget 2026; Customs primary

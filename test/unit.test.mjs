@@ -808,6 +808,30 @@ test('resolution governor steps on real fps + cooldown (v4.95)', () => {
   assert.equal(gu._autoResScale, 0.8, '1.5s cooldown blocks immediate second step');
 });
 
+test('governor floor sheds shadows stepwise and restores on recovery (v4.353 ENG#5)', () => {
+  const gu = Object.create(GraphicsUpgradeSystem.prototype);
+  gu._fpsFrames = 0; gu._fpsTime = 0; gu._autoResScale = AUTO_RES_FLOOR; gu._lastResChangeAt = -10000; gu._govFloorStreak = 0; gu._govShadowLevel = 0;
+  const sun = { castShadow: true, shadow: { mapSize: { x: 1024, y: 1024, set(x, y) { this.x = x; this.y = y; } }, map: { dispose() { this.disposed = true; } } } };
+  gu.sun = sun;
+  gu.game = { qualityManager: { get: () => ({ fpsCap: 30 }), preset: { shadowMapSize: 1024 } },
+    renderer: { shadowMap: { enabled: true } }, scene: { traverse() {} } };
+  gu._applyResScale = () => {};
+  const window16 = () => { gu._lastResChangeAt = -10000; for (let i = 0; i < 16; i++) gu.updateGovernor(0.0625); }; // 16fps vs 30 target
+  window16(); window16(); window16();
+  assert.equal(gu._govShadowLevel, 1, '3 floor windows shed to level 1');
+  assert.equal(sun.shadow.mapSize.x, 512, 'shadow map halved');
+  window16(); window16(); window16();
+  assert.equal(gu._govShadowLevel, 2, 'next 3 floor windows shed to level 2');
+  assert.equal(sun.castShadow, false, 'sun castShadow off at level 2');
+  // recovery: scale back near 1 + one healthy window restores shadows
+  gu._autoResScale = 0.96;
+  gu._lastResChangeAt = -10000;
+  for (let i = 0; i < 60; i++) gu.updateGovernor(1 / 60); // ~60fps window
+  assert.equal(gu._govShadowLevel, 0, 'shadows restored after recovery');
+  assert.equal(sun.castShadow, true, 'sun castShadow restored');
+  assert.equal(sun.shadow.mapSize.x, 1024, 'shadow map size restored');
+});
+
 test('cloud drift is a continuous triangle wave, no 900m teleport (v4.109)', () => {
   assert.equal(cloudDriftOffset(0), -450);
   assert.ok(Math.abs(cloudDriftOffset(204545) - 0) < 1, 'midpoint crossing');

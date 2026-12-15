@@ -1144,8 +1144,49 @@ export class GraphicsUpgradeSystem {
                     this._lastResChangeAt = nowMs;
                     this._applyResScale();
                 }
+                // v4.353 ENG#5: pinned at the res floor with fps still below
+                // target -> shed shadows (halve map, then off) before the
+                // QM tier-drop threshold; restore once scale recovers.
+                try {
+                    if (step < 0 && this._autoResScale <= AUTO_RES_FLOOR + 1e-6) {
+                        this._govFloorStreak = (this._govFloorStreak || 0) + 1;
+                        if (this._govFloorStreak >= 3 && (this._govShadowLevel || 0) < 2) {
+                            this._govShadowLevel = (this._govShadowLevel || 0) + 1;
+                            this._govFloorStreak = 0;
+                            this._lastResChangeAt = nowMs;
+                            this._applyGovernorShadowShed(this._govShadowLevel);
+                        }
+                    } else if (step > 0) {
+                        this._govFloorStreak = 0;
+                        if ((this._govShadowLevel || 0) > 0 && this._autoResScale >= 0.95) {
+                            this._applyGovernorShadowShed(0);
+                            this._govShadowLevel = 0;
+                        }
+                    }
+                } catch (e) { /* ignore */ }
             }
         }
+    }
+
+    // v4.353 ENG#5: level 0 = restored, 1 = shadow map halved, 2 = sun.castShadow off.
+    // Uses castShadow (not shadowMap.enabled) for level 2: toggling the
+    // light's castShadow needs no per-material needsUpdate traverse
+    // (v4.144 invariant) - three recomputes lights state itself.
+    _applyGovernorShadowShed(level) {
+        const renderer = this.game?.renderer;
+        const sun = this.sun;
+        if (!renderer) return;
+        const presetSize = this.game?.qualityManager?.preset?.shadowMapSize || 1024;
+        try {
+            if (level <= 0) {
+                if (sun) sun.castShadow = true;
+                if (sun?.shadow) { sun.shadow.mapSize.set(presetSize, presetSize); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+            } else if (level === 1) {
+                if (sun?.shadow) { const s = Math.max(256, Math.floor(presetSize / 2)); sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+            } else {
+                if (sun) sun.castShadow = false;
+            }
+        } catch (e) { /* ignore */ }
     }
 
     update(dt = 1 / 60) {

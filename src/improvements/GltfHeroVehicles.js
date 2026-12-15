@@ -349,7 +349,7 @@ function loadModel(renderer, base, lod) {
  * SingaporeVehicleFactory.createVehicle) with a tevy GLB.
  * `lod` 0 = hero quality, 2 = traffic quality. Resolves true on swap.
  */
-export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
+export async function tryUpgradeVehicle(renderer, group, type, lod = 2, castShadow = true) { // v4.353: traffic passes false
     const model = HERO_MODELS[type];
     if (!model || !group) return false;
     try {
@@ -394,7 +394,7 @@ export async function tryUpgradeVehicle(renderer, group, type, lod = 2) {
         const paintClones = new Map();
         clone.traverse((o) => {
             if (o.isMesh) {
-                o.castShadow = true;
+                o.castShadow = castShadow; // v4.353 ART#4: traffic clones don't pay the shadow pass (blob-grounded instead)
                 o.receiveShadow = true;
                 o.matrixAutoUpdate = false;
                 o.updateMatrix();
@@ -501,7 +501,9 @@ export function maybeUpgradeVehicle(renderer, group, type, spec) {
     // therefore loaded LOD2 for the taxi. Read the factory spec here.
     const lod = SingaporeVehicleTypes[type]?.hero ? 0 : 2;
     // Don't block spawn; failures silently keep the procedural car.
-    tryUpgradeVehicle(renderer, group, type, lod).catch(() => {});
+    // v4.353: traffic clones cast NO shadows (blob system grounds them;
+    // player-enter upgrade via upgradeVehicleToLOD0 keeps castShadow=true).
+    tryUpgradeVehicle(renderer, group, type, lod, false).catch(() => {});
 }
 
 // ---------------------------------------------------------------------------
