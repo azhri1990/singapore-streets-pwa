@@ -15,6 +15,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHROME = process.env.CHROME_BIN || '/data/data/com.termux/files/home/.cache/ms-playwright/chromium_headless_shell-1255/chrome-linux/headless_shell';
 const NIGHT = process.argv.includes('--night');
 const PROBE = process.argv.includes('--probe'); // v4.250: full console args + network failures
+const PANEL = (process.argv.find(a => a.startsWith('--panel=')) || '').split('=')[1] || ''; // phone|sgdata: open panel before capture (store shots)
+const CAPTURE_ONLY = process.argv.includes('--capture-only'); // store shots: skip assertion battery (fragile/slow under load)
 const OUT = process.argv.find(a => a.endsWith('.png')) || '/data/data/com.termux/files/usr/tmp/opencode/sg-qa.png';
 const CDP_PORT = 10000 + (Date.now() % 20000); // unique: stale chromes squat fixed ports
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.mp3': 'audio/mpeg', '.webp': 'image/webp' };
@@ -126,7 +128,7 @@ const evalRes = await send('Runtime.evaluate', {
 });
 console.log('INFO:', JSON.stringify(evalRes.result?.result?.value ?? evalRes, null, 1));
 
-if (process.env.QA_DRIVE) {
+if (!CAPTURE_ONLY && process.env.QA_DRIVE) {
   const entered = await send('Runtime.evaluate', {
     expression: `(() => { const g = window.__game; const p = g?.player; if (!p) return 'no player';
       let best = null, bd = 1e9;
@@ -282,6 +284,16 @@ for (let i = 0; i < 6; i++) {
 if (process.env.QA_TELEPORT) {
   await send('Runtime.evaluate', { expression: `(() => { const g = window.__game; try { g.player.position.set(0, 1, 40); g.player.rotation.y = 0; g.graphicsUpgrade?.setTimeOfDay?.(21.5); } catch(e){} return 'teleported'; })()`, returnByValue: true });
   await new Promise(r => setTimeout(r, 20000));
+}
+if (PANEL) {
+  // Store shots: open the phone panel (or SG-data view) over the live
+  // scene so captures show current HUD/phone UI, not title frames.
+  const expr = PANEL === 'sgdata'
+    ? `(() => { const g = window.__game?.gtaVI; if (!g) return 'no gtaVI'; g._renderSGData(); const p = g.phonePanel; if (p) { p.style.display = 'block'; } return 'sgdata-open'; })()`
+    : `(() => { const g = window.__game?.gtaVI; if (!g) return 'no gtaVI'; const p = g.phonePanel; if (p) { p.style.display = 'block'; } return 'phone-open'; })()`;
+  const panelRes = await send('Runtime.evaluate', { expression: expr, returnByValue: true });
+  console.log('PANEL:', PANEL, JSON.stringify(panelRes.result?.result?.value));
+  await new Promise(r => setTimeout(r, 4000));
 }
 // v4.250: Mesa llvmpipe intermittently aborts GLTFLoader blob decodes of
 // embedded image/webp LODs (see tools/console-probe.mjs comment for the A/B
