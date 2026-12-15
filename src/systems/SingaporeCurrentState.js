@@ -328,6 +328,10 @@ export const SingaporeCurrentState = {
             opening_age25_sgd: 500, mid_career_age40_sgd: 4000, mid_career_from: '2024-05-01',
             expired_note: '2020 one-off $500 top-ups (25+, and 40-60 additional $500) expired 31 Dec 2025'
         },
+        medishield_life_table_b: { // v4.346 CPFB MediShield Life Premium Table PDF (from 1 Apr 2025, incl 9% GST, before subsidies)
+            effective_from: '2025-04-01',
+            annual_by_age_next_birthday: { '1-20': 200, '21-30': 295, '31-40': 503, '41-50': 637, '51-60': 903, '61-65': 1131, '66-70': 1326, '71-73': 1643, '74-75': 1816, '76-78': 2027, '79-80': 2187, '81-83': 2303, '84-85': 2616, '86-90': 2785, '91+': 2826 }
+        },
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
         income_p20: 3270, // 20th percentile incl employer CPF, +3.4% y/y (from 3,164)

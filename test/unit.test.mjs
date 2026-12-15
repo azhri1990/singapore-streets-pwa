@@ -669,6 +669,17 @@ test('applyPreset caps internal width tiered (v4.94, tiered v4.344)', () => {
   }
 });
 
+test('quality menu outside-click handler uses arrow (this-binding) + guarded resume (v4.346)', () => {
+  const qm = readFileSync(new URL('../src/systems/QualityManager.js', import.meta.url), 'utf8');
+  assert.ok(!/addEventListener\('click',\s*function\s+closeMenu/.test(qm), 'closeMenu must not be a plain function handler (this=document bug)');
+  assert.ok(qm.includes('const closeMenu = (e)'), 'closeMenu is arrow capturing QM this');
+  assert.ok(!qm.includes('this.game.resume?.()'), 'no unguarded this.game.resume reads in QM');
+  assert.ok(!qm.includes('this.game.pause?.()'), 'no unguarded this.game.pause reads in QM');
+  const so = readFileSync(new URL('../src/ui/SettingsOverlay.js', import.meta.url), 'utf8');
+  assert.ok(!so.includes('this.game.resume)'), 'SettingsOverlay resume guarded');
+  assert.ok(!so.includes('this.game.pause)'), 'SettingsOverlay pause guarded');
+});
+
 test('resolution governor steps on real fps + cooldown (v4.95)', () => {
   const gu = Object.create(GraphicsUpgradeSystem.prototype);
   gu._fpsFrames = 0; gu._fpsTime = 0; gu._autoResScale = 1; gu._lastResChangeAt = -10000; // expired cooldown (performance.now is process-relative)
@@ -1660,6 +1671,7 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.economy.tobacco_excise_2026.cigarettes_new_cents_per_stick, 58.9, 'cigarette excise 58.9c/stick from 12 Feb 2026 (Customs primary, v4.341)');
   assert.equal(cs.SingaporeCurrentState.economy.silver_support.quarterly_by_flat_pchi_le_1500_and_above.one_two_room[0], 1080, 'Silver Support 1-2 room top tier $1,080/qtr (CPFB primary, v4.342)');
   assert.equal(cs.SingaporeCurrentState.economy.skillsfuture_credit.mid_career_age40_sgd, 4000, 'SkillsFuture Mid-Career $4,000 from May 2024 (SSG/MOE, v4.343)');
+  assert.equal(cs.SingaporeCurrentState.economy.medishield_life_table_b.annual_by_age_next_birthday['21-30'], 295, 'MediShield Life Table B 21-30 $295/yr (CPFB primary, v4.346)');
   assert.equal(cs.SingaporeCurrentState.transport.tel_length_km_after, 42.8, 'TEL 42.8 km after opening');
   assert.equal(cs.SingaporeCurrentState.transport.tel5_time_saved_min, 25, 'up to 25 minutes saved');
   // v4.262 LTA journey times + STB Q1 2026 hotel performance

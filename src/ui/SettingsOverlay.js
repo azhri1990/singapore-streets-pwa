@@ -864,7 +864,7 @@ export class SettingsOverlay {
         this.container.style.display = 'block';
         document.body.style.overflow = 'hidden';
         // Pause game if running
-        if (this.game.pause) this.game.pause();
+        this.game?.pause?.(); // v4.346: guard undefined game (same crash class as QM closeMenu)
         // v4.83: honour autoCheck (stored preference previously never fired)
         try {
             const u = this.settings.updates;
@@ -877,7 +877,7 @@ export class SettingsOverlay {
         this.container.style.display = 'none';
         document.body.style.overflow = '';
         // Resume game
-        if (this.game.resume) this.game.resume();
+        this.game?.resume?.(); // v4.346: guard undefined game
     }
 
     destroy() {

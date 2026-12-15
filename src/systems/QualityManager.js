@@ -323,7 +323,7 @@ export class QualityManager {
 
   showMenu() {
     let menu = document.getElementById('quality-menu');
-    if (menu) { menu.remove(); this.game.resume?.(); return; }
+    if (menu) { menu.remove(); this.game?.resume?.(); return; }
 
     menu = document.createElement('div');
     menu.id = 'quality-menu';
@@ -362,7 +362,7 @@ export class QualityManager {
     menu.querySelectorAll('button[data-quality]').forEach(btn => {
       btn.addEventListener('click', () => {
         this.setQuality(btn.dataset.quality);
-        menu.remove(); this.game.resume?.();
+        menu.remove(); this.game?.resume?.();
       });
     });
 
@@ -431,20 +431,24 @@ export class QualityManager {
       this.brightness = 1.0; // v4.93: auto-reset clears persisted brightness too
       this.applyPreset();
       this.updateIndicator();
-      menu.remove(); this.game.resume?.();
+      menu.remove(); this.game?.resume?.();
     });
 
     // Close on outside click
+    // v4.346 fix: ARROW handler (was `function closeMenu` - `this` bound to
+    // document, so this.game.resume threw on every click and, throwing
+    // before removeEventListener, repeated forever). Arrow keeps QM `this`.
     setTimeout(() => {
-      document.addEventListener('click', function closeMenu(e) {
+      const closeMenu = (e) => {
         if (!menu.contains(e.target) && e.target.id !== 'quality-toggle') {
-          menu.remove(); this.game.resume?.();
+          menu.remove(); this.game?.resume?.();
           document.removeEventListener('click', closeMenu);
         }
-      });
+      };
+      document.addEventListener('click', closeMenu);
     }, 0);
 
-    this.game.pause?.();
+    this.game?.pause?.();
     document.body.appendChild(menu);
   }
 
