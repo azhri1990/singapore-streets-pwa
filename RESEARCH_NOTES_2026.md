@@ -845,6 +845,11 @@ Integrates 14 specialized agents:
   $2k/yr Child Credits ages 1-16, $5k CDA First Step +
   $5k co-match cap, $10k PSEA at 17); MGN $5,000 for
   births from 1 Apr 2025.
+- **MediShield Life Table B** (CPFB PDF, from 1 Apr 2025,
+  incl GST): $200 (1-20) rising to $2,826 (91+).
+- **this-binding bug class:** plain-function DOM handlers
+  referencing `this` break (this=document); use arrows.
+  Quality-menu closeMenu threw per click (v4.346).
 - **Tobacco excise +20%** (Budget 2026; Customs primary
   $0.589/g): cigarettes 49.1c -> 58.9c/stick from
   12 Feb 2026, all tobacco products +20%.
