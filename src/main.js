@@ -61,6 +61,23 @@ async function initGame() {
 
     // Attach to Fdx for typed access
     fdx.registerService('game', game);
+    // Phase 6 Gate 4: CDN-split builds (window.__SG_CDN__ injected by
+    // build-apk.sh --cdn-split) prefetch Split B packs post-first-frame.
+    // Default builds carry __SG_CDN__ = null / absent and never fetch.
+    try {
+        const cfg = (typeof window !== 'undefined') ? window.__SG_CDN__ : null;
+        if (cfg && cfg.base) {
+            const { prefetchCdnPacks } = await import('./improvements/GltfHeroVehicles.js');
+            const schedule = (typeof requestIdleCallback !== 'undefined')
+                ? (cb) => requestIdleCallback(cb, { timeout: 4000 })
+                : (cb) => setTimeout(cb, 0);
+            schedule(() => {
+                prefetchCdnPacks(cfg.base, { cacheName: cfg.cacheName || 'sgstreets-cdn-fleet' })
+                    .then((r) => console.log('[CDN] prefetch', JSON.stringify({ ok: r.ok, verified: r.verified, skipped: r.skipped, failed: r.failed.length })))
+                    .catch((e) => console.warn('[CDN] prefetch error', e && e.message));
+            });
+        }
+    } catch (e) { /* CDN prefetch must never break boot */ }
 
     console.log('[Launcher] Game initialization complete');
     return game;

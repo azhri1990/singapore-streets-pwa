@@ -4,6 +4,14 @@
 # Requires: pkg install openjdk-17 aapt2 apksigner zip
 #   ANDROID_JAR (default: ~/android-sdk/platforms/android-35/android.jar, via sdkmanager)
 #   R8_JAR      (default: cmdline-tools lib/r8.jar — pure-Java dexer, arch-independent)
+# Flags:
+#   --cdn-split  Phase 6 Gate 4 store variant: excludes Split B (*-lod2.glb,
+#                ~39 MB) from the APK; the game prefetches verified packs from
+#                SG_CDN_BASE (env, may be empty -> prefetch reports and game
+#                runs on bundled/core content only via procedural fallback).
+CDN_SPLIT=0
+for arg in "$@"; do [ "$arg" = "--cdn-split" ] && CDN_SPLIT=1; done
+SG_CDN_BASE="${SG_CDN_BASE:-}"
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -26,6 +34,30 @@ echo "==> [2/7] Staging APK assets from dist/"
 rm -rf "$BUILD"
 mkdir -p "$BUILD/assets" "$BUILD/classes" "$BUILD/dex"
 cp -r "$ROOT/dist/"* "$BUILD/assets/"
+if [ "$CDN_SPLIT" = "1" ]; then
+  # Gate 4: strip Split B from staged assets; generate the CDN manifest the
+  # prefetcher will fetch (version-label from public/version.json).
+  python3 "$ROOT/tools/cdn_pack_manifest.py" --models "$ROOT/public/models" --out "$BUILD/assets/models-cdn"
+  rm -f "$BUILD/assets/models/"*-lod2.glb
+  if [ -n "$SG_CDN_BASE" ]; then
+    printf 'window.__SG_CDN__ = { base: "%s", cacheName: "sgstreets-cdn-fleet" };\n' "$SG_CDN_BASE" \
+      > "$BUILD/assets/cdn-config.js"
+  else
+    printf 'window.__SG_CDN__ = null;\n' > "$BUILD/assets/cdn-config.js"
+  fi
+  # Inject the config script ahead of the module entry (CSP: external file).
+  python3 - "$BUILD/assets/index.html" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+tag = '<script src="./cdn-config.js"></script>'
+if tag not in s:
+    s = s.replace('<script type="module"', tag + '\n  <script type="module"', 1)
+    open(p, 'w').write(s)
+print('cdn-config injected:', tag in open(p).read())
+PY
+  echo "CDN-SPLIT: lod2 count in staged assets: $(ls "$BUILD/assets/models/"*-lod2.glb 2>/dev/null | wc -l)"
+fi
 
 echo "==> [3/7] Compiling resources + linking APK skeleton"
 aapt2 compile --dir "$SCRIPT_DIR/res" -o "$BUILD/res.zip"

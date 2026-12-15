@@ -17,8 +17,10 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((names) => {
+      // Gate 4: preserve the CDN fleet cache (prefetcher owns it; deleting
+      // it would force a full 39 MB re-download on every SW update).
       return Promise.all(
-        names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name))
+        names.filter((name) => name !== CACHE_NAME && name !== 'sgstreets-cdn-fleet').map((name) => caches.delete(name))
       );
     })
   );

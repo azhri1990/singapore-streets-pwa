@@ -330,11 +330,29 @@ const _cache = new Map(); // `${base}-lod${n}` -> Promise<gltf>
 // ---------------------------------------------------------------------------
 let _cdnBase = null; // e.g. './models-cdn/' — null until Gate 3 prefetch arms it
 const _cdnReady = new Set(); // filenames ('<base>-lod2.glb') verified on disk
+// Gate 4 serving layer: blob: URLs minted by the prefetcher from verified
+// bytes. Cache Storage alone cannot answer GLTFLoader fetches without a
+// controlling service worker (the APK loopback WebView never registers
+// one), so the prefetcher registers a blob URL per verified file and the
+// resolver prefers it. Name registry below remains the fallback path.
+const _cdnBlobs = new Map(); // filename -> blob: URL
 
 export function setCdnModelBase(base) {
     _cdnBase = (typeof base === 'string' && base) ? base.replace(/\/?$/, '/') : null;
-    if (!_cdnBase) _cdnReady.clear();
+    if (!_cdnBase) {
+        _cdnReady.clear();
+        for (const u of _cdnBlobs.values()) { try { URL.revokeObjectURL(u); } catch (e) { /* ignore */ } }
+        _cdnBlobs.clear();
+    }
 }
+
+export function registerCdnBlobUrl(name, url) {
+    if (typeof name === 'string' && name.endsWith('-lod2.glb') && typeof url === 'string' && url) {
+        _cdnBlobs.set(name, url);
+    }
+}
+
+export function cdnBlobCount() { return _cdnBlobs.size; }
 
 // Register files a downloaded pack verified (Gate 3 calls this per pack
 // after SHA-256 checks). Returns the count of newly-ready lod2 files.
@@ -358,7 +376,11 @@ export function cdnReadyCount() { return _cdnReady.size; }
  */
 export function resolveModelUrl(base, lod) {
     const file = `${base}-lod${lod}.glb`;
-    if (lod === 2 && _cdnBase && _cdnReady.has(file)) return `${_cdnBase}${file}`;
+    if (lod === 2 && _cdnBase) {
+        const blob = _cdnBlobs.get(file);
+        if (blob) return blob;
+        if (_cdnReady.has(file)) return `${_cdnBase}${file}`;
+    }
     return `${import.meta.env?.BASE_URL || './'}models/${file}`;
 }
 
@@ -407,7 +429,11 @@ export async function prefetchCdnPacks(cdnBase, opts = {}) {
     if (!base) { report.failed.push({ file: '(manifest)', reason: 'no cdnBase' }); return report; }
     const fetchImpl = opts.fetchImpl || (typeof fetch !== 'undefined' ? fetch : null);
     if (!fetchImpl) { report.failed.push({ file: '(manifest)', reason: 'no fetch' }); return report; }
-    const store = opts.store || await _defaultCdnStore(opts.cacheName || 'sgstreets-cdn-fleet');
+    let store = opts.store || null;
+    if (!store) {
+        try { store = await _defaultCdnStore(opts.cacheName || 'sgstreets-cdn-fleet'); }
+        catch (e) { report.failed.push({ file: '(manifest)', reason: 'store open: ' + String(e && e.message || e) }); return report; }
+    }
     if (!store) { report.failed.push({ file: '(manifest)', reason: 'no cache store' }); return report; }
 
     let manifest;
@@ -429,18 +455,21 @@ export async function prefetchCdnPacks(cdnBase, opts = {}) {
             report.files++;
             const url = `${base}${entry.name}`;
             try {
-                const cached = await store.get(url).catch(() => null);
-                if (cached && (await _sha256Hex(cached)) === entry.sha256) {
+                let buf = await store.get(url).catch(() => null);
+                if (buf && (await _sha256Hex(buf)) === entry.sha256) {
                     report.skipped++;
-                    readyNames.push(entry.name);
-                    continue;
+                } else {
+                    const res = await fetchImpl(url);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    buf = await res.arrayBuffer();
+                    if ((await _sha256Hex(buf)) !== entry.sha256) throw new Error('sha256 mismatch');
+                    await store.put(url, buf);
+                    report.verified++;
                 }
-                const res = await fetchImpl(url);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const buf = await res.arrayBuffer();
-                if ((await _sha256Hex(buf)) !== entry.sha256) throw new Error('sha256 mismatch');
-                await store.put(url, buf);
-                report.verified++;
+                // Gate 4: mint the serving blob: URL from verified bytes so
+                // GLTFLoader can fetch without a service worker. Blob
+                // creation is best-effort (name registry path still works).
+                try { registerCdnBlobUrl(entry.name, URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }))); } catch (e) { /* blob path unavailable */ }
                 readyNames.push(entry.name);
             } catch (e) {
                 report.failed.push({ file: entry.name, reason: String(e && e.message || e) });

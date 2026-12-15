@@ -97,6 +97,21 @@ mechanism.
    excludes Split B; integration test asserts core-only boot reaches
    title + first chunk with zero failed requests except expected
    CDN-miss fallbacks.
+   ✅ DONE (Phase 6 Gate 4): `--cdn-split` strips `*-lod2.glb` at APK
+   staging (measured staged total 23 MB vs 60 MB dist; 0 lod2 left,
+   16 core lod0/lod1 kept), generates the Gate 1 manifest into
+   `assets/models-cdn/`, and injects `cdn-config.js`
+   (`window.__SG_CDN__ = {base, cacheName}` from `SG_CDN_BASE`, or
+   `null` when unset) ahead of the module entry. `src/main.js`
+   post-first-frame (idle/timeout) invokes `prefetchCdnPacks` only
+   when configured — default builds never fetch. Serving layer:
+   prefetcher mints verified `blob:` URLs (Cache Storage alone cannot
+   answer GLTFLoader fetches on the loopback WebView, which never
+   registers a service worker); resolver prefers blob → CDN base →
+   bundled. SW activate now preserves `sgstreets-cdn-fleet`. Store
+   hosting of Split B packs remains an ops step (manifest+files to any
+   static host); `--cdn-split` without `SG_CDN_BASE` boots core-only
+   with procedural fallbacks (headless probe = Gate 5 device soak).
 5. **On-device soak** (Phase 5 follow-up): kill-network mid-prefetch
    and cold-boot from core-only APK; confirm no crash, no hang.
 
