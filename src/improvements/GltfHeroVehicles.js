@@ -2043,6 +2043,46 @@ export function registeredLandmarkSpinners() {
     return _landmarkSpinnerSets.length;
 }
 
+// v4.345: full merge normalization. GLB parts differ not only in
+// attribute presence/indexed-ness (v4.226) but also itemSize (color
+// 3 vs 4) and array type (Float32 vs normalized Uint8/Uint16 from
+// meshopt/quantized exports) - mergeGeometries fails on both
+// ("itemSize must be consistent" / "array types consistent").
+// Intersect attribute sets, de-index, then coerce every kept
+// attribute to Float32Array at a canonical itemSize per attribute.
+export function normalizeGeometriesForMerge(geos) {
+    let norm = geos.map((g) => g.index ? g.toNonIndexed() : g);
+    if (norm.length <= 1) return norm;
+    const common = new Set(Object.keys(norm[0].attributes));
+    for (const g of norm) for (const k of Object.keys(g.attributes)) if (!common.has(k)) common.delete(k);
+    const TARGET = { position: 3, normal: 3, uv: 2, color: 3, tangent: 4 };
+    const normDivisor = (attr) => {
+        if (!attr.normalized) return 1;
+        if (attr.array instanceof Uint8Array) return 255;
+        if (attr.array instanceof Uint16Array) return 65535;
+        if (attr.array instanceof Int8Array) return 127;
+        if (attr.array instanceof Int16Array) return 32767;
+        return 1;
+    };
+    for (const g of norm) {
+        for (const k of Object.keys(g.attributes)) if (!common.has(k)) g.deleteAttribute(k);
+        for (const k of common) {
+            const attr = g.getAttribute(k);
+            const want = TARGET[k] || attr.itemSize;
+            if (attr.array instanceof Float32Array && attr.itemSize === want) continue;
+            const src = attr.array; const oldSize = attr.itemSize; const div = normDivisor(attr);
+            const out = new Float32Array(attr.count * want);
+            for (let i = 0; i < attr.count; i++) {
+                for (let j = 0; j < want; j++) {
+                    out[i * want + j] = j < oldSize ? src[i * oldSize + j] / div : 0;
+                }
+            }
+            g.setAttribute(k, new THREE.BufferAttribute(out, want));
+        }
+    }
+    return norm;
+}
+
 // v4.225: merge a static GLB clone's sub-meshes by material into fewer
 // meshes (authored census: ~941 meshes / 142 buildings). Falls back to
 // the original meshes per-material-group on geometry mismatch. Skinned /
@@ -2073,13 +2113,9 @@ export function mergeCloneByMaterial(root, castShadow = true) { // v4.239 props 
             root.add(m); made++;
         };
         if (geos.length === 1) { addMesh(geos[0]); continue; }
-        // v4.226 normalize before merge: GLB parts differ in uv2/tangents/
-        // color attributes and indexed-ness, which makes mergeGeometries
-        // return null. Intersect attribute sets + de-index so merges land.
-        let norm = geos.map((g) => g.index ? g.toNonIndexed() : g);
-        const common = new Set(Object.keys(norm[0].attributes));
-        for (const g of norm) for (const k of Object.keys(g.attributes)) if (!common.has(k)) common.delete(k);
-        for (const g of norm) for (const k of Object.keys(g.attributes)) if (!common.has(k)) g.deleteAttribute(k);
+        // v4.226+v4.345 normalize before merge (attribute sets, indexed-ness,
+        // itemSizes and array types) so merges land instead of returning null.
+        const norm = normalizeGeometriesForMerge(geos);
         const merged = mergeGeometries(norm, false);
         if (merged) addMesh(merged);
         else for (const g of geos) addMesh(g); // attribute mismatch: keep singles
@@ -2147,10 +2183,7 @@ export async function placeAuthoredBuildings(renderer, scene) {
         group.name = 'AuthoredSector_' + sk;
         for (const { material, geos } of groups.values()) {
             if (!geos.length) continue;
-            let norm = geos.map((g) => g.index ? g.toNonIndexed() : g);
-            const common = new Set(Object.keys(norm[0].attributes));
-            for (const g of norm) for (const k of Object.keys(g.attributes)) if (!common.has(k)) common.delete(k);
-            for (const g of norm) for (const k of Object.keys(g.attributes)) if (!common.has(k)) g.deleteAttribute(k);
+            const norm = normalizeGeometriesForMerge(geos); // v4.345: full normalization
             const merged = norm.length === 1 ? norm[0] : mergeGeometries(norm, false);
             const parts = merged ? [merged] : norm;
             for (const geo of parts) {

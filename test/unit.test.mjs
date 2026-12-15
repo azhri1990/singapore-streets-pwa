@@ -1968,6 +1968,37 @@ test('authored props merged by material in placePropAt (v4.239)', () => {
   assert.equal(mesh.castShadow, false, 'prop merged mesh does not cast');
 });
 
+test('merge normalization: color/uv itemSize + array-type mismatches still merge (v4.345)', () => {
+  const root = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true });
+  const withColor = (geo, itemSize, Ctor, normalized) => {
+    const n = geo.getAttribute('position').count;
+    const arr = new Ctor(n * itemSize);
+    for (let i = 0; i < arr.length; i++) arr[i] = 255;
+    geo.setAttribute('color', new THREE.BufferAttribute(arr, itemSize, normalized));
+    return geo;
+  };
+  // A: color itemSize 3 Float32 (baseline)
+  const a = new THREE.Mesh(withColor(new THREE.BoxGeometry(1, 1, 1), 3, Float32Array, false), mat); a.position.set(0, 0, 0);
+  // B: color itemSize 4 normalized Uint8 + uv as normalized Uint16 (quantized GLB style)
+  const gb = withColor(new THREE.BoxGeometry(1, 1, 1), 4, Uint8Array, true);
+  const uvB = gb.getAttribute('uv'); const uvArr = new Uint16Array(uvB.count * 2);
+  for (let i = 0; i < uvArr.length; i++) uvArr[i] = Math.round(uvB.getX(i >> 1) * 65535);
+  gb.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2, true));
+  const b = new THREE.Mesh(gb, mat); b.position.set(2, 0, 0);
+  // C: color itemSize 3 Float32 (plane, different base geometry)
+  const c = new THREE.Mesh(withColor(new THREE.PlaneGeometry(1, 1), 3, Float32Array, false), mat); c.position.set(4, 0, 0);
+  // D: color itemSize 4 Float32
+  const d = new THREE.Mesh(withColor(new THREE.BoxGeometry(1, 1, 1), 4, Float32Array, false), mat); d.position.set(6, 0, 0);
+  root.add(a, b, c, d);
+  const made = mergeCloneByMaterial(root, false);
+  assert.equal(made, 1, 'mismatched color/uv attributes normalize and merge to one mesh (was: mergeGeometries null -> singles + console errors)');
+  let mesh = null; root.traverse(o => { if (o.isMesh) mesh = o; });
+  assert.ok(mesh.geometry.getAttribute('color').array instanceof Float32Array, 'color coerced to Float32Array');
+  assert.equal(mesh.geometry.getAttribute('color').itemSize, 3, 'color unified to itemSize 3');
+  assert.ok(mesh.geometry.getAttribute('uv').array instanceof Float32Array, 'uv coerced to Float32Array');
+});
+
 test('traffic light-mesh distance culling wiring (v4.224)', () => {
   const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
   assert.ok(ai.includes('LIGHT_MESH_NAMES'), 'light mesh name set defined');

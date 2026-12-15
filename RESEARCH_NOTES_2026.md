@@ -820,6 +820,10 @@ Integrates 14 specialized agents:
   mobile, governor sheds below 95% of target fps.
   v4.344: flat 1600px cap made High==Mid on phones;
   caps now tiered 1024/1600/2560 (low/mid/high).
+- **mergeGeometries normalization (v4.345):** GLB parts
+  differ in attribute itemSize/array type (color 3v4,
+  quantized normalized ints); normalizeGeometriesForMerge
+  coerces to Float32 canonical itemSizes before merge.
   $5,650 S Pass. Levy changes deferred to 2028.
 - **Carbon tax + water price** (Budget/NEA; PUB): carbon
   tax $45/tCO2e in 2026-2027 (from $25 in 2024-25);
