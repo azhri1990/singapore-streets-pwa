@@ -14,7 +14,8 @@ export class SpotifyIntegration {
         this.playlists = [];
         
         this.setupUI();
-        this.loadSpotifySDK();
+        // v4.357 lazy SDK: removed boot-time loadSpotifySDK() - no external
+        // fetch for users who never open the Spotify panel (AUDIO audit).
     }
     
     setupUI() {
@@ -55,6 +56,20 @@ export class SpotifyIntegration {
         });
     }
     
+    // v4.357: lazy SDK bootstrap (first panel open only, loop-guarded:
+    // showLoginPrompt -> _ensureSDK -> initializePlayer -> showLoginPrompt
+    // must not re-enter once initialized/loading).
+    _ensureSDK() {
+        if (this._sdkLoading || this._sdkInitialized) return;
+        if (typeof window !== 'undefined' && window.Spotify?.Player) {
+            this._sdkInitialized = true;
+            this.initializePlayer();
+            return;
+        }
+        this._sdkLoading = true;
+        this.loadSpotifySDK();
+    }
+
     loadSpotifySDK() {
         // Load Spotify Web Playback SDK
         const script = document.createElement('script');
@@ -63,6 +78,8 @@ export class SpotifyIntegration {
         document.body.appendChild(script);
         
         window.onSpotifyWebPlaybackSDKReady = () => {
+            this._sdkLoading = false;
+            this._sdkInitialized = true;
             this.initializePlayer();
         };
     }
@@ -109,6 +126,7 @@ export class SpotifyIntegration {
     }
     
     showLoginPrompt() {
+        this._ensureSDK(); // v4.357 lazy SDK (no-op once initialized/loading)
         this.ui.style.display = 'block';
         this.ui.innerHTML = `
             <div style="text-align: center;">

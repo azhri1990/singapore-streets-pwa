@@ -30,6 +30,7 @@ import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { pickAutoAimTarget, CombatSystem } from '../src/combat/CombatSystem.js';
 import { AITrafficSystem } from '../src/improvements/AIFeatures.js'; // v4.352 traffic visibility test
 import { SingaporeJobsSystem } from '../src/systems/SingaporeJobsSystem.js'; // v4.355 serialization test
+import { VoiceSynthesizer } from '../src/improvements/VoiceSynthesizer.js'; // v4.357 voice queue test
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor } from '../src/systems/GTAVISystems.js';
@@ -822,6 +823,47 @@ test('DESIGN slice 3: hold-to-fire repeats attack while held; aim toggle wired (
   const src = readFileSync(new URL('../src/improvements/MobileGTAControls.js', import.meta.url), 'utf8');
   assert.ok(src.includes('toggleAim'), 'aim button wired to toggleAim');
   assert.ok(src.indexOf('appendChild(attackBtn)') > src.indexOf('appendChild(sprintBtn)'), 'attack appended after sprint (prime thumb position)');
+});
+
+test('voice queue + honest speak() + Spotify lazy SDK (v4.357)', () => {
+  // Voice queue: second line queues while first speaks; high priority preempts.
+  const savedW = globalThis.window, savedU = globalThis.SpeechSynthesisUtterance;
+  const fakeSynth = { speaking: false, cancelled: 0, last: null,
+    cancel() { this.cancelled++; this.speaking = false; },
+    speak(u) { this.last = u; this.speaking = true; },
+    getVoices: () => [] };
+  globalThis.window = { speechSynthesis: fakeSynth };
+  globalThis.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  try {
+    const vs = new VoiceSynthesizer();
+    const u1 = vs.speak('first line');
+    assert.ok(u1, 'first line speaks immediately');
+    assert.equal(fakeSynth.last.text, 'first line');
+    const queued = vs.speak('second line');
+    assert.equal(queued, null, 'second line queues while speaking');
+    assert.equal(fakeSynth.last.text, 'first line', 'first line not chopped');
+    const urg = vs.speak('urgent', 'chinese_singaporean', { priority: 'high' });
+    assert.ok(urg, 'priority line preempts');
+    assert.equal(fakeSynth.last.text, 'urgent');
+    // simulate onend drain synchronously then stop() clears queue
+    vs.stop();
+    assert.equal(vs._queue.length, 0, 'stop clears queue');
+  } finally {
+    if (savedW === undefined) delete globalThis.window; else globalThis.window = savedW;
+    if (savedU === undefined) delete globalThis.SpeechSynthesisUtterance; else globalThis.SpeechSynthesisUtterance = savedU;
+  }
+  // AudioManager.speak honours caller text (was discarded for random phrase).
+  const am = Object.create(AudioManager.prototype);
+  let heard = null;
+  am.voiceSynthesizer = { speak(t) { heard = t; } };
+  am.volumes = { voice: 0.5 };
+  am.speak('Slow down please', 'malay_singaporean');
+  assert.equal(heard, 'Slow down please', 'speak() honours caller text');
+  // Spotify SDK no longer fetched at construction.
+  const sp = readFileSync(new URL('../src/systems/SpotifyIntegration.js', import.meta.url), 'utf8');
+  const ctorBody = sp.slice(sp.indexOf('constructor(game)'), sp.indexOf('constructor(game)') + 400);
+  assert.ok(!ctorBody.includes('this.loadSpotifySDK()'), 'SDK not loaded in constructor');
+  assert.ok(sp.includes('_ensureSDK()'), 'lazy SDK bootstrap present');
 });
 
 test('AUDIO fixes: no ghost context, no cross-context connect, no spatial double-connect, no shared-ctx suspend (v4.351)', () => {

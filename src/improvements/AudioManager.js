@@ -245,7 +245,9 @@ export class AudioManager {
             // Initialize SpatialAudio for 3D positional audio
             this.spatialAudio = new SpatialAudioSystem(this.game, this.audioContext); // v4.138: shared context
             // Initialize VoiceSynthesizer for NPC speech
-            this.voiceSynthesizer = new VoiceSynthesizer();
+            // v4.357: reuse the window.voiceSynth singleton (was a second
+            // competing instance; both wrapped the same speech engine).
+            this.voiceSynthesizer = (typeof window !== 'undefined' && window.voiceSynth) || new VoiceSynthesizer();
             // Set up Singapore radio stations
             this.setupSingaporeRadio();
         } catch (e) {
@@ -2145,7 +2147,10 @@ export class AudioManager {
         const phrases = phrasesByProfile[profile] || phrasesByProfile.chinese_singaporean;
         const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)];
 
-        this.voiceSynthesizer.speak(randomPhrase, profile, { volume: this.volumes.voice });
+        // v4.357: honour the caller's text (was discarded - sayPoliceWarning
+        // et al. spoke random unrelated phrases). Random only as fallback.
+        const phrase = (typeof text === 'string' && text.trim()) ? text : randomPhrase;
+        this.voiceSynthesizer.speak(phrase, profile, { volume: this.volumes.voice });
     }
 
     sayArrival() {

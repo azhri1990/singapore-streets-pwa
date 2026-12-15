@@ -62,12 +62,29 @@ export class VoiceSynthesizer {
         return this.voices[0] || null;
     }
     
-    // Speak with a specific profile
+    // v4.357: small priority queue instead of cancel-always (was
+    // last-writer-wins: simultaneous barks chopped each other). Normal
+    // lines queue (max 3, drop-oldest) while speaking or within 800ms of
+    // the last line; priority 'high' preempts via cancel.
     speak(text, profile = 'chinese_singaporean', options = {}) {
         if (!this.synth || typeof SpeechSynthesisUtterance === 'undefined') return null;
-        
-        // Cancel any ongoing speech
+        const busy = this.synth.speaking || (this._lastSpokeAt && performance.now() - this._lastSpokeAt < 800);
+        if (busy && options.priority !== 'high') {
+            this._queue = [...(this._queue || []), { text, profile, options }].slice(-3);
+            return null;
+        }
+        return this._speakNow(text, profile, options);
+    }
+
+    _drainQueue() {
+        const next = this._queue?.shift();
+        if (next) this._speakNow(next.text, next.profile, next.options);
+    }
+
+    _speakNow(text, profile = 'chinese_singaporean', options = {}) {
+        if (!this.synth || typeof SpeechSynthesisUtterance === 'undefined') return null;
         this.synth.cancel();
+        this._lastSpokeAt = performance.now();
         
         const utterance = new SpeechSynthesisUtterance(text);
         const voice = this.findVoice(profile);
@@ -94,7 +111,8 @@ export class VoiceSynthesizer {
         utterance.pitch = options.pitch || p.pitch;
         utterance.rate = options.rate || p.rate;
         utterance.volume = options.volume || 1.0;
-        
+        utterance.addEventListener?.('end', () => this._drainQueue()); // v4.357 queue drain (no .on* property handlers per project audit)
+
         this.synth.speak(utterance);
         return utterance;
     }
@@ -128,6 +146,7 @@ export class VoiceSynthesizer {
     
     // Stop speaking
     stop() {
+        this._queue = []; // v4.357: clearing queue too (was cancel-only)
         if (this.synth) {
             this.synth.cancel();
         }

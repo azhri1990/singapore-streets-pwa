@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.356 local build.
+Singapore Streets figures are from the v4.357 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.356 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.357 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 43156058 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 43156064 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4572,6 +4572,22 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.357 (S517 AUDIO slice 3 voice):
+  VoiceSynthesizer gains a bounded queue (max 3, drop-oldest):
+  normal barks no longer cancel-and-chop each other;
+  priority 'high' still preempts via cancel; onend drains
+  next; stop() clears queue. AudioManager.speak() now
+  honours caller text (was discarded for a random phrase);
+  random only as empty-text fallback. AudioManager reuses
+  window.voiceSynth singleton instead of constructing a
+  second competing VoiceSynthesizer. Spotify Web Playback
+  SDK is lazy-loaded on first panel open via _ensureSDK()
+  (loop-guarded) - no external fetch at boot for users who
+  never open Spotify. Tests: unit 179 pass/0 fail +1
+  cancelled (pre-existing hang noted), build OK,
+  integration PASS (4.357 / code 657). APK 43156064 B,
+  SHA-256
+  `3670354b1762b445073b07bd1f4aa7828e19144c0541907c0a038adfb2a0391f`.
 - v4.356 (S516 DESIGN slice 3 touch combat):
   On-foot attack is now hold-to-fire (immediate first
   shot on pointerdown, repeats in update() while held;
