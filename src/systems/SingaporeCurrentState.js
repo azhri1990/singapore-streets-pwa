@@ -524,6 +524,14 @@ export const SingaporeCurrentState = {
             { from: 'Marine Parade', to: 'Tampines', saved_up_to_min: 10 }
         ],
         tel_future_t5_daily_commuters: 1000000, // TEL with Changi T5 extension to serve ~1M daily commuters long-term (LTA)
+        fare_review_2026: { // v4.326 PTC FRE 2026 primary (ptc.gov.sg): fares from 26 Dec 2026
+            formula_output_pct: 5.3, deferred_in_pct: 9.4, max_allowable_pct: 14.7,
+            granted_pct: 7.0, deferred_after_pct: 7.7,
+            adult_card_cents: { up_to_3_2km: 12, over_3_2km: 13 },
+            concession_card_cents: 5, adult_cash_cents: 20, concession_cash_cents: 10,
+            monthly_passes: 'unchanged', wtcs_card: 'no change', pt_vouchers_sgd: 80,
+            effective: '2026-12-26'
+        },
         mrt_daily_rides: 3490000, // 2025 average daily MRT rides (LTA/SingStat M651351)
         bus_daily_rides: 3841000, // 2025 average daily public-bus rides (LTA)
         lrt_daily_rides: 209000, // 2025 average daily LRT rides (LTA)

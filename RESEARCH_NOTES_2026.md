@@ -769,3 +769,32 @@ Integrates 14 specialized agents:
 ---
 
 *This document was generated from deep research across Android developer documentation, GDC 2026 talks, AGDK specifications, and performance optimization best practices. All findings integrated into Singapore Streets PWA multi-agent architecture.*
+
+---
+
+## Addendum — v4.323 to v4.326 (Dec 2026, verified at primaries)
+
+- **STB monthly IVA primary file** (MONTHLY_VA_20261130.xlsx, parsed
+  directly): Jan–Oct 2026 arrivals 14,037,651 exact; Oct-26 1,385,303
+  arrivals, 1,046,531 overnight, avg stay 3.29 nights; by mode air
+  1,137,063 / land 121,298 / sea 125,753; top Oct markets China
+  251,348, Indonesia 164,805, Australia 117,218, Malaysia 109,191,
+  India 107,918. Generalized parser: tools/primary/stb_monthly_parse.py.
+- **NEA first-fortnight-Dec advisory review** (16–30 Nov 2026): highest
+  daily rainfall 105.0mm at Seraya Road (29 Nov) and West Coast Road
+  (30 Nov).
+- **v4.325 professional UI redesign** (clean-room, GTA layout
+  reference): CSS wordmark lockup, design tokens, HUD/phone/panel
+  chrome; no logic/data changes. CI (.github/workflows/ci.yml) green
+  on GitHub (unit/build/integration); pre-commit secret-scan hook
+  (tools/security/scope_scan.py via .githooks/pre-commit); visual
+  regression gate (tools/visual-regression.mjs + baselines, compare
+  PASS); GitHub Pages now deploys built dist/ via Actions
+  (pages.yml) instead of serving raw source.
+- **PTC FRE 2026** (ptc.gov.sg primary): granted +7.0% (max allowable
+  14.7% = formula 5.3% + deferred-in 9.4%), deferred after 7.7%;
+  adult card +12c (≤3.2km) / +13c (>3.2km), concession card +5c,
+  adult cash +20c, concession cash +10c, monthly passes unchanged,
+  PT Vouchers $60→$80; effective 26 Dec 2026.
+- **Pending-primaries probe:** tools/primary/probe_pending.py
+  (DOS CPI / LTA COE / CAAS / NEA in one command).

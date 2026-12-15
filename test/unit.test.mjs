@@ -1627,6 +1627,9 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.transport.tel5_dtl3e_km, 4.3, 'TEL5+DTL3e 4.3 km');
   assert.deepEqual(cs.SingaporeCurrentState.transport.tel5_dtl3e_new_stations, ['TE30 Bedok South', 'TE31/DT37 Sungei Bedok', 'DT36 Xilin'], 'three new stations');
   assert.equal(cs.SingaporeCurrentState.transport.tel_stations_after, 29, 'TEL 29 stations after opening');
+  assert.equal(cs.SingaporeCurrentState.transport.fare_review_2026.granted_pct, 7.0, 'FRE 2026 granted +7.0% (PTC primary, v4.326)');
+  assert.equal(cs.SingaporeCurrentState.transport.fare_review_2026.adult_card_cents.over_3_2km, 13, 'FRE 2026 adult card +13c over 3.2km');
+  assert.equal(cs.SingaporeCurrentState.transport.fare_review_2026.effective, '2026-12-26', 'FRE 2026 fares effective 26 Dec 2026');
   assert.equal(cs.SingaporeCurrentState.transport.tel_length_km_after, 42.8, 'TEL 42.8 km after opening');
   assert.equal(cs.SingaporeCurrentState.transport.tel5_time_saved_min, 25, 'up to 25 minutes saved');
   // v4.262 LTA journey times + STB Q1 2026 hotel performance
