@@ -2421,7 +2421,12 @@ test('decimated vehicle GLBs stay within tri budgets (v4.358 ART)', () => {
   const lod2 = ['ice-cream-truck-lod2', 'pickup-truck-lod2', 'tow-truck-lod2',
     'monster-truck-lod2', 'rally-car-lod2', 'vintage-truck-lod2',
     'mint-kei-truck-lod2', 'mint-semi-trailer-lod2', 'mint-minivan-lod2',
-    'mint-pedicab-lod2', 'cozy-convertible-lod2', 'tuk-tuk-lod2', 'family-minivan-lod2'];
+    'mint-pedicab-lod2', 'cozy-convertible-lod2', 'tuk-tuk-lod2', 'family-minivan-lod2',
+    // v4.359 ART slice 2: 5.0k-7.4k stragglers -> <=4k
+    'farm-tractor-lod2', 'cruiser-motorcycle-lod2', 'armoured-scrap-truck-lod2',
+    'electric-gt-lod2', 'fuel-truck-lod2', 'sport-motorcycle-lod2',
+    'fire-engine-lod2', 'garbage-truck-lod2', 'ambulance-lod2',
+    'delivery-scooter-lod2', 'quad-bike-lod2', 'motor-scooter-lod2', 'dirt-bike-lod2'];
   const lod0 = ['city-taxi-lod0', 'hatchback-lod0', 'suv-lod0', 'delivery-van-lod0',
     'city-bus-lod0', 'yellow-taxi-lod0', 'kei-van-lod0', 'estate-car-lod0'];
   const trisOf = (name) => {

@@ -23,8 +23,15 @@ LOD2_4K = ['ice-cream-truck-lod2', 'pickup-truck-lod2', 'tow-truck-lod2',
            'family-minivan-lod2']
 LOD0_20K = ['city-taxi-lod0', 'hatchback-lod0', 'suv-lod0', 'delivery-van-lod0',
             'city-bus-lod0', 'yellow-taxi-lod0', 'kei-van-lod0', 'estate-car-lod0']
+# v4.359 ART slice 2: remaining vehicle LOD2s found at 5.0k-7.4k tris.
+LOD2_SLICE2 = ['farm-tractor-lod2', 'cruiser-motorcycle-lod2', 'armoured-scrap-truck-lod2',
+               'electric-gt-lod2', 'fuel-truck-lod2', 'sport-motorcycle-lod2',
+               'fire-engine-lod2', 'garbage-truck-lod2', 'ambulance-lod2',
+               'delivery-scooter-lod2', 'quad-bike-lod2', 'motor-scooter-lod2',
+               'dirt-bike-lod2']
 
-TARGETS = {**{n: 4000 for n in LOD2_4K}, **{n: 20000 for n in LOD0_20K}}
+TARGETS = {**{n: 4000 for n in LOD2_4K}, **{n: 4000 for n in LOD2_SLICE2},
+           **{n: 20000 for n in LOD0_20K}}
 
 
 def run(cmd):
@@ -91,7 +98,11 @@ def main():
         if not ok_new:
             results.append(f'FAIL(smoke) {name}: {out_new[-200:]}')
             continue
-        if ok_src and not bbox_ok(out_src, out_new):
+        if not ok_src:
+            # Never replace unverified: source must parse so bbox can gate.
+            results.append(f'FAIL(smoke-src) {name}: {out_src[-200:]}')
+            continue
+        if not bbox_ok(out_src, out_new):
             results.append(f'FAIL(bbox) {name}: src={out_src} new={out_new}')
             continue
         shutil.copy2(src, os.path.join(BACKUP, name + '.glb'))
