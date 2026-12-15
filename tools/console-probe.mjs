@@ -24,7 +24,7 @@ const CHROME = process.env.CHROME_BIN || '/data/data/com.termux/files/home/.cach
 const STRICT = process.argv.includes('--strict');
 const DURATION = parseInt((process.argv.find(a => a.startsWith('--duration=')) || '').split('=')[1] || '25000', 10);
 const SCREENSHOT = (process.argv.find(a => a.startsWith('--screenshot=')) || '').split('=')[1] || '';
-const URL_ARG = process.argv.find(a => a.startsWith('http')) || 'http://127.0.0.1:8907/';
+const URL_ARG = process.argv.find(a => a.startsWith('http')) || `http://127.0.0.1:${process.env.PROBE_PORT || '8907'}/`;
 const CDP_PORT = 10000 + (Date.now() % 20000); // unique: stale chromes squat fixed ports
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.mp3': 'audio/mpeg', '.webp': 'image/webp' };
 
@@ -42,7 +42,8 @@ const server = createServer(async (req, res) => {
     res.end(data);
   } catch (e) { res.writeHead(500); res.end(String(e)); }
 });
-await new Promise(r => server.listen(8907, r));
+const PROBE_PORT = parseInt(process.env.PROBE_PORT || '8907', 10);
+await new Promise(r => server.listen(PROBE_PORT, r));
 
 const chrome = spawn(CHROME, [
   '--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${CDP_PORT}`,
