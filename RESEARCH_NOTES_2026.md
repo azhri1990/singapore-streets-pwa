@@ -807,5 +807,10 @@ Integrates 14 specialized agents:
   >60-65: 26% (ee 13%), >65-70: 16.5% (ee 7.5%), >70: 12.5%
   (ee 5%); senior increase +1.5pp/+1.0pp reaching target
   rates, extra to RA up to FRS.
+- **PWM wage floors 2027** (MOM sector pages, mom.gov.sg):
+  security in-house monthly officer >=$2,635 (senior
+  $2,835, supervisor $3,065); outsourced hourly officer
+  >=$12.65; cleaning general cleaner $2,080 (Jul-26) ->
+  $2,250 (Jul-27), supervisor $2,870 -> $3,040.
 - **Pending-primaries probe:** tools/primary/probe_pending.py
   (DOS CPI / LTA COE / CAAS / NEA in one command).

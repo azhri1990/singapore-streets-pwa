@@ -260,6 +260,12 @@ export const SingaporeCurrentState = {
             age_above_70: { total_pct: 12.5, employee_pct: 5, employer_pct: 7.5 },
             senior_note: 'Jan-27: total +1.5pp (>55-60), +1.0pp (>60-65) reaching target rates; extra to RA up to FRS'
         },
+        pwm_wages_2027: { // v4.329 MOM PWM sector pages (mom.gov.sg primary): Jan-2027 security; Jul-2027 cleaning step
+            security_inhouse_monthly_2027: { security_officer: 2635, senior_security_officer: 2835, security_supervisor: 3065 },
+            security_outsourced_hourly_2027: { security_officer: 12.65, senior_security_officer: 13.80, security_supervisor: 14.90, senior_security_supervisor: 16.05 },
+            cleaning_monthly_jul2026: { supervisor: 2870, multi_skilled: 2700, outdoor_healthcare_restroom: 2495, general_indoor: 2080 },
+            cleaning_monthly_jul2027: { supervisor: 3040, multi_skilled: 2870, outdoor_healthcare_restroom: 2665, general_indoor: 2250 }
+        },
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
         income_p20: 3270, // 20th percentile incl employer CPF, +3.4% y/y (from 3,164)
