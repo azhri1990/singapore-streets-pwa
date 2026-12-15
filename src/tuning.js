@@ -19,6 +19,8 @@ export function sanitizeGraphics(raw) {
         particles: o.particles !== false,
         fpsCap: clamp(Math.round(num(o.fpsCap, 30)), 30, 60),
         vsync: o.vsync !== false,
+        brightness: clamp(num(o.brightness, 1.0), 0.5, 1.5), // v4.347 exposure slider (QM brightness)
+        fov: clamp(Math.round(num(o.fov, 75)), 60, 100), // v4.347 camera field of view
     };
 }
 

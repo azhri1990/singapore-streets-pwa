@@ -20,7 +20,7 @@ export class SettingsOverlay {
     load() {
         try {
             return {
-                graphics: sanitizeGraphics({ quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true, ...JSON.parse(localStorage.getItem('sg-graphics') || '{}') }),
+                graphics: sanitizeGraphics({ quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true, brightness: this.game?.qualityManager?.brightness ?? 1, fov: Math.round(this.game?.camera?.fov || 75), ...JSON.parse(localStorage.getItem('sg-graphics') || '{}') }), // v4.347 seed brightness/fov from live QM/camera
                 sound: sanitizeSound({ master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false, ...JSON.parse(localStorage.getItem('sg-sound') || '{}') }),
                 controls: { gamepad: true, gamepadDeadzone: 0.15, invertY: false, vibration: true, keyboardRemap: {}, ...JSON.parse(localStorage.getItem('sg-controls') || '{}') },
                 touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7, cameraSensitivity: 1.0, autoAim: true, driveMode: 'buttons', autoAccelerate: false, invertCamY: false, ...JSON.parse(localStorage.getItem('sg-touch') || '{}') }, // v4.192/v4.198
@@ -28,7 +28,7 @@ export class SettingsOverlay {
             };
         } catch {
             return {
-                graphics: sanitizeGraphics({ quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true }),
+                graphics: sanitizeGraphics({ quality: 'high', renderScale: 1.0, shadows: true, particles: true, fpsCap: 30, vsync: true, brightness: this.game?.qualityManager?.brightness ?? 1, fov: Math.round(this.game?.camera?.fov || 75) }),
                 sound: sanitizeSound({ master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false }),
                 controls: { gamepad: true, gamepadDeadzone: 0.15, invertY: false, vibration: true, keyboardRemap: {} },
                 touch: { joystickPos: { x: 30, y: 30 }, joystickSize: 120, joystickOpacity: 0.5, mirrorMode: false, buttonScale: 1.0, buttonOpacity: 0.7, cameraSensitivity: 1.0, autoAim: true, driveMode: 'buttons', autoAccelerate: false, invertCamY: false }, // v4.192/v4.198
@@ -74,6 +74,16 @@ export class SettingsOverlay {
         if (this.game.setRenderScale) this.game.setRenderScale(g.renderScale);
         this.game.particleEffects?.setUserEnabled?.(g.particles !== false); // v4.80: was dead toggle
         this.game.qualityManager?.setOverrides?.({ shadows: g.shadows, fpsCap: g.fpsCap, vsync: g.vsync }); // v4.81: were dead toggles; v4.140: +vsync (was dead)
+        // v4.347: brightness (exposure) + FOV, wired to QM/camera
+        if (g.brightness != null && this.game.qualityManager) {
+            this.game.qualityManager.brightness = g.brightness;
+            this.game.qualityManager.applyBrightness?.();
+            try { localStorage.setItem('sg-brightness', String(g.brightness)); } catch (e) { /* ignore */ }
+        }
+        if (g.fov != null && this.game.camera) {
+            this.game.camera.fov = g.fov;
+            this.game.camera.updateProjectionMatrix?.();
+        }
     }
 
     applySound() {
@@ -194,67 +204,34 @@ export class SettingsOverlay {
 
     renderGraphicsTab() {
         const g = this.settings.graphics;
+        const qNow = g.quality === 'medium' ? 'mid' : g.quality; // v4.347 legacy alias normalize
+        const sect = (title) => `<div style="margin:18px 0 4px;font-size:11px;font-weight:800;letter-spacing:.22em;color:#8fd0ff;">${title}</div>`;
+        const row = (label, hint, control) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.08);">
+            <div style="min-width:0;"><div style="font-weight:700;color:#eef4fb;">${label}</div><div style="font-size:11px;color:#9fb2c8;margin-top:2px;">${hint}</div></div>
+            <div style="flex:0 0 46%;max-width:300px;">${control}</div></div>`;
+        const slider = (id, min, max, step, value, valId, valText) => `<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}" style="width:100%;accent-color:#8fd0ff;"><div style="text-align:right;font-size:12px;color:#8fd0ff;font-variant-numeric:tabular-nums;" id="${valId}">${valText}</div>`;
+        const toggle = (id, checked) => `<label style="display:flex;align-items:center;gap:10px;cursor:pointer;justify-content:flex-end;"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''} style="width:22px;height:22px;accent-color:#8fd0ff;"></label>`;
+        const presetBtn = (val, label) => `<button data-gfx-quality="${val}" style="flex:1;padding:10px 4px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,.16);font-weight:800;font-size:12px;letter-spacing:.06em;background:${qNow === val ? '#8fd0ff' : 'rgba(255,255,255,.06)'};color:${qNow === val ? '#06121f' : '#eef4fb'};">${label}</button>`;
         return `
             <div class="settings-panel" data-panel="graphics" style="${this.activeTab === 'graphics' ? '' : 'display:none'}">
-                <h2 style="color: #8fd0ff; margin-bottom: 16px;">Graphics</h2>
-                <div style="display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
-                    <div>
-                        <label style="display: block; margin-bottom: 8px;">Quality Preset</label>
-                        <select id="gfx-quality" style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #444; background: rgba(0,0,0,0.5); color: #fff;">
-                            <option value="low" ${g.quality === 'low' ? 'selected' : ''}>Low</option>
-                            <option value="medium" ${g.quality === 'medium' ? 'selected' : ''}>Medium</option>
-                            <option value="high" ${g.quality === 'high' ? 'selected' : ''}>High</option>
-                            <option value="ultra" ${g.quality === 'ultra' ? 'selected' : ''}>Ultra</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label style="display: block; margin-bottom: 8px;">Render Scale <span id="gfx-render-value">${g.renderScale.toFixed(2)}×</span></label>
-                        <input type="range" id="gfx-render" min="0.5" max="1.5" step="0.05" value="${g.renderScale}" style="width: 100%;">
-                    </div>
-                    <div>
-                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-                            <input type="checkbox" id="gfx-shadows" ${g.shadows ? 'checked' : ''} style="width: 20px; height: 20px;">
-                            <span>Shadows</span>
-                        </label>
-                    </div>
-                    <div>
-                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-                            <input type="checkbox" id="gfx-particles" ${g.particles ? 'checked' : ''} style="width: 20px; height: 20px;">
-                            <span>Particles & Effects</span>
-                        </label>
-                    </div>
-                    <div>
-                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-                            <input type="checkbox" id="gfx-vsync" ${g.vsync ? 'checked' : ''} style="width: 20px; height: 20px;">
-                            <span>V-Sync</span>
-                        </label>
-                    </div>
-                    <div>
-                        <label style="display: block; margin-bottom: 8px;">FPS Cap <span id="gfx-fps-value">${g.fpsCap}</span></label>
-                        <input type="range" id="gfx-fps" min="30" max="60" step="5" value="${g.fpsCap}" style="width: 100%;" list="fps-ticks">
-                        <datalist id="fps-ticks">
-                            <option value="30"><option value="60">
-                        </datalist>
-                    </div>
-                    <div>
-                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-                            <input type="checkbox" id="gfx-classic" ${this.game.graphicsUpgrade?.classicLighting ? 'checked' : ''} style="width: 20px; height: 20px;">
-                            <span>Classic Lighting (GTA SA)</span>
-                        </label>
-                    </div>
-                    <div>
-                        <label style="display: block; margin-bottom: 8px;">Day Length <span id="gfx-daylen-value">${Math.round((this.game.graphicsUpgrade?._dayLengthMs || 720000) / 1000)}s</span></label>
-                        <input type="range" id="gfx-daylen" min="60" max="1800" step="60" value="${Math.round((this.game.graphicsUpgrade?._dayLengthMs || 720000) / 1000)}" style="width: 100%;">
-                    </div>
-                    <div>
-                        <label style="display: block; margin-bottom: 8px;">Draw Distance <span id="gfx-draw-value">${this.game.qualityManager?.preset?.lodDistance || 200}m</span></label>
-                        <input type="range" id="gfx-draw" min="50" max="300" step="10" value="${this.game.qualityManager?.preset?.lodDistance || 200}" style="width: 100%;">
-                    </div>
-                    <div style="grid-column: 1/-1; padding: 12px; background: rgba(0,255,255,0.1); border-radius: 8px; border: 1px solid #8fd0ff;">
-                        <strong>GPU Info:</strong>
-                        <span id="gfx-gpu-info">Detecting...</span>
-                        <span id="gfx-battery"></span>
-                    </div>
+                <h2 style="color:#8fd0ff;margin-bottom:4px;letter-spacing:.04em;">Graphics</h2>
+                <div style="font-size:12px;color:#9fb2c8;">Professional display & performance tuning. Changes apply instantly.</div>
+                ${sect('DISPLAY')}
+                ${row('Brightness', 'Overall exposure. Higher is brighter (HDR tone mapping).', slider('gfx-brightness', 0.5, 1.5, 0.05, g.brightness ?? 1, 'gfx-brightness-value', Math.round((g.brightness ?? 1) * 100) + '%'))}
+                ${row('Field of View', 'Camera viewing angle. Wider sees more; higher can distort edges.', slider('gfx-fov', 60, 100, 1, g.fov ?? 75, 'gfx-fov-value', (g.fov ?? 75) + '°'))}
+                ${row('Render Scale', 'Internal resolution multiplier. Lower is faster but softer.', slider('gfx-render', 0.5, 1.5, 0.05, g.renderScale, 'gfx-render-value', g.renderScale.toFixed(2) + '×'))}
+                ${row('V-Sync', 'Synchronise frame pacing with display refresh.', toggle('gfx-vsync', g.vsync))}
+                ${sect('QUALITY')}
+                ${row('Quality Preset', 'Adaptive auto quality still sheds resolution under load.', `<div style="display:flex;gap:6px;">${presetBtn('low', 'LOW')}${presetBtn('mid', 'MED')}${presetBtn('high', 'HIGH')}${presetBtn('ultra', 'ULTRA')}</div>`)}
+                ${row('Shadows', 'Real-time shadow maps. Off for maximum performance.', toggle('gfx-shadows', g.shadows))}
+                ${row('Particles & Effects', 'Weather, smoke and impact particles.', toggle('gfx-particles', g.particles))}
+                ${row('Classic Lighting (GTA SA)', 'Retro flat lighting grade from the classic trilogy era.', toggle('gfx-classic', this.game.graphicsUpgrade?.classicLighting))}
+                ${sect('PERFORMANCE')}
+                ${row('FPS Cap', 'Frame rate limit. 30 matches the mobile cinematic lock.', slider('gfx-fps', 30, 60, 5, g.fpsCap, 'gfx-fps-value', g.fpsCap))}
+                ${row('Draw Distance', 'How far buildings and props stream in. Shorter is faster.', slider('gfx-draw', 50, 300, 10, this.game.qualityManager?.preset?.lodDistance || 200, 'gfx-draw-value', (this.game.qualityManager?.preset?.lodDistance || 200) + 'm'))}
+                ${row('Day Length', 'Full day/night cycle duration in seconds.', slider('gfx-daylen', 60, 1800, 60, Math.round((this.game.graphicsUpgrade?._dayLengthMs || 720000) / 1000), 'gfx-daylen-value', Math.round((this.game.graphicsUpgrade?._dayLengthMs || 720000) / 1000) + 's'))}
+                <div style="margin-top:16px;padding:12px;background:rgba(143,208,255,.08);border-radius:8px;border:1px solid rgba(143,208,255,.35);font-size:12px;">
+                    <strong>GPU:</strong> <span id="gfx-gpu-info">Detecting...</span><span id="gfx-battery"></span>
                 </div>
             </div>
         `;
@@ -492,7 +469,27 @@ export class SettingsOverlay {
         let _debounce = null;
         const updateSoon = (key, val) => { clearTimeout(_debounce); _debounce = setTimeout(() => update(key, val), 150); }; // slider ticks: one apply per pause, not per tick
 
-        this.container.querySelector('#gfx-quality').addEventListener('change', e => update('quality', e.target.value)); // v4.186
+        // v4.347: segmented preset buttons (GTA-style) replace the <select>
+        this.container.querySelectorAll('[data-gfx-quality]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                update('quality', btn.dataset.gfxQuality);
+                this.container.querySelectorAll('[data-gfx-quality]').forEach(b => {
+                    const on = b === btn;
+                    b.style.background = on ? '#8fd0ff' : 'rgba(255,255,255,.06)';
+                    b.style.color = on ? '#06121f' : '#eef4fb';
+                });
+            });
+        });
+        this.container.querySelector('#gfx-brightness')?.addEventListener('input', e => { // v4.347
+            const v = parseFloat(e.target.value);
+            updateSoon('brightness', v);
+            const el = this.container.querySelector('#gfx-brightness-value'); if (el) el.textContent = Math.round(v * 100) + '%';
+        });
+        this.container.querySelector('#gfx-fov')?.addEventListener('input', e => { // v4.347
+            const v = parseInt(e.target.value);
+            updateSoon('fov', v);
+            const el = this.container.querySelector('#gfx-fov-value'); if (el) el.textContent = v + '°';
+        });
         this.container.querySelector('#gfx-render').addEventListener('input', e => { // v4.186
             const v = parseFloat(e.target.value);
             updateSoon('renderScale', v);

@@ -850,6 +850,11 @@ Integrates 14 specialized agents:
 - **this-binding bug class:** plain-function DOM handlers
   referencing `this` break (this=document); use arrows.
   Quality-menu closeMenu threw per click (v4.346).
+- **Graphics settings suite (v4.347):** SettingsOverlay
+  graphics tab rebuilt GTA-style groups; brightness ->
+  QM exposure, FOV -> camera; segmented preset control.
+  (GTA VII itself remains unannounced - no official
+  settings exist to copy; this mirrors GTA-family UX.)
 - **Tobacco excise +20%** (Budget 2026; Customs primary
   $0.589/g): cigarettes 49.1c -> 58.9c/stick from
   12 Feb 2026, all tobacco products +20%.

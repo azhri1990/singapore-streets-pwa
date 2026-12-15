@@ -180,6 +180,12 @@ test('sanitizeGraphics: clamps persisted blobs to SA-mobile ranges (gta7 pattern
   assert.equal(sanitizeGraphics({ renderScale: 0.1 }).renderScale, 0.5);
   assert.equal(sanitizeGraphics({ shadows: false }).shadows, false);
   assert.equal(sanitizeGraphics({}).shadows, true);
+  assert.equal(sanitizeGraphics({ brightness: 9 }).brightness, 1.5, 'v4.347 brightness clamp hi');
+  assert.equal(sanitizeGraphics({ brightness: 0.1 }).brightness, 0.5, 'v4.347 brightness clamp lo');
+  assert.equal(sanitizeGraphics({}).brightness, 1.0, 'v4.347 brightness default');
+  assert.equal(sanitizeGraphics({ fov: 200 }).fov, 100, 'v4.347 fov clamp hi');
+  assert.equal(sanitizeGraphics({ fov: 30 }).fov, 60, 'v4.347 fov clamp lo');
+  assert.equal(sanitizeGraphics({}).fov, 75, 'v4.347 fov default');
 });
 
 test('qualityFromUrl: ?q= override validated (svrljig pattern)', () => {
@@ -678,6 +684,24 @@ test('quality menu outside-click handler uses arrow (this-binding) + guarded res
   const so = readFileSync(new URL('../src/ui/SettingsOverlay.js', import.meta.url), 'utf8');
   assert.ok(!so.includes('this.game.resume)'), 'SettingsOverlay resume guarded');
   assert.ok(!so.includes('this.game.pause)'), 'SettingsOverlay pause guarded');
+});
+
+test('applyGraphics wires brightness + fov to QM/camera (v4.347)', () => {
+  const so = Object.create(SettingsOverlay.prototype);
+  so.settings = { graphics: { quality: 'high', renderScale: 1, shadows: true, particles: true, fpsCap: 30, vsync: true, brightness: 1.2, fov: 90 } };
+  let brightnessApplied = 0, projUpdated = 0;
+  const qm = { brightness: 1, applyBrightness() { brightnessApplied++; }, setOverrides() {} };
+  so.game = { renderer: { setPixelRatio() {} }, setGraphicsQuality() {}, setRenderScale() {},
+    particleEffects: { setUserEnabled() {} }, qualityManager: qm,
+    camera: { fov: 75, updateProjectionMatrix() { projUpdated++; } } };
+  const savedW = globalThis.window, savedL = globalThis.localStorage;
+  globalThis.window = { devicePixelRatio: 2 };
+  globalThis.localStorage = { setItem() {}, getItem: () => null };
+  try { so.applyGraphics(); } finally { globalThis.window = savedW; globalThis.localStorage = savedL; }
+  assert.equal(qm.brightness, 1.2, 'brightness routed to QualityManager');
+  assert.equal(brightnessApplied, 1, 'applyBrightness called');
+  assert.equal(so.game.camera.fov, 90, 'camera fov applied');
+  assert.equal(projUpdated, 1, 'projection updated');
 });
 
 test('resolution governor steps on real fps + cooldown (v4.95)', () => {
