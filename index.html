@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, landscape, minimum-scale=1.0">
     <meta name="theme-color" content="#040a12"> <!-- v4.154: matches #loading bg (was #1a1a2e) -->
     <!-- v4.184: CSP (inline scripts extracted to boot/tips/menu-video/pwa.js). wasm-unsafe-eval required by Chromium for KTX2 Basis transcoder; spotify/github hosts are the app's only external services. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://sdk.scdn.co; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.scdn.co; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* https://localhost:* https://api.spotify.com https://accounts.spotify.com https://raw.githubusercontent.com wss://dealer.spotify.com; worker-src 'self' blob:; frame-src 'self' https://sdk.scdn.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://sdk.scdn.co; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.scdn.co; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: http://127.0.0.1:* https://localhost:* https://api.spotify.com https://accounts.spotify.com https://raw.githubusercontent.com wss://dealer.spotify.com; worker-src 'self' blob:; frame-src 'self' https://sdk.scdn.co; object-src 'none'; base-uri 'self'; form-action 'self'">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/png" href="./icon-192.png">
     <link rel="apple-touch-icon" href="./icon-192.png">
@@ -476,7 +476,7 @@
             <p class="age-gate-note">Players must be 18+ to access.</p>
             <button id="confirm-18" class="age-gate-btn">I am 18+</button>
         </div>
-        <div class="menu-footer">SINGAPORE STREETS <span class="menu-footer-version">v4.330.0</span></div>
+        <div class="menu-footer">SINGAPORE STREETS <span class="menu-footer-version">v4.331.0</span></div>
         <div class="rating-corner">
             <div class="rating-main">18+</div>
             <div class="rating-sub">SIMULATION</div>

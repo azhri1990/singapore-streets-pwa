@@ -812,6 +812,9 @@ Integrates 14 specialized agents:
   $2,835, supervisor $3,065); outsourced hourly officer
   >=$12.65; cleaning general cleaner $2,080 (Jul-26) ->
   $2,250 (Jul-27), supervisor $2,870 -> $3,040.
+- **CSP blob: fix (v4.331):** connect-src now allows blob:
+  (GLTF/KTX2 object-URL texture fetches); verified zero
+  CSP violations in harness console after fix.
   Remaining PWM sectors (MOM pages): retail assistant
   $2,435 (Sep-26) -> $2,565 (Sep-27); food cook $2,470
   (Jul-26) -> $2,610; waste senior driver $3,540; landscape
