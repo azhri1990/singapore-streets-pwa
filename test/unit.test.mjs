@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor } from '../src/systems/GraphicsUpgradeSystem.js';
-import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES } from '../src/improvements/GltfHeroVehicles.js';
+import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, StreamedWorld, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -3776,4 +3776,38 @@ test('CDN pack manifest generator: deterministic, tier-split, oversized own-pack
     rmSync(out1, { recursive: true, force: true });
     rmSync(out2, { recursive: true, force: true });
   }
+});
+
+test('CDN Gate 2 resolver: bundled by default, CDN only for registered lod2 (Phase 6)', () => {
+  // Disarmed (ship state until Gate 3/4): every tier resolves bundled.
+  setCdnModelBase(null);
+  assert.equal(cdnReadyCount(), 0);
+  assert.equal(resolveModelUrl('city-taxi', 2), './models/city-taxi-lod2.glb');
+  assert.equal(resolveModelUrl('city-taxi', 0), './models/city-taxi-lod0.glb');
+  assert.equal(resolveModelUrl('casual-walker', 2), './models/casual-walker-lod2.glb');
+  // Armed but nothing registered: still bundled (missing pack -> today's fallback).
+  setCdnModelBase('./models-cdn/');
+  assert.equal(resolveModelUrl('city-taxi', 2), './models/city-taxi-lod2.glb', 'unregistered stays bundled');
+  // Register mixes: only *-lod2.glb names count.
+  const added = registerCdnPackFiles(['city-taxi-lod2.glb', 'city-taxi-lod0.glb', 'notes.txt', 'city-taxi-lod2.glb', 42, null]);
+  assert.equal(added, 1, 'one new ready lod2 file (dupes/non-lod2/non-strings ignored)');
+  assert.equal(cdnReadyCount(), 1);
+  assert.equal(resolveModelUrl('city-taxi', 2), './models-cdn/city-taxi-lod2.glb');
+  assert.equal(resolveModelUrl('hatchback', 2), './models/hatchback-lod2.glb', 'other bases unaffected');
+  // Core tiers NEVER resolve to CDN even when a same-name lod2 is ready.
+  assert.equal(resolveModelUrl('city-taxi', 0), './models/city-taxi-lod0.glb');
+  assert.equal(resolveModelUrl('city-taxi', 1), './models/city-taxi-lod1.glb');
+  // Base normalization: trailing slash enforced; empty disarms + clears registry.
+  setCdnModelBase('./models-cdn');
+  assert.equal(resolveModelUrl('city-taxi', 2), './models-cdn/city-taxi-lod2.glb', 'slash appended');
+  setCdnModelBase('');
+  assert.equal(cdnReadyCount(), 0, 'disarm clears registry');
+  assert.equal(resolveModelUrl('city-taxi', 2), './models/city-taxi-lod2.glb');
+  setCdnModelBase(null); // leave global state clean for other tests
+  // Source guards: both cached loaders route through the resolver; the
+  // core-tier KTX2 ground path does NOT (textures stay bundled).
+  const hv = readFileSync(new URL('../src/improvements/GltfHeroVehicles.js', import.meta.url), 'utf8');
+  assert.ok(hv.includes('const url = resolveModelUrl(base, lod);'), 'loadModel via resolver');
+  assert.ok(hv.includes('const url = resolveModelUrl(slug, 2);'), 'loadPerson via resolver');
+  assert.ok(hv.includes("`${base}-color-1k.ktx2`"), 'ground KTX2 path untouched');
 });

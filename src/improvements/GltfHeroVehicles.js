@@ -319,6 +319,49 @@ let _ktx2 = null;
 const _groundLift = new Map(); // base -> unscaled bbox minY (v3.12)
 const _cache = new Map(); // `${base}-lod${n}` -> Promise<gltf>
 
+// ---------------------------------------------------------------------------
+// Phase 6 Gate 2 (CDN split): URL resolver for fleet (LOD2) payloads.
+// Split A (lod0/lod1/textures) always ships in-APK and always resolves to
+// the bundled URL. Split B (lod2) resolves to the CDN cache ONLY when a
+// prefetcher (Gate 3) has configured `setCdnModelBase` AND registered the
+// file as downloaded; otherwise the bundled URL — so until Gate 4 ships a
+// --cdn-split APK, every URL is byte-identical to pre-Gate-2 behavior and
+// a missing pack falls through to today's procedural swap-failure path.
+// ---------------------------------------------------------------------------
+let _cdnBase = null; // e.g. './models-cdn/' — null until Gate 3 prefetch arms it
+const _cdnReady = new Set(); // filenames ('<base>-lod2.glb') verified on disk
+
+export function setCdnModelBase(base) {
+    _cdnBase = (typeof base === 'string' && base) ? base.replace(/\/?$/, '/') : null;
+    if (!_cdnBase) _cdnReady.clear();
+}
+
+// Register files a downloaded pack verified (Gate 3 calls this per pack
+// after SHA-256 checks). Returns the count of newly-ready lod2 files.
+export function registerCdnPackFiles(names) {
+    let added = 0;
+    for (const n of names || []) {
+        if (typeof n === 'string' && n.endsWith('-lod2.glb') && !_cdnReady.has(n)) {
+            _cdnReady.add(n);
+            added++;
+        }
+    }
+    return added;
+}
+
+export function cdnReadyCount() { return _cdnReady.size; }
+
+/**
+ * Resolve the fetch URL for `${base}-lod${lod}.glb`. LOD2 + CDN armed +
+ * file registered -> CDN cache; everything else -> bundled models/ URL
+ * (identical to the pre-Gate-2 string construction).
+ */
+export function resolveModelUrl(base, lod) {
+    const file = `${base}-lod${lod}.glb`;
+    if (lod === 2 && _cdnBase && _cdnReady.has(file)) return `${_cdnBase}${file}`;
+    return `${import.meta.env?.BASE_URL || './'}models/${file}`;
+}
+
 function getLoader(renderer) {
     if (_loader) return _loader;
     // v4.69: no setTranscoderPath. With the default empty path, r187
@@ -339,7 +382,7 @@ function getLoader(renderer) {
 function loadModel(renderer, base, lod) {
     const key = `${base}-lod${lod}`;
     if (!_cache.has(key)) {
-        const url = `${import.meta.env?.BASE_URL || './'}models/${base}-lod${lod}.glb`;
+        const url = resolveModelUrl(base, lod);
         const p = getLoader(renderer).loadAsync(url);
         _cache.set(key, p);
         // v4.106: evict on rejection — a transient load failure (server
@@ -527,7 +570,7 @@ const _peopleCache = new Map();
 
 function loadPerson(renderer, slug) {
     if (!_peopleCache.has(slug)) {
-        const url = `${import.meta.env?.BASE_URL || './'}models/${slug}-lod2.glb`;
+        const url = resolveModelUrl(slug, 2);
         _peopleCache.set(slug, getLoader(renderer).loadAsync(url));
     }
     return _peopleCache.get(slug);

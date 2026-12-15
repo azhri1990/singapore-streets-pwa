@@ -73,6 +73,13 @@ mechanism.
 2. **Loader resolver** (`GltfHeroVehicles.js`): URL resolution order
    CDN-cache → bundled; unit tests for both paths + missing-pack
    fallback equals today's synchronous-procedural behavior.
+   ✅ DONE (Phase 6 Gate 2): `resolveModelUrl(base, lod)` routes both
+   `loadModel` and `loadPerson`; CDN only for registered `*-lod2.glb`
+   when armed via `setCdnModelBase`; disarmed default = pre-Gate-2 URLs
+   byte-for-byte (core tiers + KTX2 ground path never CDN). Note:
+   `setCdnModelBase`/`registerCdnPackFiles`/`cdnReadyCount` tree-shake
+   out of the production bundle until Gate 3 imports them — the
+   resolver core itself is bundled (verified in dist expansion chunk).
 3. **Prefetcher** (post-first-frame, idempotent, checksum-verified);
    headless test with a local static server serving only Split B.
 4. **Ship-variant build** (`build-apk.sh --cdn-split` flag): APK
