@@ -819,6 +819,10 @@ Integrates 14 specialized agents:
   phones now auto-cap at mid tier, canvas MSAA off on
   mobile, governor sheds below 95% of target fps.
   $5,650 S Pass. Levy changes deferred to 2028.
+- **Carbon tax + water price** (Budget/NEA; PUB): carbon
+  tax $45/tCO2e in 2026-2027 (from $25 in 2024-25);
+  household water all-in $3.24/m3 (<=40m3) / $4.39 (>40m3)
+  before GST since 1 Apr 2025.
 - **CSP unsafe-eval exception (v4.333):** Basis Universal
   transcoder (Emscripten embind) builds invokers with the
   Function constructor in its blob worker; script-src now

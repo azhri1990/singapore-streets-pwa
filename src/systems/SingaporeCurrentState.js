@@ -583,6 +583,8 @@ export const SingaporeCurrentState = {
             gas_ex_gst_cents_per_kwh: 21.45,
             hdb_4room_avg_monthly_bill_delta_sgd: -12.99 // before GST, vs Q3 2026
         },
+        carbon_tax_sgd_per_tonne: 45, // v4.336: 2026-2027 rate (was $5 2019-23, $25 2024-25; $50-80 viewed by 2030) - Budget/NEA announcements
+        water_price_sgd_per_m3: { first_40: 3.24, above_40: 4.39 }, // v4.336 PUB all-in (tariff+conservation tax+waterborne fee) before GST from 1 Apr 2025
         mrt_daily_rides: 3490000, // 2025 average daily MRT rides (LTA/SingStat M651351)
         bus_daily_rides: 3841000, // 2025 average daily public-bus rides (LTA)
         lrt_daily_rides: 209000, // 2025 average daily LRT rides (LTA)
