@@ -2411,7 +2411,7 @@ test('gameplay timers run on sim-time, not wall clock (v4.173)', () => {
   const before = ms._simMs;
   ms._simLast = performance.now() - 10000;
   ms.update();
-  assert.equal(ms._simMs - before, 250, 'MissionSystem clamps long gap to 250ms');
+  assert.ok(Math.abs((ms._simMs - before) - 250) < 0.01, 'MissionSystem clamps long gap to 250ms (float tolerance, CI-green)');
   const src = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
   assert.ok(!src.includes('Date.now() > this._missionDeadline'), 'mission deadline off wall clock');
   assert.ok(!src.includes('Date.now() > d.deadline'), 'delivery deadline off wall clock');
