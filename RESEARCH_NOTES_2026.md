@@ -877,6 +877,11 @@ Integrates 14 specialized agents:
   gain ramp not shared-ctx suspend; engine-stop node
   cleanup. Queued: bed lifecycle/re-compression,
   voice queue, Spotify lazy-or-remove.
+- **ENG#2 traffic visibility (v4.352):** radius =
+  lodDistance*1.25 (was flat 250m all tiers); hidden
+  cars cheap-advance along route, skipping the O(n^2)
+  IDM scan over 316 vehicles. Spawn calls: mid 1244,
+  high 1216 (headless probe).
 - **Tobacco excise +20%** (Budget 2026; Customs primary
   $0.589/g): cigarettes 49.1c -> 58.9c/stick from
   12 Feb 2026, all tobacco products +20%.

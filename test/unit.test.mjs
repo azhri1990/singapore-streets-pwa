@@ -28,6 +28,7 @@ import { WebBackend } from '../src/platform/web/WebBackend.js';
 import { Fdx } from '../src/core/Fdx.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { pickAutoAimTarget, CombatSystem } from '../src/combat/CombatSystem.js';
+import { AITrafficSystem } from '../src/improvements/AIFeatures.js'; // v4.352 traffic visibility test
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor } from '../src/systems/GTAVISystems.js';
@@ -747,6 +748,30 @@ test('DESIGN quick wins: auto-aim default, checkpoint save, visibility pause, de
   assert.ok(ms.slice(rcIdx, rcIdx + 600).includes('saveSystem?.save()'), 'reachCheckpoint persists immediately');
   const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
   assert.ok(sg.includes('_visPaused'), 'visibility pause wired in SingaporeGame');
+});
+
+test('traffic visibility tier-scaled + hidden cheap-advance skips IDM (v4.352)', () => {
+  const sys = Object.create(AITrafficSystem.prototype);
+  sys.erpZones = [];
+  const mkMesh = (x, z) => ({ position: { x, y: 0, z }, rotation: { y: 0 }, visible: true, children: [], traverse() {} });
+  const mkVeh = (x, z) => ({ type: 'taxi', maxSpeed: 20, _speed: 5, route: [{ x: x + 100, z }], routeIdx: 0, mesh: mkMesh(x, z) });
+  const follower = mkVeh(0, 0);
+  const leader = mkVeh(6, 0); leader._speed = 0; // stopped leader 6m ahead
+  sys.vehicles = [follower, leader];
+  // Hidden: player 500m away, mid tier lodDistance=100 -> visR=125 -> hidden.
+  const gsHidden = { player: { position: { x: 500, z: 0 } }, qualityManager: { preset: { lodDistance: 100 } } };
+  sys.updateVehicleAI(follower, 0.5, gsHidden);
+  assert.equal(follower.mesh.visible, false, 'hidden beyond tier-scaled radius');
+  assert.ok(follower.mesh.position.x > 0, 'hidden vehicle cheap-advances along route');
+  assert.equal(follower._speed, 5, 'hidden: IDM leader scan skipped (no braking to stopped leader)');
+  // Visible: player nearby -> IDM brakes for the stopped leader.
+  const follower2 = mkVeh(0, 0);
+  const leader2 = mkVeh(6, 0); leader2._speed = 0;
+  sys.vehicles = [follower2, leader2];
+  const gsVis = { player: { position: { x: 3, z: 0 } }, qualityManager: { preset: { lodDistance: 100 } } };
+  sys.updateVehicleAI(follower2, 0.5, gsVis);
+  assert.equal(follower2.mesh.visible, true, 'visible within tier radius');
+  assert.ok(follower2._speed < 5, 'visible: IDM brakes for stopped leader');
 });
 
 test('AUDIO fixes: no ghost context, no cross-context connect, no spatial double-connect, no shared-ctx suspend (v4.351)', () => {

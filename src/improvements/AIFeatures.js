@@ -14,8 +14,8 @@ import { safeApproachSpeedFor, approachRate, idmAccel } from '../systems/Enhance
 
 // The local OmniRoute server is optional. Configure a token at build time with
 // VITE_OMNIROUTE_API_KEY rather than embedding credentials in the app bundle.
-const OMNIROUTE_URL = import.meta.env.VITE_OMNIROUTE_URL || 'http://127.0.0.1:20128/v1';
-const API_KEY = import.meta.env.VITE_OMNIROUTE_API_KEY || '';
+const OMNIROUTE_URL = import.meta.env?.VITE_OMNIROUTE_URL || 'http://127.0.0.1:20128/v1'; // v4.352: ?. so Node/unit imports don't crash
+const API_KEY = import.meta.env?.VITE_OMNIROUTE_API_KEY || '';
 
 // Singleton instance for the game
 export const omniroute = getOmniroutePassthrough();
@@ -321,11 +321,19 @@ export class AITrafficSystem {
         const mesh = vehicle.mesh;
         if (mesh && mesh.position && Array.isArray(vehicle.route) && vehicle.route.length
             && gameState?.player?.currentVehicle !== mesh) {
-            // v4.05: traffic vehicles hide beyond 250m (route movement
+            // v4.05: traffic vehicles hide beyond range (route movement
             // continues cheaply; wheel/light/honk work skipped when hidden).
+            // v4.352 (ENG #2): radius scales with preset draw distance
+            // (was tier-blind 250m - Low/Mid drew the whole 316-car fleet),
+            // and hidden vehicles cheap-advance below with NO IDM scan.
+            let _hidden = false;
             try {
                 const pp0 = gameState?.player?.currentVehicle?.position || gameState?.player?.position;
-                if (pp0) mesh.visible = Math.hypot(pp0.x - mesh.position.x, pp0.z - mesh.position.z) < 250;
+                if (pp0) {
+                    const visR = (gameState?.qualityManager?.preset?.lodDistance || 200) * 1.25;
+                    _hidden = Math.hypot(pp0.x - mesh.position.x, pp0.z - mesh.position.z) >= visR;
+                    mesh.visible = !_hidden;
+                }
             } catch (e) { /* ignore */ }
             const target = vehicle.route[vehicle.routeIdx || 0];
             const dx = target.x - mesh.position.x;
@@ -334,6 +342,15 @@ export class AITrafficSystem {
             if (dist < 3) {
                 vehicle.routeIdx = ((vehicle.routeIdx || 0) + 1) % vehicle.route.length;
                 vehicle._speed = 0; vehicle._vx = 0; vehicle._vz = 0; // v4.199 impact queries read these
+            } else if (_hidden) {
+                // v4.352: cheap advance only - no IDM leader scan (O(n^2)
+                // over 316 vehicles), no ped braking, collision, or wheels.
+                const sp = vehicle._speed || Math.min((vehicle.targetSpeed || 20) * 0.45, 16);
+                vehicle._speed = sp;
+                vehicle._vx = (dx / dist) * sp; vehicle._vz = (dz / dist) * sp;
+                mesh.position.x += vehicle._vx * delta;
+                mesh.position.z += vehicle._vz * delta;
+                mesh.rotation.y = Math.atan2(-dz, dx);
             } else {
                 // v4.195: hold at red signals (phase clock in SingaporeTrafficSystem)
                 let heldByLight = false;
