@@ -1,0 +1,92 @@
+# CDN District Chunking Plan — Singapore Streets (Phase 6, 2026-12-16)
+
+Design-time plan only. **Not implemented**: v4.361 ships everything in
+the APK (46,544,093 B, 323 entries). This document exists so the Phase 6
+gate has a concrete, measured plan instead of a slogan.
+
+## Measured Baseline (2026-12-16, `public/models/`)
+
+| Tier | Files | Bytes | MiB | Role |
+|---|---:|---:|---:|---|
+| LOD0 hero | 8 | 7,828,384 | 7.47 | Player-driven cars (core) |
+| LOD1 mid | 8 | 5,710,612 | 5.45 | Traffic spawns for hero bases (v4.361) |
+| LOD2 traffic | 254 | 39,077,432 | 37.27 | Long-tail traffic fleet |
+| Other (ped/props/transcoder) | 9 | 3,166,101 | 3.02 | Ped walker, props, KTX2 basis |
+| **Total models** | **279** | **55,782,529** | **53.20** | |
+
+Dist payload is ~61 MB on disk; APK grows from that (uncompressed
+float32 GLBs + dex/resources).
+
+## Chunking Design (when implemented)
+
+**Split A — Core bundle (ships in APK, ~15.5 MB of models):**
+LOD0 (8) + LOD1 (8) + ped/props/transcoder (9) + JS/CSS/audio/HTML.
+The game must boot and be fully playable with the core bundle alone:
+procedural fallback already covers any missing GLB (spawn stays
+synchronous; GLB swap is async with silent failure — see
+`GltfHeroVehicles.js`).
+
+**Split B — Traffic fleet pack (CDN on-demand, 39.1 MB):**
+254 LOD2 files, sharded by vehicle family into 4 packs of ~10 MB
+(fleet packs named by hash of file list, versioned with app version):
+- `fleet-pack-01` … `fleet-pack-04`, each a manifest JSON
+  (file → SHA-256, bytes, tri class) + the GLB payloads.
+
+**Runtime contract:**
+1. Boot → core only. Missing LOD2 in cache = procedural car (today's
+   failure path, unchanged).
+2. Background prefetch after first frame: download packs in manifest
+   order, verify SHA-256 per file, write to app cache
+   (`public/models-cdn/` path served to the same loader URL space).
+3. `loadModel()` already builds `-lodN` URLs — the CDN variant resolves
+   `models-cdn/<file>` first, falls back to bundled `models/<file>`.
+4. Player-enter LOD0 upgrade never depends on CDN (LOD0 is core).
+5. Cache eviction: LRU by pack last-use; never evict the pack
+   containing the base of the currently driven car.
+
+**Hosting & integrity:**
+- Static HTTPS host with immutable, content-addressed URLs
+  (`/v<version>/<sha256>/<file>`) so `Cache-Control: immutable` is safe.
+- Manifest signed by including its own SHA-256 in the app bundle;
+  per-file hashes inside the manifest. A tampered pack fails closed to
+  procedural visuals — never to a crash.
+- Resume/range support via standard static hosting; packs sized so a
+  dropped connection retries at sub-pack granularity (manifest lists
+  per-file URLs).
+
+**Store math (projected, not claimed until built):**
+GLB payloads compress poorly in-zip (already-optimized binaries), so
+the LOD2 share of the 46.5 MB APK is close to its 39.1 MB on-disk
+size. Removing Split B projects a base download of roughly
+**46.5 MB − ~35–39 MB ≈ 8–12 MB** (exact figure depends on zip
+alignment/dex interleave; measure with a `--cdn-split` build before
+claiming any number). Either way it stays well under the 200 MB
+budget, with the 39 MB fleet arriving post-install. Play
+feature-delivery (AAB split) is the alternative/complementary route
+if the Play track is used — same split point, different delivery
+mechanism.
+
+## Implementation Gates (do in this order, each verifiable headless)
+
+1. **Manifest generator** (`tools/cdn_pack_manifest.py`): emit pack
+   manifests + hashes from `public/models/`; unit-test determinism.
+2. **Loader resolver** (`GltfHeroVehicles.js`): URL resolution order
+   CDN-cache → bundled; unit tests for both paths + missing-pack
+   fallback equals today's synchronous-procedural behavior.
+3. **Prefetcher** (post-first-frame, idempotent, checksum-verified);
+   headless test with a local static server serving only Split B.
+4. **Ship-variant build** (`build-apk.sh --cdn-split` flag): APK
+   excludes Split B; integration test asserts core-only boot reaches
+   title + first chunk with zero failed requests except expected
+   CDN-miss fallbacks.
+5. **On-device soak** (Phase 5 follow-up): kill-network mid-prefetch
+   and cold-boot from core-only APK; confirm no crash, no hang.
+
+## Explicit Non-Goals
+
+- No runtime code loading from CDN (CSP `eval` ban stands; packs are
+  data/model payloads only).
+- No district *content* streaming (buildings already stream from
+  in-APK chunks; this plan covers vehicle-model payload only).
+- No accounts/telemetry to coordinate pack delivery; packs are public
+  static content keyed by version.

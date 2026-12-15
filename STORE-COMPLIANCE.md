@@ -1,0 +1,115 @@
+# Store Compliance Checklist — Singapore Streets (Phase 6, 2026-12-16)
+
+Status basis: v4.361 APK (46,544,093 B, 323 entries, versionCode 661,
+minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
+`[verify]` need a fresh check at submission time (store policies drift).
+
+## Producer Sign-Off (Phase Gate Record)
+
+- **Phase 4 (Alpha) → Phase 5 (Beta):** feature-lock posture held
+  through the v4.349–v4.361 slice work (ENG/ART/DESIGN/AUDIO audits);
+  advances before 2026-12-16 were inferred from continuation.
+- **Phase 5 (Beta) → Phase 6 — EXPLICITLY SIGNED OFF by the producer
+  on 2026-12-16** (questionnaire answer: "Sign off Phase 5").
+  Basis: v4.361 shipped + verified headless (unit 182/182, build +
+  APK exit 0, integration PASS 4.361/code 661, console probe CLEAN,
+  4/4 CI success, remote HEAD `bb042f3` verified, APK SHA-256
+  `fa48e95c…e5b` hash-matched to `~/storage/shared/Download/`).
+- **Primaries cadence (same sign-off):** wire dated Singapore
+  primaries as they land (DOS Nov CPI 23 Dec, LTA COE 23 Dec, CAAS
+  Changi ~27 Dec, TEL5 26 Dec) — see `STORE-LIVEOPS.md`.
+- **Still open (not waived by sign-off):** on-device FPS/RAM/thermal
+  report and resolution-setting mapping; wireless-ADB pairing;
+  CDN `cdn_pack_manifest.py` implementation (plan only); AAB
+  packaging; privacy-policy URL; iOS spike decision.
+
+## Google Play (primary target)
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Target API 35 (Android 15) | OK | `aapt2 dump badging`: targetSdkVersion 35 |
+| 64-bit native libs | N/A | Pure WebView shell; no native `.so` — Play requires 64-bit only when native code is shipped `[verify: policy still N/A for pure-WebView]` |
+| Permissions declared & justified | OK (2 only) | INTERNET, ACCESS_NETWORK_STATE; no others |
+| Data safety section | TODO at submission | App fetches public Singapore statistics (DOS/LTA/CAAS/NEA/URA/PUB/EMA); no user accounts, no PII collected, no ads SDK, no analytics. Declare: data collected = none; data shared = none; encrypted in transit = HTTPS |
+| Privacy policy URL | TODO | Required because INTERNET permission is declared |
+| Content rating (IARC) | TODO | Open-world driving, mild violence (wanted/police systems), no gambling content. Expect PEGI 12 / ESRB Teen territory `[verify questionnaire at submission]` |
+| Ads declaration | N/A | No ads SDK linked |
+| Families policy | N/A | Not targeting children (rated content) |
+| Signing | OK | R8 release build, signer cert MD5 pinned `53a04916aa787726207fb11c61285fe8`; credentials only in gitignored `keystore.properties`; Play App Signing enrollment at submission |
+| AAB for Play | TODO | Current build script produces APK. Play requires AAB: switch `build-apk.sh` packaging to bundletool output for the Play track; keep APK for sideload/direct distribution |
+| Feature graphic 1024×500 | OK | `store-assets/feature-graphic-1024x500.png` |
+| Screenshots (min 2 phone) | OK with caveat | 4 store screenshots exist; HUD/phone/SG-Data shots predate the intro redesign — refresh post-intro captures (headless capture at 1280×720 times out under llvmpipe; needs device or low-load window) |
+| App icon 512×512 | OK | 512² + 192² adaptive/maskable icons shipped |
+| Short + full description | TODO | Draft from COMPARISON.md positioning (mobile-first SG open world, no sign-in) |
+| Release notes | TODO per release | COMPARISON.md changelog is the source |
+
+## Apple App Store (secondary; no iOS build yet)
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| iOS build (Capacitor/Xcode) | NOT STARTED | Android WebView wrapper only. Store budget: treat as separate spike before any iOS commitment |
+| App Store Connect metadata | TODO | Listings, age rating, privacy labels (nutrition labels mirror Play data-safety: none collected) |
+| Guideline 4.2 (minimum functionality) | RISK | A WebView-wrapped website can be rejected. Mitigations already true: fully playable offline game, no sign-in wall, native wrapper chrome, no external purchase links. Still the main App Store risk `[verify current 4.2 enforcement]` |
+| Guideline 5.2.3 (web content) | OK by design | Game content is bundled; no hot-loaded executable code (CSP forbids eval; mod packs are data-only). Online statistics endpoints are content, not code |
+| Export compliance (ITSAppUsesNonExemptEncryption) | TODO | Declare exempt if only standard HTTPS — set at build time |
+
+## Privacy & Security Posture (both stores)
+
+- No accounts, no sign-in anywhere; the only credential in-app is the
+  user-set Adult PIN (local, hashed) — nothing leaves the device.
+- All hardcoded endpoints are HTTPS; cleartext HTTP is permitted only
+  for user-selected playlist streams (documented v0.91 playback fix).
+- CSP in `index.html` forbids inline scripts and JS `eval` (KTX2 Basis
+  transcoder allowed via `wasm-unsafe-eval`); mod packs are validated
+  data manifests — no code execution path.
+- No analytics/ads SDKs linked; no device identifiers requested;
+  permissions limited to INTERNET + ACCESS_NETWORK_STATE.
+
+## Submission Blockers (in order)
+
+1. **AAB packaging** for Play (`build-apk.sh` variant) — small, do first.
+2. **Privacy policy URL** + data-safety / privacy-label declarations.
+3. **Refreshed screenshots** post-intro (device capture or low-load headless).
+4. **IARC/age-rating questionnaires** + descriptions.
+5. **iOS spike decision** (Capacitor wrap) — separate gate, needs explicit go.
+6. **CDN district chunking** — plan in `STORE-CDN-PLAN.md`; gates any
+   store-size marketing claim beyond the current 46.5 MB APK.
+   Live-ops cadence (release mechanics, dated primaries pipeline,
+   rollback) in `STORE-LIVEOPS.md`.
+
+## Addendum — facts from docs/STORE_COMPLIANCE.md (kept, Phase 6 prep 2026-12-15)
+
+The older `docs/STORE_COMPLIANCE.md` remains the build-facts source of
+truth; this checklist is the submission-facing view. Facts recorded
+there that must survive into the store declarations:
+
+- Build facts: package `com.singapurasia.streets`, landscape
+  singleTask activity, `allowBackup=false`, `glEsVersion 0x00020000`
+  not required, minSdk 24 / targetSdk 35 / compileSdk 35.
+- **Optional network use (data-safety relevant):** Spotify Web
+  Playback SDK (`sdk.scdn.co`) only if the user connects Spotify
+  (token stays on-device); community mod packs fetched from
+  `raw.githubusercontent.com` only when the user installs a pack
+  in-game. Declare both as user-initiated; still "no data shared".
+- Listing drafts: short description "Open-world Singapore streets
+  action in your browser. Drive, work, explore."; target audience
+  13+ (not Families — police-chase combat); expected rating basis:
+  cartoon/action violence, mild language via NPC dialogue, no
+  gambling, no uncontrolled user chat.
+- Update channels: APK sideload + Play via signed AAB (manual
+  uploads); PWA via service-worker cache version in `public/sw.js`;
+  CDN chunking per `STORE-CDN-PLAN.md` (supersedes the older
+  "models ship in APK" note with a measured split — LOD2 fleet
+  39.1 MB of the 55.8 MB model total).
+- Compliance notes: audio contexts resume on user gesture only; CSP
+  forbids eval except documented exceptions (`wasm-unsafe-eval`,
+  Basis transcoder, blob: fetches for KTX2/GLTF); no IAP/ads — no
+  billing policy exposure.
+
+## Pre-Submission Gate (must all hold)
+
+- `npm run test:unit` 182/182, `npm test` integration PASS, `npm run build` OK.
+- APK/AAB signer MD5 unchanged; `aapt2 dump badging` shows code/name/min/target
+  as intended; SHA-256 recorded in COMPARISON.md.
+- Console probe CLEAN (`tools/console-probe.mjs`).
+- On-device smoke on at least one real phone (Phase 5 follow-up).
