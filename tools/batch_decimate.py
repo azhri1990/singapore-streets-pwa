@@ -30,8 +30,13 @@ LOD2_SLICE2 = ['farm-tractor-lod2', 'cruiser-motorcycle-lod2', 'armoured-scrap-t
                'delivery-scooter-lod2', 'quad-bike-lod2', 'motor-scooter-lod2',
                'dirt-bike-lod2']
 
+# v4.361 ART: mid tier from decimated LOD0s (files do not exist yet;
+# cluster output at 10000 tris, smoke+bbox gated, then installed).
+LOD1_NEW = ['city-taxi-lod1', 'hatchback-lod1', 'suv-lod1', 'delivery-van-lod1',
+            'city-bus-lod1', 'yellow-taxi-lod1', 'kei-van-lod1', 'estate-car-lod1']
+
 TARGETS = {**{n: 4000 for n in LOD2_4K}, **{n: 4000 for n in LOD2_SLICE2},
-           **{n: 20000 for n in LOD0_20K}}
+           **{n: 20000 for n in LOD0_20K}, **{n: 10000 for n in LOD1_NEW}}
 
 
 def run(cmd):

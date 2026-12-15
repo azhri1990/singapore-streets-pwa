@@ -15,14 +15,20 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  *   immediately; the GLB loads async and, on success, REPLACES the visual
  *   children of that same Group (physics/userData untouched). On any
  *   failure the procedural car simply stays — no crash path.
- * - Traffic spawns get LOD2 (~4k tris, ~110 KB) — visual step-up at
- *   near-zero marginal cost. LOD0 (~40k tris) is reserved for the type
- *   flagged `hero: true` in the factory spec (player-driven cars).
+ * - Traffic spawns get LOD1 mid tier (~10k tris) for the 8 hero bases
+ *   (v4.361), LOD2 (~4k tris) otherwise — visual step-up at near-zero
+ *   marginal cost. LOD0 (~22k tris) is reserved for the type flagged
+ *   `hero: true` in the factory spec (player-driven cars) and for
+ *   player-enter upgrades from LOD1/LOD2.
  * - KTX2 transcoder is BUNDLED (public/models/basis_transcoder.*) — the
  *   jsdelivr default would break offline in the APK WebView.
  * - Tevy fronts face +Z; our factory faces +X. The GLB wrapper is rotated
  *   -90° around Y so the car's nose matches the procedural convention.
  */
+// v4.361 ART: bases with a shipped -lod1.glb mid tier (clustered from
+// LOD0 at 10k tris). Traffic spawns here; player-enter upgrades to LOD0.
+export const LOD1_BASES = new Set(['city-taxi', 'hatchback', 'suv', 'delivery-van',
+    'city-bus', 'yellow-taxi', 'kei-van', 'estate-car']);
 export const HERO_MODELS = {
     singaporeTaxi: { base: 'city-taxi', alt: 'yellow-taxi', altChance: 0.35 },
     hatchback: { base: 'hatchback' },
@@ -483,13 +489,15 @@ export function heroModelLod(group) {
 }
 
 /**
- * Upgrade a traffic-LOD2 vehicle the player just entered to LOD0 hero
- * quality (v2.73) — the car you drive gets the 40k-tri model; parked
- * traffic stays cheap. No-op unless the group currently carries LOD2.
+ * Upgrade a traffic vehicle the player just entered to LOD0 hero
+ * quality (v2.73; v4.361 also from LOD1 mid tier) — the car you drive
+ * gets the ~22k-tri model; parked traffic stays cheap. No-op unless
+ * the group currently carries LOD1 or LOD2.
  */
 export async function upgradeVehicleToLOD0(renderer, group, type) {
     if (!renderer || !group || !type) return false;
-    if (heroModelLod(group) !== 2) return false;
+    const cur = heroModelLod(group);
+    if (cur !== 1 && cur !== 2) return false;
     return tryUpgradeVehicle(renderer, group, type, 0);
 }
 
@@ -499,7 +507,10 @@ export function maybeUpgradeVehicle(renderer, group, type, spec) {
     // Hero flag lives on the FACTORY spec; the spawn-passed spec is the
     // physics spec (mass/maxSpeed) which never carries it — v2.41-v2.43
     // therefore loaded LOD2 for the taxi. Read the factory spec here.
-    const lod = SingaporeVehicleTypes[type]?.hero ? 0 : 2;
+    // v4.361 ART: traffic spawns at mid-tier LOD1 (~10k raw, ~12k
+    // scene-commanded) when the hero base has one; player-enter still
+    // upgrades to LOD0. Bases without an LOD1 file fall back to LOD2.
+    const lod = SingaporeVehicleTypes[type]?.hero ? 0 : (LOD1_BASES.has(HERO_MODELS[type]?.base) ? 1 : 2);
     // Don't block spawn; failures silently keep the procedural car.
     // v4.353: traffic clones cast NO shadows (blob system grounds them;
     // player-enter upgrade via upgradeVehicleToLOD0 keeps castShadow=true).

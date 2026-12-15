@@ -2,14 +2,14 @@
 // Run: npm run test:unit   (node:test; integration suite stays `npm test`)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
 import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor } from '../src/systems/GraphicsUpgradeSystem.js';
-import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey } from '../src/improvements/GltfHeroVehicles.js';
+import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, StreamedWorld, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -2429,6 +2429,9 @@ test('decimated vehicle GLBs stay within tri budgets (v4.358 ART)', () => {
     'delivery-scooter-lod2', 'quad-bike-lod2', 'motor-scooter-lod2', 'dirt-bike-lod2'];
   const lod0 = ['city-taxi-lod0', 'hatchback-lod0', 'suv-lod0', 'delivery-van-lod0',
     'city-bus-lod0', 'yellow-taxi-lod0', 'kei-van-lod0', 'estate-car-lod0'];
+  // v4.361 ART: mid tier clustered from LOD0 at 10k raw (~12k scene).
+  const lod1 = ['city-taxi-lod1', 'hatchback-lod1', 'suv-lod1', 'delivery-van-lod1',
+    'city-bus-lod1', 'yellow-taxi-lod1', 'kei-van-lod1', 'estate-car-lod1'];
   const trisOf = (name) => {
     const buf = readFileSync(new URL(name + '.glb', models));
     const gltf = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
@@ -2441,6 +2444,7 @@ test('decimated vehicle GLBs stay within tri budgets (v4.358 ART)', () => {
   };
   for (const n of lod2) assert.ok(trisOf(n) <= 5000, `${n} LOD2 ${trisOf(n)} > 5000`);
   for (const n of lod0) assert.ok(trisOf(n) <= 25000, `${n} LOD0 ${trisOf(n)} > 25000`);
+  for (const n of lod1) assert.ok(trisOf(n) <= 15000, `${n} LOD1 ${trisOf(n)} > 15000`);
 });
 
 test('IDM car-following + police flanking + missing expressways (v4.206)', () => {
@@ -3699,4 +3703,24 @@ test('applyTouch calls real MobileGTAControls.updateSettings (v4.87 regression)'
   so.game = { mobileGTAControls: { updateSettings: (t) => { seen = t; } } };
   so.applyTouch();
   assert.equal(seen?.joystickSize, 140, 'touch settings forwarded to MobileGTAControls.updateSettings');
+});
+
+test('LOD1 mid tier: heroModelLod parses lod1, upgrade admits lod1/lod2, LOD0 no-ops (v4.361 ART)', async () => {
+  const g = (m) => ({ userData: { heroModel: m } });
+  assert.equal(heroModelLod(g('city-taxi-lod1')), 1);
+  assert.equal(heroModelLod(g('city-taxi-lod2')), 2);
+  assert.equal(heroModelLod(g('city-taxi-lod0')), 0);
+  assert.equal(heroModelLod({ userData: {} }), null, 'procedural group -> null');
+  assert.equal(heroModelLod(null), null);
+  // LOD0 already hero: upgrade is a no-op BEFORE any load attempt.
+  assert.equal(await upgradeVehicleToLOD0({}, g('city-taxi-lod0'), 'singaporeTaxi'), false);
+  assert.equal(await upgradeVehicleToLOD0({}, g('city-taxi-lod1'), ''), false, 'no type -> false');
+  assert.equal(LOD1_BASES.size, 8);
+  for (const b of ['city-taxi', 'hatchback', 'suv', 'delivery-van', 'city-bus', 'yellow-taxi', 'kei-van', 'estate-car']) {
+    assert.ok(LOD1_BASES.has(b), b + ' in LOD1_BASES');
+    assert.ok(existsSync(new URL(`../public/models/${b}-lod1.glb`, import.meta.url)), b + '-lod1.glb shipped');
+  }
+  const hv = readFileSync(new URL('../src/improvements/GltfHeroVehicles.js', import.meta.url), 'utf8');
+  assert.ok(hv.includes('cur !== 1 && cur !== 2'), 'upgrade gate admits LOD1 and LOD2');
+  assert.ok(hv.includes('LOD1_BASES.has(HERO_MODELS[type]?.base) ? 1 : 2'), 'traffic spawn chooses LOD1 for hero bases');
 });
