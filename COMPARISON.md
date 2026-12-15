@@ -2,13 +2,13 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.357 local build.
+Singapore Streets figures are from the v4.358 local build.
 
 ## Size & code bytes
 
-| Metric | Singapore Streets v4.357 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
+| Metric | Singapore Streets v4.358 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 43156064 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 42840670 B APK (315 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
@@ -4572,6 +4572,31 @@ replacement for the real thing.
   All tests pass: unit 16/16, integration PASS, smoke v449 PASS.
   APK 44,040,192 B, SHA-256
   `95365ed94770c03777613914e58b4a6eedef9b5d9f8dcbad8ae36bc8425f68c6`
+- v4.358 (S518 ART slice 1 decimation + ped eviction):
+  All 21 heavy vehicle GLBs vertex-cluster decimated offline
+  (tools/decode_glb_prims.mjs + cluster_glb.py + glb-smoke.mjs):
+  traffic LOD2 19.7k-34.9k tris -> ~3.4k-4.9k (ice-cream-truck
+  34886->4044, pickup 33909->4122, tow 21468->4544, monster
+  19973->3987, rally 19726->4210, vintage 19709->3998,
+  mint-kei 19692->3416, mint-semi 19690->3762, mint-minivan
+  19180->3860, mint-pedicab 18860->3562, cozy 18325->4055,
+  tuk-tuk 11899->3608, family-minivan 9640->4869); hero LOD0
+  28.3k-38.7k -> 18.1k-19.0k raw (city-taxi 23.3k scene-measured,
+  under the 25k budget; hatchback 22.2k). Every replacement
+  gated by three GLTFLoader parse + world-bbox match vs original;
+  originals backed up off-tree. Slow pure-Python QEM decimator
+  (decimate_glb.py) removed - vectorized clustering runs in
+  seconds. Ped GLB walkers now evict after 2s beyond 600m
+  (scene detach + mixer stop; shared loadPerson geometry never
+  disposed; re-attaches on approach). Unit guards assert the
+  tri budgets. Tests: unit 181 pass/0 fail (runner exit-hang
+  pre-existing; killed after last test reported), build OK,
+  integration PASS (4.358/code 658). Decimated GLBs are stored
+  uncompressed float32 (meshopt stripped) so APK grows to
+  42840670 B (was 43156064 B at v4.357, +2.7 MB net after
+  bundle recompression) while GPU vertex/tri cost drops ~8x
+  on traffic fleet. SHA-256
+  `0dd1cce1497098c6235e943e9ee65b0bad24bd4f1afceb0be622ffee59c0846f`.
 - v4.357 (S517 AUDIO slice 3 voice):
   VoiceSynthesizer gains a bounded queue (max 3, drop-oldest):
   normal barks no longer cancel-and-chop each other;

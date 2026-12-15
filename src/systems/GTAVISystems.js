@@ -2288,6 +2288,24 @@ export class GTAVISystems {
                 if (pdToPlayer < 260) {
                     try { ped._gltf.mixer?.update(dt); } catch (e) { /* ignore */ }
                 }
+                // v4.358 ART: evict GLB walker after 2s beyond 600m -
+                // detach from scene + stop mixer so far peds cost zero
+                // scene-graph / update work (capsule carries them).
+                // Shared geometry/materials come from the loadPerson cache
+                // and are NOT disposed; _gltfTried cleared so it re-attaches
+                // on approach (cache hit - instant).
+                if (pdToPlayer > 600) {
+                    ped._gltfFarT = (ped._gltfFarT || 0) + dt;
+                    if (ped._gltfFarT > 2) {
+                        ped._gltfFarT = 0;
+                        try { ped._gltf.walkAction?.stop?.(); ped._gltf.mixer?.stopAllAction?.(); } catch (e) { /* ignore */ }
+                        try { this.scene.remove(g); } catch (e) { /* ignore */ }
+                        ped._gltf = null;
+                        ped._gltfTried = false;
+                    }
+                } else {
+                    ped._gltfFarT = 0;
+                }
             }
             const bob = Math.abs(Math.sin(t + ped.phase)) * 0.08;
             // Hide the capsule/head/arm instances while a NEARBY tevy

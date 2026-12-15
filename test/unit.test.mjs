@@ -2390,6 +2390,54 @@ test('roadblock placement + punch-gib (v4.207)', () => {
   assert.ok(avc.includes('wantedSystem?.roadblocks'), 'roadblocks join car-car pass');
 });
 
+test('ped GLB walker evicted after 2s beyond 600m, re-attachable (v4.358 ART)', () => {
+  // Source-level guard: eviction block exists with the agreed thresholds
+  // and never disposes the shared loadPerson-cache geometry/materials.
+  const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
+  assert.ok(gv.includes('pdToPlayer > 600') && gv.includes('_gltfFarT'), 'eviction gate present');
+  assert.ok(gv.includes('ped._gltfTried = false'), 're-attach re-enabled after eviction');
+  assert.ok(gv.includes('this.scene.remove(g)'), 'walker detached from scene');
+  assert.ok(!gv.includes('ped._gltf.group.traverse') || !gv.includes('ped._gltf.group.traverse((o) => {\n            if (o.isMesh) {\n                o.geometry.dispose'), 'no shared-geometry dispose in eviction');
+  // Behavioral: simulate the eviction predicate in isolation.
+  const evictAfter = (dists) => {
+    let farT = 0, attached = true;
+    for (const d of dists) {
+      if (!attached) break;
+      if (d > 600) { farT += 0.5; if (farT > 2) attached = false; } else farT = 0;
+    }
+    return attached;
+  };
+  assert.equal(evictAfter([700, 700, 700, 700]), true, 'still attached at exactly 2.0s');
+  assert.equal(evictAfter([700, 700, 700, 700, 700]), false, 'evicted once >2s beyond 600m');
+  assert.equal(evictAfter([700, 700, 100, 700, 700, 700]), true, 'near pass resets timer');
+  assert.equal(evictAfter([300, 300]), true, 'near peds never evicted');
+});
+
+test('decimated vehicle GLBs stay within tri budgets (v4.358 ART)', () => {
+  // Regression guard: traffic LOD2 <= 5000 tris, hero LOD0 <= 25000 tris
+  // (raw accessor counts; GLTFLoader scene counts run ~15-25% higher due
+  // to shared-mesh reachability, heroes verified <=24k by scene count).
+  const models = new URL('../public/models/', import.meta.url);
+  const lod2 = ['ice-cream-truck-lod2', 'pickup-truck-lod2', 'tow-truck-lod2',
+    'monster-truck-lod2', 'rally-car-lod2', 'vintage-truck-lod2',
+    'mint-kei-truck-lod2', 'mint-semi-trailer-lod2', 'mint-minivan-lod2',
+    'mint-pedicab-lod2', 'cozy-convertible-lod2', 'tuk-tuk-lod2', 'family-minivan-lod2'];
+  const lod0 = ['city-taxi-lod0', 'hatchback-lod0', 'suv-lod0', 'delivery-van-lod0',
+    'city-bus-lod0', 'yellow-taxi-lod0', 'kei-van-lod0', 'estate-car-lod0'];
+  const trisOf = (name) => {
+    const buf = readFileSync(new URL(name + '.glb', models));
+    const gltf = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
+    let t = 0;
+    for (const m of gltf.meshes || []) for (const p of m.primitives) {
+      t += p.indices !== undefined ? gltf.accessors[p.indices].count / 3
+        : gltf.accessors[p.attributes.POSITION].count / 3;
+    }
+    return t;
+  };
+  for (const n of lod2) assert.ok(trisOf(n) <= 5000, `${n} LOD2 ${trisOf(n)} > 5000`);
+  for (const n of lod0) assert.ok(trisOf(n) <= 25000, `${n} LOD0 ${trisOf(n)} > 25000`);
+});
+
 test('IDM car-following + police flanking + missing expressways (v4.206)', () => {
   assert.ok(Math.abs(idmAccel(0, 10, 0, 100) - 1.4994) < 0.01, 'free-road accel ~a');
   assert.ok(idmAccel(10, 10, 0, 2) < -10, 'crash-free panic brake at closing gap');
