@@ -92,7 +92,7 @@ await new Promise(r => setTimeout(r, WAIT));
 const evalExpr = `(() => { const g = window.__game; const notes = [];
   try { const l = document.getElementById('loading'); if (l) { l.classList.add('intro-done'); l.style.display = 'none'; } notes.push('title-hidden'); } catch (e) {}
   if (!g) return 'no-game ' + notes.join(',');
-  ${TELEPORT ? `try { const [x,y,z,h] = ${JSON.stringify(TELEPORT)}.split(',').map(Number); g.player.position.set(x,y,z); g.player.rotation.y = 0; g.graphicsUpgrade?.setTimeOfDay?.(h); g.scene?.updateMatrixWorld?.(true); notes.push('teleported'); } catch (e) { notes.push('tp-err:'+e.message); }` : ''}
+  ${TELEPORT ? `try { const [x,y,z,h,yaw] = ${JSON.stringify(TELEPORT)}.split(',').map(Number); g.player.position.set(x,y,z); g.player.rotation.y = (yaw === undefined ? 0 : yaw); g.graphicsUpgrade?.setTimeOfDay?.(h); g.scene?.updateMatrixWorld?.(true); notes.push('teleported'); } catch (e) { notes.push('tp-err:'+e.message); }` : ''}
   ${PANEL === 'sgdata' ? `try { const v = window.__game?.gtaVI; if (v) { v._renderSGData(); if (v.phonePanel) v.phonePanel.style.display = 'block'; notes.push('sgdata-open'); } } catch (e) { notes.push('sg-err:'+e.message); }` : ''}
   ${PANEL === 'phone' ? `try { const v = window.__game?.gtaVI; if (v?.phonePanel) { v.phonePanel.style.display = 'block'; notes.push('phone-open'); } } catch (e) { notes.push('ph-err:'+e.message); }` : ''}
   return 'ok ' + notes.join(','); })()`;
