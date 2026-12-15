@@ -31,12 +31,12 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
 | 64-bit native libs | N/A | Pure WebView shell; no native `.so` — Play requires 64-bit only when native code is shipped `[verify: policy still N/A for pure-WebView]` |
 | Permissions declared & justified | OK (2 only) | INTERNET, ACCESS_NETWORK_STATE; no others |
 | Data safety section | TODO at submission | App fetches public Singapore statistics (DOS/LTA/CAAS/NEA/URA/PUB/EMA); no user accounts, no PII collected, no ads SDK, no analytics. Declare: data collected = none; data shared = none; encrypted in transit = HTTPS |
-| Privacy policy URL | TODO | Required because INTERNET permission is declared |
+| Privacy policy URL | TODO | Required because INTERNET permission is declared. Hosting candidate: the repo's GitHub Pages (public/) — needs a `privacy` page published there; not yet deployed. Do not submit without the live URL |
 | Content rating (IARC) | TODO | Open-world driving, mild violence (wanted/police systems), no gambling content. Expect PEGI 12 / ESRB Teen territory `[verify questionnaire at submission]` |
 | Ads declaration | N/A | No ads SDK linked |
 | Families policy | N/A | Not targeting children (rated content) |
 | Signing | OK | R8 release build, signer cert MD5 pinned `53a04916aa787726207fb11c61285fe8`; credentials only in gitignored `keystore.properties`; Play App Signing enrollment at submission |
-| AAB for Play | TODO | Current build script produces APK. Play requires AAB: switch `build-apk.sh` packaging to bundletool output for the Play track; keep APK for sideload/direct distribution |
+| AAB for Play | OK (built) | `build-apk.sh --aab` emits `base.aab` (44 MB) via bundletool 1.18.3: proto-format relink (`aapt2 link --proto-format`, bundle-layout single base module) + `build-bundle` + `validate` clean, manifest 661/4.361 verified via `dump manifest`. Local `.apks` generation is blocked on-device (bundletool's embedded glibc aapt2 cannot run on Termux) — Play App Signing generates split APKs server-side at upload, which is the store path. Keystore password stays out of the bundle (AAB uploaded unsigned, signed by Play) |
 | Feature graphic 1024×500 | OK | `store-assets/feature-graphic-1024x500.png` |
 | Screenshots (min 2 phone) | OK with caveat | 4 store screenshots exist; HUD/phone/SG-Data shots predate the intro redesign — refresh post-intro captures (headless capture at 1280×720 times out under llvmpipe; needs device or low-load window) |
 | App icon 512×512 | OK | 512² + 192² adaptive/maskable icons shipped |

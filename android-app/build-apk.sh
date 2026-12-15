@@ -9,9 +9,17 @@
 #                ~39 MB) from the APK; the game prefetches verified packs from
 #                SG_CDN_BASE (env, may be empty -> prefetch reports and game
 #                runs on bundled/core content only via procedural fallback).
-CDN_SPLIT=0
-for arg in "$@"; do [ "$arg" = "--cdn-split" ] && CDN_SPLIT=1; done
+#   --aab        Phase 6: also emit an Android App Bundle (base.aab) for the
+#                Play track via bundletool (BUNDLETOOL_JAR env or
+#                ~/.local/share/sg-tools/bundletool.jar). AAB unsigned here;
+#                Play App Signing signs at upload. APK path unchanged.
+CDN_SPLIT=0; AAB=0
+for arg in "$@"; do
+  [ "$arg" = "--cdn-split" ] && CDN_SPLIT=1
+  [ "$arg" = "--aab" ] && AAB=1
+done
 SG_CDN_BASE="${SG_CDN_BASE:-}"
+BUNDLETOOL_JAR="${BUNDLETOOL_JAR:-$HOME/.local/share/sg-tools/bundletool.jar}"
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -100,3 +108,38 @@ aapt2 dump badging "$OUT_APK" | head -n 6 || true
 ls -lh "$OUT_APK"
 sha256sum "$OUT_APK" || true
 echo "APK built: $OUT_APK"
+
+if [ "$AAB" = "1" ]; then
+  echo "==> [AAB] Building Android App Bundle (base.aab) via bundletool"
+  [ -f "$BUNDLETOOL_JAR" ] || { echo "bundletool jar missing: $BUNDLETOOL_JAR (see Phase 6 notes)"; exit 1; }
+  OUT_AAB="$ROOT/base.aab"
+  rm -f "$OUT_AAB"
+  # bundletool requires proto-format resources (the binary-format manifest
+  # in base.apk fails protobuf parsing): relink with --proto-format, then
+  # lay out the single base module (manifest/ + res/ + resources.pb +
+  # assets/ + dex/classes.dex).
+  mkdir -p "$BUILD/proto"
+  aapt2 link --proto-format -o "$BUILD/proto/base.zip" -I "$ANDROID_JAR" \
+    --manifest "$SCRIPT_DIR/AndroidManifest.xml" \
+    -A "$BUILD/assets" -R "$BUILD/res.zip" --auto-add-overlay \
+    --min-sdk-version 24 --target-sdk-version 35 \
+    --version-code 661 --version-name "4.361"
+  python3 - "$BUILD/proto/base.zip" "$BUILD/base-module.zip" "$BUILD/classes.dex" <<'PY'
+import sys, zipfile
+src, dst, dex = sys.argv[1], sys.argv[2], sys.argv[3]
+zin = zipfile.ZipFile(src)
+zout = zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED)
+for n in zin.namelist():
+    zout.writestr('manifest/AndroidManifest.xml' if n == 'AndroidManifest.xml' else n, zin.read(n))
+zout.write(dex, 'dex/classes.dex')
+zout.close()
+print('base module zip written')
+PY
+  java -jar "$BUNDLETOOL_JAR" build-bundle \
+    --modules="$BUILD/base-module.zip" \
+    --output="$OUT_AAB"
+  java -jar "$BUNDLETOOL_JAR" validate --bundle="$OUT_AAB" 2>&1 | tail -5
+  ls -lh "$OUT_AAB"
+  sha256sum "$OUT_AAB"
+  echo "AAB built: $OUT_AAB"
+fi

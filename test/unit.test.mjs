@@ -3918,3 +3918,12 @@ test('CDN Gate 4 wiring: split flag, guarded prefetch, fleet cache preserved (Ph
   const hv = readFileSync(new URL('../src/improvements/GltfHeroVehicles.js', import.meta.url), 'utf8');
   assert.ok(hv.includes('registerCdnBlobUrl(entry.name'), 'prefetcher mints blob URLs');
 });
+
+test('AAB variant: --aab flag, proto link, bundletool validate (Phase 6)', () => {
+  const sh = readFileSync(new URL('../android-app/build-apk.sh', import.meta.url), 'utf8');
+  assert.ok(sh.includes('--aab'), 'build flag present');
+  assert.ok(sh.includes('--proto-format'), 'proto-format relink for bundletool');
+  assert.ok(sh.includes('build-bundle'), 'bundletool build-bundle invoked');
+  assert.ok(sh.includes('validate --bundle'), 'bundletool validate invoked');
+  assert.ok(sh.includes('BUNDLETOOL_JAR'), 'bundletool jar path configurable');
+});
