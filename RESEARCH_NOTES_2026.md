@@ -811,6 +811,11 @@ Integrates 14 specialized agents:
   firms hiring foreign workers must earn >=$1,800/mo from
   1 Jul 2026 (was $1,600); part-time >=$10.50/hr. Counted
   toward WP/S Pass quota entitlement.
+- **CSP unsafe-eval exception (v4.333):** Basis Universal
+  transcoder (Emscripten embind) builds invokers with the
+  Function constructor in its blob worker; script-src now
+  allows 'unsafe-eval' for that worker only by necessity.
+  src/ itself contains no eval (grep-verified).
 - **PWM wage floors 2027** (MOM sector pages, mom.gov.sg):
   security in-house monthly officer >=$2,635 (senior
   $2,835, supervisor $3,065); outsourced hourly officer

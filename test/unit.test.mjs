@@ -1027,6 +1027,7 @@ test('CSP meta + external inline scripts extracted (v4.184)', () => {
   const ix = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(ix.includes('http-equiv="Content-Security-Policy"'), 'CSP meta present');
   assert.ok(ix.includes("script-src 'self' 'wasm-unsafe-eval'"), 'script-src self + wasm');
+  assert.ok(ix.includes("'unsafe-eval'"), 'unsafe-eval for Basis transcoder embind Function generation (v4.332; no eval in src/)');
   assert.ok(ix.includes("connect-src 'self' blob:"), 'connect-src blob: for GLTF/KTX2 texture fetches (v4.331 boot-error fix)');
   assert.ok(!ix.includes("script-src 'self' 'unsafe-inline'"), 'no unsafe-inline scripts');
   assert.ok(!/^\s*<script>\s*$/m.test(ix), 'no bare inline script blocks left');
