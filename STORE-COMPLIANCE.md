@@ -14,7 +14,7 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
   Basis: v4.361 shipped + verified headless (unit 182/182, build +
   APK exit 0, integration PASS 4.361/code 661, console probe CLEAN,
   4/4 CI success, remote HEAD `bb042f3` verified, APK SHA-256
-  `fa48e95c…e5b` hash-matched to `~/storage/shared/Download/`).
+  `fa48e95c…e5b` hash-matched to `~/storage/shared/Download/`; refreshed same day to `d1dbe80e…7695` to include `privacy.html` in-app — same version 4.361/661, same signer cert).
 - **Primaries cadence (same sign-off):** wire dated Singapore
   primaries as they land (DOS Nov CPI 23 Dec, LTA COE 23 Dec, CAAS
   Changi ~27 Dec, TEL5 26 Dec) — see `STORE-LIVEOPS.md`.
@@ -35,7 +35,7 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
 | Content rating (IARC) | TODO | Open-world driving, mild violence (wanted/police systems), no gambling content. Expect PEGI 12 / ESRB Teen territory `[verify questionnaire at submission]` |
 | Ads declaration | N/A | No ads SDK linked |
 | Families policy | N/A | Not targeting children (rated content) |
-| Signing | OK | R8 release build, signer cert MD5 pinned `53a04916aa787726207fb11c61285fe8`; credentials only in gitignored `keystore.properties`; Play App Signing enrollment at submission |
+| Signing | OK | R8 release build, signer cert MD5 `c0cfd967e1ab05531a4eec3ad469280e` (SHA-256 `fa2a9b2a…c3e0de`; corrected 2026-12-16 — earlier `53a04916…` pin was stale, cert verified identical on shipped + fresh APKs); keystore `android-app/sg-streets.keystore` gitignored (`*.keystore`), persistent since 2026-12-10 so update continuity holds; Play App Signing enrollment at submission |
 | AAB for Play | OK (built) | `build-apk.sh --aab` emits `base.aab` (44 MB) via bundletool 1.18.3: proto-format relink (`aapt2 link --proto-format`, bundle-layout single base module) + `build-bundle` + `validate` clean, manifest 661/4.361 verified via `dump manifest`. Local `.apks` generation is blocked on-device (bundletool's embedded glibc aapt2 cannot run on Termux) — Play App Signing generates split APKs server-side at upload, which is the store path. Keystore password stays out of the bundle (AAB uploaded unsigned, signed by Play) |
 | Feature graphic 1024×500 | OK | `store-assets/feature-graphic-1024x500.png` |
 | Screenshots (min 2 phone) | OK | 4 store screenshots, all refreshed 2026-12-16 post-intro via passive headless capture (`tools/store-shot.mjs`: navigate → silent wait → one evaluate → settle → pause → capture; active harness starves on llvmpipe). 1280×720 `?q=mid` daytime: HUD (CBD vantage, σ41.1 vs stale 17.9), phone + SGData panels verified rendered (right-third diff vs HUD 48.2/84.2). Fog/skywall frames rejected during vetting. Title shot refreshed same day earlier |
