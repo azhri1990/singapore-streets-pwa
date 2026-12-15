@@ -320,6 +320,10 @@ export const SingaporeCurrentState = {
             cigarettes_prev_cents_per_stick: 49.1, cigarettes_new_cents_per_stick: 58.9,
             customs_rate_sgd_per_gram: 0.589
         },
+        silver_support: { // v4.342 CPFB Silver Support Scheme (cpfb.gov.sg primary): +20% from Jan 2025, PCHI cap raised $1,800->$2,300
+            quarterly_by_flat_pchi_le_1500_and_above: { one_two_room: [1080, 540], three_room: [860, 430], four_room: [650, 325], five_room: [430, 215] },
+            eligibility_note: 'age 65+, total CPF contributions <=$140,000 by age 55; ~290k seniors'
+        },
         median_income: 5250, // v4.257 SGD/month full-time employed residents excl employer CPF, Jun 2026 (MOM Advance Release 2026)
         median_income_incl_cpf: 6021, // v4.257 incl employer CPF, Jun 2026: +4.3% nominal (from 5,775), +2.2% real
         income_p20: 3270, // 20th percentile incl employer CPF, +3.4% y/y (from 3,164)

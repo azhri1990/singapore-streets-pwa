@@ -842,6 +842,9 @@ Integrates 14 specialized agents:
 - **Tobacco excise +20%** (Budget 2026; Customs primary
   $0.589/g): cigarettes 49.1c -> 58.9c/stick from
   12 Feb 2026, all tobacco products +20%.
+- **Silver Support** (CPFB primary): quarterly
+  $1,080/$860/$650/$430 by flat (PCHI<=1,500; half above
+  to $2,300 cap); +20% from Jan 2025, ~290k seniors.
 - **CSP unsafe-eval exception (v4.333):** Basis Universal
   transcoder (Emscripten embind) builds invokers with the
   Function constructor in its blob worker; script-src now
