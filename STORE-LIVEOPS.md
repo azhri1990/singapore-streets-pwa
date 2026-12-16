@@ -19,9 +19,9 @@ by the producer: **wire each primary as it lands** (not batched).
   date; a primary is only wired from its own release page, never
   from search snippets.
 
-## Dated Event Pipeline (pending at last probe, 2026-12-16)
+## Dated Event Pipeline (pending at last probe, 2026-12-17)
 
-| Date (expected) | Event | Primary | Probe state 16 Dec |
+| Date (expected) | Event | Primary | Probe state 17 Dec |
 |---|---|---|---|
 | 23 Dec 2026 | DOS November CPI release | DOS CPI release page | pending (latest Oct-26) |
 | 23 Dec 2026 | LTA COE exercise (2nd Dec bidding) | LTA COE results | pending (latest 09/12/2026) |
