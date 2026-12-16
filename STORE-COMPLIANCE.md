@@ -14,7 +14,7 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
   Basis: v4.361 shipped + verified headless (unit 182/182, build +
   APK exit 0, integration PASS 4.361/code 661, console probe CLEAN,
   4/4 CI success, remote HEAD `bb042f3` verified, APK SHA-256
-  `fa48e95c…e5b` hash-matched to `~/storage/shared/Download/`; refreshed same day to `d1dbe80e…7695` to include `privacy.html` in-app — same version 4.361/661, same signer cert); superseded by 4.362/662 `f638c64d…f81758` (resize-recursion fix, same signer).
+  `fa48e95c…e5b` hash-matched to `~/storage/shared/Download/`; refreshed same day to `d1dbe80e…7695` to include `privacy.html` in-app — same version 4.361/661, same signer cert); superseded by 4.362/662 `1afc2583…1415` (resize-recursion fix, same signer).
 - **Primaries cadence (same sign-off):** wire dated Singapore
   primaries as they land (DOS Nov CPI 23 Dec, LTA COE 23 Dec, CAAS
   Changi ~27 Dec, TEL5 26 Dec) — see `STORE-LIVEOPS.md`.

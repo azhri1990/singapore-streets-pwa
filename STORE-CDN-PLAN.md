@@ -54,17 +54,16 @@ synchronous; GLB swap is async with silent failure — see
   dropped connection retries at sub-pack granularity (manifest lists
   per-file URLs).
 
-**Store math (projected, not claimed until built):**
-GLB payloads compress poorly in-zip (already-optimized binaries), so
-the LOD2 share of the 46.5 MB APK is close to its 39.1 MB on-disk
-size. Removing Split B projects a base download of roughly
-**46.5 MB − ~35–39 MB ≈ 8–12 MB** (exact figure depends on zip
-alignment/dex interleave; measure with a `--cdn-split` build before
-claiming any number). Either way it stays well under the 200 MB
-budget, with the 39 MB fleet arriving post-install. Play
-feature-delivery (AAB split) is the alternative/complementary route
-if the Play track is used — same split point, different delivery
-mechanism.
+**Store math (measured with a `--cdn-split` build, Dec 16):**
+Full APK 46,548,254 B (324 entries) → CDN-split APK **16,171,310 B
+(72 entries, 0 LOD2 files)**, hash `627d1055…87d3` (4.362/662).
+Removing Split B saves 30.4 MB in-zip — the 39.1 MB on-disk fleet
+compresses to ~30 MB inside the APK (the earlier 8–12 MB projection
+assumed near-zero in-zip compression and was optimistic). Either way
+the split base stays well under the 200 MB budget, with
+the 39 MB fleet arriving post-install. Play feature-delivery (AAB
+split) is the alternative/complementary route if the Play track is
+used — same split point, different delivery mechanism.
 
 ## Implementation Gates (do in this order, each verifiable headless)
 
