@@ -21,9 +21,30 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
 - **Still open (not waived by sign-off):** 60 FPS flagship proof on
   flagship-class hardware + driving-state measurement (20-min soak
   PARTIAL PASS; post-fix walking p50 40 ms on LOW-tier device — Gate 5 row);
-  resolution-setting mapping; iOS spike decision. (CDN manifest, AAB
-  packaging, privacy URL, adb self-connect, and 20-min soak stability
-  all closed 2026-12-16.)
+  iOS spike decision. (CDN manifest, AAB packaging, privacy URL,
+  adb self-connect, 20-min soak stability, and resolution-setting
+  mapping below all closed 2026-12-16.)
+
+### Resolution / quality mapping (closed Dec 16)
+
+In-game Settings → GRAPHICS "Render Scale" (0.50–1.50×, step 0.05)
+caps the pixel ratio directly (`min(panel DPR, slider)` when applied
+from Settings); tiers come from
+`QualityManager.PRESETS` + `detectQuality()` (precedence: `?q=` URL
+override > saved choice > auto-detect):
+
+| Tier | Auto-select rule | Preset DPR | Internal-width cap | FPS cap | LOD dist | Shadows/AA/PBR/particles |
+|---|---|---|---|---|---|---|
+| low | no WebGL2, or deviceMemory < 2 GB | 1.0 | 1024 px | 30 | 50 | off/off/off/off |
+| mid | low-end (RAM<3 GB, ≤4 cores, or mobile DPR<2); any non-flagship phone | 1.5 | 1600 px | 30 | 100 | on/on/on/on |
+| high | desktop-class, or phone with ≥8 cores + ≥8 GB RAM | 2.0 | 2560 px | 30 | 200 | on/on/on/on |
+| ultra | manual/`?q=` only (never auto on mobile) | 2.0 | 2560 px | 60 | 200 | on (4096 maps)/on/on/on |
+
+All tiers direct-render (no post chain); the dynamic-res governor
+sheds DPR first to hold the cap. Preset pixel ratio =
+`min(preset DPR, panel DPR, width-cap ratio)` in
+`QualityManager.applyPreset` (floor 0.5).
+Observed on MTN-NX1 (Gate 5 device): auto-tier **low** (LOW badge).
 
 ## Google Play (primary target)
 
