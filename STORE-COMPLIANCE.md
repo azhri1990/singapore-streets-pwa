@@ -77,8 +77,10 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
 3. **Refreshed screenshots** post-intro (`tools/store-shot.mjs` passive path; promote only vetted frames over the Dec-15 HUD/phone/SGData set).
 4. **IARC/age-rating questionnaires** + descriptions.
 5. **iOS spike decision** (Capacitor wrap) — separate gate, needs explicit go.
-6. **CDN district chunking** — plan in `STORE-CDN-PLAN.md`; gates any
-   store-size marketing claim beyond the current 46.5 MB APK.
+6. **CDN district chunking** — plan in `STORE-CDN-PLAN.md`, Gates 1–5
+   DONE (split APK measured 16,171,310 B; on-device soak PASS incl.
+   cache persistence; host must send CORS `*`); remaining: host Split
+   B packs + set `SG_CDN_BASE` if the split variant ships.
    Live-ops cadence (release mechanics, dated primaries pipeline,
    rollback) in `STORE-LIVEOPS.md`.
 

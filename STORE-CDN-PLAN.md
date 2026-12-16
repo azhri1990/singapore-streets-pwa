@@ -110,9 +110,20 @@ used — same split point, different delivery mechanism.
    bundled. SW activate now preserves `sgstreets-cdn-fleet`. Store
    hosting of Split B packs remains an ops step (manifest+files to any
    static host); `--cdn-split` without `SG_CDN_BASE` boots core-only
-   with procedural fallbacks (headless probe = Gate 5 device soak).
-5. **On-device soak** (Phase 5 follow-up): kill-network mid-prefetch
-   and cold-boot from core-only APK; confirm no crash, no hang.
+   with procedural fallbacks (Gate 5 on-device soak DONE Dec 16).
+5. **On-device soak** — DONE (Dec 16, split APK 16,171,310 B on
+   MTN-NX1 via `adb` self-connect): cold-boot with host down renders
+   core-only degraded fallback (grey-box buildings, bare lampposts),
+   no crash/hang/overlay (Leg A). With host up: manifest + 254/254
+   fleet GLBs fetched HTTP 200, SHA-256-verified into Cache Storage
+   `sgstreets-cdn-fleet` (Leg B, access-log proof); relaunch then
+   fetches manifest only — all 254 served from cache (persistence
+   proof). **Hosting prerequisite:** the pack host MUST send
+   `Access-Control-Allow-Origin: *` (any host differs from the APK's
+   asset-server origin); without it the browser rejects the manifest
+   response and prefetch aborts before any file fetch (observed).
+   Evidence: `~/gate5-evidence-20261216-094242/` (legA3/legB2.png,
+   cdnserve-access2/3.log).
 
 ## Explicit Non-Goals
 
