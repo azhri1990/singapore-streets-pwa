@@ -3936,3 +3936,21 @@ test('Privacy policy page exists for store URL (Phase 6)', () => {
   assert.match(html, /raw\.githubusercontent\.com/, 'optional mod-pack fetch disclosed');
   assert.ok(!/<script/i.test(html), 'no scripts on policy page');
 });
+
+test('Resize path must not recurse (Gate 5 RangeError flood, Dec 16)', () => {
+  // boundResize (window/visualViewport listener) called
+  // RealisticGraphics.resize(), which dispatched a fresh 'resize' event,
+  // re-entering boundResize until RangeError — flooded the boot-error
+  // overlay on every HOME->refocus resize burst in the APK.
+  const rg = readFileSync(new URL('../src/systems/RealisticGraphics.js', import.meta.url), 'utf8');
+  assert.ok(!rg.includes("dispatchEvent(new Event('resize'))"), 'resize() must not dispatch resize');
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(sg.includes('_inResize'), 'boundResize reentrancy guard present');
+});
+
+test('APK console mirror dedupes repeated errors (MainActivity)', () => {
+  const java = readFileSync(new URL('../android-app/src/main/java/com/singapurasia/streets/MainActivity.java', import.meta.url), 'utf8');
+  assert.ok(java.includes('seenErrors'), 'native-side seen-set present');
+  assert.ok(java.includes('__nativeBootSeen'), 'JS-side seen-map present');
+  assert.ok(java.includes('__bootErrors.length>20'), 'overlay cap present');
+});

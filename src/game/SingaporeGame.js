@@ -1061,14 +1061,18 @@ export class SingaporeGame {
 
     setupControls() {
         this.boundResize = () => {
-            const w = window.innerWidth, h = window.innerHeight;
-            if (!(w > 0 && h > 0)) return; // v4.141: transient 0-size during rotation → NaN aspect poison
-            this.camera.aspect = w / h;
-            this.camera.updateProjectionMatrix();
-            this.renderer.setSize(w, h);
-            if (this.realisticGraphics && this.realisticGraphics.resize) {
-                this.realisticGraphics.resize();
-            }
+            if (this._inResize) return; // reentrancy guard: window + visualViewport can nest via resize()
+            this._inResize = true;
+            try {
+                const w = window.innerWidth, h = window.innerHeight;
+                if (!(w > 0 && h > 0)) return; // v4.141: transient 0-size during rotation → NaN aspect poison
+                this.camera.aspect = w / h;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(w, h);
+                if (this.realisticGraphics && this.realisticGraphics.resize) {
+                    this.realisticGraphics.resize();
+                }
+            } finally { this._inResize = false; }
         };
         window.addEventListener('resize', this.boundResize);
         // v4.148: game-level long-press/contextmenu suppression (was only

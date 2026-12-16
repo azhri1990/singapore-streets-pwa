@@ -550,7 +550,10 @@ export class RealisticGraphics {
         if (this._velocityRT) {
             this._velocityRT.setSize(window.innerWidth, window.innerHeight);
         }
-        window.dispatchEvent(new Event('resize'));
+        // NOTE: no window 'resize' dispatch here — boundResize (the sole
+        // caller) is itself a resize listener; dispatching recursed
+        // boundResize<->resize() until RangeError (on-device flood after
+        // HOME->refocus resize bursts, Dec 16 Gate 5 finding).
     }
 
     setupEnvironment() {

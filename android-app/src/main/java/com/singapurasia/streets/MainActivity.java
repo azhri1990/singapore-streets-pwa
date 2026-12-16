@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
+            private final java.util.Set<String> seenErrors = new java.util.HashSet<>();
             @Override
             public boolean onConsoleMessage(ConsoleMessage message) {
                 String text = "[JS " + message.messageLevel() + "] " + message.message()
@@ -86,7 +87,10 @@ public class MainActivity extends Activity {
                 if (text.contains("CORS") || text.contains("Access to fetch at")) return true;
                 if (text.contains("report this bug to chromium") || text.contains("UnknownError")) return true;
                 if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                    showBootError(webView, text);
+                    // Dedupe repeats (e.g. a recurring throw): without this, one
+                    // flooding error spammed evaluateJavascript + overlay rebuilds.
+                    if (seenErrors.size() >= 50) seenErrors.clear();
+                    if (seenErrors.add(text)) showBootError(webView, text);
                 }
                 return true;
             }
@@ -119,7 +123,7 @@ public class MainActivity extends Activity {
     /** Mirror native load/console errors into the page's #boot-errors overlay. */
     private void showBootError(WebView view, String msg) {
         try {
-            String js = "(function(m){window.__bootErrors=window.__bootErrors||[];window.__bootErrors.push(m);"
+            String js = "(function(m){window.__bootErrors=window.__bootErrors||[];window.__nativeBootSeen=window.__nativeBootSeen||{};if(window.__nativeBootSeen[m]){window.__nativeBootSeen[m]++;return;}window.__nativeBootSeen[m]=1;window.__bootErrors.push(m);if(window.__bootErrors.length>20)window.__bootErrors.splice(0,window.__bootErrors.length-20);"
                     + "var d=document.getElementById('boot-errors');"
                     + "if(!d){d=document.createElement('div');d.id='boot-errors';"
                     + "d.style.cssText='position:fixed;left:8px;top:8px;z-index:2147483647;max-width:92vw;max-height:60vh;overflow:auto;background:rgba(0,0,0,.88);color:#fca5a5;font:12px monospace;padding:10px;border:2px solid #f00;white-space:pre-wrap;';"
