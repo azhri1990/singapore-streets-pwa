@@ -224,11 +224,13 @@ export class CombatSystem {
     rangedAttack(weapon) {
         // Raycast from camera
         const raycaster = new THREE.Raycaster();
+        raycaster.camera = this.game.camera; // Sprite.raycast reads raycaster.camera.matrixWorld — null camera threw TypeError via BVH sprite path (on-device, Dec 17)
         const direction = new THREE.Vector3();
         this.game.camera.getWorldDirection(direction);
         raycaster.set(this.game.camera.position, direction);
         
-        const intersects = raycaster.intersectObjects(this.game.scene.children, true);
+        let intersects = [];
+        try { intersects = raycaster.intersectObjects(this.game.scene.children, true); } catch (e) { intersects = []; }
 
         let tracerDone = false;
         for (const hit of intersects) {

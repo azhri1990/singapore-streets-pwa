@@ -3954,3 +3954,11 @@ test('APK console mirror dedupes repeated errors (MainActivity)', () => {
   assert.ok(java.includes('__nativeBootSeen'), 'JS-side seen-map present');
   assert.ok(java.includes('__bootErrors.length>20'), 'overlay cap present');
 });
+
+test('Combat raycast sets raycaster.camera before intersect (matrixWorld TypeError, Dec 17)', () => {
+  const cs = readFileSync(new URL('../src/combat/CombatSystem.js', import.meta.url), 'utf8');
+  const camIdx = cs.indexOf('raycaster.camera');
+  const hitIdx = cs.indexOf('intersectObjects(this.game.scene.children');
+  assert.ok(camIdx > 0, 'raycaster.camera assigned');
+  assert.ok(hitIdx > camIdx, 'camera assigned before intersectObjects');
+});
