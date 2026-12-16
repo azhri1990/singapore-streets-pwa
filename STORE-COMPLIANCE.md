@@ -18,10 +18,11 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
 - **Primaries cadence (same sign-off):** wire dated Singapore
   primaries as they land (DOS Nov CPI 23 Dec, LTA COE 23 Dec, CAAS
   Changi ~27 Dec, TEL5 26 Dec) — see `STORE-LIVEOPS.md`.
-- **Still open (not waived by sign-off):** 20-min soak completion
-  (2.5-min evidence landed 2026-12-16 — see Gate 5 row); resolution-
-  setting mapping; iOS spike decision. (CDN manifest, AAB packaging,
-  privacy URL, and adb self-connect access all closed 2026-12-16.)
+- **Still open (not waived by sign-off):** 60 FPS flagship proof on a
+  clean device (20-min soak PARTIAL PASS 2026-12-16 — see Gate 5 row);
+  resolution-setting mapping; iOS spike decision. (CDN manifest, AAB
+  packaging, privacy URL, adb self-connect, and 20-min soak stability
+  all closed 2026-12-16.)
 
 ## Google Play (primary target)
 
@@ -36,7 +37,7 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
 | Ads declaration | N/A | No ads SDK linked |
 | Families policy | N/A | Not targeting children (rated content) |
 | Signing | OK | R8 release build, signer cert MD5 `c0cfd967e1ab05531a4eec3ad469280e` (SHA-256 `fa2a9b2a…c3e0de`; corrected 2026-12-16 — earlier `53a04916…` pin was stale, cert verified identical on shipped + fresh APKs); keystore `android-app/sg-streets.keystore` gitignored (`*.keystore`), persistent since 2026-12-10 so update continuity holds; Play App Signing enrollment at submission |
-| On-device Gate 5 evidence | OK (partial soak) | 2026-12-16 via same-device `adb connect 127.0.0.1:5555` (pre-authorized keypair, shell uid): fresh 4.361/661 APK `pm install -r` Success; PSS RAM 185 MB baseline → 240 MB post-soak (budget <2.0 GB PASS); gfxinfo foreground p50 14 ms (71 FPS median) / GPU p50 6 ms, jank 18.6% under heavy device load (loadavg ~6-8); battery 62%→61%, 42.0 °C; skin 39.7 °C. Caveat: ~2.5-min soak, 20-min run still owed. Evidence `~/gate5-evidence-20261216-094242/SUMMARY.md`, runner `tools/gate5-soak.sh` |
+| On-device Gate 5 evidence | PARTIAL PASS | 2026-12-16 via same-device `adb connect 127.0.0.1:5555` (pre-authorized keypair, shell uid): fresh 4.361/661 APK `pm install -r` Success. 2.5-min run: PSS 185 MB → 240 MB, p50 14 ms. **20-min soak (09:49–10:09, 19 samples):** PSS stable 490–500 MB ×10 min (no leak), ended 601 MB in-soak / 686 MB final (budget <2.0 GB PASS); CPU frame p50 26–27 ms sustained (~37 FPS median, clears 30 FPS low/mid budget) with GPU p50 8–11 ms (GPU not bottleneck) — 60 FPS flagship claim NOT proven on this device under load/attract-HUD; battery 59%→55%, 41–44 °C, skin 40.0 °C, no thermal shutdown. Evidence `~/gate5-evidence-20261216-094242/SUMMARY.md` (+`soak20.log`), runner `tools/gate5-soak.sh` |
 | AAB for Play | OK (built) | `build-apk.sh --aab` emits `base.aab` (44 MB) via bundletool 1.18.3: proto-format relink (`aapt2 link --proto-format`, bundle-layout single base module) + `build-bundle` + `validate` clean, manifest 661/4.361 verified via `dump manifest`. Local `.apks` generation is blocked on-device (bundletool's embedded glibc aapt2 cannot run on Termux) — Play App Signing generates split APKs server-side at upload, which is the store path. Keystore password stays out of the bundle (AAB uploaded unsigned, signed by Play) |
 | Feature graphic 1024×500 | OK | `store-assets/feature-graphic-1024x500.png` |
 | Screenshots (min 2 phone) | OK | 4 store screenshots, all refreshed 2026-12-16 post-intro via passive headless capture (`tools/store-shot.mjs`: navigate → silent wait → one evaluate → settle → pause → capture; active harness starves on llvmpipe). 1280×720 `?q=mid` daytime: HUD (CBD vantage, σ41.1 vs stale 17.9), phone + SGData panels verified rendered (right-third diff vs HUD 48.2/84.2). Fog/skywall frames rejected during vetting. Title shot refreshed same day earlier |
