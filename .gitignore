@@ -27,3 +27,5 @@ graphify-out/
 .beads/proxieddb/
 *.gate.lock*
 base.aab
+# probe fixture atomic-write leftovers (tools/primary/probe_pending.py)
+tests/fixtures/live/.probe-*.json

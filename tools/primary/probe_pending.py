@@ -28,6 +28,8 @@ from datetime import datetime
 from pathlib import Path
 
 UA = {'User-Agent': 'Mozilla/5.0'}
+MONTHS = {m: i for i, m in enumerate(
+    ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], start=1)}
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_PATH = REPO_ROOT / 'tests' / 'fixtures' / 'live' / 'probe.json'
 GENERATED_AT = datetime.now().astimezone().isoformat(timespec='seconds')
@@ -45,10 +47,20 @@ def strip(html):
 
 
 def iso_month(period):
-    """'Oct-26' -> '2026-10' (None when unparseable)."""
+    """'Oct-26' -> '2026-10' (None when unparseable); locale independent."""
     try:
-        return datetime.strptime(period, '%b-%y').strftime('%Y-%m')
-    except (TypeError, ValueError):
+        mon, year = period.split('-')
+        return f'20{year}-{MONTHS[mon]:02d}'
+    except (AttributeError, KeyError, ValueError):
+        return None
+
+
+def iso_month_name(text):
+    """'Sep 2026' -> '2026-09' (None when unparseable); locale independent."""
+    try:
+        mon, year = text.split()
+        return f'{year}-{MONTHS[mon]:02d}'
+    except (AttributeError, KeyError, ValueError):
         return None
 
 
@@ -93,7 +105,7 @@ def probe_caas():
     n = re.search(r'Next update expected\s+([A-Z][a-z]+ \d{4})', text)
     latest = m.group(1) if m else None
     return {'data_through': latest,
-            'data_through_iso': datetime.strptime(latest, '%b %Y').strftime('%Y-%m') if latest else None,
+            'data_through_iso': iso_month_name(latest),
             'nextexpected_period': n.group(1) if n else None,
             'pending': latest != 'Nov 2026',
             'evidence': (m.group(0) + ' | ' + n.group(0)) if m and n else 'pattern not found'}
@@ -166,13 +178,23 @@ def write_fixture(fixture):
     FIXTURE_PATH.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=FIXTURE_PATH.parent, prefix='.probe-', suffix='.json')
     try:
-        with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+        fh = os.fdopen(fd, 'w', encoding='utf-8')
+        fd = -1  # ownership moved to fh
+        with fh:
             json.dump(fixture, fh, indent=2)
             fh.write('\n')
             fh.flush()
             os.fsync(fh.fileno())
+        os.chmod(tmp, 0o644)  # mkstemp is 0600; the fixture is a normal repo file
         os.replace(tmp, FIXTURE_PATH)
+        dir_fd = os.open(FIXTURE_PATH.parent, os.O_RDONLY)  # make the rename durable
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
     finally:
+        if fd != -1:
+            os.close(fd)
         if os.path.exists(tmp):
             os.unlink(tmp)
 

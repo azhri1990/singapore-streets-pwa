@@ -23,8 +23,11 @@ by the producer: **wire each primary as it lands** (not batched).
   pending/stale/missing evidence fails only with `LIVE_ASSERT=1`
   (nightly / pre-release strict gate). The nightly gate is
   `.github/workflows/live-assert.yml` (probe → strict tests → fixture
-  artifact); pending evidence is excused until its `due` date in
-  `src/data/reference.js`, stale/missing is never excused.
+  artifact); pending evidence is excused until the day after its `due`
+  date in `src/data/reference.js`, stale/missing is never excused, and
+  a probe transport error (recorded in `errors[]`, reported as
+  `unavailable`) is excused too — check the fixture artifact for
+  `errors[]` before trusting a green nightly.
 
 ## Dated Event Pipeline (pending at last probe, 2026-12-17)
 
