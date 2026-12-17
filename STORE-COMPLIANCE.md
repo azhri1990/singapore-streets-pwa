@@ -148,4 +148,7 @@ there that must survive into the store declarations:
   targetSdk 35, signer cert SHA-256 `fa2a9b2a…e0de` (matches the pinned cert).
 - Console probe CLEAN (`tools/console-probe.mjs --strict`, re-run 2026-12-17:
   0 gating console/network findings).
+- PWA boots offline after one controlled load (`tools/offline-check.mjs` →
+  PASS, 2026-12-18: SW registered+controlling, network cut, reload boots).
+  Required since iOS is PWA-only (no App Store wrapper).
 - On-device smoke on at least one real phone (Phase 5 follow-up).

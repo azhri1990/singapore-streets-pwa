@@ -51,7 +51,7 @@ export class QualityManager {
     high: {
       dpr: 2, // v4.198 GTA7-exact quality tiers: low 1 / medium 1.5 / high 2
       shadows: true,
-      shadowMapSize: 1024,
+      shadowMapSize: 2048, // v4.364: 1024 -> 2048 (4.4cm texels in the 90m box); governor sheds it back if a device pins at the res floor
       antialias: true,
       pbr: true,
       particles: true,

@@ -181,13 +181,25 @@ export function fogDensityFactorFor(quality) {
     return quality === 'low' ? 1.35 : quality === 'mid' ? 1.15 : 1;
 }
 
+// v4.364: snap the shadow frustum centre to whole shadow-map texels instead
+// of a coarse 4m grid: removes residual shadow swimming while the player
+// moves, at no extra re-render cost (the 100ms floor still gates updates).
+// Pure/tested. span is the full shadow ortho width (2 * the 45m half-extent).
+export function snapToShadowTexel(value, mapSize, span = 90) {
+    const texel = span / Math.max(1, mapSize || 1024);
+    return Math.round(value / texel) * texel;
+}
+
 // v4.204 GTA7-exact linear fog range (Scene.ts: Fog(color, extent*0.18,
 // extent*0.7) — near/far ratio 0.18/0.7 preserved). Far base replaces the
 // old FogExp2 densities (0.0022 clear / 0.0065 classic) at matching
-// visibility; rain and weak presets pull the far wall in. Pure/tested.
-export function linearFogRangeFor(quality, classic = false, raining = false) {
+// visibility; rain and weak presets pull the far wall in. When the player
+// lowers the draw-distance slider, the far wall follows at the same ratio so
+// cull pop-in stays behind it (200 = default, look unchanged). Pure/tested.
+export function linearFogRangeFor(quality, classic = false, raining = false, drawDistance = null) {
     const baseFar = classic ? 260 : 650;
-    const far = (baseFar * (raining ? 0.55 : 1)) / fogDensityFactorFor(quality);
+    let far = (baseFar * (raining ? 0.55 : 1)) / fogDensityFactorFor(quality);
+    if (drawDistance) far *= Math.min(1, Math.max(0.25, drawDistance / 200));
     return { near: far * (0.18 / 0.7), far };
 }
 
@@ -323,7 +335,8 @@ export class GraphicsUpgradeSystem {
     _applyFogRange() {
         const fog = this.scene.fog;
         if (!fog) return;
-        const fr = linearFogRangeFor(this.game.qualityManager?.quality, this.classicLighting, this._isRaining);
+        const fr = linearFogRangeFor(this.game.qualityManager?.quality, this.classicLighting, this._isRaining,
+            this.game.qualityManager?.preset?.lodDistance);
         if (fog.isFog) { fog.near = fr.near; fog.far = fr.far; }
         else if (fog.density !== undefined) {
             fog.density = (this.classicLighting ? 0.0065 : 0.0022) * (this._isRaining ? 1.7 : 1) * fogDensityFactorFor(this.game.qualityManager?.quality);
@@ -1214,11 +1227,12 @@ export class GraphicsUpgradeSystem {
 
         const pp = this._playerPos(this._tmp);
         if (this.sun) {
-            // Snap the shadow frustum centre to a 4-unit grid: the shadow map only
-            // re-renders when the snapped cell (or sun direction bucket) changes,
-            // instead of every frame while moving.
-            const snapX = Math.round(pp.x / 4) * 4;
-            const snapZ = Math.round(pp.z / 4) * 4;
+            // Snap the shadow frustum centre to whole shadow-map texels: the
+            // shadow map only re-renders when the snapped cell (or sun
+            // direction bucket) changes, instead of every frame while moving.
+            const shadowMapSize = this.sun.shadow?.mapSize?.x || 1024;
+            const snapX = snapToShadowTexel(pp.x, shadowMapSize);
+            const snapZ = snapToShadowTexel(pp.z, shadowMapSize);
             const azBucket = Math.round(az * 20);
             const snapKey = `${snapX},${snapZ},${azBucket}`;
             this.sun.position.set(snapX + dirX * 220, pp.y + dirY * 220, snapZ + dirZ * 220);

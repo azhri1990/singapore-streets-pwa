@@ -13,7 +13,7 @@ import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, con
 import * as THREE from 'three';
 import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
-import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor } from '../src/systems/GraphicsUpgradeSystem.js';
+import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor, snapToShadowTexel } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount, prefetchCdnPacks, registerCdnBlobUrl, cdnBlobCount } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
@@ -96,7 +96,7 @@ test('quality presets: SA-mobile 30 lock, ultra desktop 60', () => {
   assert.equal(QualityManager.PRESETS.high.aniso, 8);
   assert.equal(QualityManager.PRESETS.ultra.aniso, 16);
   assert.equal(QualityManager.PRESETS.ultra.postProcessing, false, 'v4.202 GTA7-exact: ultra also direct');
-  assert.equal(QualityManager.PRESETS.high.shadowMapSize, 1024);
+  assert.equal(QualityManager.PRESETS.high.shadowMapSize, 2048, 'v4.364: high-tier shadow map doubled');
   assert.equal(QualityManager.PRESETS.high.pbr, true);
 });
 
@@ -211,6 +211,28 @@ test('fog pull-in: low/mid presets denser fog (SA-mobile Low pattern)', () => {
   assert.equal(fogDensityFactorFor('high'), 1);
   assert.equal(fogDensityFactorFor('ultra'), 1);
   assert.equal(fogDensityFactorFor(undefined), 1);
+});
+
+test('linear fog range: draw-distance slider pulls the fog wall in (v4.364)', () => {
+  assert.equal(linearFogRangeFor('high').far, 650);
+  assert.equal(linearFogRangeFor('high', false, false, 200).far, 650, 'default distance leaves the look unchanged');
+  assert.ok(linearFogRangeFor('high', false, false, 100).far < 650, 'lower distance pulls fog in');
+  assert.equal(linearFogRangeFor('high', false, false, 100).far, 325);
+  assert.equal(linearFogRangeFor('high', false, false, 300).far, 650, 'higher distance never extends fog');
+  assert.equal(linearFogRangeFor('high', false, false, 50).far, 650 * 0.25, 'floor at a quarter');
+  assert.ok(Math.abs(linearFogRangeFor('high').near / linearFogRangeFor('high').far - 0.18 / 0.7) < 1e-12, 'near/far ratio preserved');
+});
+
+test('shadow snap: whole-texel quantization (v4.364)', () => {
+  const texel = 90 / 1024;
+  assert.equal(snapToShadowTexel(0, 1024), 0);
+  assert.ok(Math.abs(snapToShadowTexel(texel * 0.4, 1024)) < 1e-9, 'rounds down to the texel');
+  assert.ok(Math.abs(snapToShadowTexel(texel * 0.6, 1024) - texel) < 1e-9, 'rounds up to the texel');
+  assert.ok(Math.abs(snapToShadowTexel(texel * 10.4, 1024) - texel * 10) < 1e-9);
+  // A finer map quantizes more finely.
+  assert.notEqual(snapToShadowTexel(0.5, 1024), snapToShadowTexel(0.5, 4096));
+  // Missing map size falls back to 1024 instead of dividing by zero.
+  assert.ok(Number.isFinite(snapToShadowTexel(3, 0)));
 });
 
 test('sanitizeSound: volumes clamped 0..1 with per-field defaults', () => {
