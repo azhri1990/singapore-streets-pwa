@@ -17,7 +17,11 @@ by the producer: **wire each primary as it lands** (not batched).
 - Primary probes: `tools/primary/probe_pending.py` (DOS CPI, LTA COE,
   CAAS Changi, NEA fortnight) — run on/after each expected release
   date; a primary is only wired from its own release page, never
-  from search snippets.
+  from search snippets. The probe writes `tests/fixtures/live/probe.json`
+  (atomic) and `tests/live-data.test.js` asserts it against the pinned
+  values in `src/data/reference.js`: a value mismatch always fails;
+  pending/stale/missing evidence fails only with `LIVE_ASSERT=1`
+  (nightly / pre-release strict gate).
 
 ## Dated Event Pipeline (pending at last probe, 2026-12-17)
 

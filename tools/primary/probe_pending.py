@@ -7,15 +7,30 @@ Checks, against primary sources:
   - CAAS Air Traffic Movements dataset coverage (target: Nov 2026 row)
   - NEA fortnightly advisory (target: second-fortnight Dec 2026)
 
-Prints JSON with per-source evidence snippets. Exit 0 always (report
-tool); use the JSON fields to decide whether a wiring slice is due.
+Prints JSON with per-source evidence snippets and exit 0 always (report
+tool), and writes the machine-readable fixture consumed by
+tests/live-data.test.js:
+
+    tests/fixtures/live/probe.json
+
+The fixture is written atomically (tmp file in the same directory +
+os.replace). Pass --no-fixture to print the report without touching it.
+
 Run again on/after each due date instead of repeating manual searches.
 """
 import json
+import os
 import re
+import sys
+import tempfile
 import urllib.request
+from datetime import datetime
+from pathlib import Path
 
 UA = {'User-Agent': 'Mozilla/5.0'}
+REPO_ROOT = Path(__file__).resolve().parents[2]
+FIXTURE_PATH = REPO_ROOT / 'tests' / 'fixtures' / 'live' / 'probe.json'
+GENERATED_AT = datetime.now().astimezone().isoformat(timespec='seconds')
 
 
 def fetch(url):
@@ -29,13 +44,31 @@ def strip(html):
     return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', html))
 
 
+def iso_month(period):
+    """'Oct-26' -> '2026-10' (None when unparseable)."""
+    try:
+        return datetime.strptime(period, '%b-%y').strftime('%Y-%m')
+    except (TypeError, ValueError):
+        return None
+
+
+def iso_date(text):
+    """'09/12/2026' -> '2026-12-09' (None when unparseable)."""
+    try:
+        return datetime.strptime(text, '%d/%m/%Y').strftime('%Y-%m-%d')
+    except (TypeError, ValueError):
+        return None
+
+
 def probe_dos_cpi():
     text = strip(fetch('https://www.singstat.gov.sg/find-data/explore-data-themes/'
                        'economy-prices/consumer-price-index/latest-news-data'))
     m = re.search(r'Consumer Price Index\s+2024 as Base Year\s+([A-Z][a-z]{2}-\d{2})\s+'
                   r'([\d.]+)\s+([\d.]+)', text)
     latest = m.group(1) if m else None
-    return {'latest_period': latest, 'pending': latest != 'Nov-26',
+    return {'latest_period': latest, 'latest_period_iso': iso_month(latest),
+            'yoy': float(m.group(3)) if m else None,
+            'pending': latest != 'Nov-26',
             'evidence': m.group(0)[:120] if m else 'pattern not found'}
 
 
@@ -45,7 +78,10 @@ def probe_coe():
     m = re.search(r'Open Bidding Exercise has ended on\s+(\d{2}/\d{2}/\d{4})', text)
     latest = m.group(1) if m else None
     qp = re.search(r'Category Quota QP\(\$\)\s+A\s+[A-Z\- ]+?(\d+)\s+(\d+)\s+B', text)
-    return {'latest_exercise': latest, 'pending': latest != '23/12/2026',
+    return {'latest_exercise': latest, 'latest_exercise_iso': iso_date(latest),
+            'cat_a_quota': int(qp.group(1)) if qp else None,
+            'cat_a_qp': int(qp.group(2)) if qp else None,
+            'pending': latest != '23/12/2026',
             'evidence': (m.group(0) + (f' | Cat A quota/QP: {qp.group(1)}/{qp.group(2)}' if qp else ''))
                           if m else 'pattern not found'}
 
@@ -56,7 +92,9 @@ def probe_caas():
     m = re.search(r'Data from Jan 2015 to\s+([A-Z][a-z]{2} \d{4})', text)
     n = re.search(r'Next update expected\s+([A-Z][a-z]+ \d{4})', text)
     latest = m.group(1) if m else None
-    return {'data_through': latest, 'nextexpected_period': n.group(1) if n else None,
+    return {'data_through': latest,
+            'data_through_iso': datetime.strptime(latest, '%b %Y').strftime('%Y-%m') if latest else None,
+            'nextexpected_period': n.group(1) if n else None,
             'pending': latest != 'Nov 2026',
             'evidence': (m.group(0) + ' | ' + n.group(0)) if m and n else 'pattern not found'}
 
@@ -68,9 +106,70 @@ def probe_nea():
     for t in titles:
         if t not in seen:
             seen.append(t)
-    second = any('second' in t.lower() or 'Second' in t for t in seen)
+    second = any('second' in t.lower() for t in seen)
     return {'dec_fortnight_advisories': seen, 'pending': not second,
             'evidence': '; '.join(seen)[:200]}
+
+
+def build_fixture(report):
+    """Shape the fixture consumed by tests/live-data.test.js.
+
+    Contract: generatedAt, source, pending[] and evidence[] entries with
+    key, liveValue, unit, asOf (ISO data period) and ref.
+    """
+    evidence = []
+    pending = []
+
+    cpi = report.get('dos_cpi', {})
+    if cpi.get('latest_period_iso') and cpi.get('yoy') is not None:
+        evidence.append({'key': 'dos.cpi', 'liveValue': cpi['yoy'], 'unit': '% y/y',
+                         'asOf': cpi['latest_period_iso'],
+                         'ref': 'DOS CPI latest news & data (singstat.gov.sg)'})
+    if cpi.get('pending', True):
+        pending.append('dos.cpi')
+
+    coe = report.get('lta_coe', {})
+    if coe.get('latest_exercise_iso') and coe.get('cat_a_qp') is not None:
+        evidence.append({'key': 'lta.coe', 'liveValue': coe['cat_a_qp'], 'unit': 'SGD',
+                         'asOf': coe['latest_exercise_iso'],
+                         'ref': 'LTA OneMotoring COE open bidding'})
+    if coe.get('pending', True):
+        pending.append('lta.coe')
+
+    caas = report.get('caas_changi', {})
+    if caas.get('data_through_iso'):
+        evidence.append({'key': 'caas.changi', 'liveValue': caas['data_through_iso'],
+                         'unit': 'dataset coverage', 'asOf': caas['data_through_iso'],
+                         'ref': 'CAAS Air Traffic Movements (data.gov.sg)'})
+    if caas.get('pending', True):
+        pending.append('caas.changi')
+
+    nea = report.get('nea_fortnight', {})
+    seen = nea.get('dec_fortnight_advisories') or []
+    if seen:
+        evidence.append({'key': 'nea.fortnight', 'liveValue': len(seen),
+                         'unit': 'December fortnight advisories', 'asOf': '2026-12',
+                         'ref': 'NEA media news & advisory'})
+    if nea.get('pending', True):
+        pending.append('nea.fortnight')
+
+    return {'generatedAt': GENERATED_AT, 'source': 'tools/primary/probe_pending.py',
+            'pending': pending, 'evidence': evidence}
+
+
+def write_fixture(fixture):
+    FIXTURE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=FIXTURE_PATH.parent, prefix='.probe-', suffix='.json')
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+            json.dump(fixture, fh, indent=2)
+            fh.write('\n')
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, FIXTURE_PATH)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
 
 
 def main():
@@ -83,6 +182,14 @@ def main():
             out[name] = {'status': 'error', 'error': str(e)[:200]}
     out['all_pending'] = all(v.get('pending', True) for v in out.values())
     print(json.dumps(out, indent=2))
+
+    if '--no-fixture' in sys.argv[1:]:
+        print('\n(fixture not written: --no-fixture)', file=sys.stderr)
+        return
+    fixture = build_fixture(out)
+    write_fixture(fixture)
+    print(f'\nfixture written: {FIXTURE_PATH.relative_to(REPO_ROOT)} '
+          f'({len(fixture["evidence"])} evidence, {len(fixture["pending"])} pending)', file=sys.stderr)
 
 
 if __name__ == '__main__':

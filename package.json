@@ -7,7 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node test-integration.js",
-    "test:unit": "node --test --test-force-exit test/unit.test.mjs",
+    "test:unit": "node --test --test-force-exit test/unit.test.mjs tests/live-data.test.js",
     "qa:headless": "node tools/headless-qa.mjs",
     "qa:visual": "node tools/visual-regression.mjs",
     "qa:probe": "node tools/console-probe.mjs"
