@@ -73,7 +73,7 @@ Observed on MTN-NX1 (Gate 5 device): auto-tier **low** (LOW badge).
 |---|---|---|
 | iOS build (Capacitor/Xcode) | NOT STARTED | Android WebView wrapper only. Store budget: treat as separate spike before any iOS commitment |
 | App Store Connect metadata | TODO | Listings, age rating, privacy labels (nutrition labels mirror Play data-safety: none collected) |
-| Guideline 4.2 (minimum functionality) | RISK | A WebView-wrapped website can be rejected. Mitigations already true: fully playable offline game, no sign-in wall, native wrapper chrome, no external purchase links. Still the main App Store risk `[verify current 4.2 enforcement]` |
+| Guideline 4.2 (minimum functionality) | RISK | A WebView-wrapped website can be rejected. Mitigations already true: fully playable offline game, no sign-in wall, native wrapper chrome, no external purchase links. Still the main App Store risk `[verify current 4.2 enforcement]` - options and recommendation in `IOS-DISTRIBUTION.md` |
 | Guideline 5.2.3 (web content) | OK by design | Game content is bundled; no hot-loaded executable code (CSP forbids eval; mod packs are data-only). Online statistics endpoints are content, not code |
 | Export compliance (ITSAppUsesNonExemptEncryption) | TODO | Declare exempt if only standard HTTPS — set at build time |
 
