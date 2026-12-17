@@ -48,6 +48,34 @@ Sep — the slip itself is the finding, not a blocker).
 | Annual | Budget (Feb), CPF hikes (Jan), PWM wage steps (Jan 2027), SP tariffs, GSTV/U-Save tranches | Wire from primary budget/announcement documents |
 | Per-release | Store assets refresh (screenshots post-intro), COMPARISON.md metric row | Headless capture or device capture; never ship stale metrics |
 
+## Event Calendar 2027 (concrete dated hooks)
+
+Date source: MOM "Public Holidays for 2027" press release (18 Jun 2026,
+mom.gov.sg) - 11 gazetted holidays, five long weekends. There is no
+server, so an "event" is dated content shipped in the next regular
+release: release 1-2 weeks before the date and it stays available
+afterwards (no timed unlocks, no FOMO, no accounts).
+
+| Date | Event | In-game hook | Content vehicle | Target release |
+|---|---|---|---|---|
+| 25 Dec 2026 | Christmas | Christmas radio station, dashboard line | radio pack | next release |
+| 1 Jan 2027 | New Year / annual rollover | Dashboard renamed "SG 2027 Data"; 2026 entries archived under a dated section | code + data | Jan 2027 |
+| 6-8 Feb 2027 | Chinese New Year | "Reunion Dinner Run" hawker mission; CNY radio pack; dashboard entry | mission + radio packs | late Jan 2027 |
+| 10 Mar 2027 | Hari Raya Puasa | "Raya Bazaar Drop-off" mission; Raya radio pack | mission + radio | late Feb 2027 |
+| 26 Mar 2027 | Good Friday | dashboard entry only | data | Mar 2027 |
+| 1 May 2027 | Labour Day | dashboard entry only | data | Apr 2027 |
+| 17 May 2027 | Hari Raya Haji | dashboard entry; mosque landmark note | data | May 2027 |
+| 20 May 2027 | Vesak Day | dashboard entry | data | May 2027 |
+| 9 Aug 2027 | National Day | "NDP Marina Bay Run" mission; NDP radio pack; store screenshot refresh | mission + radio + store | late Jul 2027 |
+| 28 Oct 2027 | Deepavali | "Little India Lights" mission; Deepavali radio pack | mission + radio | mid Oct 2027 |
+| 25 Dec 2027 | Christmas | Christmas radio pack | radio | Dec 2027 |
+
+Event content is data-only (pack manifests + dated state entries), so it
+rides the existing `resolvePacks`/dashboard paths with no new code. Every
+entry keeps its period/source label (e.g. "CNY 2027: 6-7 Feb, MOM").
+Dates are re-checked against the MOM page each year; a single-day shift
+means re-probe, not assume.
+
 ## Event Content Rules
 
 - **Facts only, dated in-game.** Every figure shows its period
