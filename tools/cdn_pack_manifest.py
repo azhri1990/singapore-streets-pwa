@@ -63,6 +63,11 @@ def build_manifest(models_dir, version, pack_max):
         path = os.path.join(models_dir, name)
         if not os.path.isfile(path):
             continue
+        if name == 'manifest.json':
+            # Never index our own output when generating in-place into the
+            # models dir (the deployment manifest lives next to the packs so
+            # a single static host can serve both).
+            continue
         entries.append({
             'name': name,
             'tier': tier_of(name),

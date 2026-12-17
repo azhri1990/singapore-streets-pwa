@@ -1,0 +1,1473 @@
+{
+  "core": {
+    "bytes": 16705097,
+    "files": [
+      {
+        "bytes": 240418,
+        "name": "asphalt-color-1k.ktx2",
+        "sha256": "29f520e30151208492e170af7139a948bd21f595ce54eecd1d793cecba87eeab",
+        "tier": "core"
+      },
+      {
+        "bytes": 673271,
+        "name": "asphalt-normal-1k.ktx2",
+        "sha256": "4b53b842ca3ecb85ed7e6f892e76e3d4903e62afc57bdccc1d6784ec78d4ef93",
+        "tier": "core"
+      },
+      {
+        "bytes": 557154,
+        "name": "asphalt-orm-1k.ktx2",
+        "sha256": "5120133195b88048dfd8019ed78b03495b26a456344c2dc6764869d80ccba804",
+        "tier": "core"
+      },
+      {
+        "bytes": 976492,
+        "name": "city-bus-lod0.glb",
+        "sha256": "2c85217a1ddf01a183e95cdb89b0ae3302453c8af31cc84a02a66587c7e59b12",
+        "tier": "lod0"
+      },
+      {
+        "bytes": 702732,
+        "name": "city-bus-lod1.glb",
+        "sha256": "3a18082e76f06fb73b760f010572326ace964eb6fc920df376620fce0a65da2d",
+        "tier": "lod1"
+      },
+      {
+        "bytes": 997836,
+        "name": "city-taxi-lod0.glb",
+        "sha256": "ffe037d4aee183f70f633b0ac7a798a1dce87b4b78701dba4b6de27663621f32",
+        "tier": "lod0"
+      },
+      {
+        "bytes": 724612,
+        "name": "city-taxi-lod1.glb",
+        "sha256": "d321a80736363f970852bf05e21e6b6ee066381414aeae1a90411e0bc26a596b",
+        "tier": "lod1"
+      },
+      {
+        "bytes": 41662,
+        "name": "clear-noon.jpg",
+        "sha256": "a4c2bd7b2010f5282188d5bae1a802b40970354a2ad3836829722f4c92112aa8",
+        "tier": "core"
+      },
+      {
+        "bytes": 924376,
+        "name": "delivery-van-lod0.glb",
+        "sha256": "96bb63c8121bab2a58dc629bf509842c4f4814e6c750efd61f830d751ff2d1d5",
+        "tier": "lod0"
+      },
+      {
+        "bytes": 654780,
+        "name": "delivery-van-lod1.glb",
+        "sha256": "4c45b4acdc17957a805c8857c712b522292348f6f74876ea6ca6a8909ea1f4f1",
+        "tier": "lod1"
+      },
+      {
+        "bytes": 96843,
+        "name": "dusk.jpg",
+        "sha256": "b72c5026987e1b3489ea78273baa388198394f3c0aaa08019b10c344a759add3",
+        "tier": "core"
+      },
+      {
+        "bytes": 931704,
+        "name": "estate-car-lod0.glb",
+        "sha256": "a33f7c2abcfd3b46c40159e2bde66c93f253aa3c02ec0d9148a9244de0927983",
+        "tier": "lod0"
+      },
+      {
+        "bytes": 681100,
+        "name": "estate-car-lod1.glb",
+        "sha256": "7306f3ea1f9e3209b1bca0ddf40d8cfe20c5378a94f03d558e147a9467580c9f",
+        "tier": "lod1"
+      },
+      {
+        "bytes": 120405,
+        "name": "golden-hour.jpg",
+        "sha256": "51fca2ee196cdca9ccffbf89b1ee9a87d24952e43883d6c071b54961294fffab",
+        "tier": "core"
+      },
+      {
+        "bytes": 969776,
+        "name": "hatchback-lod0.glb",
+        "sha256": "304a1816c939e66c3b52cf78ce1562327c9707a7f56a75b7bb765f96d7ebf342",
+        "tier": "lod0"
+      },
+      {
+        "bytes": 714672,
+        "name": "hatchback-lod1.glb",
+        "sha256": "789d4b4b2a57f8a2d643499b0347d23452854501a37a16c7a69d98d4ed80c305",
+        "tier": "lod1"
+      },
+      {
+        "bytes": 1004332,
+        "name": "kei-van-lod0.glb",
+        "sha256": "2271284190538ca9e04b2766029e0e3c5beb65a9cba07b20221393f2a8f95f3d",
+        "tier": "lod0"
+      },
+      {
+        "bytes": 736948,
+        "name": "kei-van-lod1.glb",
+        "sha256": "844bbe2bea4851a28c8551d8a58a636eef70ecef7ad8165b74e518a66be0883b",
+        "tier": "lod1"
+      },
+      {
+        "bytes": 1005936,
+        "name": "suv-lod0.glb",
+        "sha256": "a4017bac5356330839a46d263ebe4475bc880bf44d7d7f7fbd36c4facc499e4b",
+        "tier": "lod0"
+      },
+      {
+        "bytes": 752256,
+        "name": "suv-lod1.glb",
+        "sha256": "ec39991b8db8e70d071cd2fc60ddc31d6ec73d3a978c4cc6d774f0f0976ed80f",
+        "tier": "lod1"
+      },
+      {
+        "bytes": 212760,
+        "name": "worn-concrete-color-1k.ktx2",
+        "sha256": "9da4e2fe0b8c589756431fdc5fd565dcb9ee6ad4afc1f4f2580aeab5a706a034",
+        "tier": "core"
+      },
+      {
+        "bytes": 751363,
+        "name": "worn-concrete-normal-1k.ktx2",
+        "sha256": "d3e08a2d0d014da38f9fefb2effb1a371dc9da128f0c69074fe50a04f0d2ebf0",
+        "tier": "core"
+      },
+      {
+        "bytes": 472225,
+        "name": "worn-concrete-orm-1k.ktx2",
+        "sha256": "d6ae50fc37c7d985d87aee72982e4c1f767a89566663b7ffec710c70f5446019",
+        "tier": "core"
+      },
+      {
+        "bytes": 1017932,
+        "name": "yellow-taxi-lod0.glb",
+        "sha256": "382084c58fc4688f84fc966a69a557edb695149e0b3a9b10de4c0def47d14ff1",
+        "tier": "lod0"
+      },
+      {
+        "bytes": 743512,
+        "name": "yellow-taxi-lod1.glb",
+        "sha256": "51eb275672fbbd48ff7164d0ffbe8813cc7148fa5224d18b316f92c2c0042c0c",
+        "tier": "lod1"
+      }
+    ]
+  },
+  "fleet_packs": [
+    {
+      "bytes": 10437704,
+      "id": "fleet-9f311fc9789e058c",
+      "index": 1,
+      "seq": 2,
+      "sha256": [
+        {
+          "bytes": 28384,
+          "name": "a-frame-chalkboard-sign-lod2.glb",
+          "sha256": "e89140e0a3db62830b5d4fcc475b417a1d2f6be6219b090b5fafd93c96c8c9cb"
+        },
+        {
+          "bytes": 338580,
+          "name": "abandoned-warehouse-lod2.glb",
+          "sha256": "e346147c400c3fdd1723f8cb40fc90cb9277d666396fb8e657e9b7260aa5f787"
+        },
+        {
+          "bytes": 299264,
+          "name": "ambulance-lod2.glb",
+          "sha256": "c116f04d3501a843c0670ffcd2232200962b778b2cda7800012c5f208352d08c"
+        },
+        {
+          "bytes": 594148,
+          "name": "apartment-block-lod2.glb",
+          "sha256": "f3ff6499466f6f091a9d0d89b12024b59a809cb99f1a180b870c26c7f4e5e006"
+        },
+        {
+          "bytes": 7840,
+          "name": "arcade-market-lod2.glb",
+          "sha256": "734808d77df96669d9513d8eb139a598cc63b7b27af1b306f393596a58414ae8"
+        },
+        {
+          "bytes": 36004,
+          "name": "armchair-lod2.glb",
+          "sha256": "d9cfcb54c2646107e1122963712465481181cfaddaa610a24638614ef79edebd"
+        },
+        {
+          "bytes": 279656,
+          "name": "armoured-scrap-truck-lod2.glb",
+          "sha256": "4d0257d54b16f1a0aa83baa26844cb8c19d2c57b4b8b9f56333d5a8f27fb2592"
+        },
+        {
+          "bytes": 135572,
+          "name": "atm-kiosk-lod2.glb",
+          "sha256": "2d69d94209afde46dfdca0005d18df4a5fe5905a55b2a5f6b9e6bf6171e4c879"
+        },
+        {
+          "bytes": 31600,
+          "name": "balcony-walkup-lod2.glb",
+          "sha256": "a23290a579052be3cc259c59949ac86e5350ab14f8e3c627d915c211e4de5d2b"
+        },
+        {
+          "bytes": 108504,
+          "name": "billboard-tower-lod2.glb",
+          "sha256": "ee03dd5049fed7beb25ba7caf5a483348dc2ea54333f6e1dc615edb64225a885"
+        },
+        {
+          "bytes": 19528,
+          "name": "black-steel-street-bollard-lod2.glb",
+          "sha256": "72cba55eb0a18bde9591386ae067d0bec3b57d2b6d074f2b79d7323d55d2e8df"
+        },
+        {
+          "bytes": 29744,
+          "name": "blade-sign-large-lod2.glb",
+          "sha256": "98b23a37644e19ad3b050677493ce3e7b2977deec5d8fa82f9b9aed8a35bc2fd"
+        },
+        {
+          "bytes": 24056,
+          "name": "blade-sign-small-lod2.glb",
+          "sha256": "94d7ae5b9c37afd258c50df41f9848e3d235ee50dd5d70963a1d825584c1e0c8"
+        },
+        {
+          "bytes": 79188,
+          "name": "bookshelf-lod2.glb",
+          "sha256": "3f67d04298e52cabde9bd44fae5905d88a0b4105063e2c441dbe7fbdee883a14"
+        },
+        {
+          "bytes": 15644,
+          "name": "bowling-gutter-pair-lod2.glb",
+          "sha256": "083e5d05e7b7afe5e528c29718c94eff43c6177ab06d85ac0791df12493aca77"
+        },
+        {
+          "bytes": 45108,
+          "name": "bowling-lane-arrows-lod2.glb",
+          "sha256": "5ec08d556e2869f5f71f1e044569917fd67d924f6ebaada34d59006e56f5261d"
+        },
+        {
+          "bytes": 42688,
+          "name": "bowling-lane-module-lod2.glb",
+          "sha256": "6348c3bff3b2af0db5c3807035c6956290f3ea7fd2df00466d657927cf0c09b9"
+        },
+        {
+          "bytes": 230920,
+          "name": "bowling-pin-deck-lod2.glb",
+          "sha256": "1d07def6481bf9415a29343bee62f6b092376e7c9697151f0f181fd6d3f54158"
+        },
+        {
+          "bytes": 18508,
+          "name": "branch-library-lod2.glb",
+          "sha256": "c7fa49630d0cd01cad49f940e843f853adf147e0e5d173641b0b5be87973139c"
+        },
+        {
+          "bytes": 250104,
+          "name": "bumper-cars-lod2.glb",
+          "sha256": "df947c6ba086b3a189c09d9c506e21b79e8bb40a31c126a566bbf84eb9846f49"
+        },
+        {
+          "bytes": 6520,
+          "name": "bus-depot-lod2.glb",
+          "sha256": "c40697406ff7c1cbbef4be953f1c8fdf1ddca205b1860161de2b95c738ef58d0"
+        },
+        {
+          "bytes": 30472,
+          "name": "bus-wash-frame-lod2.glb",
+          "sha256": "e4be2819f191f4904b0b8739bf469b4437313805cd441e6ee9b5a34d0d8f5bda"
+        },
+        {
+          "bytes": 78460,
+          "name": "campfire-ring-lod2.glb",
+          "sha256": "d32485ed12e793ffc325cfd5de2d38b96ed73839d988f8c22e0c8c62a6bf2954"
+        },
+        {
+          "bytes": 252452,
+          "name": "cargo-hauler-van-lod2.glb",
+          "sha256": "ee7b083bee07370fd171c6ae685f3221ea35953547bbdff769a7f187f4f4c9c5"
+        },
+        {
+          "bytes": 267372,
+          "name": "carousel-lod2.glb",
+          "sha256": "35c27058e76916cf0aef34182531080df7895048ded27574e63af8272c14f0f5"
+        },
+        {
+          "bytes": 255268,
+          "name": "castle-keep-lod2.glb",
+          "sha256": "21db454fa55190e229c1997e2bdb34815f1b787b7d0bab9cb64858be9ee225a7"
+        },
+        {
+          "bytes": 250212,
+          "name": "casual-walker-lod2.glb",
+          "sha256": "9ae23cac191eb57ca75750b9af94afb0c909ab257b6868843a4de6cf16004734"
+        },
+        {
+          "bytes": 57604,
+          "name": "checkout-counter-lod2.glb",
+          "sha256": "a2fc499f6b136d1ea968480b237d3eacc6716b41a3dec9c1d7e13c560b008291"
+        },
+        {
+          "bytes": 28216,
+          "name": "cinema-marquee-lod2.glb",
+          "sha256": "32e7b8c0feb8ce29e8d57dcddffde7857b3ec0d44eb27584410bc78ee2614081"
+        },
+        {
+          "bytes": 95636,
+          "name": "city-bus-lod2.glb",
+          "sha256": "39a41f717064f7f98f7d06572ccde86bd83e349373057e88b8c80968690a827a"
+        },
+        {
+          "bytes": 24884,
+          "name": "city-sidewalk-guard-fence-12-m-lod2.glb",
+          "sha256": "549eee3413e7f8b765c7f2f545e96e40da0e1dad17276bc5fbad25883a9cfe2d"
+        },
+        {
+          "bytes": 113492,
+          "name": "city-taxi-lod2.glb",
+          "sha256": "468fd8c6b6c7356345f7db2f25f04cf06e9cfa2e8ab715c7f4d1d0ef416f8d39"
+        },
+        {
+          "bytes": 109220,
+          "name": "classic-coupe-lod2.glb",
+          "sha256": "db3937ce5b6c046313634fd47d12d6efa7f525dcd7bbea05b9c4593a88ce589d"
+        },
+        {
+          "bytes": 28512,
+          "name": "clinic-cross-lod2.glb",
+          "sha256": "916b1500589bc94165398edf6c792b8eda9f2e02cf8d193e78300746f0e016cc"
+        },
+        {
+          "bytes": 50252,
+          "name": "clipped-hedge-straight-lod2.glb",
+          "sha256": "44e3c24ac8fa154a709721f08c11da70b3161bc80c27c072d2d33ffd36f2cefa"
+        },
+        {
+          "bytes": 75136,
+          "name": "coffee-table-lod2.glb",
+          "sha256": "1dcb44ae3acdb105b277b44a348591c31f99ef4b829eec87735d09752f73cdb1"
+        },
+        {
+          "bytes": 16336,
+          "name": "community-hall-lod2.glb",
+          "sha256": "ae680a96362f00c8474dec4a635879e2587af16aa5de4dfccf34c6fdf3c9472d"
+        },
+        {
+          "bytes": 202756,
+          "name": "concert-stage-lod2.glb",
+          "sha256": "ded5eb45fa6b95796487005c379d0090bbbf34663388787bdae0bdc9a1a03f02"
+        },
+        {
+          "bytes": 367896,
+          "name": "concrete-frame-build-lod2.glb",
+          "sha256": "10fe01aaa5c8d48fbc26eb680af8c72d24039676763303049e4b1aa725875fff"
+        },
+        {
+          "bytes": 259788,
+          "name": "control-tower-lod2.glb",
+          "sha256": "87faf232ef5a7d40176870fb2706725427dedf02b62ea5eacf6f88635fbabfc0"
+        },
+        {
+          "bytes": 195036,
+          "name": "conveyor-transfer-tower-lod2.glb",
+          "sha256": "1a49f0f48214b478c2231ac47f85905dafbbb3a0ade5500e1e5cfb8d9f1636ac"
+        },
+        {
+          "bytes": 24384,
+          "name": "corner-cafe-lod2.glb",
+          "sha256": "cef66648488deccf5be42109205ff79d7c8810e62d625c75bd76479fff418d8c"
+        },
+        {
+          "bytes": 593508,
+          "name": "corner-shop-block-lod2.glb",
+          "sha256": "62736d436823a8f186dbe3cba3c6d94577c3e4319bf4330c643e8dd2a6249213"
+        },
+        {
+          "bytes": 45460,
+          "name": "corner-tenement-lod2.glb",
+          "sha256": "bae9069a0c12f84aa4153717a1152aa1f3f58bb77535cef07ed9239a9ebc2427"
+        },
+        {
+          "bytes": 9760,
+          "name": "courtyard-rowhouse-lod2.glb",
+          "sha256": "6d73ef77c2bcce79dacc3279dc0db356aa94f2436f152038c6dd8edc5c9aa645"
+        },
+        {
+          "bytes": 337924,
+          "name": "cozy-convertible-lod2.glb",
+          "sha256": "e1c95185bb805d4d2dbbedbf4acd9c7ae98726c36f4aa577c12cb21758a9c53d"
+        },
+        {
+          "bytes": 14884,
+          "name": "crimson-runner-rug-lod2.glb",
+          "sha256": "36380288e2a1df54a50bd8ab9a57b3287f9270d03d163eb1eebf51b5d96c9841"
+        },
+        {
+          "bytes": 249896,
+          "name": "cruiser-motorcycle-lod2.glb",
+          "sha256": "34c42a2b3013bdfc5c0b91d47941cfee18436e5f33586e36903a63b4e48ff0a3"
+        },
+        {
+          "bytes": 250024,
+          "name": "delivery-scooter-lod2.glb",
+          "sha256": "e89d111349389fb554cbd3594333d8c634b9f0ef38a1a9687ce7652b89388f5e"
+        },
+        {
+          "bytes": 66908,
+          "name": "delivery-van-lod2.glb",
+          "sha256": "4c6d165e7ed863c8aabba89af2b8e38ac4ec9f0529e4ee0c362161e6bc6c7d79"
+        },
+        {
+          "bytes": 38692,
+          "name": "department-store-lod2.glb",
+          "sha256": "6585c94c7ba5b627c633f164e220d44db3ac8acaca85de8a8992fd3b72ebae67"
+        },
+        {
+          "bytes": 257720,
+          "name": "dirt-bike-lod2.glb",
+          "sha256": "dd6723666d1636c333fcb795ddf56cb72d3bca95362f60b121cb8e808c0400c3"
+        },
+        {
+          "bytes": 158204,
+          "name": "dj-booth-lod2.glb",
+          "sha256": "e96917a788538421e6269a64a7b04295799998dda965716c309f5b83a0a09872"
+        },
+        {
+          "bytes": 244032,
+          "name": "dog-walker-lod2.glb",
+          "sha256": "c150adc9c8d1add29795c8f27d5df67e188cf36e90f7c2631e40d850bf0fd82b"
+        },
+        {
+          "bytes": 67656,
+          "name": "double-bed-lod2.glb",
+          "sha256": "142f127916ec501ddc15a5a0814ad4b582bd34b5f72d3661a6220d189cca4c48"
+        },
+        {
+          "bytes": 61924,
+          "name": "drink-vending-machine-white-lod2.glb",
+          "sha256": "6fed8a6786fe959800f88f7fdce8a5d932b536994ef74c36c70dc6b1d858bbd5"
+        },
+        {
+          "bytes": 189000,
+          "name": "drop-tower-lod2.glb",
+          "sha256": "fb9ecf60202de3c5c821f3b43ede3385c13aa6eb64cf4398ad0f53bcfa636e0d"
+        },
+        {
+          "bytes": 83584,
+          "name": "dumbbell-rack-lod2.glb",
+          "sha256": "903f47b10d7055f425329d5a04aaeacd820810fe43e996c2bd3cacd106fe59e7"
+        },
+        {
+          "bytes": 223648,
+          "name": "dump-truck-lod2.glb",
+          "sha256": "6594e45ce13c0a3240171ed05be2274014ebe4900615087aed1457920633bc35"
+        },
+        {
+          "bytes": 260148,
+          "name": "dune-buggy-lod2.glb",
+          "sha256": "f5aa9db2f3efc8121cda504816019acb2c2f29691a1812b23c58d166f41750d7"
+        },
+        {
+          "bytes": 23656,
+          "name": "duplex-stoop-lod2.glb",
+          "sha256": "655b990e8910747cee70c5dabd335b877b24484aae8f2f4aa355b62aa2c63a37"
+        },
+        {
+          "bytes": 193404,
+          "name": "electric-gt-lod2.glb",
+          "sha256": "a45c0790e038bf635f82971672751e6cdb2f68cc8f77073d6a5af410465fb1be"
+        },
+        {
+          "bytes": 160992,
+          "name": "electric-kick-scooter-lod2.glb",
+          "sha256": "e92e75a8a7585eec9cf1d217021a7eb81fcf80facb8d2230e974ccb253c19f2a"
+        },
+        {
+          "bytes": 71508,
+          "name": "estate-car-lod2.glb",
+          "sha256": "dcbad162328214b8939061e020aaf3dac35b3100724e18e360155450b84514c2"
+        },
+        {
+          "bytes": 261220,
+          "name": "factory-hall-lod2.glb",
+          "sha256": "2129a219cf8f6ef286fcc2a74bb71f62740e1dff58b79fcd3b0255bf4ec2ab21"
+        },
+        {
+          "bytes": 282432,
+          "name": "family-minivan-lod2.glb",
+          "sha256": "2f695ca7c991d609d1b2dca7103cc57c19a41722cdff41e0f571db5328ce433f"
+        },
+        {
+          "bytes": 261508,
+          "name": "farm-tractor-lod2.glb",
+          "sha256": "823643c0b60ab08b0ad02030c9b7b2ffa3af65093bd9a5c5558091370fbbd8ec"
+        },
+        {
+          "bytes": 173244,
+          "name": "ferris-wheel-lod2.glb",
+          "sha256": "f12a8b6ab6088844ce360f756926048234a85824dd95a1698ac722deda42db07"
+        },
+        {
+          "bytes": 371536,
+          "name": "fire-engine-lod2.glb",
+          "sha256": "a501ec323e7d96a88a94d22e12e2c32d1f88c4479781f19e659e0c0d4edb908e"
+        },
+        {
+          "bytes": 80288,
+          "name": "fire-hydrant-lod2.glb",
+          "sha256": "3f5d21bba3040625ad8574a2643a7e6cbec2e435b7cf6dafd199c36534a91c9e"
+        }
+      ]
+    },
+    {
+      "bytes": 10111060,
+      "id": "fleet-7d9f2ed443ea4137",
+      "index": 2,
+      "seq": 1,
+      "sha256": [
+        {
+          "bytes": 210556,
+          "name": "fire-station-lod2.glb",
+          "sha256": "a3f88010a96f8e718a8f1e97b7365fc1d6677b0f36193a4cc58bdc4f6f859e7a"
+        },
+        {
+          "bytes": 54292,
+          "name": "floor-lamp-lod2.glb",
+          "sha256": "57e7a6157ae59dd506696e1c016d7d7f595c781a4ab8dee9270ec73308e10b44"
+        },
+        {
+          "bytes": 11988,
+          "name": "food-stall-stool-lod2.glb",
+          "sha256": "b9dffa567b2487f13c54b152ebc53a23eeb22aec9a0ed3cdfa5e0b114c90e50f"
+        },
+        {
+          "bytes": 279760,
+          "name": "frontier-saloon-lod2.glb",
+          "sha256": "8bbd0e43628ce8767ad8401b2f98da038970476a596587553fc63bfb4778eb0a"
+        },
+        {
+          "bytes": 36152,
+          "name": "fuel-station-lod2.glb",
+          "sha256": "91ec1580468ccd071932a78b8f569d51a4df09264a5cf05be31442c321dda114"
+        },
+        {
+          "bytes": 307688,
+          "name": "fuel-truck-lod2.glb",
+          "sha256": "3d3aba7b0d5e8e2cb79408cb30247b9951c5f60408e9c7c988b8f9a0d06cb805"
+        },
+        {
+          "bytes": 22784,
+          "name": "garage-house-lod2.glb",
+          "sha256": "7d031b913a7c6e4465f78f348dd27cc7afb07e8742601fa9ce5a4dfc2dd2355c"
+        },
+        {
+          "bytes": 310640,
+          "name": "garbage-truck-lod2.glb",
+          "sha256": "374cf3f811840491c57db8c5a3fa1bfedec4da0345c6e38c955627cd8b5df116"
+        },
+        {
+          "bytes": 36748,
+          "name": "garden-apartment-lod2.glb",
+          "sha256": "30417ff07c8348e00dd9c84b73b49fae9ba9ae084f63e56034661218af727f03"
+        },
+        {
+          "bytes": 135272,
+          "name": "gas-tanks-lod2.glb",
+          "sha256": "318d3f9226f76f3083d05946586c5a9c7db7da41e52b9a561ba627d4ee809b9d"
+        },
+        {
+          "bytes": 157180,
+          "name": "gatehouse-lod2.glb",
+          "sha256": "394d24b2f33e439b3822ab6e1db9735bb6b7b40db225fcebdce3e4aa830e1a44"
+        },
+        {
+          "bytes": 200292,
+          "name": "general-store-lod2.glb",
+          "sha256": "df940ec6624858695569f87197efe2e65a1c3d3e4486047878b304d13bf21b8a"
+        },
+        {
+          "bytes": 9620,
+          "name": "glass-atrium-lod2.glb",
+          "sha256": "49dc474e11d807a4a9582bcd38356b5b6c27e27f5f8de0bd21e36507f9bbece2"
+        },
+        {
+          "bytes": 263756,
+          "name": "glass-tower-crown-lod2.glb",
+          "sha256": "7a7b2ac7f15924ea57a12810b096e92c7e949a1bf7587eaf139ef6ad09146068"
+        },
+        {
+          "bytes": 425328,
+          "name": "glass-tower-lobby-floor-lod2.glb",
+          "sha256": "cbb73c751c28bd191f7790d5210716f1502ad31426ac63970e8d82f4add7ed86"
+        },
+        {
+          "bytes": 72844,
+          "name": "glass-tower-office-floor-lod2.glb",
+          "sha256": "f1bc30c054589fa1f877b412a39b8fdbd0a59e97dad58c01efdec995df11b0dc"
+        },
+        {
+          "bytes": 118660,
+          "name": "glass-tower-plant-floor-lod2.glb",
+          "sha256": "2a86210a7ca84a47faff84ceafbf887fd3188601c74fb73c0b85dfc90cd4b2f9"
+        },
+        {
+          "bytes": 130700,
+          "name": "glass-tower-terrace-floor-lod2.glb",
+          "sha256": "a194ec54cddb2da11356cde6672023b4a5c0df7823a0a0af5eafe1df6655a6cf"
+        },
+        {
+          "bytes": 426240,
+          "name": "grain-silos-lod2.glb",
+          "sha256": "36cfdee350672635e20f54b6b91081c6f9cc41487f0407c6dd74d9aad1e05a40"
+        },
+        {
+          "bytes": 211144,
+          "name": "harbour-crane-lod2.glb",
+          "sha256": "12bfba21e5b662d480f06ba8555d1cdc7c71c500cf2f36dd76ce31be45947dc9"
+        },
+        {
+          "bytes": 369344,
+          "name": "harbour-office-lod2.glb",
+          "sha256": "ad5230c7a0b66a0de5ea83f044a603d6fb7eb96cbd22f74b8d4bc70033d512ea"
+        },
+        {
+          "bytes": 77432,
+          "name": "hatchback-lod2.glb",
+          "sha256": "a313acc6600f7b0085875695ee477c39bbf8fa78c9c2d5127759a5ffc3252600"
+        },
+        {
+          "bytes": 116796,
+          "name": "hay-barn-lod2.glb",
+          "sha256": "50152c0008d7888cfe21009cd40670d6e9d728980cdacabfd5797130160cc9a0"
+        },
+        {
+          "bytes": 316056,
+          "name": "highway-street-light-lod2.glb",
+          "sha256": "5067aebb4ed3603319e7d6e6788330cfddaed992939cfd00a98cd2c66cd41f80"
+        },
+        {
+          "bytes": 646964,
+          "name": "hospital-building-lod2.glb",
+          "sha256": "5e9102890c51c6b2f79ecf192f40087795a5564a499ef0fcbd422b9bf75ac532"
+        },
+        {
+          "bytes": 38704,
+          "name": "hotel-canopy-lod2.glb",
+          "sha256": "d6656e41f08be4b768d06cdd7c0a5ac890204a3fb54457a60867f8ba0ddcb077"
+        },
+        {
+          "bytes": 23332,
+          "name": "ice-cream-cart-lod2.glb",
+          "sha256": "c66e5258ca08d35e529a9b6ec3226d0de8cd31d62193bf82e7b388df34e49fc0"
+        },
+        {
+          "bytes": 607540,
+          "name": "ice-cream-truck-lod2.glb",
+          "sha256": "bd92ab76a9271d3ba78fffb135c12095f96530a107967fd4d5e21102f98edc6c"
+        },
+        {
+          "bytes": 269892,
+          "name": "indoor-pool-hall-lod2.glb",
+          "sha256": "1139b6d0e6c8ece0574356e56b6e15230db5a125d68fa10cd1318a572d996593"
+        },
+        {
+          "bytes": 142936,
+          "name": "jungle-stepped-temple-lod2.glb",
+          "sha256": "688f8d9cd155f8f3b761084ddcd2372ba7a9137666f2c5de32eba111b4c7a40c"
+        },
+        {
+          "bytes": 101284,
+          "name": "jungle-temple-ruin-kit-lod2.glb",
+          "sha256": "df58c5ccc9002db7840fe6fcc74fd715d341679c5b01b960322a823a6702cad5"
+        },
+        {
+          "bytes": 375672,
+          "name": "karaoke-building-lod2.glb",
+          "sha256": "9667ce380fc0c5ec3f4e55f7ebeca38fe546dcb6797c882b9a1bbefb623feff2"
+        },
+        {
+          "bytes": 111884,
+          "name": "kei-van-lod2.glb",
+          "sha256": "bf6a164dbdc0a995e58729d7430fa7c07b0c2f620193df05b5c8ceb1f48ea1c9"
+        },
+        {
+          "bytes": 581720,
+          "name": "korean-apartment-tower-lod2.glb",
+          "sha256": "7ba3e3d35dc7d464730b948460bfb0ddb82b72c4032f788323ff0845b1a5d857"
+        },
+        {
+          "bytes": 591004,
+          "name": "korean-villa-block-lod2.glb",
+          "sha256": "9cf7e69e93690ba7a49f9d28a4d83a21fef89451befc793727377ab7a0c23fb6"
+        },
+        {
+          "bytes": 200588,
+          "name": "landing-pad-lod2.glb",
+          "sha256": "732df366654d433112a66aedfa8087b3239a4fe8b4e955575dd1c45610ece051"
+        },
+        {
+          "bytes": 195856,
+          "name": "lifeguard-tower-lod2.glb",
+          "sha256": "ccee2fdbb3fe29bf6b84cae8e2e79cad495202472418a3208648373f33634552"
+        },
+        {
+          "bytes": 205640,
+          "name": "lighthouse-lod2.glb",
+          "sha256": "debb098a37c28037857bc47c55865ef356b91997dba1df7782ef438ac37a11fc"
+        },
+        {
+          "bytes": 29600,
+          "name": "loading-warehouse-lod2.glb",
+          "sha256": "338385a262460c38f2091c144ea21b66f3b73577ceec236b43f49fc32d4388bc"
+        },
+        {
+          "bytes": 472304,
+          "name": "mangrove-tree-lod2.glb",
+          "sha256": "2618a7fba932ad45e663387e27a165e17c71fc0a01370a344fb6e717f8aa532f"
+        },
+        {
+          "bytes": 187340,
+          "name": "market-stall-lod2.glb",
+          "sha256": "01bd28c6f28b48f17a2de8a9c5a688c2c0f299504ee423a0df7131805aa94a79"
+        },
+        {
+          "bytes": 135076,
+          "name": "medieval-tavern-lod2.glb",
+          "sha256": "a6b9231ff7eed58c0906cfb6f66be370350336bee8690ec7f0e2ebb5960c0451"
+        },
+        {
+          "bytes": 265340,
+          "name": "metro-tunnel-kit-lod2.glb",
+          "sha256": "6d0852e024b7925f46d957e93473e10dd40c1f8673ac4f4b0ace6aca4f5892ca"
+        },
+        {
+          "bytes": 257416,
+          "name": "military-guard-tower-lod2.glb",
+          "sha256": "0629eddc11f7a89caa9d001f3434bcfc71991a7874560ed535903f61e48a239d"
+        },
+        {
+          "bytes": 369696,
+          "name": "mint-kei-truck-lod2.glb",
+          "sha256": "5a87c5d299db1cbb1df9bf2eca1b53bedd0f18a4b527579b16607cc1db57fb44"
+        }
+      ]
+    },
+    {
+      "bytes": 10412748,
+      "id": "fleet-5a54a6e285af2fd4",
+      "index": 3,
+      "seq": 0,
+      "sha256": [
+        {
+          "bytes": 505832,
+          "name": "mint-minivan-lod2.glb",
+          "sha256": "6a448bbf25a927fbe040fe88ee40ad1a4ef17549078bf15dea9dcf2a91406dcd"
+        },
+        {
+          "bytes": 540524,
+          "name": "mint-pedicab-lod2.glb",
+          "sha256": "e22070892be2a61eb91ad44915445b3252f6fba73d53c9647da0865ac99fcca6"
+        },
+        {
+          "bytes": 539568,
+          "name": "mint-semi-trailer-lod2.glb",
+          "sha256": "0b62fa8ad92db1a1bea296aa4b817a20e25e379c29b84c76c242c0e9bb31d6d0"
+        },
+        {
+          "bytes": 613644,
+          "name": "mixed-tenant-block-lod2.glb",
+          "sha256": "05c9b13ea07f7d19d84a7638eef3f676ca65760e4a88516f113df2eee9d8643c"
+        },
+        {
+          "bytes": 375796,
+          "name": "monster-truck-lod2.glb",
+          "sha256": "afc8e4c3f177b1db13d930e18d4ae6d86ed5dc57c271646157a4814b94b6cbc2"
+        },
+        {
+          "bytes": 238216,
+          "name": "motor-scooter-lod2.glb",
+          "sha256": "742b106d74e6290bbe84b950cf6460251cffdb22e4af4549b2841392c0744c9d"
+        },
+        {
+          "bytes": 27312,
+          "name": "museum-portico-lod2.glb",
+          "sha256": "cc40a472c37570fcde2cf3d3381b9868cfb6db86cbafb7cb1ea0b6c4d4a7860c"
+        },
+        {
+          "bytes": 14856,
+          "name": "oak-plank-bench-lod2.glb",
+          "sha256": "92729e0b2d4801c8182e795ec7401b09891930f82dc81adcd70cc46105549cd4"
+        },
+        {
+          "bytes": 46196,
+          "name": "office-setback-lod2.glb",
+          "sha256": "29ce9c8a1715b9250291c1301f9ef6a2aceb37e5484790f8f9ffb6e5006ef5da"
+        },
+        {
+          "bytes": 425492,
+          "name": "office-tower-lod2.glb",
+          "sha256": "735bbbf6470dfc47de304ae54b1d639e304b21c6b7c903953f06e5b418ab9720"
+        },
+        {
+          "bytes": 230384,
+          "name": "offroad-4x4-lod2.glb",
+          "sha256": "71bcb775f9a50b204302abe9c9e90d1d49a56c9563d8b27ad8af533896784652"
+        },
+        {
+          "bytes": 118492,
+          "name": "overgrown-temple-gate-lod2.glb",
+          "sha256": "397732b557cdad870eacde1dec42d6d3b554e97374590e53b7e7aceeb26cf384"
+        },
+        {
+          "bytes": 324836,
+          "name": "parking-garage-lod2.glb",
+          "sha256": "df47bce5c863feae08ea06ad9e7530d13318fa3f0a6d275a36022e70a8631413"
+        },
+        {
+          "bytes": 613956,
+          "name": "pencil-building-lod2.glb",
+          "sha256": "cefe744d55358c71a5928f4b1cbe255de58031dd3acdfc49b60a80e97891c6e8"
+        },
+        {
+          "bytes": 5988,
+          "name": "petrol-canopy-lod2.glb",
+          "sha256": "25cc393cb66e6ffdd4afcd1bcb9b44310c1eb918c223230255178c3662504cd6"
+        },
+        {
+          "bytes": 386348,
+          "name": "pickup-truck-lod2.glb",
+          "sha256": "bb214540fdf78287ce8ccf841fd7be59c39604f49df067d3cc262b418c5a2520"
+        },
+        {
+          "bytes": 34300,
+          "name": "pixel-a-board-sign-lod2.glb",
+          "sha256": "2ac789216db24bdfa5c147299acaed91c26693357f9a2006e9ea0fcd71562580"
+        },
+        {
+          "bytes": 18400,
+          "name": "pixel-bay-apartment-lod2.glb",
+          "sha256": "dd364bd47728106c84c2966ec3c2b1a2c7d538468be9d4024f718ed527ec2c25"
+        },
+        {
+          "bytes": 16452,
+          "name": "pixel-bay-awning-lod2.glb",
+          "sha256": "75eb4f70888f21ea206df3b8d8e788605724a1b10dd5a651e95f772811203fc9"
+        },
+        {
+          "bytes": 47032,
+          "name": "pixel-bay-bookshop-lod2.glb",
+          "sha256": "18c264730e1b4920638c383a3b8ccffe6544740270b55d7639f26f4418b07d81"
+        },
+        {
+          "bytes": 51328,
+          "name": "pixel-bay-cafe-lod2.glb",
+          "sha256": "cbdfb5a27bebee50c1dae1cce72b45db819e344b1c3da5c2a51b6684f964a67c"
+        },
+        {
+          "bytes": 12144,
+          "name": "pixel-bay-corner-lod2.glb",
+          "sha256": "4d9f33288926d3e73b67f5af625818add219f8fae525a04ddcda3354ebabb291"
+        },
+        {
+          "bytes": 44212,
+          "name": "pixel-bay-laundrette-lod2.glb",
+          "sha256": "49d5d53ef02b63b999dc7695ac77ca3d4a306a80af92a70043d5bb3e3e1e1c79"
+        },
+        {
+          "bytes": 21324,
+          "name": "pixel-bike-rack-lod2.glb",
+          "sha256": "2d27bb0171276ffde5b64fe4a4613145d01d419d8998a2bd1ae1ea95ee9d8265"
+        },
+        {
+          "bytes": 5476,
+          "name": "pixel-bollard-lod2.glb",
+          "sha256": "b100efb876c961ef5d95632286f1eba8a3d2ddcfd34ef6df20a6714251fe0b22"
+        },
+        {
+          "bytes": 12892,
+          "name": "pixel-bus-passenger-lod2.glb",
+          "sha256": "d2f666cb680d745ecd249f2138e2b448e5189e926279be0dd3dfae9ef63f92bc"
+        },
+        {
+          "bytes": 36472,
+          "name": "pixel-bus-stop-shelter-lod2.glb",
+          "sha256": "b07bf2290f67fd232b7d1e32e3e2f6de55296dbec2aa3858127399f3adffea79"
+        },
+        {
+          "bytes": 13012,
+          "name": "pixel-cafe-customer-lod2.glb",
+          "sha256": "13419fcce7ec8165292b5173bccce8f838c53e2ab41789c8e6892c47f0c3c010"
+        },
+        {
+          "bytes": 19120,
+          "name": "pixel-cafe-table-lod2.glb",
+          "sha256": "2e8badb4594809518de91bef5027f16bc4e3846c0325017b37f98cca6717638c"
+        },
+        {
+          "bytes": 17812,
+          "name": "pixel-dog-walker-lod2.glb",
+          "sha256": "1e303573af59142e92bfed27d0369d5fe30eb405b82fea52653d3d736188478a"
+        },
+        {
+          "bytes": 6276,
+          "name": "pixel-dog-waste-bin-lod2.glb",
+          "sha256": "6b905ccab1f9b1c3ee20a642f9b9ff1d365e728f64ada6503124cb96b3ceb291"
+        },
+        {
+          "bytes": 8444,
+          "name": "pixel-fire-hydrant-lod2.glb",
+          "sha256": "2c776f3cd1f4cc6f6c5cff0735cc95f400782a593633d66205acba6644c56b86"
+        },
+        {
+          "bytes": 5596,
+          "name": "pixel-flat-roof-lod2.glb",
+          "sha256": "a6a937e8ec76eecc065ee6f4021505661741c0368320c962bf87a28953b548ea"
+        },
+        {
+          "bytes": 10552,
+          "name": "pixel-flower-bed-lod2.glb",
+          "sha256": "e4ecafb03b972167dd3763c671c0434917c6b80204d809df48f15288120a5959"
+        },
+        {
+          "bytes": 14376,
+          "name": "pixel-fountain-lod2.glb",
+          "sha256": "08b5c97ae53a15567d87707babb6f6f75a1bc7f2ded10a27cd42591def02e0b8"
+        },
+        {
+          "bytes": 5964,
+          "name": "pixel-hedge-block-lod2.glb",
+          "sha256": "b126b1df2f574eb96e799f9e6d8962b474b36c4815f8f9ac531cba82d5f1b2d6"
+        },
+        {
+          "bytes": 9708,
+          "name": "pixel-lawn-tile-lod2.glb",
+          "sha256": "f1efba018729c3be075064c9d84cf1049d124f4de2b6c6345cd024145bf03c5a"
+        },
+        {
+          "bytes": 5328,
+          "name": "pixel-litter-bin-lod2.glb",
+          "sha256": "72a7922157b5c33e331075d017a5a1babc5f5683d012991b5617751161644858"
+        },
+        {
+          "bytes": 40188,
+          "name": "pixel-newspaper-stand-lod2.glb",
+          "sha256": "fd5c857aa74df15f28ad01873c3bd4be7bfeaa5f65ead2e8e6cd667375004a88"
+        },
+        {
+          "bytes": 8300,
+          "name": "pixel-park-bench-lod2.glb",
+          "sha256": "73a46e056e3af0d804b8986ea1638f4f82b4019cc0884c070ea2d14cf7354f77"
+        },
+        {
+          "bytes": 7732,
+          "name": "pixel-park-lamp-lod2.glb",
+          "sha256": "570d95afa2332a6e1e932d395c139ba4075e4d90865f930381707ae7f6f7ae6c"
+        },
+        {
+          "bytes": 6596,
+          "name": "pixel-park-path-lod2.glb",
+          "sha256": "4698301d8d63c7b2c566cc361aafa0f4e85927507bdf6e636ad22debc9c38732"
+        },
+        {
+          "bytes": 14248,
+          "name": "pixel-parking-meter-lod2.glb",
+          "sha256": "949fb8a034e961c309dc4f92a1fa31f9335f5312ea130f9ea85d9d3c1becc93d"
+        },
+        {
+          "bytes": 10704,
+          "name": "pixel-phone-kiosk-lod2.glb",
+          "sha256": "384534340034d7ddad2364f6b8b82ffb12e628ce5fb7d85809b80e321bebb776"
+        },
+        {
+          "bytes": 6896,
+          "name": "pixel-pitched-roof-lod2.glb",
+          "sha256": "e243048d44da78cb3023681cffdbfbb8d50d1955c6a78af4c5bc3f9551366929"
+        },
+        {
+          "bytes": 8012,
+          "name": "pixel-planter-box-lod2.glb",
+          "sha256": "3328e1dbe432c72ceeb5505ce56350bc466891291ecb25271f8bf49d75835945"
+        },
+        {
+          "bytes": 16472,
+          "name": "pixel-playground-slide-lod2.glb",
+          "sha256": "2c33c194b1e682d777cffb73c0db8f29ce6115a704de78d69644bac0edf2f9e4"
+        },
+        {
+          "bytes": 9832,
+          "name": "pixel-plaza-tile-lod2.glb",
+          "sha256": "397fb7cce8daf2df5f11f19ae754299a9e9bca9a61a572c98d08aed055e167f2"
+        },
+        {
+          "bytes": 8076,
+          "name": "pixel-post-box-lod2.glb",
+          "sha256": "720149c70e482ec35db4d0378c1201b8c9083bb76ffac67775a2c952daef88b0"
+        },
+        {
+          "bytes": 7784,
+          "name": "pixel-recycling-trio-lod2.glb",
+          "sha256": "0e5a61906fddb05ed3032479032123dc3fe5361c6246246c69deed77f2b0e91c"
+        },
+        {
+          "bytes": 9736,
+          "name": "pixel-road-sign-post-lod2.glb",
+          "sha256": "03b2a689757edc5a64d9c2846f1439daeb03f747047e110c6cafd382b5ebdba4"
+        },
+        {
+          "bytes": 10428,
+          "name": "pixel-sandpit-lod2.glb",
+          "sha256": "d9b4047a11b852cd316432fba50da24ba00da737d333c4f04616b94e0f23cd05"
+        },
+        {
+          "bytes": 8868,
+          "name": "pixel-sapling-lod2.glb",
+          "sha256": "2d6b1840aba68dadcc696a8a7b6301ed2372cb4d2f749d21a8f3d885ffbd2760"
+        },
+        {
+          "bytes": 6092,
+          "name": "pixel-street-lamp-lod2.glb",
+          "sha256": "135f250e026bf46ff4f687a9470561ae1e9511bc27428565c8451c8990eae6b5"
+        },
+        {
+          "bytes": 16352,
+          "name": "pixel-street-musician-lod2.glb",
+          "sha256": "f6078c24c167de73d5114f8b5597e9d14b3394e8967a154b2fc4c53f175f5a37"
+        },
+        {
+          "bytes": 9792,
+          "name": "pixel-street-tree-grate-lod2.glb",
+          "sha256": "6966d689a7e8db4c3b678ef73e40fcc20c4dbac4ea80ceb6f5f6fbd7dd413cf0"
+        },
+        {
+          "bytes": 10096,
+          "name": "pixel-swing-set-lod2.glb",
+          "sha256": "910aa618a8559e0bdf0fa82976e492f0745b503b567c81031926e9facd1be842"
+        },
+        {
+          "bytes": 14804,
+          "name": "pixel-tourist-camera-lod2.glb",
+          "sha256": "12a0cafa4e43c406d37c7746a4d0f86cc42d9cd5411cc88a5bb779afe3a6eea3"
+        },
+        {
+          "bytes": 10496,
+          "name": "pixel-tree-pit-lod2.glb",
+          "sha256": "94cab7db1a5391e24440d73f6462d99ea50e6ea4c6851e27c7d6155b6a2abc34"
+        },
+        {
+          "bytes": 10728,
+          "name": "pixel-warning-sign-post-lod2.glb",
+          "sha256": "27ae4e649a964f16e88b0b7786cc8cfcac74714b18c7ef4660c016c5825f6f83"
+        },
+        {
+          "bytes": 557784,
+          "name": "plane-tree-lod2.glb",
+          "sha256": "ffd990aa004ed31bb568d6af5ee02c89b83d9edc80c01327076e754101152080"
+        },
+        {
+          "bytes": 456508,
+          "name": "poker-table-lod2.glb",
+          "sha256": "29016c02025b5f597eacb131c2aff98663eaaa74accc8ba30989a8ec9bf5ad88"
+        },
+        {
+          "bytes": 138564,
+          "name": "police-car-lod2.glb",
+          "sha256": "0721bf7d0869159d2014742b8df077b2c096a36fec8dbea57b0ea6e01138c3cb"
+        },
+        {
+          "bytes": 218172,
+          "name": "police-station-lod2.glb",
+          "sha256": "eb1a9fadad2a53a4fbb8fb474777a808366ab485decf32954a9f9e5c8b39a0f4"
+        },
+        {
+          "bytes": 16668,
+          "name": "porch-bungalow-lod2.glb",
+          "sha256": "169cfedf17875a30a3c8f014ba0fe22f12e98a85def17a505dc558de5a0833f1"
+        },
+        {
+          "bytes": 95876,
+          "name": "power-pylon-lod2.glb",
+          "sha256": "9eff8430a9a553df673a003ec79a07dcd080d2aeb4094e21d235c1cdde192a95"
+        },
+        {
+          "bytes": 253804,
+          "name": "primary-crusher-lod2.glb",
+          "sha256": "3f082c18816123fce2a2ef3b5d1b84e66b99588cc09711196834cb878275f2f7"
+        },
+        {
+          "bytes": 374612,
+          "name": "pruned-garden-pine-lod2.glb",
+          "sha256": "a350d0423a707eb2d3b77ca005cbb7f998b35aefd6888b06c04fc2966e975425"
+        },
+        {
+          "bytes": 521608,
+          "name": "public-housing-slab-lod2.glb",
+          "sha256": "c1c12fc8fc9e62128ff872c51730ae8d41c75c35672a837612883ff2be0af860"
+        },
+        {
+          "bytes": 268784,
+          "name": "quad-bike-lod2.glb",
+          "sha256": "cad59d3f73dabe5f1deb34f0891340d8639e63fb8c5e9a6be44d22f61c95c915"
+        },
+        {
+          "bytes": 111232,
+          "name": "quay-wall-straight-lod2.glb",
+          "sha256": "d942c2b1bfa77c24f17ee7a9c92003f5065a860207659dc48ff1c6fc5513e1a7"
+        },
+        {
+          "bytes": 188964,
+          "name": "radio-mast-camp-lod2.glb",
+          "sha256": "886cb932bf623b8cfe7e897e1ca772c3f0a1db836ab0a5a2f782d57ad299cb95"
+        },
+        {
+          "bytes": 27276,
+          "name": "rail-station-lod2.glb",
+          "sha256": "67906626119f06eb4542fccf0121eeb7b3235983958262a7a6096910f8abd920"
+        },
+        {
+          "bytes": 318972,
+          "name": "railway-station-lod2.glb",
+          "sha256": "045720ebc24594ef0355e73507e63fea1b778bd66c97dfcf6c559471c2f447b6"
+        },
+        {
+          "bytes": 388488,
+          "name": "rally-car-lod2.glb",
+          "sha256": "823d29c60a33d7fb5a931753c00e6912eef4c7cf411ff78a08deb2c0e28b8ef0"
+        },
+        {
+          "bytes": 110624,
+          "name": "red-cottage-lod2.glb",
+          "sha256": "1a60ea7938a75cb01d16f02036eafd775bb37bba3fe41aeb565c8d92f59f2899"
+        },
+        {
+          "bytes": 139856,
+          "name": "red-sandstone-arch-lod2.glb",
+          "sha256": "6424311457cb2571572164116c56ecd6891316d33ec36cf70f1de7bc726d6b54"
+        },
+        {
+          "bytes": 192912,
+          "name": "refinery-unit-lod2.glb",
+          "sha256": "9adeb7832c12079dd8e00906026b2973cb9db08f4e33893e1948074d6416e209"
+        },
+        {
+          "bytes": 27288,
+          "name": "restaurant-terrace-lod2.glb",
+          "sha256": "da792a43112fb968a9e0f19dfbbb3a57e6012f8d5b3c118e6fc5f028564b955a"
+        },
+        {
+          "bytes": 215048,
+          "name": "roadside-motel-lod2.glb",
+          "sha256": "6d4c880e6b599f343e777647838aa889e8aeb0cd8b1df2ffe6c666f10035dc52"
+        },
+        {
+          "bytes": 113816,
+          "name": "roadside-shrine-lod2.glb",
+          "sha256": "e9c8b6a791a4c1e05d780071cf1188d95ec89895d1b7bb2965a956f044b94a8c"
+        }
+      ]
+    },
+    {
+      "bytes": 8115920,
+      "id": "fleet-cff035b98426993e",
+      "index": 4,
+      "seq": 3,
+      "sha256": [
+        {
+          "bytes": 136000,
+          "name": "round-tower-lod2.glb",
+          "sha256": "50148ef08abb0814e875223cb8e2e4c5388f893743a98fa287f71862c6b86202"
+        },
+        {
+          "bytes": 197712,
+          "name": "ruined-apartment-shell-lod2.glb",
+          "sha256": "f32fdd019dcacf2c70bce0799a809a915d0c644c97a45fca7547fc124f2ab326"
+        },
+        {
+          "bytes": 183404,
+          "name": "ruined-colonnade-lod2.glb",
+          "sha256": "ccf75c87f365df27f6ea36e7976ab99881739d735189b22cd9fb6ceafe873e73"
+        },
+        {
+          "bytes": 122172,
+          "name": "saloon-card-table-lod2.glb",
+          "sha256": "0e98ff6b1f1807dd3c3aef256172757c8a37f0f567d6ae87e0ea4e3d006259df"
+        },
+        {
+          "bytes": 80080,
+          "name": "sauna-lod2.glb",
+          "sha256": "00c3d9b2b216573aa8775af9cf98cd71af6095fd443c6edc30e5397d3bf8c000"
+        },
+        {
+          "bytes": 27072,
+          "name": "sawtooth-lofts-lod2.glb",
+          "sha256": "9e917a7994a46ae6af7eab17adf723154ee36c5534f416a5cca0cac311c1ffa3"
+        },
+        {
+          "bytes": 42948,
+          "name": "scaffolding-ground-bay-lod2.glb",
+          "sha256": "c497d67c263f260709752005cc5464efea41e403e0fe09c98277ff480940cdd6"
+        },
+        {
+          "bytes": 220704,
+          "name": "school-building-lod2.glb",
+          "sha256": "74eec368f95e09d73253385278548a4eb66ab1fed050b935fd00ae1461ae7c42"
+        },
+        {
+          "bytes": 436920,
+          "name": "skyscraper-kit-lod2.glb",
+          "sha256": "542bf935e88061656d6231664db0af9c43df049765737d497f39b9600b88c4d6"
+        },
+        {
+          "bytes": 62892,
+          "name": "sofa-lod2.glb",
+          "sha256": "6402bab8caa282eb8c5fc3e2a271024ed4e4b4378ef2580b157c3ea2b77b8b42"
+        },
+        {
+          "bytes": 10932,
+          "name": "speaker-stack-lod2.glb",
+          "sha256": "4c80be5a957d82f348306ecb64bd7088fab3bb7dfc595b4b009bc3bb4c3b5b05"
+        },
+        {
+          "bytes": 16916,
+          "name": "split-level-home-lod2.glb",
+          "sha256": "12175aad9842b6c5930880c31ea2613756ccf4bf029bd151cb6259a50644e375"
+        },
+        {
+          "bytes": 262664,
+          "name": "sport-motorcycle-lod2.glb",
+          "sha256": "fed90580268ac7e3a556b2c66c602b6b7858c61c71dcb60182e699cacdc3b0ec"
+        },
+        {
+          "bytes": 185388,
+          "name": "stone-chapel-lod2.glb",
+          "sha256": "fe4de929c2becc5b5b39321b692fb95cbf89dbf324607dd9a531f80c4b896cb6"
+        },
+        {
+          "bytes": 30516,
+          "name": "street-food-counter-lod2.glb",
+          "sha256": "7c7ac740116395a91da8e9b313c41694da011eab598968a3a05feb42a46a1d48"
+        },
+        {
+          "bytes": 86604,
+          "name": "street-food-stall-cart-lod2.glb",
+          "sha256": "1977513262dd3bb05a0d8533fc529b82b5be5aab1c6c2e2d0c89be142e81da90"
+        },
+        {
+          "bytes": 22312,
+          "name": "street-recycling-bin-lod2.glb",
+          "sha256": "7bc6573be86e27fe950a0c6537f5cddd1900508c6f520c91cd8ed28d31bf6c2c"
+        },
+        {
+          "bytes": 208268,
+          "name": "substation-lod2.glb",
+          "sha256": "98e064475dbe83603ed3fad0cbb855ef61b694c8a94c6478a22b6462c28be8ed"
+        },
+        {
+          "bytes": 20784,
+          "name": "supermarket-lod2.glb",
+          "sha256": "7746e1d7c1a6b37e5d0daa2f998cfca7158661dc8ba7074d5dab8ddbc41e39a8"
+        },
+        {
+          "bytes": 114532,
+          "name": "supermarket-shell-lod2.glb",
+          "sha256": "96803e1a95d203a822331528cbe89c8b4326f4ee007450bc80fbfac4232641a7"
+        },
+        {
+          "bytes": 73424,
+          "name": "suv-lod2.glb",
+          "sha256": "58e1dd78021bd9d10c21980ae447b686d8a79cf9b01a0735bac79a8354b395e4"
+        },
+        {
+          "bytes": 144816,
+          "name": "swing-ride-lod2.glb",
+          "sha256": "721239ba6566d0774655e0d1be9006a1c7409a89d71bb2c8c36178b2fe0e4d70"
+        },
+        {
+          "bytes": 37340,
+          "name": "terraced-penthouse-lod2.glb",
+          "sha256": "9ae284e0cebede1cd8e6bddb1f36ddc192ea7fe806e48d66ad22290183142d46"
+        },
+        {
+          "bytes": 134264,
+          "name": "through-wall-atm-lod2.glb",
+          "sha256": "62f42aa9856d6fc8710bcdde37300506be36d1c5798efe192b2ca54f4e5a48d1"
+        },
+        {
+          "bytes": 162080,
+          "name": "ticket-gate-row-lod2.glb",
+          "sha256": "16c9156898b91eff740a22ab36ca7230a61f6798b4ddced311992eca467ba6da"
+        },
+        {
+          "bytes": 175616,
+          "name": "ticket-hall-lod2.glb",
+          "sha256": "e57ecd9cc99ae53c9b490452fdf7bb562935a3dc958b372ee73686298f51409a"
+        },
+        {
+          "bytes": 567684,
+          "name": "tow-truck-lod2.glb",
+          "sha256": "d59bbc37a190216fca72a7544a732fd97190a3159a3c1222ad4b18fdce526a11"
+        },
+        {
+          "bytes": 253608,
+          "name": "tower-crane-lod2.glb",
+          "sha256": "83d93f181eabcea7f10aa93dfb5e42a756e5411d82bd03e045c61b6db91f984c"
+        },
+        {
+          "bytes": 177872,
+          "name": "town-hall-lod2.glb",
+          "sha256": "539423ad774a3c912988710d71bdf8bdffd8d8d7dfdc4d08adae526ee388d3eb"
+        },
+        {
+          "bytes": 199040,
+          "name": "track-footbridge-lod2.glb",
+          "sha256": "e454d96993bee6f28b2ca4f9f047ada4367f03dbdbd14aed518e739656488ada"
+        },
+        {
+          "bytes": 76208,
+          "name": "traffic-light-lod2.glb",
+          "sha256": "423cdca5ff589af67ddbfe2f65a0325e26f22f4e17cd7057e96cd7d9f7d31181"
+        },
+        {
+          "bytes": 81156,
+          "name": "treadmill-lod2.glb",
+          "sha256": "4a952b7bf881966903d6de44985bbe85d53b1403e32e645be955937eb52844aa"
+        },
+        {
+          "bytes": 179992,
+          "name": "tree-fern-lod2.glb",
+          "sha256": "481c613f123519550541bfcb55b224b22da84f19cac3960a9c776de21fee0cb4"
+        },
+        {
+          "bytes": 158652,
+          "name": "truck-stop-canopy-lod2.glb",
+          "sha256": "f6407b3999666a2c7ce444556e72bbc25b94afc0502cbe5252076fadb8fd5a65"
+        },
+        {
+          "bytes": 320956,
+          "name": "tuk-tuk-lod2.glb",
+          "sha256": "415c0da8f704d31094e0c0d5d238491544d540ba0a09bdadb9ec92a1b4bcac1b"
+        },
+        {
+          "bytes": 306752,
+          "name": "turntable-lod2.glb",
+          "sha256": "3b493c5dfe6e28f54f5af564e328ce15cd1a9adf2f550d3aba9ead08bbc89ec6"
+        },
+        {
+          "bytes": 161208,
+          "name": "vermilion-arched-garden-bridge-lod2.glb",
+          "sha256": "d09c9f920981160d3635310e683955578b6c1e6937c2dbb6e9f05d9f05cb7307"
+        },
+        {
+          "bytes": 51112,
+          "name": "vertical-sign-tower-tall-lod2.glb",
+          "sha256": "c4d344d981f401f3a3a7be1bd350d4ede10c94b64c9b990fc35f1559dd2c7566"
+        },
+        {
+          "bytes": 78700,
+          "name": "village-church-lod2.glb",
+          "sha256": "0f6d71cc74e96c7331ef3fa684026b1bba077019bb0320f5f9e5d1b9516e34cb"
+        },
+        {
+          "bytes": 99056,
+          "name": "village-house-lod2.glb",
+          "sha256": "266f0ad62ad7bf90b83ed2c201768fa17e059e23682712258fa87a67439ec5fa"
+        },
+        {
+          "bytes": 75792,
+          "name": "village-shop-lod2.glb",
+          "sha256": "8ac25382f32b156826268b03ca895e3c732b9898c61a383ad441203319ac9255"
+        },
+        {
+          "bytes": 451968,
+          "name": "vintage-truck-lod2.glb",
+          "sha256": "5288de10df9da45e0154546dbaf3f9ffe27306a89f63178455fd2d345937882b"
+        },
+        {
+          "bytes": 30552,
+          "name": "voxel-fire-station-lod2.glb",
+          "sha256": "ac55eb6e6b8fdd37a97fac8bcf218bd6cc3108bac740ed5cafa825c377ab1b43"
+        },
+        {
+          "bytes": 21876,
+          "name": "voxel-police-station-lod2.glb",
+          "sha256": "85f04ff3932bba5ca35956e072f5a827274f0d118bc1f222f5c7398b24a3de81"
+        },
+        {
+          "bytes": 25716,
+          "name": "voxel-primary-school-lod2.glb",
+          "sha256": "555ba601769b25876825f014e1ec99e1f71c87fe8c5e39d8d580e12d49b3b244"
+        },
+        {
+          "bytes": 37068,
+          "name": "voxel-town-hall-lod2.glb",
+          "sha256": "6457ac284220db26c3461ee8d662f8507a1824483cfea3e43decda76ba56b0cc"
+        },
+        {
+          "bytes": 26716,
+          "name": "wardrobe-lod2.glb",
+          "sha256": "b9e9e63edc510f82bb603bd59e203c60b3a440722e2345a7bc053c2d2841408d"
+        },
+        {
+          "bytes": 278992,
+          "name": "warehouse-lod2.glb",
+          "sha256": "dcbbce9530b4ec464ff3cd9d0410830b5d7711981137f373eac34ee14bf23aad"
+        },
+        {
+          "bytes": 154616,
+          "name": "watermill-lod2.glb",
+          "sha256": "9833539474ff8e09de0d5eb9ded1a3fd0a3e7f834821ea8504fb7eee852418ad"
+        },
+        {
+          "bytes": 22400,
+          "name": "waterworks-lod2.glb",
+          "sha256": "2efcc098a22a55aab2713644eec32334c43b706346a8f09189433685b1d92418"
+        },
+        {
+          "bytes": 86760,
+          "name": "wayside-shrine-lod2.glb",
+          "sha256": "3aea863b024213296b895ce730c7e985c59eb861bd914675030f7664b4fc03aa"
+        },
+        {
+          "bytes": 59108,
+          "name": "weight-bench-lod2.glb",
+          "sha256": "c4d7edc038527eed5280533669bd26796f5f8af13525c155fa9f6f3b8f5e9418"
+        },
+        {
+          "bytes": 96996,
+          "name": "wind-turbine-lod2.glb",
+          "sha256": "aa80ea785a12f91d8fae1c25a776800f22b137b2fb95318228b832aa3f399d31"
+        },
+        {
+          "bytes": 191732,
+          "name": "windmill-lod2.glb",
+          "sha256": "15c3b5eec21973ecdaf203622eca4148fb9454a739b621aab233e83cec8fc123"
+        },
+        {
+          "bytes": 88380,
+          "name": "wooden-palisade-watchtower-lod2.glb",
+          "sha256": "c54beee0fd29629aaed6ae5dfef1b7011dae368027c51a845439b955d6a5baaa"
+        },
+        {
+          "bytes": 465312,
+          "name": "workshop-building-lod2.glb",
+          "sha256": "6ea998de7dfe89a56895178debacdb4d2dc2a9da163428fa5876f27cb568f9d7"
+        },
+        {
+          "bytes": 16520,
+          "name": "workshop-shed-lod2.glb",
+          "sha256": "bcbb9f952923cba5cf00cea1ca45d175fd38fb355e81c0bb0ca51a5d7975cd3e"
+        },
+        {
+          "bytes": 77060,
+          "name": "yellow-taxi-lod2.glb",
+          "sha256": "8bed0ac4b1d3abd1da21c00209e054b09a383a70c6af15bc44b82fd9263d6dfb"
+        }
+      ]
+    }
+  ],
+  "format": 1,
+  "pack_max_bytes": 10485760,
+  "totals": {
+    "core_bytes": 16705097,
+    "core_files": 25,
+    "files": 279,
+    "fleet_bytes": 39077432,
+    "fleet_files": 254,
+    "fleet_packs": 4,
+    "total_bytes": 55782529
+  },
+  "version": "4.363.0"
+}

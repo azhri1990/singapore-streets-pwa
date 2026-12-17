@@ -108,9 +108,13 @@ used — same split point, different delivery mechanism.
    answer GLTFLoader fetches on the loopback WebView, which never
    registers a service worker); resolver prefers blob → CDN base →
    bundled. SW activate now preserves `sgstreets-cdn-fleet`. Store
-   hosting of Split B packs remains an ops step (manifest+files to any
-   static host); `--cdn-split` without `SG_CDN_BASE` boots core-only
-   with procedural fallbacks (Gate 5 on-device soak DONE Dec 16).
+   Split B hosting DONE — GitHub Pages at
+   https://azhri1990.github.io/singapore-streets-pwa/models/ (CORS `*`
+   verified), SG_CDN_BASE=https://azhri1990.github.io/singapore-streets-pwa/models/
+   with manifest.json into public/models/manifest.json (sha256 afb43790…e649d7,
+   4 packs, 254 fleet files, 39,077,432 B). `--cdn-split` without
+   `SG_CDN_BASE` boots core-only with procedural fallbacks (Gate 5 on-device
+   soak DONE Dec 16).
 5. **On-device soak** — DONE (Dec 16, split APK 16,171,310 B on
    MTN-NX1 via `adb` self-connect): cold-boot with host down renders
    core-only degraded fallback (grey-box buildings, bare lampposts),
