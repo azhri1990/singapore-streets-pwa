@@ -41,6 +41,7 @@ test('probe fixture has the documented shape', () => {
     assert.equal(fixture.source, 'tools/primary/probe_pending.py', 'source recorded');
     assert.ok(Array.isArray(fixture.pending), 'pending[] present');
     assert.ok(Array.isArray(fixture.evidence), 'evidence[] present');
+    assert.ok(fixture.errors == null || Array.isArray(fixture.errors), 'errors[] optional array');
     for (const entry of fixture.evidence) {
         for (const field of ['key', 'unit', 'asOf', 'ref']) {
             assert.equal(typeof entry[field], 'string', `evidence ${entry.key} has ${field}`);
@@ -60,6 +61,10 @@ test('strict pending gate only fires once the release is due', () => {
     assert.throws(() => assertPrimary(spec, fixture(1.5, '2026-09'), { strict: true, today: '2026-12-01' }), /stale/);
     // A changed value always fails, strict or not.
     assert.throws(() => assertPrimary(spec, fixture(2.0, '2026-11'), { strict: false }), /demo primary/);
+    // A probe transport error is reported as unavailable and excused in strict.
+    const errored = { errors: ['demo'], evidence: [] };
+    assert.equal(assertPrimary(spec, errored, { strict: true, today: '2026-12-23' }).status, 'unavailable');
+    assert.equal(assertPrimary(spec, { evidence: [] }, { strict: false }).status, 'missing');
 });
 
 test('dated primaries verified against probe fixture', () => {

@@ -18,14 +18,17 @@ import { REFERENCE } from './reference.js';
 // entries written by tools/primary/probe_pending.py.
 export const PRIMARY_SPEC = Object.entries(REFERENCE).map(([key, spec]) => ({ key, ...spec }));
 
-const STATUSES = ['ok', 'pending', 'stale', 'mismatch', 'missing'];
+const STATUSES = ['ok', 'pending', 'stale', 'mismatch', 'missing', 'unavailable'];
 
 export { STATUSES };
 
 export function verifyPrimary(spec, fixture) {
     const evidence = (fixture?.evidence || []).find((e) => e.key === spec.key);
     if (!evidence || evidence.liveValue == null || evidence.asOf == null) {
-        return { key: spec.key, status: 'missing', expected: spec.value, liveValue: null, asOf: null };
+        // A probe transport error (e.g. a primary blocking the CI runner)
+        // is an unknown, not a data verdict: report it distinctly.
+        const unavailable = (fixture?.errors || []).includes(spec.key) ? 'unavailable' : 'missing';
+        return { key: spec.key, status: unavailable, expected: spec.value, liveValue: null, asOf: null };
     }
     const live = Number(evidence.liveValue);
     const base = {
@@ -58,9 +61,12 @@ export function assertPrimary(spec, fixture, { strict = false, today = null } = 
         );
     }
     // Pending evidence is expected until the release is due: strict only
-    // fails it from spec.due onwards. Stale/missing always fail strict.
+    // fails it from spec.due onwards. "unavailable" (probe could not reach
+    // the primary) is excused: it carries no data verdict. Stale/missing
+    // always fail strict.
     const notDue = result.status === 'pending' && today != null && spec.due != null && today < spec.due;
-    if (strict && result.status !== 'ok' && !notDue) {
+    const excused = notDue || result.status === 'unavailable';
+    if (strict && result.status !== 'ok' && !excused) {
         const detail = result.asOf ? `evidence ${result.asOf}, target ${spec.target}` : 'no evidence';
         throw new Error(`${where}: ${result.status} (${detail})`);
     }

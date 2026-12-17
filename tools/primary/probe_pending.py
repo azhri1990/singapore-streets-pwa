@@ -114,8 +114,9 @@ def probe_nea():
 def build_fixture(report):
     """Shape the fixture consumed by tests/live-data.test.js.
 
-    Contract: generatedAt, source, pending[] and evidence[] entries with
-    key, liveValue, unit, asOf (ISO data period) and ref.
+    Contract: generatedAt, source, pending[], errors[] (keys whose probe
+    could not reach the primary) and evidence[] entries with key,
+    liveValue, unit, asOf (ISO data period) and ref.
     """
     evidence = []
     pending = []
@@ -154,7 +155,11 @@ def build_fixture(report):
         pending.append('nea.fortnight')
 
     return {'generatedAt': GENERATED_AT, 'source': 'tools/primary/probe_pending.py',
-            'pending': pending, 'evidence': evidence}
+            'pending': pending,
+            'errors': [key for key, name in [('dos.cpi', 'dos_cpi'), ('lta.coe', 'lta_coe'),
+                     ('caas.changi', 'caas_changi'), ('nea.fortnight', 'nea_fortnight')]
+                     if report.get(name, {}).get('status') == 'error'],
+            'evidence': evidence}
 
 
 def write_fixture(fixture):
