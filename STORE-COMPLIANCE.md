@@ -136,7 +136,7 @@ there that must survive into the store declarations:
 
 ## Pre-Submission Gate (must all hold)
 
-- `npm run test:unit` 182/182, `npm test` integration PASS, `npm run build` OK.
+- `npm run test:unit` 191/191, `npm test` integration PASS, `npm run build` OK.
 - APK/AAB signer MD5 unchanged; `aapt2 dump badging` shows code/name/min/target
   as intended; SHA-256 recorded in COMPARISON.md.
 - Console probe CLEAN (`tools/console-probe.mjs`).
