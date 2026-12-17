@@ -21,7 +21,10 @@ by the producer: **wire each primary as it lands** (not batched).
   (atomic) and `tests/live-data.test.js` asserts it against the pinned
   values in `src/data/reference.js`: a value mismatch always fails;
   pending/stale/missing evidence fails only with `LIVE_ASSERT=1`
-  (nightly / pre-release strict gate).
+  (nightly / pre-release strict gate). The nightly gate is
+  `.github/workflows/live-assert.yml` (probe → strict tests → fixture
+  artifact); pending evidence is excused until its `due` date in
+  `src/data/reference.js`, stale/missing is never excused.
 
 ## Dated Event Pipeline (pending at last probe, 2026-12-17)
 
