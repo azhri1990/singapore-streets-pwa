@@ -136,8 +136,12 @@ there that must survive into the store declarations:
 
 ## Pre-Submission Gate (must all hold)
 
-- `npm run test:unit` 191/191, `npm test` integration PASS, `npm run build` OK.
+- `npm run test:unit` 196/196, `npm test` integration PASS, `npm run build` OK.
 - APK/AAB signer MD5 unchanged; `aapt2 dump badging` shows code/name/min/target
-  as intended; SHA-256 recorded in COMPARISON.md.
-- Console probe CLEAN (`tools/console-probe.mjs`).
+  as intended; SHA-256 recorded in this file (COMPARISON.md covers older builds).
+  Re-verified 2026-12-17 against the shipped 4.363 APK: 46,548,248 B,
+  SHA-256 `1c9c0521…b371`, versionCode 663 / versionName 4.363, minSdk 24 /
+  targetSdk 35, signer cert SHA-256 `fa2a9b2a…e0de` (matches the pinned cert).
+- Console probe CLEAN (`tools/console-probe.mjs --strict`, re-run 2026-12-17:
+  0 gating console/network findings).
 - On-device smoke on at least one real phone (Phase 5 follow-up).
