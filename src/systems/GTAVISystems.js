@@ -2813,15 +2813,31 @@ export class GTAVISystems {
             <button data-res="1.25">125% — supersample</button>
             <button data-res="1.5">150% — 4K supersample (heavy)</button>
             <button data-benchmark="1">📊 Benchmark — FPS / frame time / draw calls</button>
+            <button data-benchmark-export="1">📋 Copy perf JSON</button>
+            <textarea data-benchmarktext readonly style="width:100%;height:120px;background:#082f49;color:#bae6fd;border:1px solid #0369a1;border-radius:8px;font-size:10px;margin:6px 0;" placeholder="Perf stats JSON appears here…"></textarea>
             <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
         const bind = this._panel('🎨 Graphics & Controls', body);
         bind('[data-benchmark]', () => {
             let txt = 'No frame samples yet — play a few seconds, then reopen.';
+            let json = '';
             try {
                 const s = this.game.getPerfStats?.();
-                if (s) txt = `FPS ~${s.fps} (avg ${s.avgMs} ms, p50 ${s.p50Ms} · p95 ${s.p95Ms} · p99 ${s.p99Ms} ms over ${s.samples} frames)\n1% low: ${s.low1Fps} fps · Worst: ${s.worstMs} ms · Hitches (>50ms): ${s.hitchCount}\nDraw calls: ${s.calls} · Triangles: ${s.tris}\nRender: ${s.renderW}x${s.renderH} @PR ${s.pixelRatio} · Shadow casters: ${s.shadowCasters}\nGPU mem: ${s.geometries} geometries · ${s.textures} textures\nQuality: ${s.quality} · Cap: ${s.fpsCap}fps · Draw: ${s.drawDistance}m · Auto-res: ${Math.round((s.autoResScale || 1) * 100)}%\nStreamed: ${s.streamedLoaded} chunks (${s.streamedPending} pending) · Authored colliders: ${s.authoredColliders} · Sim alpha: ${s.simAlpha}\nBudget guide: <500 calls low-end / ~700 Epic mobile (Tab S6)`;
+                if (s) {
+                    txt = `FPS ~${s.fps} (avg ${s.avgMs} ms, p50 ${s.p50Ms} · p95 ${s.p95Ms} · p99 ${s.p99Ms} ms over ${s.samples} frames)\n1% low: ${s.low1Fps} fps · Worst: ${s.worstMs} ms · Hitches (>50ms): ${s.hitchCount}\nDraw calls: ${s.calls} · Triangles: ${s.tris}\nRender: ${s.renderW}x${s.renderH} @PR ${s.pixelRatio} · Shadow casters: ${s.shadowCasters}\nGPU mem: ${s.geometries} geometries · ${s.textures} textures\nQuality: ${s.quality} · Cap: ${s.fpsCap}fps · Draw: ${s.drawDistance}m · Auto-res: ${Math.round((s.autoResScale || 1) * 100)}%\nStreamed: ${s.streamedLoaded} chunks (${s.streamedPending} pending) · Authored colliders: ${s.authoredColliders} · Sim alpha: ${s.simAlpha}\nBudget guide: <500 calls low-end / ~700 Epic mobile (Tab S6)`;
+                    json = JSON.stringify(s, null, 2);
+                    try { localStorage.setItem('sg-benchmark-stats', json); } catch (e) { /* ignore */ }
+                }
             } catch (e) { txt = 'Benchmark unavailable: ' + (e.message || e); }
             this._renderGraphics(txt);
+            const ta = this.phonePanel.querySelector('[data-benchmarktext]');
+            if (ta) ta.value = json || 'Play a few seconds, then tap Benchmark.';
+        });
+        bind('[data-benchmark-export]', () => {
+            const ta = this.phonePanel.querySelector('[data-benchmarktext]');
+            const raw = (ta?.value || '').trim();
+            if (!raw || raw.startsWith('Play')) return this._renderGraphics('No perf stats to export yet — play first, then tap Benchmark.');
+            try { navigator.clipboard?.writeText?.(raw); } catch (e) { /* ignore */ }
+            this._renderGraphics('Perf JSON copied to clipboard & saved (sg-benchmark-stats). Paste into evidence notes.');
         });
         bind('[data-classic]', () => {
             const next = !(gu?.classicLighting);
