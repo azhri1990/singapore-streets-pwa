@@ -48,7 +48,7 @@ export function verifyAll(fixture) {
     return PRIMARY_SPEC.map((spec) => verifyPrimary(spec, fixture));
 }
 
-export function assertPrimary(spec, fixture, { strict = false } = {}) {
+export function assertPrimary(spec, fixture, { strict = false, today = null } = {}) {
     const result = verifyPrimary(spec, fixture);
     const where = `${spec.key} (${spec.ref})`;
     if (result.status === 'mismatch') {
@@ -57,7 +57,10 @@ export function assertPrimary(spec, fixture, { strict = false } = {}) {
             `${spec.value} for ${spec.asOf} - update SingaporeCurrentState.js and reference.js`
         );
     }
-    if (strict && result.status !== 'ok') {
+    // Pending evidence is expected until the release is due: strict only
+    // fails it from spec.due onwards. Stale/missing always fail strict.
+    const notDue = result.status === 'pending' && today != null && spec.due != null && today < spec.due;
+    if (strict && result.status !== 'ok' && !notDue) {
         const detail = result.asOf ? `evidence ${result.asOf}, target ${spec.target}` : 'no evidence';
         throw new Error(`${where}: ${result.status} (${detail})`);
     }

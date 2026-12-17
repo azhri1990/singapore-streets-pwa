@@ -1,0 +1,33 @@
+name: Live data assert
+
+# Nightly strict gate for the dated primaries: re-probe the primary sources,
+# rewrite the fixture, then run the live-data tests with LIVE_ASSERT=1.
+# Pending evidence is excused until its due date (src/data/reference.js);
+# a mismatch, stale or missing evidence fails the run.
+on:
+  schedule:
+    - cron: '17 3 * * *' # 03:17 UTC = 11:17 SGT
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probe primaries (writes tests/fixtures/live/probe.json)
+        run: python3 tools/primary/probe_pending.py
+      - name: Strict live-data gate
+        run: LIVE_ASSERT=1 node --test --test-force-exit tests/live-data.test.js
+      - name: Keep the fixture as evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-fixture
+          path: tests/fixtures/live/probe.json
+          if-no-files-found: ignore

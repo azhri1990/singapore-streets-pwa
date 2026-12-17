@@ -17,6 +17,7 @@ import { SingaporeCurrentState } from '../src/systems/SingaporeCurrentState.js';
 
 const FIXTURE_URL = new URL('./fixtures/live/probe.json', import.meta.url);
 const STRICT = process.env.LIVE_ASSERT === '1';
+const TODAY = new Date().toISOString().slice(0, 10);
 
 function readFixture() {
     if (!existsSync(FIXTURE_URL)) return null;
@@ -48,13 +49,26 @@ test('probe fixture has the documented shape', () => {
     }
 });
 
+test('strict pending gate only fires once the release is due', () => {
+    const spec = { key: 'demo', value: 1.5, asOf: '2026-10', target: '2026-11', due: '2026-12-23', ref: 'demo primary' };
+    const fixture = (liveValue, asOf) => ({ evidence: [{ key: 'demo', liveValue, unit: '%', asOf, ref: 'demo' }] });
+    // Pending before the due date: strict does not throw.
+    assert.equal(assertPrimary(spec, fixture(1.5, '2026-10'), { strict: true, today: '2026-12-17' }).status, 'pending');
+    // Pending on/after the due date: strict throws.
+    assert.throws(() => assertPrimary(spec, fixture(1.5, '2026-10'), { strict: true, today: '2026-12-23' }), /pending/);
+    // Stale evidence fails strict even before the due date.
+    assert.throws(() => assertPrimary(spec, fixture(1.5, '2026-09'), { strict: true, today: '2026-12-01' }), /stale/);
+    // A changed value always fails, strict or not.
+    assert.throws(() => assertPrimary(spec, fixture(2.0, '2026-11'), { strict: false }), /demo primary/);
+});
+
 test('dated primaries verified against probe fixture', () => {
     const fixture = readFixture();
     if (!fixture) {
         if (STRICT) assert.fail(`LIVE_ASSERT=1 but ${FIXTURE_URL.pathname} is missing; run tools/primary/probe_pending.py`);
         return;
     }
-    const results = PRIMARY_SPEC.map((spec) => assertPrimary(spec, fixture, { strict: STRICT }));
+    const results = PRIMARY_SPEC.map((spec) => assertPrimary(spec, fixture, { strict: STRICT, today: TODAY }));
     if (!STRICT) {
         for (const r of verifyAll(fixture)) {
             if (r.status !== 'ok') console.log(`live-data: ${r.key} ${r.status} (evidence ${r.asOf ?? 'none'})`);

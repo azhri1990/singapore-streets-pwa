@@ -18,6 +18,7 @@ export const REFERENCE = {
         unit: '% y/y',
         asOf: '2026-10',
         target: '2026-11',
+        due: '2026-12-23',
         ref: 'DOS CPI-All Items Oct 2026 (released 23 Nov 2026)'
     },
     'lta.coe': {
@@ -26,6 +27,7 @@ export const REFERENCE = {
         unit: 'SGD',
         asOf: '2026-12-09',
         target: '2026-12-23',
+        due: '2026-12-23',
         ref: 'LTA COE Category A, exercise ending 9 Dec 2026'
     }
 };
