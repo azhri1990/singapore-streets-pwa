@@ -452,6 +452,33 @@ test('optimizeStaticBuildings: varied-size boxes batch via unit box; sector mesh
   assert.ok(keepA.parent === null && keepB.parent === null, 'low tier originals removed');
 });
 
+test('CSM: cascade lights replace the sun shadow map (v4.365 flag)', () => {
+  const g = Object.create(GraphicsUpgradeSystem.prototype);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+  g.game = { scene, camera, qualityManager: { preset: { shadowMapSize: 1024 } }, renderer: { shadowMap: {} } };
+  g.scene = scene;
+  g.sun = new THREE.DirectionalLight();
+  g.sun.target = new THREE.Object3D();
+  scene.add(g.sun.target);
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  scene.add(mesh);
+
+  g._maybeSetupCSM(false);
+  assert.equal(g.csm, undefined, 'flag off leaves the legacy single shadow map');
+
+  g._maybeSetupCSM(true);
+  assert.ok(g.csm, 'flag on builds CSM');
+  assert.equal(g.csm.lights.length, 3, 'three cascades');
+  assert.equal(g.sun.castShadow, false, 'the sun no longer owns the shadow map');
+  g._csmPatched = true;
+  g._patchCSMMaterials();
+  assert.equal(typeof mesh.material.onBeforeCompile, 'function', 'scene materials are patched');
+  g._syncCSM(0.3, -0.8, 0.5);
+  assert.ok(g.csm.lightDirection.distanceTo(new THREE.Vector3(-0.3, 0.8, -0.5)) < 1e-9, 'light direction is the negated sun vector');
+  g.csm.dispose();
+});
+
 test('composer render target carries a DepthTexture (v4.67 depth passes)', () => {
   // Bare EffectComposer RTs have depthTexture=null, leaving the
   // contact-shadows and volumetric-fog passes sampling an empty texture.

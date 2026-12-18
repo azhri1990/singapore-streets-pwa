@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { CSM } from 'three/addons/csm/CSM.js';
 import { ProceduralTextures } from './ProceduralTextures.js';
 import { cicadaGainForPos, trafficGainFor, cricketGainFor, windBedGainFor, forestGainFor, footstepSurfaceFor, cityNightGainFor, desertWindGainFor } from '../improvements/AudioManager.js';
 import { districtAt, districtTrafficBonus } from '../world/World.js';
@@ -878,6 +879,71 @@ export class GraphicsUpgradeSystem {
         sun.intensity = 2.6;
         if (sun.target && !sun.target.parent) this.scene.add(sun.target);
         if (this.hemi) this.hemi.intensity = 0.55;
+        this._maybeSetupCSM();
+    }
+
+    // Experimental cascaded shadow maps via the official three.js CSM addon,
+    // behind ?csm=1 / sg-csm=1. Flagged because it patches every material and
+    // replaces the single 90m shadow box with 3 cascades out to maxFar.
+    _maybeSetupCSM(on = null) {
+        if (on === null) {
+            try {
+                on = new URLSearchParams(location.search).get('csm') === '1' || localStorage.getItem('sg-csm') === '1';
+            } catch (e) { on = false; }
+        }
+        if (!on || !this.sun) return;
+        try {
+            const dir = new THREE.Vector3().subVectors(
+                this.sun.target?.position || new THREE.Vector3(), this.sun.position).normalize();
+            this.csm = new CSM({
+                maxFar: 200,
+                cascades: 3,
+                mode: 'practical',
+                parent: this.game.scene,
+                shadowMapSize: Math.min(this.game.qualityManager?.preset?.shadowMapSize || 1024, 2048),
+                camera: this.game.camera,
+                lightDirection: dir,
+                lightIntensity: this.sun.intensity
+            });
+            this.csm.fade = true;
+            this.sun.castShadow = false; // the CSM cascade lights own the shadow maps now
+            this._csmPatched = false;
+            console.log('[GraphicsUpgrade] CSM enabled:', this.csm.lights.length, 'cascades');
+        } catch (e) {
+            console.warn('[GraphicsUpgrade] CSM failed:', e);
+            this.csm = null;
+        }
+    }
+
+    _patchCSMMaterials() {
+        const seen = new Set();
+        this.game.scene.traverse((obj) => {
+            if (!obj.isMesh || !obj.material) return;
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (const m of mats) {
+                if (!m || seen.has(m.uuid)) continue;
+                seen.add(m.uuid);
+                try { this.csm.setupMaterial(m); } catch (e) { /* ignore */ }
+            }
+        });
+    }
+
+    _syncCSM(dirX, dirY, dirZ) {
+        this.csm.lightDirection.set(-dirX, -dirY, -dirZ);
+        for (const light of this.csm.lights) {
+            if (this.sun) {
+                light.color.copy(this.sun.color);
+                light.intensity = this.sun.intensity;
+            }
+        }
+        this.csm.update();
+        // Shadow maps re-render on the same 10Hz cadence as the legacy path.
+        const nowMs = performance.now();
+        if (nowMs - (this._lastCsmAt || 0) >= 100) {
+            this._lastCsmAt = nowMs;
+            const r = this.game.renderer;
+            if (r?.shadowMap) r.shadowMap.needsUpdate = true;
+        }
     }
 
     // v4.17: dynamic-res governor step, target-relative. GTA SA Definitive
@@ -1189,6 +1255,7 @@ export class GraphicsUpgradeSystem {
     // light's castShadow needs no per-material needsUpdate traverse
     // (v4.144 invariant) - three recomputes lights state itself.
     _applyGovernorShadowShed(level) {
+        if (this.csm) return; // CSM cascade lights own the shadow maps
         const renderer = this.game?.renderer;
         const sun = this.sun;
         if (!renderer) return;
@@ -1261,6 +1328,13 @@ export class GraphicsUpgradeSystem {
             if (nightF > 0) this.sun.color.lerp(this._moonCol, Math.min(1, nightF * 1.4));
         }
         if (this.hemi) this.hemi.intensity = (0.3 + dayF * 0.5) * (this.classicLighting ? 0.75 : 1);
+        if (this.csm) {
+            if (!this._csmPatched) {
+                this._csmPatched = true;
+                this._patchCSMMaterials();
+            }
+            this._syncCSM(dirX, dirY, dirZ);
+        }
         try {
             if (this.scene.environmentIntensity !== undefined) this.scene.environmentIntensity = this._envIntensityFor(dayF, this._isRaining);
         } catch (e) { /* ignore */ }
