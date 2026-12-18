@@ -215,11 +215,14 @@ test('fog pull-in: low/mid presets denser fog (SA-mobile Low pattern)', () => {
 
 test('linear fog range: draw-distance slider pulls the fog wall in (v4.364)', () => {
   assert.equal(linearFogRangeFor('high').far, 650);
+  assert.ok(Math.abs(linearFogRangeFor('low').far - 650 / 1.35) < 1e-9, 'low tier default unaffected');
+  assert.ok(Math.abs(linearFogRangeFor('mid').far - 650 / 1.15) < 1e-9, 'mid tier default unaffected');
   assert.equal(linearFogRangeFor('high', false, false, 200).far, 650, 'default distance leaves the look unchanged');
   assert.ok(linearFogRangeFor('high', false, false, 100).far < 650, 'lower distance pulls fog in');
   assert.equal(linearFogRangeFor('high', false, false, 100).far, 325);
   assert.equal(linearFogRangeFor('high', false, false, 300).far, 650, 'higher distance never extends fog');
   assert.equal(linearFogRangeFor('high', false, false, 50).far, 650 * 0.25, 'floor at a quarter');
+  assert.ok(Math.abs(linearFogRangeFor('low', true, true, 100).far - (260 * 0.55 / 1.35 * 0.5)) < 1e-9, 'classic+rain+override compose');
   assert.ok(Math.abs(linearFogRangeFor('high').near / linearFogRangeFor('high').far - 0.18 / 0.7) < 1e-12, 'near/far ratio preserved');
 });
 
@@ -432,14 +435,19 @@ test('optimizeStaticBuildings: varied-size boxes batch via unit box; sector mesh
   assert.equal(batches.length, 1, 'varied-size boxes batch onto shared unit box');
   assert.ok(boxes.every(m => m.parent === null), 'box originals removed');
   assert.equal(sectorMesh.parent, sector, 'authored-sector mesh untouched');
-  // low tier: gate skips entirely
+  // low tier: batches too (v4.364)
   const scene2 = new THREE.Scene();
-  const keep = new THREE.Mesh(new THREE.BoxGeometry(4, 9, 4), mat);
-  keep.position.set(0, 4.5, 0); keep.castShadow = true; scene2.add(keep); scene2.updateMatrixWorld(true);
+  const keepA = new THREE.Mesh(new THREE.BoxGeometry(4, 9, 4), mat);
+  keepA.position.set(0, 4.5, 0); keepA.castShadow = true; scene2.add(keepA);
+  const keepB = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 6), mat);
+  keepB.position.set(20, 1.5, 0); keepB.castShadow = true; scene2.add(keepB);
+  scene2.updateMatrixWorld(true);
   const rg2 = Object.create(RealisticGraphics.prototype);
   rg2.game = { scene: scene2, qualityManager: { quality: 'low', get: () => ({}) } };
   rg2.optimizeStaticBuildings();
-  assert.equal(keep.parent, scene2, 'low tier does not batch');
+  const batches2 = scene2.children.filter(o => (o.name || '').startsWith('BatchedBuildings_'));
+  assert.equal(batches2.length, 1, 'low tier batches now');
+  assert.ok(keepA.parent === null && keepB.parent === null, 'low tier originals removed');
 });
 
 test('composer render target carries a DepthTexture (v4.67 depth passes)', () => {

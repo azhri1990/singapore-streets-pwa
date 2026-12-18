@@ -761,7 +761,6 @@ export class RealisticGraphics {
     // store per-building transforms. Only runs on High+ presets.
     optimizeStaticBuildings() {
         const scene = this.game.scene;
-        const quality = this.game.qualityManager?.get() || {};
         // v4.349 (ART audit): the old gate (postProcessing||ssao) is false on
         // EVERY preset since v4.202 direct rendering - this batcher was a
         // permanent no-op. v4.364: runs on every tier including low - the low

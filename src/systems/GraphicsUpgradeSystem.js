@@ -335,8 +335,11 @@ export class GraphicsUpgradeSystem {
     _applyFogRange() {
         const fog = this.scene.fog;
         if (!fog) return;
-        const fr = linearFogRangeFor(this.game.qualityManager?.quality, this.classicLighting, this._isRaining,
-            this.game.qualityManager?.preset?.lodDistance);
+        // Only an explicit player override pulls the fog wall in; tier
+        // defaults (low 50 / mid 100) must keep the established look.
+        let drawDistance = null;
+        try { drawDistance = parseInt(localStorage.getItem('sg-draw-distance'), 10) || null; } catch (e) { /* ignore */ }
+        const fr = linearFogRangeFor(this.game.qualityManager?.quality, this.classicLighting, this._isRaining, drawDistance);
         if (fog.isFog) { fog.near = fr.near; fog.far = fr.far; }
         else if (fog.density !== undefined) {
             fog.density = (this.classicLighting ? 0.0065 : 0.0022) * (this._isRaining ? 1.7 : 1) * fogDensityFactorFor(this.game.qualityManager?.quality);
@@ -1227,12 +1230,14 @@ export class GraphicsUpgradeSystem {
 
         const pp = this._playerPos(this._tmp);
         if (this.sun) {
-            // Snap the shadow frustum centre to whole shadow-map texels: the
-            // shadow map only re-renders when the snapped cell (or sun
-            // direction bucket) changes, instead of every frame while moving.
+            // Snap the shadow frustum centre to whole shadow-map texels: keeps
+            // the texel phase consistent between renders (reduces swimming).
+            // The re-render rate is unchanged - the 100ms floor below dominates.
             const shadowMapSize = this.sun.shadow?.mapSize?.x || 1024;
-            const snapX = snapToShadowTexel(pp.x, shadowMapSize);
-            const snapZ = snapToShadowTexel(pp.z, shadowMapSize);
+            const shadowCam = this.sun.shadow?.camera;
+            const span = shadowCam ? shadowCam.right - shadowCam.left : 90;
+            const snapX = snapToShadowTexel(pp.x, shadowMapSize, span);
+            const snapZ = snapToShadowTexel(pp.z, shadowMapSize, span);
             const azBucket = Math.round(az * 20);
             const snapKey = `${snapX},${snapZ},${azBucket}`;
             this.sun.position.set(snapX + dirX * 220, pp.y + dirY * 220, snapZ + dirZ * 220);
