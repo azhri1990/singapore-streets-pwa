@@ -29,9 +29,13 @@ export const SIDE_JOB_COMPLETION_BONUS = 250;
 
 /** Job definition for a vehicle type, or null when the vehicle has no job. */
 export function jobForVehicleType(type) {
-    if (!type) return null;
+    // Live vehicles are tagged `Vehicle_<factoryType>` (SingaporeGame spawn
+    // path), so normalize the prefix before matching.
+    let t = String(type || '');
+    if (t.startsWith('Vehicle_')) t = t.slice('Vehicle_'.length);
+    if (!t) return null;
     for (const [id, job] of Object.entries(SIDE_JOBS)) {
-        if (job.vehicles.includes(type)) return { id, ...job };
+        if (job.vehicles.includes(t)) return { id, ...job };
     }
     return null;
 }

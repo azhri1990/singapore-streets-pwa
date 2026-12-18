@@ -27,6 +27,7 @@ import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { SIDE_JOBS, jobForVehicleType, sideJobLegSeconds, sideJobPay, sideJobPointAt, SideJobsSystem, SIDE_JOB_COMPLETION_BONUS } from '../src/systems/SideJobsSystem.js';
+import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { CharacterCustomization } from '../src/systems/CharacterCustomization.js';
 import { ActionInput } from '../src/systems/ActionInput.js';
 import { ControllerSupport } from '../src/improvements/ControllerSupport.js';
@@ -4024,6 +4025,8 @@ test('Combat raycast sets raycaster.camera before intersect (matrixWorld TypeErr
 });
 test('Side jobs: vehicle mapping, pay curve and deterministic routing (v4.366)', () => {
   assert.equal(jobForVehicleType('singaporeTaxi')?.id, 'taxi');
+  assert.equal(jobForVehicleType('Vehicle_singaporeTaxi')?.id, 'taxi', 'live Vehicle_ prefix normalized');
+  assert.equal(jobForVehicleType('Vehicle_fireTruck')?.id, 'firefighter');
   assert.equal(jobForVehicleType('singaporeAmbulance')?.id, 'paramedic');
   assert.equal(jobForVehicleType('fireTruckMini')?.id, 'firefighter');
   assert.equal(jobForVehicleType('scooter')?.id, 'pizza');
@@ -4098,4 +4101,45 @@ test('Side job completion pays the bonus after the last level (v4.366)', () => {
   sys.update(0.016);
   assert.equal(sys.active, null, 'job finished at the last level');
   assert.equal(game.player.money, before + sideJobPay('paramedic', 5) + SIDE_JOB_COMPLETION_BONUS, 'final pay + bonus');
+});
+test('Impound: FIFO slot cap, fee and type normalization (v4.367)', () => {
+  let list = [];
+  for (const t of ['a', 'b', 'c', 'd']) list = pushImpounded(list, { type: t });
+  assert.equal(list.length, IMPOUND_SLOTS, 'slot cap enforced');
+  assert.deepEqual(list.map((e) => e.type), ['b', 'c', 'd'], 'oldest towed out first');
+  assert.equal(impoundFee(), IMPOUND_FEE);
+  assert.equal(factoryTypeOf('Vehicle_singaporeTaxi'), 'singaporeTaxi');
+  assert.equal(factoryTypeOf('singaporeTaxi'), 'singaporeTaxi');
+  assert.equal(factoryTypeOf(null), '');
+});
+
+test('Impound: busted tows the driven vehicle, paid retrieval spawns it (v4.367)', () => {
+  const driven = { userData: { type: 'Vehicle_singaporeTaxi' } };
+  const game = {
+    player: { isInVehicle: true, currentVehicle: driven, position: new THREE.Vector3(0, 0, 0), money: 500 },
+    scene: new THREE.Scene(),
+    gtaStandard: { locations: { policeStation: new THREE.Vector3(-40, 0, 30) } },
+    showNotification: () => {},
+  };
+  const sys = new ImpoundSystem(game);
+  assert.equal(sys.impoundCurrentVehicle(), 'singaporeTaxi', 'driven vehicle towed');
+  assert.equal(sys.list.length, 1);
+  // Without enough cash nothing is released.
+  game.player.money = 10;
+  assert.equal(sys.retrieve(0), null);
+  assert.equal(sys.list.length, 1, 'entry kept when the fee cannot be paid');
+  // With cash: fee deducted, matching drivable vehicle spawned.
+  game.player.money = 500;
+  const vehicle = sys.retrieve(0);
+  assert.ok(vehicle, 'vehicle released');
+  assert.equal(vehicle.userData.type, 'Vehicle_singaporeTaxi', 'enterable live type');
+  assert.equal(game.player.money, 500 - IMPOUND_FEE);
+  assert.equal(sys.list.length, 0);
+  assert.ok(game.scene.children.includes(vehicle), 'spawned into the scene');
+  // Serialize/restore round-trip.
+  sys.list = [{ type: 'fireTruck' }];
+  const data = sys.serialize();
+  sys.list = [];
+  sys.restore(data);
+  assert.deepEqual(sys.list.map((e) => e.type), ['fireTruck']);
 });

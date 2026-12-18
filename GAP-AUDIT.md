@@ -22,7 +22,7 @@ gaps were worked on; assumptions that failed the check were reverted.
 | Offline / no-account play | Automated offline boot check PASS | **Project is ahead** |
 | Side-job missions (taxi/paramedic/fire/pizza/pimp) | No gameplay existed for job vehicles - only vehicles and narration roles | **Closed for 4 jobs in v4.366**: `SideJobsSystem` (taxi, paramedic, firefighter, pizza) with pickup/drop-off legs, level pay curve, HUD, 3D marker, cooldown; 3 unit tests + in-game probe CLEAN |
 | Girlfriends / dating | `grep` finds no relationship system | **Open** - content-scale |
-| Impound | No system | **Open** - small slice |
+| Impound | No system | **Closed in v4.367**: `ImpoundSystem` - busted while driving tows the vehicle to the lot beside the police station (3 slots, FIFO), paid retrieval spawns a drivable matching vehicle; saved/restored with the city save; 2 unit tests |
 | Driving / flight school | No system | **Open** |
 | Burglary missions | Only a random-event mention | **Open** |
 

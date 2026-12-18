@@ -379,6 +379,7 @@ export class GTAStandardSystem {
 
     _busted() {
         if (this._overlayState) return;
+        try { this.game.impoundSystem?.impoundCurrentVehicle?.(); } catch (e) { /* impound is best-effort */ }
         this.stats.busted++;
         const fine = Math.max(0, Math.floor((this.player.money || 0) * 0.1));
         this._addMoney(-fine);
