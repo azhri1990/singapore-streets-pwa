@@ -4143,3 +4143,12 @@ test('Impound: busted tows the driven vehicle, paid retrieval spawns it (v4.367)
   sys.restore(data);
   assert.deepEqual(sys.list.map((e) => e.type), ['fireTruck']);
 });
+test('Driving school missions exist and are ordered (v4.368)', () => {
+  const src = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');
+  const ids = ['driving-school-1', 'driving-school-2', 'driving-school-3'].map((id) => src.indexOf(`id: '${id}'`));
+  assert.ok(ids.every((i) => i > 0), 'all three driving-school missions present');
+  assert.deepEqual([...ids].sort((a, b) => a - b), ids, 'defined in difficulty order');
+  const school = src.slice(ids[0], ids[2] + 400);
+  assert.ok(school.includes("requiredVehicle: 'singaporeTaxi'"), 'school car required');
+  assert.ok(school.includes("type: 'Driving School'"), 'driving-school type tag');
+});

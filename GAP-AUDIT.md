@@ -23,8 +23,26 @@ gaps were worked on; assumptions that failed the check were reverted.
 | Side-job missions (taxi/paramedic/fire/pizza/pimp) | No gameplay existed for job vehicles - only vehicles and narration roles | **Closed for 4 jobs in v4.366**: `SideJobsSystem` (taxi, paramedic, firefighter, pizza) with pickup/drop-off legs, level pay curve, HUD, 3D marker, cooldown; 3 unit tests + in-game probe CLEAN |
 | Girlfriends / dating | `grep` finds no relationship system | **Open** - content-scale |
 | Impound | No system | **Closed in v4.367**: `ImpoundSystem` - busted while driving tows the vehicle to the lot beside the police station (3 slots, FIFO), paid retrieval spawns a drivable matching vehicle; saved/restored with the city save; 2 unit tests |
-| Driving / flight school | No system | **Open** |
+| Driving / flight school | No system | **Driving school closed in v4.368**: 3 timed tests (`driving-school-1..3`) in the school taxi, checkpoint routes between MRT street anchors, star medals from the time score. Flight school still open (needs aircraft entry points) |
 | Burglary missions | Only a random-event mention | **Open** |
+| Jetpack | `grep` finds nothing (`jetpack`/`thruster` 0 files) - SA's Black Project reward | **Open** |
+| Hydraulics | No bounce system (`hydraulics` 0; lowrider only as a car type) | **Open** |
+| Betting / horse racing | No betting shops or Inside Track (`betting` 0; casino has slots + blackjack only) | **Open** |
+| Billiards | `_renderPool` exists as a panel minigame | **Covered** (panel) |
+| BMX / triathlon | No BMX or triathlon events (`bmx`, `triathlon` 0) | **Open** |
+| Collectibles (oysters/horseshoes/snapshots) | Orchid collectibles exist; SA's other sets absent | **Partial** |
+| Trains / trams | Public transit present (MRT system + trams in the expansion) | **Covered** |
+| Gang wars / turf | `GangAISystem` + `SingaporeGangs` turf code | **Covered** |
+| Casino | Slots + blackjack panel games | **Covered** |
+| Gym / tattoo / barber / wardrobe | All exist as enterable shops | **Covered** |
+
+## Deep sweep (v4.368)
+A full keyword sweep of SA's feature list against `src/` - each hit checked for
+real code, not just a mention - is what produced the rows above. Newly
+discovered true gaps this sweep: **jetpack, hydraulics, betting/horse racing,
+BMX/triathlon, burglary, girlfriends, flight school, oyster/horseshoe/snapshot
+collectibles**. Covered-but-unverified-against-GTA: pool (panel), casino
+(slots/blackjack), gym, tattoo, barber, wardrobe, turf wars, trams/MRT.
 
 ## True remaining gaps (not closable by a code slice)
 | Gap | Why it stays open | What would close it |
