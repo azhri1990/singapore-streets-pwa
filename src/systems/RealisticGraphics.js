@@ -424,7 +424,10 @@ export class RealisticGraphics {
         // comments claiming "~0.025 equivalent" described a nonexistent
         // API — corrected in v4.65, behaviour unchanged). sampleLevel=1
         // renders 2 jittered samples/frame, accumulated over 5 frames.
-        if (this.useMSAA && (qo.postProcessing || qo.ssao)) {
+        // v4.365: TAA is ultra-only on mobile. The draw-call audit measured
+        // TAA's accumulation render at ~1.7k of the ~2.4k high-tier calls
+        // (MSAA 2x remains the AA on high). Ultra is desktop-class and keeps it.
+        if (this.useMSAA && (qo.postProcessing || qo.ssao) && this.game.qualityManager?.quality === 'ultra') {
             this.taaPass = new TAARenderPass(scene, camera, 0x87CEEB, 1);
             this.taaPass.accumulate = true;
             this.taaPass.unbiased = false;
@@ -448,19 +451,25 @@ export class RealisticGraphics {
         if (qo.ssao || qo.postProcessing) {
             const halfW = Math.max(320, Math.floor(window.innerWidth / 2));
             const halfH = Math.max(240, Math.floor(window.innerHeight / 2));
-            try {
-                this.ssrPass = new SSRPass({ renderer, scene, camera, width: halfW, height: halfH });
-                // v4.56: GTA SA DE mobile parity — half-res SSR on mobile High,
-                // full-res on Ultra. resolutionScale 0.5 = half-res for performance.
-                this.ssrPass.resolutionScale = isMobile ? 0.5 : 1.0;
-                // v4.68: thickness/maxDistance are real SSRPass props synced to
-                // shader uniforms; `strength`/`fade` assignments removed — neither
-                // exists in r187 SSRPass (grep-verified silent no-ops).
-                this.ssrPass.thickness = 1.5;
-                this.ssrPass.maxDistance = isMobile ? 50.0 : 80.0; // Pull in on mobile
-                this.ssrPass.distanceAttenuation = true;
-                this.composer.addPass(this.ssrPass);
-            } catch (e) { /* SSR optional — bloom chain still valid */ }
+            // v4.365: SSR is ultra-only on mobile. The draw-call audit
+            // measured SSR+GTAO's depth/normal scene re-renders at ~1.4k
+            // calls (2,064 -> 635 with both off); high keeps GTAO and drops
+            // SSR to stay inside the 1,000-1,500 budget.
+            if (!isMobile) {
+                try {
+                    this.ssrPass = new SSRPass({ renderer, scene, camera, width: halfW, height: halfH });
+                    // v4.56: GTA SA DE mobile parity — half-res SSR on mobile High,
+                    // full-res on Ultra. resolutionScale 0.5 = half-res for performance.
+                    this.ssrPass.resolutionScale = isMobile ? 0.5 : 1.0;
+                    // v4.68: thickness/maxDistance are real SSRPass props synced to
+                    // shader uniforms; `strength`/`fade` assignments removed — neither
+                    // exists in r187 SSRPass (grep-verified silent no-ops).
+                    this.ssrPass.thickness = 1.5;
+                    this.ssrPass.maxDistance = isMobile ? 50.0 : 80.0; // Pull in on mobile
+                    this.ssrPass.distanceAttenuation = true;
+                    this.composer.addPass(this.ssrPass);
+                } catch (e) { /* SSR optional - bloom chain still valid */ }
+            }
 
             if (qo.postProcessing && this.useMSAA) {
                 // Ultra: Full-res GTAO
