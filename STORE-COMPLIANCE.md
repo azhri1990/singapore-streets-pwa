@@ -14,7 +14,7 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
   Basis: v4.361 shipped + verified headless (unit 182/182, build +
   APK exit 0, integration PASS 4.361/code 661, console probe CLEAN,
   4/4 CI success, remote HEAD `bb042f3` verified, APK SHA-256
-  `fa48e95c…e5b` hash-matched to `~/storage/shared/Download/`; refreshed same day to `d1dbe80e…7695` to include `privacy.html` in-app — same version 4.361/661, same signer cert); superseded by 4.363/663 `1c9c0521…b371` (combat raycast fix, same signer).
+  `fa48e95c…e5b` hash-matched to `~/storage/shared/Download/`; refreshed same day to `d1dbe80e…7695` to include `privacy.html` in-app — same version 4.361/661, same signer cert); superseded by 4.364/664 `48d94443…e180` (graphics improvements + offline boot check, same signer).
 - **Primaries cadence (same sign-off):** wire dated Singapore
   primaries as they land (DOS Nov CPI 23 Dec, LTA COE 23 Dec, CAAS
   Changi ~27 Dec, TEL5 26 Dec) — see `STORE-LIVEOPS.md`.
@@ -143,9 +143,12 @@ there that must survive into the store declarations:
 - `npm run test:unit` 196/196, `npm test` integration PASS, `npm run build` OK.
 - APK/AAB signer MD5 unchanged; `aapt2 dump badging` shows code/name/min/target
   as intended; SHA-256 recorded in this file (COMPARISON.md covers older builds).
-  Re-verified 2026-12-17 against the shipped 4.363 APK: 46,548,248 B,
-  SHA-256 `1c9c0521…b371`, versionCode 663 / versionName 4.363, minSdk 24 /
-  targetSdk 35, signer cert SHA-256 `fa2a9b2a…e0de` (matches the pinned cert).
+  Re-verified 2026-12-18 for the 4.364 release: APK 46,564,707 B,
+  SHA-256 `48d944439abb38555d28814a1adbc4ce59d1f8330a573b87fd872d54c349e180`,
+  versionCode 664 / versionName 4.364, minSdk 24 / targetSdk 35, signer cert
+  SHA-256 `fa2a9b2a…e0de` (unchanged from 4.363); AAB `base.aab` 46,028,063 B,
+  SHA-256 `4074fbe36fd1705505ac2d4cc03f6d75896d15af2a5329dab9a84033b0feadd8`
+  (unsigned bundle, Play App Signing signs at upload).
 - Console probe CLEAN (`tools/console-probe.mjs --strict`, re-run 2026-12-17:
   0 gating console/network findings).
 - PWA boots offline after one controlled load (`tools/offline-check.mjs` →
