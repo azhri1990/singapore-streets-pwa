@@ -26,6 +26,8 @@ const CHROME = process.env.CHROME_BIN || '/data/data/com.termux/files/home/.cach
 const STRICT = process.argv.includes('--strict');
 const DURATION = parseInt((process.argv.find(a => a.startsWith('--duration=')) || '').split('=')[1] || '25000', 10);
 const SCREENSHOT = (process.argv.find(a => a.startsWith('--screenshot=')) || '').split('=')[1] || '';
+// Optional one-shot expression evaluated after the soak (e.g. renderer stats).
+const EVAL = (process.argv.find(a => a.startsWith('--eval=')) || '').slice('--eval='.length);
 const URL_ARG = process.argv.find(a => a.startsWith('http')) || `http://127.0.0.1:${process.env.PROBE_PORT || '8907'}/`;
 const CDP_PORT = 10000 + (Date.now() % 20000); // unique: stale chromes squat fixed ports
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.mp3': 'audio/mpeg', '.webp': 'image/webp' };
@@ -130,6 +132,11 @@ await new Promise(r => setTimeout(r, DURATION));
 // So they are reported as a separate non-gating category; anything else gates.
 const isBlobDecode = f => /Couldn't load texture blob:|\[fetch-fail\].*blob:|\[cib-fail\].*webp/.test(f);
 const preShot = findings.length;
+if (EVAL) {
+  const res = await send('Runtime.evaluate', { expression: EVAL, returnByValue: true, awaitPromise: true });
+  const v = res.result?.result;
+  console.log('EVAL RESULT:', JSON.stringify(v?.value !== undefined ? v.value : (v?.description || 'undefined')));
+}
 if (SCREENSHOT) {
   try {
     const shot = await send('Page.captureScreenshot', { format: 'png', timeout: 90000 });
