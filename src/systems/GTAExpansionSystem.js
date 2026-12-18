@@ -518,9 +518,20 @@ export class GTAExpansionSystem {
             sand.material.roughness = 1;
             const waterTex = ProceduralTextures.water(71 + this.waterRects.indexOf(r) * 17);
             waterTex.repeat.set(6, 4);
+            const waterNormal = ProceduralTextures.normalFromTexture(waterTex, 1.0);
+            waterNormal.repeat.set(6, 4);
             this.waterTexture = waterTex;
-            const water = new THREE.Mesh(new THREE.BoxGeometry(r.hw * 2, 0.18, r.hd * 2),
-                new THREE.MeshStandardMaterial({ map: waterTex, color: 0x9fd8f2, transparent: true, opacity: 0.82, roughness: 0.12, metalness: 0.1, envMapIntensity: 1.6 }));
+            // v4.365: animated normal-mapped water with clearcoat. A planar
+            // Reflector would double the scene's draw calls per water body,
+            // so the ripple is a scrolling normal map over the env reflection.
+            const waterMat = new THREE.MeshPhysicalMaterial({
+                map: waterTex, color: 0x9fd8f2, transparent: true, opacity: 0.82,
+                roughness: 0.12, metalness: 0.1, envMapIntensity: 1.6,
+                normalMap: waterNormal, normalScale: new THREE.Vector2(0.7, 0.7),
+                clearcoat: 1.0, clearcoatRoughness: 0.08,
+            });
+            (this.waterMaterials = this.waterMaterials || []).push(waterMat);
+            const water = new THREE.Mesh(new THREE.BoxGeometry(r.hw * 2, 0.18, r.hd * 2), waterMat);
             water.name = 'ExpansionWater';
             water.position.set(r.x, 0.45, r.z);
             water.receiveShadow = true;
@@ -10836,6 +10847,15 @@ export class GTAExpansionSystem {
 
     update(dt = 1 / 60) {
         this._simNowMs = (this._simNowMs || 0) + Math.min((dt || 0) * 1000, 250); // v4.175 sim-time (minigames)
+        // Animated water: scrolling normal map = moving ripples, no extra pass.
+        if (this.waterMaterials && this.waterMaterials.length) {
+            this._waterTime = (this._waterTime || 0) + Math.min(dt || 0, 0.25);
+            const wt = this._waterTime;
+            for (const m of this.waterMaterials) {
+                if (m.map) m.map.offset.set(wt * 0.015, wt * 0.008);
+                if (m.normalMap) m.normalMap.offset.set(-wt * 0.02, wt * 0.012);
+            }
+        }
         if (!this.player) return;
         this._updateCutscene(dt);
         this._updateClimb(dt);
