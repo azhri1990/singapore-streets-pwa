@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T23:27:08+08:00",
+  "generatedAt": "2026-12-18T11:54:16+08:00",
   "source": "tools/primary/probe_pending.py",
   "pending": [
     "dos.cpi",
@@ -20,8 +20,8 @@
       "key": "lta.coe",
       "liveValue": 128790,
       "unit": "SGD",
-      "asOf": "2026-12-09",
-      "ref": "LTA OneMotoring COE open bidding"
+      "asOf": "2026-12",
+      "ref": "LTA COE via data.gov.sg COE Bidding Results / Prices"
     },
     {
       "key": "caas.changi",

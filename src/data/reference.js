@@ -25,9 +25,11 @@ export const REFERENCE = {
         statePath: ['transport', 'coe_category_a'],
         value: 128790,
         unit: 'SGD',
-        asOf: '2026-12-09',
+        // Month granularity: the official dataset is keyed by exercise month
+        // (data.gov.sg), not by exercise date.
+        asOf: '2026-12',
         target: '2026-12-23',
         due: '2026-12-23',
-        ref: 'LTA COE Category A, exercise ending 9 Dec 2026'
+        ref: 'LTA COE Category A, Dec 2026 1st exercise (data.gov.sg)'
     }
 };

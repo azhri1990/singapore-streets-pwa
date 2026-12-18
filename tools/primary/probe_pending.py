@@ -23,6 +23,7 @@ import os
 import re
 import sys
 import tempfile
+import urllib.parse
 import urllib.request
 from datetime import datetime
 from pathlib import Path
@@ -84,18 +85,33 @@ def probe_dos_cpi():
             'evidence': m.group(0)[:120] if m else 'pattern not found'}
 
 
+COE_DATASET = 'd_69b3380ad7e51aff3a7dcc84eba52b8a'  # data.gov.sg: COE Bidding Results / Prices
+
+
 def probe_coe():
-    text = strip(fetch('https://onemotoring.lta.gov.sg/content/onemotoring/home/'
-                       'buying/coe-open-bidding.html'))
-    m = re.search(r'Open Bidding Exercise has ended on\s+(\d{2}/\d{2}/\d{4})', text)
-    latest = m.group(1) if m else None
-    qp = re.search(r'Category Quota QP\(\$\)\s+A\s+[A-Z\- ]+?(\d+)\s+(\d+)\s+B', text)
-    return {'latest_exercise': latest, 'latest_exercise_iso': iso_date(latest),
-            'cat_a_quota': int(qp.group(1)) if qp else None,
-            'cat_a_qp': int(qp.group(2)) if qp else None,
-            'pending': latest != '23/12/2026',
-            'evidence': (m.group(0) + (f' | Cat A quota/QP: {qp.group(1)}/{qp.group(2)}' if qp else ''))
-                          if m else 'pattern not found'}
+    # Official open-data API instead of scraping OneMotoring: the COE page is
+    # client-rendered for non-Singapore IPs, so the GitHub nightly saw the
+    # site shell and no evidence (2026-12-18 failed run).
+    params = urllib.parse.urlencode({
+        'resource_id': COE_DATASET,
+        'limit': '1',
+        'sort': '_id desc',
+        'filters': '{"vehicle_class":"Category A"}',
+    })
+    data = json.loads(fetch('https://data.gov.sg/api/action/datastore_search?' + params))
+    records = data.get('result', {}).get('records') or []
+    if not records:
+        return {'status': 'unparsed', 'evidence': 'no Category A record'}
+    rec = records[0]
+    month = rec.get('month') or ''
+    return {'latest_month': month, 'bidding_no': rec.get('bidding_no'),
+            'cat_a_quota': int(rec.get('quota') or 0),
+            'cat_a_qp': int(rec.get('premium') or 0),
+            # Informational only: the strict gate compares the fixture value
+            # against src/data/reference.js.
+            'pending': month < '2027-01',
+            'evidence': 'data.gov.sg COE %s exercise %s: Cat A quota %s QP %s' % (
+                month, rec.get('bidding_no'), rec.get('quota'), rec.get('premium'))}
 
 
 def probe_caas():
@@ -142,10 +158,10 @@ def build_fixture(report):
         pending.append('dos.cpi')
 
     coe = report.get('lta_coe', {})
-    if coe.get('latest_exercise_iso') and coe.get('cat_a_qp') is not None:
+    if coe.get('latest_month') and coe.get('cat_a_qp') is not None:
         evidence.append({'key': 'lta.coe', 'liveValue': coe['cat_a_qp'], 'unit': 'SGD',
-                         'asOf': coe['latest_exercise_iso'],
-                         'ref': 'LTA OneMotoring COE open bidding'})
+                         'asOf': coe['latest_month'],
+                         'ref': 'LTA COE via data.gov.sg COE Bidding Results / Prices'})
     if coe.get('pending', True):
         pending.append('lta.coe')
 
