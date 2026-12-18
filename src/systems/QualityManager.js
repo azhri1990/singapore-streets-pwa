@@ -58,7 +58,11 @@ export class QualityManager {
       // v4.202 GTA7-exact graphics: direct rendering, NO post chain on any
       // tier (GTA7 has no EffectComposer). Dynamic-res governor still sheds
       // DPR first to maintain 30 FPS.
-      postProcessing: false,
+      // v4.364: producer decision to light up the already-implemented chain
+      // (bloom, SSR, GTAO, contact shadows, TAA, volumetric fog) on high/ultra
+      // for a visible quality jump; low/mid stay direct. Dropping back to mid
+      // is the user-facing way to disable it.
+      postProcessing: true,
       ssao: false,
       fog: true,
       fpsCap: 30,
@@ -69,6 +73,7 @@ export class QualityManager {
     },
     // Desktop-class preset (never auto-selected on mobile): 4K shadows.
     // v4.202: direct-rendered like every GTA7 tier (no post chain).
+    // v4.364: post chain enabled (see the high-tier note).
     ultra: {
       dpr: 2,
       shadows: true,
@@ -76,7 +81,7 @@ export class QualityManager {
       antialias: true,
       pbr: true,
       particles: true,
-      postProcessing: false,
+      postProcessing: true,
       ssao: false,
       fog: true,
       fpsCap: 60,

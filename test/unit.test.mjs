@@ -90,12 +90,14 @@ test('quality presets: SA-mobile 30 lock, ultra desktop 60', () => {
   assert.equal(QualityManager.PRESETS.ultra.fpsCap, 60);
   // v4.50: high preset enables postProcessing (TAA, GTAO, contact shadows,
   // volumetric fog) for realistic look; dynamic-res governor sheds DPR to keep 30 FPS.
-  assert.equal(QualityManager.PRESETS.high.postProcessing, false, 'v4.202 GTA7-exact: direct rendering, no post chain');
+  assert.equal(QualityManager.PRESETS.high.postProcessing, true, 'v4.364: post chain enabled on high');
   assert.equal(QualityManager.PRESETS.low.aniso, 2);
   assert.equal(QualityManager.PRESETS.mid.aniso, 4);
   assert.equal(QualityManager.PRESETS.high.aniso, 8);
   assert.equal(QualityManager.PRESETS.ultra.aniso, 16);
-  assert.equal(QualityManager.PRESETS.ultra.postProcessing, false, 'v4.202 GTA7-exact: ultra also direct');
+  assert.equal(QualityManager.PRESETS.ultra.postProcessing, true, 'v4.364: post chain enabled on ultra');
+  assert.equal(QualityManager.PRESETS.low.postProcessing, false, 'low stays direct');
+  assert.equal(QualityManager.PRESETS.mid.postProcessing, false, 'mid stays direct');
   assert.equal(QualityManager.PRESETS.high.shadowMapSize, 2048, 'v4.364: high-tier shadow map doubled');
   assert.equal(QualityManager.PRESETS.high.pbr, true);
 });
