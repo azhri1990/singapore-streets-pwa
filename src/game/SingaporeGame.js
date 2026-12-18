@@ -70,6 +70,7 @@ import { ActionInput } from '../systems/ActionInput.js';
 import { ArcadeVehicleController } from '../systems/ArcadeVehicleController.js';
 import { DrivingHUD } from '../systems/DrivingHUD.js';
 import { VehicleFuelSystem } from '../systems/VehicleFuelSystem.js';
+import { SideJobsSystem } from '../systems/SideJobsSystem.js';
 import { GTAStandardSystem } from '../systems/GTAStandardSystem.js';
 import { GTAExpansionSystem } from '../systems/GTAExpansionSystem.js';
 import { GTAVISystems } from '../systems/GTAVISystems.js';
@@ -336,6 +337,7 @@ export class SingaporeGame {
         this.arcadeVehicleController = new ArcadeVehicleController(this);
         this.drivingHUD = new DrivingHUD(this);
         this.vehicleFuelSystem = new VehicleFuelSystem(this); // v4.251 GTA VI fuel gauge
+        this.sideJobsSystem = new SideJobsSystem(this); // v4.366 GTA SA-style vehicle side jobs
         this.enhancedVehiclePhysics = new EnhancedVehiclePhysics(this.world);
         // v4.133: NPCPathfinding not constructed (zero consumers; its
         // 100x100 grid graph of 10k nodes was built every boot for
@@ -1931,6 +1933,9 @@ export class SingaporeGame {
         }
         if (this.vehicleFuelSystem) {
             this.vehicleFuelSystem.update(cappedDelta);
+        }
+        if (this.sideJobsSystem) {
+            this.sideJobsSystem.update(cappedDelta);
         }
 
         // Update desktop controls

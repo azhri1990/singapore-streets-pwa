@@ -20,6 +20,11 @@ gaps were worked on; assumptions that failed the check were reverted.
 | Water | Animated normal map + clearcoat, verified in-game | **Partial** |
 | Shadow cascades | CSM implemented via the official addon (`?csm=1`, unit-proven, opt-in) | **Narrowed** |
 | Offline / no-account play | Automated offline boot check PASS | **Project is ahead** |
+| Side-job missions (taxi/paramedic/fire/pizza/pimp) | No gameplay existed for job vehicles - only vehicles and narration roles | **Closed for 4 jobs in v4.366**: `SideJobsSystem` (taxi, paramedic, firefighter, pizza) with pickup/drop-off legs, level pay curve, HUD, 3D marker, cooldown; 3 unit tests + in-game probe CLEAN |
+| Girlfriends / dating | `grep` finds no relationship system | **Open** - content-scale |
+| Impound | No system | **Open** - small slice |
+| Driving / flight school | No system | **Open** |
+| Burglary missions | Only a random-event mention | **Open** |
 
 ## True remaining gaps (not closable by a code slice)
 | Gap | Why it stays open | What would close it |

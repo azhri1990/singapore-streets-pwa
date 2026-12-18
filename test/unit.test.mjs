@@ -26,6 +26,7 @@ import { ParticleEffectsSystem, SkidMarks } from '../src/improvements/ParticleEf
 import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem } from '../src/systems/SaveSystem.js';
+import { SIDE_JOBS, jobForVehicleType, sideJobLegSeconds, sideJobPay, sideJobPointAt, SideJobsSystem, SIDE_JOB_COMPLETION_BONUS } from '../src/systems/SideJobsSystem.js';
 import { CharacterCustomization } from '../src/systems/CharacterCustomization.js';
 import { ActionInput } from '../src/systems/ActionInput.js';
 import { ControllerSupport } from '../src/improvements/ControllerSupport.js';
@@ -4020,4 +4021,81 @@ test('Combat raycast sets raycaster.camera before intersect (matrixWorld TypeErr
   const hitIdx = cs.indexOf('intersectObjects(this.game.scene.children');
   assert.ok(camIdx > 0, 'raycaster.camera assigned');
   assert.ok(hitIdx > camIdx, 'camera assigned before intersectObjects');
+});
+test('Side jobs: vehicle mapping, pay curve and deterministic routing (v4.366)', () => {
+  assert.equal(jobForVehicleType('singaporeTaxi')?.id, 'taxi');
+  assert.equal(jobForVehicleType('singaporeAmbulance')?.id, 'paramedic');
+  assert.equal(jobForVehicleType('fireTruckMini')?.id, 'firefighter');
+  assert.equal(jobForVehicleType('scooter')?.id, 'pizza');
+  assert.equal(jobForVehicleType('sportsCar'), null, 'non-job vehicle has no job');
+  assert.equal(jobForVehicleType(null), null);
+  // Timer shrinks per level and floors at 35 s.
+  assert.equal(sideJobLegSeconds(1), 75);
+  assert.equal(sideJobLegSeconds(2), 67);
+  assert.ok(sideJobLegSeconds(99) >= 35, 'leg timer floor');
+  // Pay rises with level, nothing for an unknown job.
+  assert.equal(sideJobPay('taxi', 1), 40);
+  assert.equal(sideJobPay('taxi', 3), 120);
+  assert.equal(sideJobPay('nope', 1), 0);
+  // Deterministic point pick that never repeats the previous one.
+  const a = sideJobPointAt(0);
+  assert.deepEqual(sideJobPointAt(0), a, 'same index, same point');
+  assert.notDeepEqual(sideJobPointAt(0, a), a, 'skips the from point');
+});
+
+test('Side job loop: enter taxi, run a fare, fail on exit, cooldown (v4.366)', () => {
+  const vehicle = { userData: { type: 'singaporeTaxi' } };
+  const game = {
+    player: { isInVehicle: true, currentVehicle: vehicle, position: new THREE.Vector3(0, 0, 0), money: 0 },
+    scene: new THREE.Scene(),
+    showNotification: () => {},
+  };
+  const sys = new SideJobsSystem(game);
+  sys.update(0.016);
+  assert.ok(sys.active, 'job starts on entering a job vehicle');
+  assert.equal(sys.active.id, 'taxi');
+  assert.equal(sys.active.leg, 'pickup');
+  // Drive to the pickup.
+  game.player.position.set(sys.active.target.x, 0, sys.active.target.z);
+  sys.update(0.016);
+  assert.equal(sys.active.leg, 'dropoff', 'pickup reached -> drop-off leg');
+  // Drive to the drop-off: fare paid, level advanced.
+  game.player.position.set(sys.active.target.x, 0, sys.active.target.z);
+  sys.update(0.016);
+  assert.equal(game.player.money, sideJobPay('taxi', 1), 'fare paid');
+  assert.equal(sys.active.level, 2, 'level advanced');
+  assert.equal(sys.active.leg, 'pickup', 'next pickup assigned');
+  // Leaving the vehicle ends the job.
+  game.player.isInVehicle = false;
+  sys.update(0.016);
+  assert.equal(sys.active, null, 'job ends when the vehicle is left');
+  // Cooldown blocks an instant restart in the same vehicle.
+  game.player.isInVehicle = true;
+  sys.update(0.016);
+  assert.equal(sys.active, null, 'cooldown after job end');
+  sys.update(10);
+  sys.update(0.016);
+  assert.ok(sys.active, 'job restarts after the cooldown');
+  // Timeout ends the job too.
+  sys.active.timeLeft = 0.01;
+  sys.update(0.02);
+  assert.equal(sys.active, null, 'out-of-time ends the job');
+});
+
+test('Side job completion pays the bonus after the last level (v4.366)', () => {
+  const vehicle = { userData: { type: 'singaporeAmbulance' } };
+  const game = {
+    player: { isInVehicle: true, currentVehicle: vehicle, position: new THREE.Vector3(0, 0, 0), money: 0 },
+    scene: new THREE.Scene(),
+  };
+  const sys = new SideJobsSystem(game);
+  sys.update(0.016);
+  assert.ok(sys.active);
+  sys.active.level = 5; // last level
+  sys.active.leg = 'dropoff';
+  const before = game.player.money;
+  game.player.position.set(sys.active.target.x, 0, sys.active.target.z);
+  sys.update(0.016);
+  assert.equal(sys.active, null, 'job finished at the last level');
+  assert.equal(game.player.money, before + sideJobPay('paramedic', 5) + SIDE_JOB_COMPLETION_BONUS, 'final pay + bonus');
 });
