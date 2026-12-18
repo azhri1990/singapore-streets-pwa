@@ -83,8 +83,14 @@ export class HDBBuildingGenerator {
             color: 0x9fc3dd,
             roughness: 0.35,
             metalness: 0.2,
-            envMapIntensity: 0.9
+            envMapIntensity: 0.9,
+            // v4.364: lit windows at night driven by the existing nightGlow
+            // loop (GraphicsUpgradeSystem sets emissiveIntensity = nightF*1.6,
+            // so it is 0 by day). Window-only mesh: no facade glow.
+            emissive: new THREE.Color(0xffd9a0),
+            emissiveIntensity: 0
         });
+        windowMat.userData.nightGlow = true;
 
         const windowSize = 1.0;
         const windowSpacing = 1.8;
@@ -195,7 +201,8 @@ export class HDBBuildingGenerator {
         group.add(main);
 
         const windowGeo = new THREE.PlaneGeometry(width * 0.8, 2);
-        const windowMat = new THREE.MeshStandardMaterial({ color: 0xBFD6E8, roughness: 0.3, metalness: 0.2, envMapIntensity: 0.5 });
+        const windowMat = new THREE.MeshStandardMaterial({ color: 0xBFD6E8, roughness: 0.3, metalness: 0.2, envMapIntensity: 0.5, emissive: new THREE.Color(0xffd9a0), emissiveIntensity: 0 });
+        windowMat.userData.nightGlow = true;
         const window = new THREE.Mesh(windowGeo, windowMat);
         window.position.set(0, 2, depth / 2 + 0.01);
         window.rotation.y = -Math.PI / 2;

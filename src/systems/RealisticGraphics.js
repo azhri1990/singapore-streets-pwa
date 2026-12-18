@@ -764,9 +764,9 @@ export class RealisticGraphics {
         const quality = this.game.qualityManager?.get() || {};
         // v4.349 (ART audit): the old gate (postProcessing||ssao) is false on
         // EVERY preset since v4.202 direct rendering - this batcher was a
-        // permanent no-op. New gate: runs on mid/high/ultra (tier != low;
-        // undefined tier in tests/mocks proceeds).
-        if (this.game.qualityManager?.quality === 'low') return;
+        // permanent no-op. v4.364: runs on every tier including low - the low
+        // exclusion left the weakest devices with the most draw calls, and
+        // low has no shadow pass to pay for the batched casters.
 
         // Group meshes by material (shared material = same BatchedMesh)
         const materialGroups = new Map();
