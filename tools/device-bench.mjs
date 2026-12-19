@@ -88,18 +88,19 @@ const WATCHER_JS = `(function () {
       var kd = function (code) { window.dispatchEvent(new KeyboardEvent('keydown', { code: code, key: code.replace('Key','').toLowerCase(), bubbles: true })); };
       var ku = function (code) { window.dispatchEvent(new KeyboardEvent('keyup', { code: code, key: code.replace('Key','').toLowerCase(), bubbles: true })); };
       // Chrome throttles rAF for hidden tabs / sleeping screens. Wait until the
-      // page is visible AND the frame times are real (not a 500 ms throttle
-      // plateau) before measuring; give up and report rather than lie.
+      // page is visible AND the frame times are real (not a throttle plateau)
+      // before measuring; give up and report rather than lie.
       var settleT0 = Date.now();
+      var lastStage = 0;
       (function waitSettled() {
         keepAwake();
         var hidden = document.visibilityState !== 'visible';
         var s = null;
         try { s = g.getPerfStats(); } catch (e) {}
-        var throttled = !s || s.samples < 20 || (s.p50Ms >= 400 && s.p95Ms >= 400);
+        var throttled = !s || s.samples < 20 || (s.fps || 0) < 15 || (s.p50Ms || 0) > 100;
         if (hidden || throttled) {
-          if (Date.now() - settleT0 > 120000) { stage('settle-timeout', { hidden: hidden, samples: s && s.samples, p50: s && s.p50Ms, wake: !!wakeLock }); return; }
-          if (Date.now() - settleT0 < 5000 || (Date.now() - settleT0) % 20000 < 2500) stage('waiting-settled', { hidden: hidden, samples: s && s.samples, p50: s && s.p50Ms, wake: !!wakeLock });
+          if (Date.now() - settleT0 > 600000) { stage('settle-timeout', { hidden: hidden, samples: s && s.samples, p50: s && s.p50Ms, fps: s && s.fps, wake: !!wakeLock }); return; }
+          if (Date.now() - lastStage > 10000) { lastStage = Date.now(); stage('waiting-settled', { hidden: hidden, samples: s && s.samples, p50: s && s.p50Ms, fps: s && s.fps, wake: !!wakeLock }); }
           return setTimeout(waitSettled, 2500);
         }
         stage('settled', { p50: s.p50Ms, fps: s.fps, wake: !!wakeLock });
