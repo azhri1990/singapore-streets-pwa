@@ -328,6 +328,13 @@ export class GTAVISystems {
         this.stats = { robberies: 0, vehiclesScanned: 0, carsRegistered: 0, fenceSales: 0, taxiFares: 0 };
         this._smokeSprites = [];
         this._smokeTimer = 0;
+        // v4.384: perf auto-report to a dev listener on the Termux loopback
+        // (tools/device-bench.mjs). Silent no-op when nothing is listening;
+        // backs off exponentially after failures so a normal install pays
+        // one refused fetch, then one attempt per 10 min at most.
+        this._autoBenchAt = 20; // first attempt 20 s of sim time after boot
+        this._autoBenchBackoff = 60;
+        this._autoBenchOk = false;
         this._radioCtx = null;
         this._radioGain = null;
         this._radioOn = false;
@@ -3143,8 +3150,25 @@ export class GTAVISystems {
         }
     }
 
+    // v4.384: perf auto-report tick (see _autoBenchAt in the constructor).
+    _postBench(json) { return postBenchStats(json); }
+    _autoBenchTick(dt) {
+        this._autoBenchT = (this._autoBenchT || 0) + (dt || 0);
+        if (this._autoBenchT < this._autoBenchAt) return;
+        this._autoBenchT = 0;
+        let json = '';
+        try { const s = this.game?.getPerfStats?.(); if (s) json = JSON.stringify(s); } catch (e) { /* ignore */ }
+        if (!json) return;
+        this._postBench(json).then((ok) => {
+            if (ok) { this._autoBenchOk = true; this._autoBenchBackoff = 60; }
+            else { this._autoBenchBackoff = Math.min(this._autoBenchBackoff * 2, 600); }
+            this._autoBenchAt = this._autoBenchBackoff;
+        });
+    }
+
     update(dt = 1 / 60) {
         this._simNowMs = (this._simNowMs || 0) + Math.min((dt || 0) * 1000, 250); // v4.173 sim-time (pauses when hidden; was Date.now())
+        this._autoBenchTick?.(dt); // v4.384: perf auto-report when a Termux listener is present
         if (!this.player) return;
         if (this.focusActive) {
             this.focus = Math.max(0, this.focus - dt * 30);

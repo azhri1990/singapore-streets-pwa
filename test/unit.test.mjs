@@ -4410,3 +4410,27 @@ test('postBenchStats reports to the loopback listener and never throws (v4.383)'
   // empty input never calls fetch
   assert.equal(await postBenchStats('', okFetch), false);
 });
+test('perf auto-report backs off on failure and resets on success (v4.384)', async () => {
+  const gv = Object.create(GTAVISystems.prototype);
+  const sent = [];
+  let ok = false;
+  gv.game = { getPerfStats: () => ({ fps: 30, calls: 500 }) };
+  gv._postBench = (json) => { sent.push(json); return Promise.resolve(ok); };
+  gv._autoBenchAt = 10; gv._autoBenchBackoff = 60; gv._autoBenchT = 0;
+  gv._autoBenchTick(9); // not yet due
+  assert.equal(sent.length, 0, 'waits for the first window');
+  gv._autoBenchTick(2); // due -> sends, fails -> backoff doubles
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(sent.length, 1, 'sends when due');
+  assert.equal(gv._autoBenchAt, 120, 'failure doubles the backoff');
+  ok = true;
+  gv._autoBenchTick(gv._autoBenchAt); // due again -> succeeds -> resets
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(sent.length, 2);
+  assert.equal(gv._autoBenchAt, 60, 'success resets to the 60 s cadence');
+  ok = false;
+  gv._autoBenchBackoff = 600;
+  gv._autoBenchTick(gv._autoBenchAt);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(gv._autoBenchAt, 600, 'backoff is capped at 10 min');
+});
