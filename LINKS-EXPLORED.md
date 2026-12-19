@@ -24,6 +24,26 @@ Play apps: the only real integration point is a pattern, not code.
 | `com.tcl.browser` | TCL BrowseHere TV browser | Not applicable (Android TV browser). |
 | `https://f-droid.org/packages/zed.rainxch.githubstore` | Komi Store (open-source GitHub-release app catalog) | Open source (Apache-2.0). Relevant pattern: update channel - already covered by the in-app update checker reading version.json. |
 
+## Large Play Store batch (2026-12-20)
+
+~90 Play Store links were shared in one message. They are almost all closed
+apps from these families: AI chat assistants (Mistral, MiniMax, Kimi, Qwen,
+Cici, Venice, Sider, Speechify, Tripo 3D...), video players and streaming
+services (VLC, Jellyfin, Crunchyroll, Disney+, Max, TIDAL, Apple TV, WeTV,
+iQIYI, Megogo, VivaMax/VivaOne, Hayu, OSN+, Canal+, JustWatch, Letterboxd,
+Dropout...), video/photo editors (Alight Motion, NodeVideo, AirBrush, Stop
+Motion Studio, PRISM Live), productivity (XMind, SimpleMind, Deepstash,
+ManaBox, Replit, Base44), IPTV players (implayer, Zen IPTV) and gaming
+(Bikii, JoyArk, Backbone, GearUP).
+
+Only two are open source: `org.videolan.vlc` (GPL) and
+`org.jellyfin.mobile` (GPL). Neither offers code this game needs - the PWA
+already plays its own media through the browser stack - so nothing from the
+batch was merged. Several are direct competitors of features the game
+already ships (IPTV in the Others tab, radio stations in the Music tab,
+photo spots, mission studio); the catalog is kept as a reference of what
+the user likes rather than as code sources.
+
 Note: the WebView inside the APK can reach a Termux listener on
 127.0.0.1 (see tools/device-bench.mjs), which is how real device numbers are
 collected without adb.
