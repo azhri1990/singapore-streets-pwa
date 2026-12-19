@@ -2,6 +2,18 @@ import * as THREE from 'three';
 import { placePropAt, placeExteriorDressing } from '../improvements/GltfHeroVehicles.js';
 
 /**
+ * v4.372: GTA SA's collectible sets, generalized from the single orchid
+ * set. Each set spawns `count` spinning pickups on a deterministic
+ * scatter; collecting pays `reward` and bumps the city reputation.
+ */
+export const COLLECTIBLE_SETS = [
+    { id: 'orchid', icon: '🌺', label: 'Golden Orchid', count: 20, color: 0xffc107, emissive: 0xff9800, reward: 25, geo: () => new THREE.OctahedronGeometry(0.65) },
+    { id: 'oyster', icon: '🦪', label: 'Oyster', count: 12, color: 0xe2e8f0, emissive: 0x64748b, reward: 40, geo: () => new THREE.SphereGeometry(0.5, 10, 8) },
+    { id: 'horseshoe', icon: '🧲', label: 'Horseshoe', count: 10, color: 0xf2c94c, emissive: 0xb45309, reward: 50, geo: () => new THREE.TorusGeometry(0.5, 0.16, 8, 16) },
+    { id: 'snapshot', icon: '📸', label: 'Snapshot', count: 8, color: 0x38bdf8, emissive: 0x0369a1, reward: 60, geo: () => new THREE.PlaneGeometry(0.9, 0.7) },
+];
+
+/**
  * GTAStandardSystem — the classic GTA gameplay loop that was missing:
  *  - Health / armor / stamina (SA-style bars) + cash & Singapore clock HUD
  *  - Fall damage, crash damage
@@ -10,7 +22,7 @@ import { placePropAt, placeExteriorDressing } from '../improvements/GltfHeroVehi
  *  - Pay'n Spray garages: repair + respray + clear wanted for SGD 50
  *  - Safehouse with a real enterable interior, garage vehicle storage, heal + save
  *  - Hospital heal ($50), police-station surrender (fine, clears wanted)
- *  - 20 Golden Orchid collectibles hidden around Singapore
+ *  - 20 Golden Orchid collectibles plus Oyster, Horseshoe and Snapshot sets hidden around Singapore
  */
 export class GTAStandardSystem {
     constructor(game) {
@@ -30,7 +42,7 @@ export class GTAStandardSystem {
         this.maxStamina = 100;
         this._baseRunSpeed = this.player?.runSpeed || 9;
 
-        this.stats = { wasted: 0, busted: 0, sprayCount: 0, safehouseVisits: 0, orchids: 0 };
+        this.stats = { wasted: 0, busted: 0, sprayCount: 0, safehouseVisits: 0, orchids: 0, oysters: 0, horseshoes: 0, snapshots: 0 };
         this.collectedOrchids = new Set();
         this.insideSafehouse = false;
         this.storedVehicle = null;
@@ -73,7 +85,7 @@ export class GTAStandardSystem {
             <div style="font-size:9px;font-weight:700;letter-spacing:.14em;color:#f2b0b0;margin-bottom:2px">HEALTH</div><div style="height:8px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-bottom:6px"><div id="gta-health" style="height:100%;width:100%;background:#e5484d"></div></div>
             <div style="font-size:9px;font-weight:700;letter-spacing:.14em;color:#a9c8ff;margin-bottom:2px">ARMOR</div><div style="height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-bottom:6px"><div id="gta-armor" style="height:100%;width:0%;background:#5ea8ff"></div></div>
             <div style="font-size:9px;font-weight:700;letter-spacing:.14em;color:#f2d492;margin-bottom:2px">STAMINA</div><div style="height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-bottom:8px"><div id="gta-stamina" style="height:100%;width:100%;background:#f2c94c"></div></div>
-            <div style="font-size:12px;color:#cfe0ef">🌺 Orchids: <span id="gta-orchids">0</span>/20</div>`;
+            <div style="font-size:12px;color:#cfe0ef">${COLLECTIBLE_SETS.map((s) => `${s.icon} <span id="gta-col-${s.id}">0</span>/${s.count}`).join(' · ')}</div>`;
         document.body.appendChild(hud);
         this.hud = hud;
         this.el = {
@@ -82,7 +94,7 @@ export class GTAStandardSystem {
             health: hud.querySelector('#gta-health'),
             armor: hud.querySelector('#gta-armor'),
             stamina: hud.querySelector('#gta-stamina'),
-            orchids: hud.querySelector('#gta-orchids'),
+            col: Object.fromEntries(COLLECTIBLE_SETS.map((s) => [s.id, hud.querySelector(`#gta-col-${s.id}`)])),
         };
 
         const prompt = document.createElement('button');
@@ -266,18 +278,31 @@ export class GTAStandardSystem {
     /* ---------------- Collectibles ---------------- */
 
     createCollectibles() {
-        this.orchids = [];
-        const mat = new THREE.MeshStandardMaterial({ color: 0xffc107, emissive: 0xff9800, emissiveIntensity: 1.6, roughness: 0.3 });
-        for (let i = 0; i < 20; i++) {
-            const x = Math.round(Math.sin(i * 12.9898) * 190);
-            const z = Math.round(Math.cos(i * 78.233) * 190);
-            const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.65), mat);
-            m.position.set(x, 1.3, z);
-            m.castShadow = true;
-            m.userData.orchidIndex = i;
-            this.scene.add(m);
-            this.orchids.push(m);
-        }
+        this.collectibles = {}; // set id -> [meshes]
+        this.collected = {};    // set id -> Set of indices
+        COLLECTIBLE_SETS.forEach((set, setIndex) => {
+            const mat = new THREE.MeshStandardMaterial({ color: set.color, emissive: set.emissive, emissiveIntensity: 1.6, roughness: 0.3 });
+            const geo = set.geo();
+            const list = [];
+            for (let i = 0; i < set.count; i++) {
+                // Seeded scatter unique per set (the orchid formula, offset).
+                const seed = setIndex * 1000 + i;
+                const x = Math.round(Math.sin(seed * 12.9898) * 190);
+                const z = Math.round(Math.cos(seed * 78.233) * 190);
+                const m = new THREE.Mesh(geo, mat);
+                m.position.set(x, 1.3, z);
+                m.castShadow = true;
+                m.userData.collectibleSet = set.id;
+                m.userData.collectibleIndex = i;
+                this.scene.add(m);
+                list.push(m);
+            }
+            this.collectibles[set.id] = list;
+            this.collected[set.id] = new Set();
+        });
+        // Legacy aliases (older code/saves refer to the orchid set directly).
+        this.orchids = this.collectibles.orchid;
+        this.collectedOrchids = this.collected.orchid;
     }
 
     /* ---------------- Helpers ---------------- */
@@ -579,18 +604,24 @@ export class GTAStandardSystem {
 
     _updateCollectibles() {
         const pos = this._pos();
-        for (const m of this.orchids) {
-            if (!m.visible) continue;
-            m.rotation.y += 0.04;
-            m.position.y = 1.3 + Math.sin(performance.now() / 400 + m.userData.orchidIndex) * 0.25;
-            if (this._dist2D(pos, m.position) < 2.2) {
-                m.visible = false;
-                this.collectedOrchids.add(m.userData.orchidIndex);
-                this.stats.orchids = this.collectedOrchids.size;
-                this._addMoney(25);
-                if (this.game.missionSystem) this.game.missionSystem.reputation = (this.game.missionSystem.reputation || 0) + 1;
-                this._notify('🌺 GOLDEN ORCHID', `${this.collectedOrchids.size}/20 found · +SGD 25`);
-                try { this.game.saveSystem?.save?.(); } catch { /* noop */ }
+        for (const set of COLLECTIBLE_SETS) {
+            const list = this.collectibles?.[set.id];
+            const got = this.collected?.[set.id];
+            if (!list || !got) continue;
+            for (const m of list) {
+                if (!m.visible) continue;
+                m.rotation.y += 0.04;
+                m.position.y = 1.3 + Math.sin(performance.now() / 400 + m.userData.collectibleIndex) * 0.25;
+                if (this._dist2D(pos, m.position) < 2.2) {
+                    m.visible = false;
+                    got.add(m.userData.collectibleIndex);
+                    this.stats[set.id === 'orchid' ? 'orchids' : set.id] = got.size;
+                    this._addMoney(set.reward);
+                    if (this.game.missionSystem) this.game.missionSystem.reputation = (this.game.missionSystem.reputation || 0) + 1;
+                    const complete = got.size >= set.count;
+                    this._notify(`${set.icon} ${set.label.toUpperCase()}`, `${got.size}/${set.count} found · +SGD ${set.reward}${complete ? ' · SET COMPLETE!' : ''}`);
+                    try { this.game.saveSystem?.save?.(); } catch { /* noop */ }
+                }
             }
         }
     }
@@ -617,7 +648,10 @@ export class GTAStandardSystem {
         this.el.health.style.background = hp > 50 ? '#e5484d' : hp > 25 ? '#f08c3c' : '#e03131';
         this.el.armor.style.width = Math.max(0, (p.armor || 0) / (p.maxArmor || 100) * 100) + '%';
         this.el.stamina.style.width = this.stamina + '%';
-        this.el.orchids.textContent = String(this.collectedOrchids.size);
+        for (const set of COLLECTIBLE_SETS) {
+            const el = this.el.col?.[set.id];
+            if (el) el.textContent = String(this.collected?.[set.id]?.size || 0);
+        }
         try {
             this.el.clock.textContent = new Intl.DateTimeFormat('en-SG', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Singapore' }).format(new Date()) + ' SGT · ' + this._stars() + '★';
         } catch { /* noop */ }
@@ -648,7 +682,8 @@ export class GTAStandardSystem {
             armor: this.player?.armor || 0,
             staminaMax: this.maxStamina,
             stats: { ...this.stats },
-            orchidsCollected: [...this.collectedOrchids],
+            collectiblesCollected: Object.fromEntries(COLLECTIBLE_SETS.map((s) => [s.id, [...(this.collected?.[s.id] || [])]])),
+            orchidsCollected: [...(this.collected?.orchid || [])],
         };
     }
 
@@ -659,11 +694,20 @@ export class GTAStandardSystem {
             if (typeof data.armor === 'number') this.player.armor = data.armor;
         }
         if (data.stats) this.stats = { ...this.stats, ...data.stats };
-        if (Array.isArray(data.orchidsCollected)) {
-            this.collectedOrchids = new Set(data.orchidsCollected);
-            this.stats.orchids = this.collectedOrchids.size;
-            for (const m of this.orchids) if (this.collectedOrchids.has(m.userData.orchidIndex)) m.visible = false;
+        if (data.collectiblesCollected && typeof data.collectiblesCollected === 'object') {
+            for (const set of COLLECTIBLE_SETS) {
+                const arr = data.collectiblesCollected[set.id];
+                if (!Array.isArray(arr)) continue;
+                this.collected[set.id] = new Set(arr);
+                for (const m of this.collectibles[set.id] || []) if (this.collected[set.id].has(m.userData.collectibleIndex)) m.visible = false;
+            }
+        } else if (Array.isArray(data.orchidsCollected)) {
+            // Legacy saves: orchids only.
+            this.collected.orchid = new Set(data.orchidsCollected);
+            for (const m of this.collectibles.orchid || []) if (this.collected.orchid.has(m.userData.collectibleIndex)) m.visible = false;
         }
+        for (const set of COLLECTIBLE_SETS) this.stats[set.id === 'orchid' ? 'orchids' : set.id] = this.collected[set.id]?.size || 0;
+        this.collectedOrchids = this.collected.orchid;
         this._updateHUD();
     }
 
@@ -673,6 +717,6 @@ export class GTAStandardSystem {
         this.promptEl?.remove();
         this.overlayEl?.remove();
         for (const c of this.policeCars || []) this.scene.remove(c);
-        for (const m of this.orchids || []) this.scene.remove(m);
+        for (const list of Object.values(this.collectibles || { orchid: this.orchids || [] })) for (const m of list) this.scene.remove(m);
     }
 }

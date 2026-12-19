@@ -14,7 +14,7 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
   Basis: v4.361 shipped + verified headless (unit 182/182, build +
   APK exit 0, integration PASS 4.361/code 661, console probe CLEAN,
   4/4 CI success, remote HEAD `bb042f3` verified, APK SHA-256
-  `fa48e95c…e5b` hash-matched to `~/storage/shared/Download/`; refreshed same day to `d1dbe80e…7695` to include `privacy.html` in-app — same version 4.361/661, same signer cert); superseded by 4.364/664 `48d94443…e180` (graphics improvements + offline boot check, same signer), then 4.365/665 `de87318e…5166`, then 4.366/666 `2e8b843f…5432` (side jobs), then 4.367/667 `1ca6f0b1…74b2` (impound), then 4.368/668 `68653bd9…67f6` (driving school), then 4.369/669 `612d91e0…3741` (jetpack), then 4.370/670 `3b22e660…f088` (Turf Club + hydraulics), then 4.371/671 `d3179940…888f` (flight school; same signer).
+  `fa48e95c…e5b` hash-matched to `~/storage/shared/Download/`; refreshed same day to `d1dbe80e…7695` to include `privacy.html` in-app — same version 4.361/661, same signer cert); superseded by 4.364/664 `48d94443…e180` (graphics improvements + offline boot check, same signer), then 4.365/665 `de87318e…5166`, then 4.366/666 `2e8b843f…5432` (side jobs), then 4.367/667 `1ca6f0b1…74b2` (impound), then 4.368/668 `68653bd9…67f6` (driving school), then 4.369/669 `612d91e0…3741` (jetpack), then 4.370/670 `3b22e660…f088` (Turf Club + hydraulics), then 4.371/671 `d3179940…888f` (flight school), then 4.372/672 `93bcfc59…7bf2` (collectible sets; same signer).
 - **Primaries cadence (same sign-off):** wire dated Singapore
   primaries as they land (DOS Nov CPI 23 Dec, LTA COE 23 Dec, CAAS
   Changi ~27 Dec, TEL5 26 Dec) — see `STORE-LIVEOPS.md`.
@@ -143,11 +143,11 @@ there that must survive into the store declarations:
 - `npm run test:unit` 204/204 (includes the strict live-data suite), `npm test` integration PASS, `npm run build` OK.
 - APK/AAB signer MD5 unchanged; `aapt2 dump badging` shows code/name/min/target
   as intended; SHA-256 recorded in this file (COMPARISON.md covers older builds).
-  Re-verified 2026-12-19 for the 4.371 release: APK 46,576,998 B,
-  SHA-256 `d31799401aa1b2bffdbc58d47f38c8879228cc9941e808a491cbe4a397d9888f`,
-  versionCode 671 / versionName 4.371, minSdk 24 / targetSdk 35, signer cert
-  SHA-256 `fa2a9b2a…e0de` (unchanged from 4.370); AAB `base.aab` 46,038,099 B,
-  SHA-256 `f7e8163d12a17bbb9f35ebf936f716c23bee8a5509b8ae12b2338bc356898b74`
+  Re-verified 2026-12-19 for the 4.372 release: APK 46,577,006 B,
+  SHA-256 `93bcfc591d09be6f68deb6aaaf24418b7abfb813b5cab675169c205acf157bf2`,
+  versionCode 672 / versionName 4.372, minSdk 24 / targetSdk 35, signer cert
+  SHA-256 `fa2a9b2a…e0de` (unchanged from 4.371); AAB `base.aab` 46,038,679 B,
+  SHA-256 `f25b2520ebcd8d386de7035ef0b2d8c4740d376f0bbf62be917148539a942b68`
   (unsigned bundle, Play App Signing signs at upload).
 - Console probe CLEAN (`tools/console-probe.mjs --strict`, re-run 2026-12-17:
   0 gating console/network findings).

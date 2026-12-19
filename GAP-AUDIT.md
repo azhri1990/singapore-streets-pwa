@@ -30,7 +30,7 @@ gaps were worked on; assumptions that failed the check were reverted.
 | Betting / horse racing | No betting shops or Inside Track (`betting` 0; casino has slots + blackjack only) | **Closed in v4.370**: Turf Club SG shop - 6 runners with odds, seeded reproducible races, pari-mutuel payout; pure race/payout helpers + unit test |
 | Billiards | `_renderPool` exists as a panel minigame | **Covered** (panel) |
 | BMX / triathlon | No BMX or triathlon events (`bmx`, `triathlon` 0) | **Open** |
-| Collectibles (oysters/horseshoes/snapshots) | Orchid collectibles exist; SA's other sets absent | **Partial** |
+| Collectibles (oysters/horseshoes/snapshots) | Orchid collectibles exist; SA's other sets absent | **Closed in v4.372**: `COLLECTIBLE_SETS` generalizes the orchid loop into 4 sets (orchid 20, oyster 12, horseshoe 10, snapshot 8) with per-set HUD, rewards and backward-compatible saves; unit test |
 | Trains / trams | Public transit present (MRT system + trams in the expansion) | **Covered** |
 | Gang wars / turf | `GangAISystem` + `SingaporeGangs` turf code | **Covered** |
 | Casino | Slots + blackjack panel games | **Covered** |
