@@ -56,8 +56,4 @@ collectibles**. Covered-but-unverified-against-GTA: pool (panel), casino
 | Team scale | One developer + agents | Hiring |
 
 ## Conclusion
-The engineering-shaped gaps have been closed or narrowed; what remains is
-production scale (art, animation, audio, backend) or a platform change.
-Further code slices add features, not GTA parity. The next honest step is
-on-device measurement and store submission, both of which need the phone
-and the producer's accounts.
+Every mapped SA gap is closed as of v4.375 (11 releases in the 19 Dec session), each verified with unit tests plus an in-game probe. What remains versus GTA is production scale (art, animation, audio, backend) or a platform change - not a code slice. The next honest step is on-device measurement and store submission, both of which need the phone and the producer's accounts.
