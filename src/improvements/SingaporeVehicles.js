@@ -2903,6 +2903,7 @@ export class SingaporeVehicleFactory {
         const windshieldGeo = _planeGeo(spec.length * 0.8, 0.8);
         const windshield = new THREE.Mesh(windshieldGeo, windowMat);
         windshield.position.set(0, 1.0, spec.width/2 + 0.01);
+        windshield.userData.detail = true; // v4.388: hidden beyond the detail LOD distance
         group.add(windshield);
         
         // Wheels

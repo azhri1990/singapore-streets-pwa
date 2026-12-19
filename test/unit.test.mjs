@@ -4452,11 +4452,14 @@ test('vehicle factory merges same-material part pairs (v4.385 draw-call cut)', (
   const w = SingaporeVehicleFactory.createVehicle('singaporeTaxi');
   assert.equal(w.children.find(o => o.name === 'TailLight').geometry, tails[0].geometry, 'merged tail geometry cached');
 });
-test('traffic detail LOD hides wheels beyond 90m (v4.386)', () => {
+test('traffic detail LOD hides wheels beyond 90m (v4.386, widened v4.388)', () => {
   const v = SingaporeVehicleFactory.createVehicle('singaporeTaxi');
-  const wheels = v.children.filter(o => o.userData?.detail);
+  const detail = v.children.filter(o => o.userData?.detail);
+  const wheels = detail.filter(o => o.geometry.type === 'CylinderGeometry');
   assert.ok(wheels.length >= 4, 'wheels tagged as detail meshes');
-  assert.ok(wheels.every(o => o.geometry.type === 'CylinderGeometry'), 'only wheels tagged');
+  assert.ok(detail.some(o => o.geometry.type === 'PlaneGeometry'), 'windshield tagged too (v4.388)');
+  assert.equal(detail.length, wheels.length + 1, 'nothing else tagged');
+  assert.ok(!v.children.find(o => o.name === 'IndicatorL').userData?.detail, 'animated indicators stay out');
   const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
   assert.ok(ai.includes('_detailVisible !== visD'), 'detail toggle is state-cached');
   assert.ok(ai.includes('pdL < 90'), '90m detail cull radius');
