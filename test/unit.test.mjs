@@ -31,6 +31,7 @@ import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS,
 import { TURF_RUNNERS, raceOrder, betPayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
 import { BURGLARY_ITEMS, NOISE_LIMIT, noiseAfter, isCaught, lootValue, burglaryOrder, bestItemIndex } from '../src/systems/Burglary.js';
+import { GIRLFRIENDS, DATE_ACTIONS, AFFECTION_MAX, LIKED_BONUS, affectionAfter, actionGain, isGirlfriend, rewardsCrossed, tierFor, GirlfriendsSystem } from '../src/systems/GirlfriendsSystem.js';
 import { CharacterCustomization } from '../src/systems/CharacterCustomization.js';
 import { ActionInput } from '../src/systems/ActionInput.js';
 import { ControllerSupport } from '../src/improvements/ControllerSupport.js';
@@ -4227,4 +4228,39 @@ test('Burglary core: noise model, loot value and seeded order (v4.373)', () => {
   assert.ok(!grabbed.has(best), 'best item is not already grabbed');
   const remaining = o1.filter((i) => !grabbed.has(i));
   assert.equal(BURGLARY_ITEMS[best].value, Math.max(...remaining.map((i) => BURGLARY_ITEMS[i].value)), 'picks the most valuable remaining');
+});
+test('Girlfriends: affection math, preference bonus and tier rewards (v4.374)', () => {
+  assert.equal(affectionAfter(95, 10), AFFECTION_MAX, 'clamped at max');
+  assert.equal(affectionAfter(5, -10), 0, 'clamped at zero');
+  assert.equal(actionGain('priya', 'flowers'), DATE_ACTIONS.flowers.gain + LIKED_BONUS, 'liked action bonus');
+  assert.equal(actionGain('priya', 'call'), DATE_ACTIONS.call.gain, 'unliked action base');
+  assert.equal(isGirlfriend(99), false);
+  assert.equal(isGirlfriend(100), true);
+  assert.deepEqual(rewardsCrossed(20, 30).map((r) => r.at), [25], 'only newly crossed tiers');
+  assert.deepEqual(rewardsCrossed(60, 100).map((r) => r.at), [100]);
+  assert.equal(tierFor(30)?.at, 25);
+  assert.equal(tierFor(0), null);
+});
+
+test('GirlfriendsSystem: paid actions, one-time tiers and persistence (v4.374)', () => {
+  const sys = new GirlfriendsSystem({});
+  assert.equal(sys.affectionOf('mei'), 0);
+  const res = sys.applyAction('mei', 'flowers', true);
+  assert.ok(res);
+  assert.equal(sys.affectionOf('mei'), DATE_ACTIONS.flowers.gain, 'mei likes dinner, not flowers');
+  const before = sys.affectionOf('mei');
+  assert.equal(sys.applyAction('mei', 'movie', false), null, 'cannot afford -> refused');
+  assert.equal(sys.affectionOf('mei'), before, 'no affection without paying');
+  // Reach 100: the final tier pays once, and gifts are refused afterwards.
+  sys.affection.mei = 95;
+  const max = sys.applyAction('mei', 'dinner', true); // liked: 10 + 6 -> 100 capped
+  assert.deepEqual(max.rewards.map((r) => r.at), [100]);
+  assert.ok(sys.isGirlfriend('mei'));
+  assert.equal(sys.applyAction('mei', 'flowers', true), null, 'maxed out refuses gifts');
+  // Persistence round-trip.
+  const sys2 = new GirlfriendsSystem({});
+  sys2.restore(sys.serialize());
+  assert.equal(sys2.affectionOf('mei'), AFFECTION_MAX);
+  sys2.restore({ affection: { mei: 9999 } });
+  assert.equal(sys2.affectionOf('mei'), AFFECTION_MAX, 'restore clamps');
 });

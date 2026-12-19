@@ -72,6 +72,7 @@ import { DrivingHUD } from '../systems/DrivingHUD.js';
 import { VehicleFuelSystem } from '../systems/VehicleFuelSystem.js';
 import { SideJobsSystem } from '../systems/SideJobsSystem.js';
 import { ImpoundSystem } from '../systems/ImpoundSystem.js';
+import { GirlfriendsSystem } from '../systems/GirlfriendsSystem.js';
 import { GTAStandardSystem } from '../systems/GTAStandardSystem.js';
 import { GTAExpansionSystem } from '../systems/GTAExpansionSystem.js';
 import { GTAVISystems } from '../systems/GTAVISystems.js';
@@ -326,6 +327,7 @@ export class SingaporeGame {
         this.gtaStandard = new GTAStandardSystem(this);
         this.gtaExpansion = new GTAExpansionSystem(this);
         this.gtaVI = new GTAVISystems(this);
+        this.girlfriendsSystem = new GirlfriendsSystem(this); // v4.374 dating
         this.graphicsUpgrade = new GraphicsUpgradeSystem(this);
         // Wire quality manager preset changes to graphics upgrade (volumetric fog, etc.)
         this.qualityManager.setPresetChangeCallback((preset) => {

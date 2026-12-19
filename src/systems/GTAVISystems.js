@@ -7,6 +7,7 @@ import { mrtStationsOpenNow } from './MRTTravelSystem.js'; // v4.210 Mission Stu
 import { HURRY_TIP, SKIP_SURCHARGE, rideFare, sharedRide, rideDurationSeconds, hurryRemaining, pickLine, DRIVER_LINES, PASSENGER_LINES } from './RydeMe.js'; // v4.253 RydeMe parity
 import { BUILTIN_PACKS, MAX_PACKS, installPack, removePack, parseInstalled, resolvePacks, radioStationsFrom, missionJobsFrom } from './ModPacks.js'; // v4.254 data-only mod packs
 import { SingaporeCurrentState } from './SingaporeCurrentState.js'; // v4.255 verified 2026 COE/petrol footer
+import { GIRLFRIENDS, DATE_ACTIONS, AFFECTION_MAX, tierFor, actionGain } from './GirlfriendsSystem.js'; // v4.374 dating
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -2435,6 +2436,7 @@ export class GTAVISystems {
             ['🎯 Missions', 'missions', `Story chain ${this._missionsDone || 0}/149`],
             ['🎬 Mission Studio', 'studio', 'Create & run your own jobs (DYOM-style)'],
             ['💼 Business', 'business', `Passive income · earned SGD ${Math.floor(this._bizEarnings || 0)}`],
+            ['💘 Dates', 'dates', 'Girlfriends & dating'],
         ];
         const body = `<div class="sg-app-grid">${apps.map(([label, key, sub]) => `<button data-app="${key}" class="sg-app"><span class="sg-app-label">${label}</span><span class="sg-app-sub">${sub}</span></button>`).join('')}</div>`
             + `<div class="sg-phone-wallet">Wallet: SGD ${Math.floor(this.player?.money || 0)} · Bank: SGD ${this.bank.checking} · Savings: SGD ${this.bank.savings}</div>`
@@ -2463,6 +2465,36 @@ export class GTAVISystems {
             else if (k === 'missions') this._renderMissions();
             else if (k === 'studio') this._renderStudio();
             else if (k === 'business') this._renderBusiness();
+            else if (k === 'dates') this._renderDates();
+        });
+    }
+
+    _renderDates(msg = '') {
+        const sys = this.game.girlfriendsSystem;
+        if (!sys) return;
+        const rows = GIRLFRIENDS.map((g) => {
+            const aff = sys.affectionOf(g.id);
+            const tier = tierFor(aff);
+            const actions = Object.entries(DATE_ACTIONS).map(([key, a]) => `<button data-date="${g.id}:${key}">${a.icon} ${a.label}${a.cost ? ` · SGD ${a.cost}` : ' · free'} · +${actionGain(g.id, key)}</button>`).join('');
+            return `<div style="margin-bottom:12px">
+                <b>${g.icon} ${g.name}</b>${sys.isGirlfriend(g.id) ? ' 💞' : ''} · ${aff}/${AFFECTION_MAX} · likes <b>${g.likes}</b>${tier ? ` · ${tier.label}` : ''}
+                <div style="height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin:4px 0 6px"><div style="height:100%;width:${aff}%;background:#ec4899"></div></div>
+                ${actions}
+            </div>`;
+        }).join('');
+        const bind = this._panel('💘 Dates', `<div style="margin-bottom:8px">Gifts and dates raise affection. Every tier pays once; 100 makes it official.</div>${rows}<div style="color:#fde68a">${msg}</div>`);
+        bind('[data-date]', (el) => {
+            const [id, action] = el.dataset.date.split(':');
+            const a = DATE_ACTIONS[action];
+            const canPay = a.cost === 0 || this._payWallet(a.cost);
+            const res = sys.applyAction(id, action, canPay);
+            if (!res) return this._renderDates(a.cost ? 'Not enough cash.' : 'She is already smitten.');
+            for (const r of res.rewards) {
+                this.player.money = (this.player.money || 0) + r.cash;
+                this._notify('💘 DATE MILESTONE', `${r.label} · +SGD ${r.cash}`);
+            }
+            this._save();
+            return this._renderDates(`+${res.gain} affection.`);
         });
     }
 

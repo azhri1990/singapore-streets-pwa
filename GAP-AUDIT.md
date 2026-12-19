@@ -21,7 +21,7 @@ gaps were worked on; assumptions that failed the check were reverted.
 | Shadow cascades | CSM implemented via the official addon (`?csm=1`, unit-proven, opt-in) | **Narrowed** |
 | Offline / no-account play | Automated offline boot check PASS | **Project is ahead** |
 | Side-job missions (taxi/paramedic/fire/pizza/pimp) | No gameplay existed for job vehicles - only vehicles and narration roles | **Closed for 4 jobs in v4.366**: `SideJobsSystem` (taxi, paramedic, firefighter, pizza) with pickup/drop-off legs, level pay curve, HUD, 3D marker, cooldown; 3 unit tests + in-game probe CLEAN |
-| Girlfriends / dating | `grep` finds no relationship system | **Open** - content-scale |
+| Girlfriends / dating | `grep` found no relationship system | **Closed in v4.374**: `GirlfriendsSystem` (3 girlfriends, affection math, preference bonuses, one-time tier rewards) behind a Dates phone app; saved with the city save; 2 unit tests |
 | Impound | No system | **Closed in v4.367**: `ImpoundSystem` - busted while driving tows the vehicle to the lot beside the police station (3 slots, FIFO), paid retrieval spawns a drivable matching vehicle; saved/restored with the city save; 2 unit tests |
 | Driving / flight school | No system | **Driving school closed in v4.368** (3 timed tests in the school taxi); **flight school closed in v4.371** (3 checkpoint tests in the helipad heli/plane, `requiredVehicle: heli/plane`) |
 | Burglary missions | Only a random-event mention | **Closed in v4.373**: HDB unit shop - night-only entry (`_lastNightF`), panel with loot table, noise meter (caught = wanted +1, bag lost), quiet bail stashes value into the existing `gtaVI.lootBag` for the pawnshop fence; pure core in `Burglary.js` + unit test |
