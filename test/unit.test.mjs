@@ -4532,3 +4532,12 @@ test('story chapters open with a cast scene (v4.394)', () => {
   const ex = readFileSync(new URL('../src/systems/GTAExpansionSystem.js', import.meta.url), 'utf8');
   assert.ok(ex.includes('m.startedAt = this.game.missionSystem._simMs'), 'mission clock restarts after the scene');
 });
+test('shop _box geometry cache shares by dimensions (v4.395)', () => {
+  const ex = Object.create(GTAExpansionSystem.prototype);
+  const a = ex._boxGeo(10, 5, 8);
+  const b = ex._boxGeo(10, 5, 8);
+  const c = ex._boxGeo(10, 5, 9);
+  assert.equal(a, b, 'same dims -> same geometry instance');
+  assert.notEqual(a, c, 'different dims -> different geometry');
+  assert.ok(ex._boxGeoCache.size >= 2, 'cache is populated');
+});

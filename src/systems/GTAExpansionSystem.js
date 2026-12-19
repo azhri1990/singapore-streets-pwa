@@ -453,8 +453,20 @@ export class GTAExpansionSystem {
         return pad; // v3.99: stored for distance culling
     }
 
+    // v4.395: shared BoxGeometry cache - createShops alone used to allocate
+    // ~2,400 identical geometries (224 interiors x floor/walls/ceiling/exterior
+    // parts) on top of every other _box caller. Dimensions are the only key
+    // because the geometry is never mutated; materials stay per-mesh.
+    _boxGeo(w, h, d) {
+        this._boxGeoCache = this._boxGeoCache || new Map();
+        const k = `${w}|${h}|${d}`;
+        let g = this._boxGeoCache.get(k);
+        if (!g) { g = new THREE.BoxGeometry(w, h, d); this._boxGeoCache.set(k, g); }
+        return g;
+    }
+
     _box(w, h, d, color, x, y, z, parent) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.8 }));
+        const m = new THREE.Mesh(this._boxGeo(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.8 }));
         m.position.set(x, y, z);
         // S176 (v4.15): parented boxes are shop-interior rooms / shopfront-group
         // small props. Interiors are hidden unless occupied (v3.96) and lit by
@@ -737,12 +749,12 @@ export class GTAExpansionSystem {
             // Interior room
             const c = def.interior;
             const room = new THREE.Group();
-            const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(24, 0.2, 24), shellMat(def.floor));
+            const floorMesh = new THREE.Mesh(this._boxGeo(24, 0.2, 24), shellMat(def.floor));
             floorMesh.position.set(c.x, -0.1, c.z);
             floorMesh.receiveShadow = true;
             room.add(floorMesh);
             const wall = (x, z, w, d) => {
-                const m = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d), shellMat(def.wall));
+                const m = new THREE.Mesh(this._boxGeo(w, 4, d), shellMat(def.wall));
                 m.position.set(x, 2, z);
                 m.castShadow = false; m.receiveShadow = true; // S176: interior shell, no sun cast (shared interior light)
                 room.add(m);
