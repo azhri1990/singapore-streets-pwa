@@ -4264,3 +4264,15 @@ test('GirlfriendsSystem: paid actions, one-time tiers and persistence (v4.374)',
   sys2.restore({ affection: { mei: 9999 } });
   assert.equal(sys2.affectionOf('mei'), AFFECTION_MAX, 'restore clamps');
 });
+test('BMX bicycle type and triathlon missions exist (v4.375)', () => {
+  const bmx = SingaporeVehicleTypes.bmx;
+  assert.ok(bmx, 'bmx type in the vehicle catalog');
+  assert.ok(bmx.maxSpeed < SingaporeVehicleTypes.sportsCar.maxSpeed, 'a bicycle is slower than a car');
+  assert.ok(bmx.turn >= SingaporeVehicleTypes.sportsCar.turn, 'but at least as nimble');
+  const src = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');
+  const ids = ['triathlon-marina', 'triathlon-east-coast'].map((id) => src.indexOf(`id: '${id}'`));
+  assert.ok(ids.every((i) => i > 0), 'triathlon missions present');
+  const t = src.slice(ids[0], ids[1] + 400);
+  assert.ok(t.includes("type: 'Triathlon'"), 'triathlon type tag');
+  assert.ok(!t.includes('requiredVehicle'), 'triathlon is on foot');
+});

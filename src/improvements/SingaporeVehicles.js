@@ -52,6 +52,18 @@ export function disposeOwnedVehicle(group) {
 
 // Singapore-specific vehicle configurations
 export const SingaporeVehicleTypes = {
+    // BMX bicycle (v4.375 triathlon / street cruising) - light, nimble, slow
+    bmx: {
+        maxSpeed: 14,
+        accel: 6,
+        grip: 5.8,
+        turn: 3.0,
+        hp: 60,
+        length: 1.7,
+        width: 0.55,
+        colors: [0xef4444, 0x111827, 0x3b82f6],
+        bodyH: 0.5, cabinScale: 0.2, cabinX: 0
+    },
     // Lowrider (slammed cruiser)
     lowrider: {
         maxSpeed: 30,
