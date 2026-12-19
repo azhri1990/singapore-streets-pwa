@@ -100,6 +100,11 @@ export class MissionSystem {
         this.createMarker(this.activeMission.checkpoints[0]);
         this.renderHUD();
         this.game.showNotification?.(`🎯 ${template.title}`, `${template.description} Follow the checkpoint markers.`);
+        // v4.394: story chapters open with a cast scene (character continuity) -
+        // reuses the existing cutscene machinery; gameplay lines are data-only.
+        if (template.story && template.chapter) {
+            try { this.game.gtaExpansion?.playChapterScene?.(template.chapter); } catch (e) { /* never block the mission */ }
+        }
         return true;
     }
 

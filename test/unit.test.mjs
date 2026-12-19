@@ -45,7 +45,7 @@ import { VoiceSynthesizer } from '../src/improvements/VoiceSynthesizer.js'; // v
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats, pedIdleArmFor } from '../src/systems/GTAVISystems.js';
-import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor } from '../src/systems/GTAExpansionSystem.js';
+import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor, CHAPTER_SCENES } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem, missionPayoutMultiplier } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles, comboTimingTier } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
@@ -4517,4 +4517,18 @@ test('NPC idle variety: phone/smoke poses (v4.393)', () => {
   assert.notEqual(s1, s2, 'smoke arm animates over time');
   assert.ok(s1 < -1.5 && s2 < -1.5, 'smoke keeps the hand near the mouth');
   assert.ok(Number.isFinite(pedIdleArmFor('smoke', NaN)), 'NaN time is safe');
+});
+test('story chapters open with a cast scene (v4.394)', () => {
+  for (let ch = 1; ch <= 10; ch++) {
+    const lines = CHAPTER_SCENES[ch];
+    assert.ok(Array.isArray(lines) && lines.length >= 2, `chapter ${ch} has a scene`);
+    for (const l of lines) {
+      assert.ok(l.s && l.t, `chapter ${ch} line has speaker and text`);
+    }
+  }
+  const ms = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');
+  assert.ok(ms.includes('playChapterScene'), 'mission start plays the chapter scene');
+  assert.ok(ms.includes('template.story && template.chapter'), 'only story missions trigger it');
+  const ex = readFileSync(new URL('../src/systems/GTAExpansionSystem.js', import.meta.url), 'utf8');
+  assert.ok(ex.includes('m.startedAt = this.game.missionSystem._simMs'), 'mission clock restarts after the scene');
 });

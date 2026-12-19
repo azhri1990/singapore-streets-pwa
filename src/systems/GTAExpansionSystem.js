@@ -68,6 +68,52 @@ const SCENES = {
     ],
 };
 
+// v4.394: short chapter-opening scenes for the story arc - character
+// continuity across Ah Beng's rise, reusing the SPEAKERS cast and the
+// cutscene machinery. Two lines each keeps them skippable.
+export const CHAPTER_SCENES = {
+    1: [
+        { s: 'Narrator', t: 'Chapter 1. A young man, SGD 500 and a taxi licence. Singapore does not wait.' },
+        { s: 'Ah Beng', t: 'New island, new life. Let\'s see what this city pays for a honest day.' },
+    ],
+    2: [
+        { s: 'Uncle Wong', t: 'The hawker list is not a menu, boy. Every stall owes somebody.' },
+        { s: 'Ah Beng', t: 'Then I\'ll do the deliveries and learn who owes who.' },
+    ],
+    3: [
+        { s: 'Ah Beng', t: 'One box, no questions, after dark. The city looks different at 3am.' },
+        { s: 'Narrator', t: 'It is at night that Ah Beng\'s name starts to travel.' },
+    ],
+    4: [
+        { s: 'Dealer', t: 'The casino job went well? Then Marina is your kind of heat.' },
+        { s: 'Ah Beng', t: 'Heat I can handle. It\'s the cooling off period I worry about.' },
+    ],
+    5: [
+        { s: 'Officer Lim', t: 'Orchard road, evening rush. Keep it clean, and we stay friends.' },
+        { s: 'Ah Beng', t: 'Clean as the MRT floor, sir.' },
+    ],
+    6: [
+        { s: 'Uncle Wong', t: 'Jurong port pays cash for quiet drivers. Quiet, understand?' },
+        { s: 'Ah Beng', t: 'I\'m a taxi driver. Quiet is the job.' },
+    ],
+    7: [
+        { s: 'Officer Lim', t: 'Woodlands border. Something crossed that shouldn\'t have.' },
+        { s: 'Ah Beng', t: 'And I just happen to be driving away from it. Typical Tuesday.' },
+    ],
+    8: [
+        { s: 'Auntie Mei', t: 'Punggol safehouse. You have money and now enemies, boy. Rest here.' },
+        { s: 'Ah Beng', t: 'Thanks, Auntie. Keep the kopi warm.' },
+    ],
+    9: [
+        { s: 'Dealer', t: 'The big one, Orchard. Everyone wants a piece of this score.' },
+        { s: 'Ah Beng', t: 'Then let them want. I\'ll take the piece that pays.' },
+    ],
+    10: [
+        { s: 'Narrator', t: 'Marina Bay. Everything Ah Beng built meets everyone he crossed.' },
+        { s: 'Ah Beng', t: 'Alright. Let\'s settle this like Singaporeans - quietly, then all at once.' },
+    ],
+};
+
 export class GTAExpansionSystem {
     constructor(game) {
         this.game = game;
@@ -485,6 +531,19 @@ export class GTAExpansionSystem {
         if (!lines?.length) { onDone?.(); return; }
         this._csQueue.push({ lines, onDone });
         if (!this._csActive) this._startNextCutscene();
+    }
+
+    // v4.394: chapter-opening cast scene for the story arc. The mission clock
+    // restarts once the scene ends so dialogue time never counts against the
+    // player's mission time.
+    playChapterScene(chapter) {
+        const lines = CHAPTER_SCENES[chapter];
+        if (!lines) return false;
+        this.playScene(lines, () => {
+            const m = this.game?.missionSystem?.activeMission;
+            if (m) m.startedAt = this.game.missionSystem._simMs || 0;
+        });
+        return true;
     }
 
     _startNextCutscene() {
