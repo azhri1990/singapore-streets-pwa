@@ -78,6 +78,9 @@ Next:
 1. A 30-60 s trailer cut from in-game capture (headless capture works; real
    device footage is better).
 2. Short "snippet" cards (GIF/MP4 under 10 s) per feature for store listings.
+   **Done (v4.376): `tools/snippet.sh`** stitches captured stills into MP4 + GIF
+   (verified: 800x450 h264 7.5 s + GIF from two QA captures). Capture stays on
+   `tools/store-shot.mjs` / `tools/headless-qa.mjs`.
 3. The store shot pipeline (`tools/store-shot.mjs`) already captures panels -
    extend it to the new activities (Turf Club, burglary, Dates, jetpack).
 
