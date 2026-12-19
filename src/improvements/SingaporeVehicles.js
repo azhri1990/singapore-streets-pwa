@@ -2926,6 +2926,7 @@ export class SingaporeVehicleFactory {
             const wheel = new THREE.Mesh(wheelGeo, wheelMat);
             wheel.rotation.x = Math.PI / 2;
             wheel.position.set(wp[0], wp[1], wp[2]);
+            wheel.userData.detail = true; // v4.386: hidden beyond the detail LOD distance
             group.add(wheel);
         });
         

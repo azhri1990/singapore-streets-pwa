@@ -4452,3 +4452,12 @@ test('vehicle factory merges same-material part pairs (v4.385 draw-call cut)', (
   const w = SingaporeVehicleFactory.createVehicle('singaporeTaxi');
   assert.equal(w.children.find(o => o.name === 'TailLight').geometry, tails[0].geometry, 'merged tail geometry cached');
 });
+test('traffic detail LOD hides wheels beyond 90m (v4.386)', () => {
+  const v = SingaporeVehicleFactory.createVehicle('singaporeTaxi');
+  const wheels = v.children.filter(o => o.userData?.detail);
+  assert.ok(wheels.length >= 4, 'wheels tagged as detail meshes');
+  assert.ok(wheels.every(o => o.geometry.type === 'CylinderGeometry'), 'only wheels tagged');
+  const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
+  assert.ok(ai.includes('_detailVisible !== visD'), 'detail toggle is state-cached');
+  assert.ok(ai.includes('pdL < 90'), '90m detail cull radius');
+});

@@ -446,6 +446,14 @@ export class AITrafficSystem {
                         vehicle._lightsVisible = visL;
                         mesh.traverse(o => { if (LIGHT_MESH_NAMES.has(o.name)) o.visible = visL; });
                     }
+                    // v4.386: detail LOD - wheels (and other userData.detail
+                    // parts) drop out beyond 90 m; at that distance they are
+                    // a few pixels but still cost draw calls per vehicle.
+                    const visD = pdL < 90;
+                    if (vehicle._detailVisible !== visD) {
+                        vehicle._detailVisible = visD;
+                        mesh.traverse(o => { if (o.userData?.detail) o.visible = visD; });
+                    }
                 } catch (e) { /* ignore */ }
                 mesh.children.forEach(c => {
                     if (c.geometry?.type === 'CylinderGeometry' && c.position.y < 0.6) c.rotation.z -= speed * delta * 1.8;

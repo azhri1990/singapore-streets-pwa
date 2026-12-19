@@ -8,7 +8,7 @@
 // evaluate after the wait reveals the HUD, opens a panel if asked, and
 // the shot is taken immediately.
 // Usage: npm run build && node tools/store-shot.mjs [--out=png] [--query='?q=low&t=10.5']
-//   [--wait=45000] [--size=800,450] [--panel=phone|sgdata] [--teleport=x,y,z,h]
+//   [--wait=45000] [--size=800,450] [--panel=phone|sgdata|turfclub|burglary|dates|activities] [--teleport=x,y,z,h]
 // Env: PROBE_PORT (server, default 8907), CHROME_BIN.
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -98,6 +98,7 @@ const evalExpr = `(() => { const g = window.__game; const notes = [];
   ${PANEL === 'turfclub' ? `try { const x = window.__game?.gtaExpansion; if (x) { x.enterShop('turfclub'); notes.push('turfclub-open'); } } catch (e) { notes.push('tc-err:'+e.message); }` : ''}
   ${PANEL === 'burglary' ? `try { const g = window.__game; const x = g?.gtaExpansion; if (g && x) { if (g.graphicsUpgrade) g.graphicsUpgrade._lastNightF = 1; x.enterShop('burglary'); notes.push('burglary-open'); } } catch (e) { notes.push('bg-err:'+e.message); }` : ''}
   ${PANEL === 'dates' ? `try { const v = window.__game?.gtaVI; if (v) { v._renderDates(); notes.push('dates-open'); } } catch (e) { notes.push('dt-err:'+e.message); }` : ''}
+  ${PANEL === 'activities' ? `try { const v = window.__game?.gtaVI; if (v) { v._renderActivities(); if (v.phonePanel) v.phonePanel.style.display = 'block'; notes.push('activities-open'); } } catch (e) { notes.push('ac-err:'+e.message); }` : ''}
   return 'ok ' + notes.join(','); })()`;
 const ev = await send('Runtime.evaluate', { expression: evalExpr, returnByValue: true });
 console.log('EVAL:', JSON.stringify(ev.result?.result?.value ?? ev).slice(0, 300));
