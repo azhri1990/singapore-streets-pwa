@@ -1,0 +1,106 @@
+# Upgrade Roadmap (2026-12-19)
+
+The producer asked for a wide, deep rebuild "similar with all GTA games", with
+animation, storyline, trailer and snippets, maximum upgrades, and an APK that
+"won't give any problems in the future" while staying smooth on mobile.
+
+Two honest constraints shape this plan:
+
+1. **Clean-room.** This project is original work inspired by the genre. GTA
+   assets, code, writing and audio are never copied - only public,
+   genre-level design patterns are used as reference.
+2. **No APK is problem-free forever.** What can be done is raise the floor: a
+   signed release with unit + integration + console probe + offline boot +
+   nightly live-data gates on every version, and bugs fixed as they are found.
+
+## Ground state (v4.376)
+
+- 61 systems + 19 improvement modules, 224 enterable shops, ~230 vehicle
+  types, 215 unit tests, integration suite, strict console probe, offline
+  boot check, nightly live-data gate, signed APK/AAB per release.
+- All mapped SA-parity gaps are closed (v4.375): side jobs, impound, driving
+  school, jetpack, betting, hydraulics, flight school, collectible sets,
+  burglary, girlfriends, BMX/triathlon.
+- Measured: draw calls low 421 / mid 524 / high 981 (budget 1,000-1,500);
+  APK 46.5 MB; on-device PSS 185-601 MB (budget 2.0 GB).
+
+## P0 - Stability (do first, verifiable here)
+
+| Item | State |
+|---|---|
+| Contact-shadow shader never compiled (missing `inverseProjectionMatrix`, view-space depth sign, world-space light dir) | **Fixed v4.376**, verified by re-running the QA battery that found it |
+| Headless QA battery (`tools/headless-qa.mjs --probe`) as a routine gate | Adopted this session |
+| Console-error sweep on every new system | Every slice since v4.366 |
+| Save-schema migrations (guarded restore for old saves) | Impound, girlfriends, collectibles already guarded |
+| Service-worker cache versioning per release | Every release |
+| Resize/visibility/blur re-entrancy and stuck-input guards | Already present; keep regression tests |
+
+## P1 - Efficiency (measurable, mobile budgets)
+
+1. **Interior draw calls**: only the active shop room is visible already; next
+   is sharing materials/geometries across rooms and measuring the worst frame.
+2. **Texture reuse**: procedural textures are cached per material; audit
+   duplicates in the shop shells (`shellMats` already dedupes by colour).
+3. **Adaptive resolution**: governor exists; the missing piece is real device
+   numbers (needs the phone).
+4. **60 FPS proof**: cannot be produced on this device - needs flagship
+   hardware and the Benchmark panel.
+
+## P2 - Animation
+
+Current: walk/run cycles, ragdoll, wheel spin, rotor/prop, jetpack flame,
+hydraulic pitch, parachute fall clamp.
+
+Next, in increasing effort:
+1. Upper-body aim layer while moving (blend spine rotation toward camera yaw).
+2. Melee combo timing windows tied to `CombatStylesSystem`.
+3. NPC idle variety (phone, smoke, sit) via `NPCLivingWorldSystem`.
+4. Cutscene camera easing in the dialogue scenes (letterbox exists).
+
+## P3 - Storyline
+
+Current: 5 story chapters in `MissionSystem` + 13 missions, 35 interior kinds,
+dialogue scenes with speakers.
+
+Next:
+1. Chapters 6-10 arc (data-only missions, following the existing template).
+2. Consequence continuity: choices recorded by `ConsequenceSystem` alter later
+   mission briefs/rewards.
+3. Character continuity across chapters (Ah Beng's rise), reusing the
+   `SPEAKERS` cast.
+
+## P4 - Trailer & snippets
+
+Current: menu intro video (`public/menu-bg.mp4` + `menu-video.js` with
+letter reveal and replay).
+
+Next:
+1. A 30-60 s trailer cut from in-game capture (headless capture works; real
+   device footage is better).
+2. Short "snippet" cards (GIF/MP4 under 10 s) per feature for store listings.
+3. The store shot pipeline (`tools/store-shot.mjs`) already captures panels -
+   extend it to the new activities (Turf Club, burglary, Dates, jetpack).
+
+## P5 - Content breadth ("similar with all GTA games")
+
+Every mapped SA feature is closed. The next sweep should re-run the keyword
+sweep against the current tree and add new rows for anything found. Natural
+extensions that reuse existing machinery:
+- More side jobs: bus driver, garbage truck, tow truck (vehicles exist).
+- Lowrider competition using the hydraulics.
+- Off-track betting on the MRT map.
+- More aircraft activities (heli tours).
+
+## P6 - Platform hardening
+
+- Keep APK update continuity: same signer cert (`fa2a9b2a…e0de`), increasing
+  versionCode.
+- Keep `dist` in sync with `public` (integration test enforces it).
+- Add a smoke install step on the phone when the producer runs it (Gate 5).
+
+## What needs the producer
+
+- On-device install + 20-minute benchmark (Gate 5, thermal/battery proof).
+- Store console access (if ever wanted - currently "no apps store").
+- Art/audio production for the production-scale gaps (see GAP-AUDIT).
+- The 23 Dec DOS/LTA primary data release.

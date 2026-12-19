@@ -38,6 +38,12 @@ const _ccUp = new THREE.Vector3(0, 1, 0);
  * On-foot movement, running, jumping, swimming
  */
 
+/** v4.377: aim-layer arm pitch - arms follow the camera pitch, clamped. */
+export function aimArmPitchFor(pitch, base = -1.25) {
+    const p = Math.max(-0.9, Math.min(0.9, Number(pitch) || 0));
+    return base + p;
+}
+
 export class CharacterController {
     constructor(scene, camera) {
         this.scene = scene;
@@ -489,8 +495,12 @@ export class CharacterController {
         }
         // Aim pose: both arms raised forward while aiming
         if (this._aimPose && this._armL && this._armR) {
-            this._armL.rotation.x = -1.25;
-            this._armR.rotation.x = -1.25;
+            // v4.377: upper-body aim layer - arms track the camera pitch
+            // (positive pitch = camera above looking down -> arms lower)
+            // instead of a fixed pose, while the legs keep their walk cycle.
+            const armPitch = aimArmPitchFor(this.rotation.x);
+            this._armL.rotation.x = armPitch;
+            this._armR.rotation.x = armPitch;
         }
 
         // Update camera

@@ -14,7 +14,7 @@ minSdk 24 / targetSdk 35) + knowledge of the current tree. Items marked
   Basis: v4.361 shipped + verified headless (unit 182/182, build +
   APK exit 0, integration PASS 4.361/code 661, console probe CLEAN,
   4/4 CI success, remote HEAD `bb042f3` verified, APK SHA-256
-  `fa48e95c…e5b` hash-matched to `~/storage/shared/Download/`; refreshed same day to `d1dbe80e…7695` to include `privacy.html` in-app — same version 4.361/661, same signer cert); superseded by 4.364/664 `48d94443…e180` (graphics improvements + offline boot check, same signer), then 4.365/665 `de87318e…5166`, then 4.366/666 `2e8b843f…5432` (side jobs), then 4.367/667 `1ca6f0b1…74b2` (impound), then 4.368/668 `68653bd9…67f6` (driving school), then 4.369/669 `612d91e0…3741` (jetpack), then 4.370/670 `3b22e660…f088` (Turf Club + hydraulics), then 4.371/671 `d3179940…888f` (flight school), then 4.372/672 `93bcfc59…7bf2` (collectible sets), then 4.373/673 `8a6967c3…a47a` (burglary), then 4.374/674 `d89bbd56…4963` (girlfriends), then 4.375/675 `a6ea51c4…f61f` (BMX + triathlon; same signer).
+  `fa48e95c…e5b` hash-matched to `~/storage/shared/Download/`; refreshed same day to `d1dbe80e…7695` to include `privacy.html` in-app — same version 4.361/661, same signer cert); superseded by 4.364/664 `48d94443…e180` (graphics improvements + offline boot check, same signer), then 4.365/665 `de87318e…5166`, then 4.366/666 `2e8b843f…5432` (side jobs), then 4.367/667 `1ca6f0b1…74b2` (impound), then 4.368/668 `68653bd9…67f6` (driving school), then 4.369/669 `612d91e0…3741` (jetpack), then 4.370/670 `3b22e660…f088` (Turf Club + hydraulics), then 4.371/671 `d3179940…888f` (flight school), then 4.372/672 `93bcfc59…7bf2` (collectible sets), then 4.373/673 `8a6967c3…a47a` (burglary), then 4.374/674 `d89bbd56…4963` (girlfriends), then 4.375/675 `a6ea51c4…f61f` (BMX + triathlon), then 4.376/676 `bf4cc73f…38d3` (contact-shadow shader fix, aim layer, story 6-10; same signer).
 - **Primaries cadence (same sign-off):** wire dated Singapore
   primaries as they land (DOS Nov CPI 23 Dec, LTA COE 23 Dec, CAAS
   Changi ~27 Dec, TEL5 26 Dec) — see `STORE-LIVEOPS.md`.
@@ -143,11 +143,11 @@ there that must survive into the store declarations:
 - `npm run test:unit` 204/204 (includes the strict live-data suite), `npm test` integration PASS, `npm run build` OK.
 - APK/AAB signer MD5 unchanged; `aapt2 dump badging` shows code/name/min/target
   as intended; SHA-256 recorded in this file (COMPARISON.md covers older builds).
-  Re-verified 2026-12-19 for the 4.375 release: APK 46,577,003 B,
-  SHA-256 `a6ea51c4d28f33e9ce40b0d7cc605266a8faad31e1fcb6a3d5a0e4398130f61f`,
-  versionCode 675 / versionName 4.375, minSdk 24 / targetSdk 35, signer cert
-  SHA-256 `fa2a9b2a…e0de` (unchanged from 4.374); AAB `base.aab` 46,041,099 B,
-  SHA-256 `dce58a714dbc6cc9dcda8fd9318d84efb040ef0807bf7c4e16b9b9cbe66f1cbe`
+  Re-verified 2026-12-19 for the 4.376 release: APK 46,581,107 B,
+  SHA-256 `bf4cc73f4e8c997ea37976ac6188382d01921d34032f3fbd3a05acb4db7638d3`,
+  versionCode 676 / versionName 4.376, minSdk 24 / targetSdk 35, signer cert
+  SHA-256 `fa2a9b2a…e0de` (unchanged from 4.375); AAB `base.aab` 46,042,137 B,
+  SHA-256 `4f501bde757fc9a06b6e273b602838d09b46d1175202104a798272608ccfdd12`
   (unsigned bundle, Play App Signing signs at upload).
 - Console probe CLEAN (`tools/console-probe.mjs --strict`, re-run 2026-12-17:
   0 gating console/network findings).

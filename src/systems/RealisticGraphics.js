@@ -67,6 +67,7 @@ const ContactShadowsShader = {
         lightSize: { value: 0.53 }, // Sun angular diameter ~0.53 degrees
         nearPlane: { value: 0.1 },
         farPlane: { value: 1000 },
+        inverseProjectionMatrix: { value: new THREE.Matrix4() }, // v4.376: was used by the shader but never declared/provided (shader never compiled)
     },
     vertexShader: `
         varying vec2 vUv;
@@ -92,6 +93,8 @@ const ContactShadowsShader = {
         uniform float lightSize;
         uniform float nearPlane;
         uniform float farPlane;
+        uniform mat4 inverseProjectionMatrix;
+        uniform mat4 projectionMatrix; // v4.376: provided by the renderer, but not declared in the fragment prelude
 
         varying vec2 vUv;
 
@@ -175,7 +178,7 @@ const ContactShadowsShader = {
                 if (sampleUv.x < 0.0 || sampleUv.x > 1.0 || sampleUv.y < 0.0 || sampleUv.y > 1.0) break;
 
                 float sampleDepth = getDepth(sampleUv);
-                float diff = sampleDepth - currentPos.z;
+                float diff = sampleDepth + currentPos.z; // v4.376: view-space z is negative; depth is positive distance
 
                 // Penumbra-aware occlusion
                 if (diff > 0.0 && diff < stepSize * stride) {
@@ -748,13 +751,26 @@ export class RealisticGraphics {
     }
 
     // Update graphics settings
-    update(delta) {
+    update(delta, camera = null) {
         // Update contact shadows light direction
         if (this._contactShadowsPass && this.sun) {
             const lightDir = (this._lightDir ||= new THREE.Vector3()) // v4.134 scratch (was alloc/step)
                 .subVectors(this.sun.target?.position || (this._zeroVec ||= new THREE.Vector3()), this.sun.position)
                 .normalize();
             this._contactShadowsPass.uniforms.lightDirection.value.copy(lightDir);
+            // v4.376: the shader marches in view space, so the world-space
+            // light direction is rotated into view space here.
+            if (this._contactShadowsPass.uniforms && camera?.matrixWorldInverse) {
+                this._contactShadowsPass.uniforms.lightDirection.value.transformDirection(camera.matrixWorldInverse);
+            }
+        }
+        // v4.376: the contact-shadow shader reconstructs world positions from
+        // depth, so it needs the camera's inverse projection and clip planes.
+        if (this._contactShadowsPass && camera?.projectionMatrixInverse) {
+            const u = this._contactShadowsPass.uniforms;
+            u.inverseProjectionMatrix.value.copy(camera.projectionMatrixInverse);
+            u.cameraNear.value = camera.near;
+            u.cameraFar.value = camera.far;
         }
 
         // Update TAA jitter (handled internally by TAARenderPass)

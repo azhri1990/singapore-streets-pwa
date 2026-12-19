@@ -59,7 +59,7 @@ import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 import { DesktopControls } from '../src/controls/DesktopControls.js';
-import { CharacterController, resolveActorFromCars } from '../src/entities/CharacterController.js';
+import { CharacterController, resolveActorFromCars, aimArmPitchFor } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: explicit 30Hz sequences + GTA7 60Hz default (v4.202)', () => {
   const s = { _simAcc: 0 };
@@ -1529,7 +1529,7 @@ test('disguise UI uses delegated pointerdown, no inline onclick (v4.176)', () =>
 test('SG loop wires food/RG/weather updates (v4.188 unwired-update audit)', () => {
   const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
   assert.ok(sg.includes('this.foodSystem.update(cappedDelta)'), 'food drain called in loop');
-  assert.ok(sg.includes('this.realisticGraphics.update(cappedDelta)'), 'contact-shadow dir updated in loop');
+  assert.ok(sg.includes('this.realisticGraphics.update(cappedDelta, this.camera)'), 'contact-shadow dir updated in loop');
   assert.ok(sg.includes('this._lastWeatherHour'), 'weather hour-gated in loop');
   assert.ok(sg.includes('this.world.update(cappedDelta)'), 'world weather ticked in loop');
 });
@@ -4275,4 +4275,34 @@ test('BMX bicycle type and triathlon missions exist (v4.375)', () => {
   const t = src.slice(ids[0], ids[1] + 400);
   assert.ok(t.includes("type: 'Triathlon'"), 'triathlon type tag');
   assert.ok(!t.includes('requiredVehicle'), 'triathlon is on foot');
+});
+test('Contact-shadow shader declares and receives inverseProjectionMatrix (v4.376)', () => {
+  const src = readFileSync(new URL('../src/systems/RealisticGraphics.js', import.meta.url), 'utf8');
+  const start = src.indexOf('const ContactShadowsShader');
+  assert.ok(start > 0, 'shader present');
+  const shader = src.slice(start, src.indexOf('const MotionBlurShader'));
+  assert.ok(shader.includes('uniform mat4 inverseProjectionMatrix'), 'fragment shader declares it');
+  assert.ok(shader.includes('uniform mat4 projectionMatrix'), 'fragment shader declares projectionMatrix too');
+  assert.ok(shader.includes('inverseProjectionMatrix: { value:'), 'uniforms provide it');
+  assert.ok(src.includes('u.inverseProjectionMatrix.value.copy(camera.projectionMatrixInverse)'), 'update() syncs it from the camera');
+  assert.ok(!shader.includes('diff = sampleDepth - currentPos.z'), 'view-space depth sign fixed');
+});
+test('Aim layer: arms follow camera pitch, clamped (v4.377)', () => {
+  assert.equal(aimArmPitchFor(0), -1.25, 'neutral aim keeps the base pose');
+  assert.equal(aimArmPitchFor(0.5), -0.75, 'camera above (looking down) lowers the arms');
+  assert.equal(aimArmPitchFor(-0.5), -1.75, 'camera below (looking up) raises the arms');
+  assert.equal(aimArmPitchFor(5), -0.35, 'clamped up');
+  assert.equal(aimArmPitchFor(-5), -2.15, 'clamped down');
+  assert.equal(aimArmPitchFor(undefined), -1.25, 'missing pitch is neutral');
+  const src = readFileSync(new URL('../src/entities/CharacterController.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('aimArmPitchFor(this.rotation.x)'), 'aim pose uses the layer');
+});
+test('Story arc part 2: chapters 6-10 continue the campaign in order (v4.376)', () => {
+  const src = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');
+  const ids = [6, 7, 8, 9, 10].map((n) => src.indexOf(`chapter: ${n},`));
+  assert.ok(ids.every((i) => i > 0), 'chapters 6-10 present');
+  assert.deepEqual([...ids].sort((a, b) => a - b), ids, 'defined in chapter order');
+  const arc = src.slice(ids[0], ids[4] + 600);
+  assert.ok(arc.includes("story: true"), 'story missions');
+  assert.ok(arc.includes('reward: 600'), 'finale pays the most');
 });

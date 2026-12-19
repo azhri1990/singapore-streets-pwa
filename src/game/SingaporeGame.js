@@ -1989,7 +1989,7 @@ export class SingaporeGame {
         // RG contact-shadow light direction, World weather (hour-gated:
         // WeatherSystem re-rolls rain per call), food drain (S346 fix).
         if (this.realisticGraphics) {
-            this.realisticGraphics.update(cappedDelta);
+            this.realisticGraphics.update(cappedDelta, this.camera);
         }
         if (this.world) {
             const hr = new Date().getHours();
