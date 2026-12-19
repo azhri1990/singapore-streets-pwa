@@ -9,6 +9,7 @@
 - **P5 content**: side jobs extended to seven vehicles (bus, garbage, tow) in 4.378.
 - **P2 animation (cont.)**: turn lean in 4.379 - the test caught a float-clamp overflow and negative zero on the way.
 - **P6 hardening**: save round-trip test proving impound/girlfriends survive an update (4.380); 120 s headless soak CLEAN - 69 MB JS heap (limit 2,995), 660 draw calls / 205,710 tris, 404 geometries, 265 textures, no console errors.
+- **Web checks (all cross-checked against the build)**: three.js mobile guidance (DPR cap, instancing, LOD, compressed textures, Stats-first profiling) - already implemented; three r187 removals (PCFSoftShadowMap, CubeUVReflectionMapping, r177-deprecated code) - already clean, now guarded by a unit test (4.381); touch-UX guidance (safe areas, 48 px targets, thumb zones) - already followed by the mobile controls.
 
 The producer asked for a wide, deep rebuild "similar with all GTA games", with
 animation, storyline, trailer and snippets, maximum upgrades, and an APK that
