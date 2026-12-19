@@ -4332,3 +4332,37 @@ test('Turn lean: banks into turns, speed-scaled and clamped (v4.379)', () => {
   const src = readFileSync(new URL('../src/entities/CharacterController.js', import.meta.url), 'utf8');
   assert.ok(src.includes('this.mesh.rotation.z = this._lean'), 'lean applied to the mesh');
 });
+test('save round-trip carries impound and girlfriends state (v4.380)', () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  try {
+    const ss = Object.create(SaveSystem.prototype);
+    ss.saveKey = 'rt-save';
+    ss.getVehicleStates = () => [];
+    ss.game = {
+      player: { position: new THREE.Vector3(1, 2, 3), health: 100, armor: 0, money: 50 },
+      impoundSystem: { serialize: () => ({ list: [{ type: 'scooter' }] }) },
+      girlfriendsSystem: { serialize: () => ({ affection: { mei: 42 } }) },
+    };
+    ss.save();
+    assert.ok(store.has('rt-save'), 'save written');
+    const impound = { restored: null, restore(d) { this.restored = d; } };
+    const gf = { restored: null, restore(d) { this.restored = d; } };
+    const ss2 = Object.create(SaveSystem.prototype);
+    ss2.saveKey = 'rt-save';
+    ss2.game = {
+      player: { position: new THREE.Vector3(), health: 100, armor: 0, money: 0 },
+      impoundSystem: impound,
+      girlfriendsSystem: gf,
+    };
+    assert.equal(ss2.load(), true, 'load succeeds');
+    assert.deepEqual(impound.restored, { list: [{ type: 'scooter' }] }, 'impound state restored');
+    assert.deepEqual(gf.restored, { affection: { mei: 42 } }, 'girlfriends state restored');
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
