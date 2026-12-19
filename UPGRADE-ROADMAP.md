@@ -7,6 +7,8 @@
 - **P3 storyline**: chapters 6-10 added in 4.376 (10-chapter arc).
 - **P4 trailer/snippets**: `tools/snippet.sh` (stills -> MP4 + GIF, `XFADE=1` trailer mode) and `store-shot --panel=turfclub|burglary|dates` in 4.378.
 - **P5 content**: side jobs extended to seven vehicles (bus, garbage, tow) in 4.378.
+- **P2 animation (cont.)**: turn lean in 4.379 - the test caught a float-clamp overflow and negative zero on the way.
+- **P6 hardening**: save round-trip test proving impound/girlfriends survive an update (4.380); 120 s headless soak with heap/geometry/texture readout in progress.
 
 The producer asked for a wide, deep rebuild "similar with all GTA games", with
 animation, storyline, trailer and snippets, maximum upgrades, and an APK that
