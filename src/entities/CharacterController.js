@@ -44,6 +44,17 @@ export function aimArmPitchFor(pitch, base = -1.25) {
     return base + p;
 }
 
+/** v4.378: landing squash 0..1 from the fall speed at touchdown. */
+export function landingSquashFor(fallSpeed) {
+    const s = Math.abs(Number(fallSpeed) || 0);
+    return Math.max(0, Math.min(1, s / 12));
+}
+
+/** v4.378: idle arm sway (radians) for a breathing timer. */
+export function idleSwayFor(t) {
+    return Math.sin((Number(t) || 0) * 1.8) * 0.03;
+}
+
 export class CharacterController {
     constructor(scene, camera) {
         this.scene = scene;
@@ -352,6 +363,7 @@ export class CharacterController {
 
     update(delta) {
         if (!this.mesh || !this.scene) return;
+        this._prevVy = this.velocity.y; // v4.378: fall speed before the physics step (for landing squash)
 
         if (this.inputLocked) {
             this.velocity.set(0, 0, 0);
@@ -482,6 +494,27 @@ export class CharacterController {
                 this._legL.rotation.x *= 0.8;
                 this._legR.rotation.x *= 0.8;
             }
+        }
+        // v4.378: idle breathing - a slow arm sway instead of a dead pose
+        if (horizSpeed <= 0.3 && this.onGround && this._armL && this._armR) {
+            this._idlePhase = (this._idlePhase || 0) + delta;
+            const sway = idleSwayFor(this._idlePhase);
+            this._armL.rotation.x = sway;
+            this._armR.rotation.x = -sway;
+        } else {
+            this._idlePhase = 0;
+        }
+        // v4.378: landing squash - legs bend briefly on a hard touchdown
+        const wasOnGround = this._wasOnGround;
+        this._wasOnGround = this.onGround;
+        if (!wasOnGround && this.onGround && this._prevVy < -4) {
+            this._landT = 0.18 * landingSquashFor(this._prevVy);
+        }
+        if (this._landT > 0 && this._legL && this._legR) {
+            this._landT = Math.max(0, this._landT - delta);
+            const k = this._landT / 0.18;
+            this._legL.rotation.x -= k * 0.25;
+            this._legR.rotation.x -= k * 0.25;
         }
         // Sprint lean: torso pitches forward with speed (negative X = toward -Z facing)
         const leanT = horizSpeed > 0.3 ? (isRunning ? -0.22 : -0.08) : 0;

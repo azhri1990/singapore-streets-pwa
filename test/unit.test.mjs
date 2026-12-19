@@ -59,7 +59,7 @@ import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 import { DesktopControls } from '../src/controls/DesktopControls.js';
-import { CharacterController, resolveActorFromCars, aimArmPitchFor } from '../src/entities/CharacterController.js';
+import { CharacterController, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: explicit 30Hz sequences + GTA7 60Hz default (v4.202)', () => {
   const s = { _simAcc: 0 };
@@ -4305,4 +4305,17 @@ test('Story arc part 2: chapters 6-10 continue the campaign in order (v4.376)', 
   const arc = src.slice(ids[0], ids[4] + 600);
   assert.ok(arc.includes("story: true"), 'story missions');
   assert.ok(arc.includes('reward: 600'), 'finale pays the most');
+});
+test('Landing squash and idle sway helpers (v4.378)', () => {
+  assert.equal(landingSquashFor(0), 0);
+  assert.equal(landingSquashFor(-3), 0.25, 'soft landing squashes a quarter');
+  assert.equal(landingSquashFor(-12), 1, 'hard landing maxes out');
+  assert.equal(landingSquashFor(-99), 1, 'clamped');
+  assert.equal(idleSwayFor(0), 0);
+  assert.ok(Math.abs(idleSwayFor(0.87)) > 0.02, 'sways mid-cycle');
+  assert.ok(Math.abs(idleSwayFor(5)) <= 0.03, 'bounded');
+  const src = readFileSync(new URL('../src/entities/CharacterController.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('this._prevVy = this.velocity.y'), 'fall speed sampled before the physics step');
+  assert.ok(src.indexOf('this._prevVy = this.velocity.y') < src.indexOf('landingSquashFor(this._prevVy)'), 'sample precedes use');
+  assert.ok(src.includes('idleSwayFor(this._idlePhase)'), 'idle sway wired');
 });
