@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; // v4.385 merged vehicle parts
 
 // v4.76: shared geometry cache. The factory previously allocated fresh
 // Box/Cylinder/Plane geometries per spawn (identical dims per type),
@@ -22,6 +23,25 @@ function _planeGeo(w, h) {
     const k = `p${w.toFixed(2)}|${h.toFixed(2)}`;
     let g = _geoCache.get(k);
     if (!g) { g = new THREE.PlaneGeometry(w, h); _geoCache.set(k, g); }
+    return g;
+}
+// v4.385 draw-call cut: merge same-material parts of one vehicle into a single
+// mesh (two bumpers -> one, two headlights -> one, ...). Each part pair was a
+// separate draw call in every pass, including the shadow pass; the merged
+// geometry is cached like every other factory geometry.
+function _mergedPairGeo(geo, offsets) {
+    const k = `m${geo.uuid}|${offsets.map((o) => o.join(',')).join(';')}`;
+    let g = _geoCache.get(k);
+    if (!g) {
+        const parts = offsets.map((o) => {
+            const p = geo.clone();
+            p.translate(o[0], o[1], o[2]);
+            return p;
+        });
+        g = mergeGeometries(parts, false);
+        parts.forEach((p) => p.dispose());
+        _geoCache.set(k, g);
+    }
     return g;
 }
 
@@ -2812,14 +2832,14 @@ export class SingaporeVehicleFactory {
             cabin.castShadow = true;
             group.add(cabin);
 
-            // Bumpers
+            // Bumpers (v4.385: one merged mesh instead of two draw calls)
             const bumperMat = _stdMat('bumper', { color: 0x222831, roughness: 0.6, metalness: 0.3 });
-            const frontBumper = new THREE.Mesh(_boxGeo(0.22, 0.38, spec.width * 0.98), bumperMat);
-            frontBumper.position.set(spec.length / 2 + 0.08, 0.5, 0);
-            group.add(frontBumper);
-            const rearBumper = new THREE.Mesh(_boxGeo(0.22, 0.38, spec.width * 0.98), bumperMat);
-            rearBumper.position.set(-spec.length / 2 - 0.08, 0.5, 0);
-            group.add(rearBumper);
+            const bumperGeo = _boxGeo(0.22, 0.38, spec.width * 0.98);
+            const bumpers = new THREE.Mesh(_mergedPairGeo(bumperGeo, [
+                [spec.length / 2 + 0.08, 0.5, 0],
+                [-spec.length / 2 - 0.08, 0.5, 0],
+            ]), bumperMat);
+            group.add(bumpers);
 
             // Headlights (warm emissive) + taillights (red)
             const headMat = _stdMat('headlight', { color: 0xfff6c9, emissive: 0xffedb0, emissiveIntensity: 1.6 });
@@ -2829,18 +2849,30 @@ export class SingaporeVehicleFactory {
             indMat.userData._owned = true; // v4.107: clones inherit via Material.copy userData JSON-clone
             const revMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xf8fafc, emissiveIntensity: 0.12 });
             revMat.userData._owned = true; // v4.107: per-vehicle (reverse emissive mutated)
+            // v4.385: the left/right pair of each light is one merged mesh. The
+            // pair always shares one material (tail/head/reverse), so emissive
+            // animations by mesh name keep working unchanged.
+            const hlGeo = _boxGeo(0.08, 0.26, 0.38);
+            const headlights = new THREE.Mesh(_mergedPairGeo(hlGeo, [
+                [spec.length / 2 + 0.02, 0.88, -spec.width * 0.3],
+                [spec.length / 2 + 0.02, 0.88, spec.width * 0.3],
+            ]), headMat);
+            group.add(headlights);
+            const tlGeo = _boxGeo(0.08, 0.22, 0.38);
+            const taillights = new THREE.Mesh(_mergedPairGeo(tlGeo, [
+                [-spec.length / 2 - 0.02, 0.88, -spec.width * 0.3],
+                [-spec.length / 2 - 0.02, 0.88, spec.width * 0.3],
+            ]), tailMat);
+            taillights.name = 'TailLight';
+            group.add(taillights);
+            const revGeo = _boxGeo(0.08, 0.18, 0.26);
+            const reverseLights = new THREE.Mesh(_mergedPairGeo(revGeo, [
+                [-spec.length / 2 - 0.02, 0.88, -spec.width * 0.46],
+                [-spec.length / 2 - 0.02, 0.88, spec.width * 0.46],
+            ]), revMat);
+            reverseLights.name = 'ReverseLight';
+            group.add(reverseLights);
             for (const side of [-1, 1]) {
-                const hl = new THREE.Mesh(_boxGeo(0.08, 0.26, 0.38), headMat);
-                hl.position.set(spec.length / 2 + 0.02, 0.88, side * spec.width * 0.3);
-                group.add(hl);
-                const tl = new THREE.Mesh(_boxGeo(0.08, 0.22, 0.38), tailMat);
-                tl.name = 'TailLight';
-                tl.position.set(-spec.length / 2 - 0.02, 0.88, side * spec.width * 0.3);
-                group.add(tl);
-                const rev = new THREE.Mesh(_boxGeo(0.08, 0.18, 0.26), revMat);
-                rev.name = 'ReverseLight';
-                rev.position.set(-spec.length / 2 - 0.02, 0.88, side * spec.width * 0.46);
-                group.add(rev);
                 const ind = new THREE.Mesh(_boxGeo(0.08, 0.2, 0.3), indMat.clone());
                 ind.name = side > 0 ? 'IndicatorR' : 'IndicatorL';
                 ind.position.set(spec.length / 2 + 0.02, 0.88, side * spec.width * 0.46);

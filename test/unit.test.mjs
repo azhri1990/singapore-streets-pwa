@@ -4434,3 +4434,21 @@ test('perf auto-report backs off on failure and resets on success (v4.384)', asy
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(gv._autoBenchAt, 600, 'backoff is capped at 10 min');
 });
+test('vehicle factory merges same-material part pairs (v4.385 draw-call cut)', () => {
+  const v = SingaporeVehicleFactory.createVehicle('singaporeTaxi');
+  const tails = v.children.filter(o => o.name === 'TailLight');
+  assert.equal(tails.length, 1, 'one merged tail mesh instead of two');
+  tails[0].geometry.computeBoundingBox();
+  const bb = tails[0].geometry.boundingBox;
+  assert.ok(bb.max.z - bb.min.z > 1, 'merged geometry spans both sides of the car');
+  const revs = v.children.filter(o => o.name === 'ReverseLight');
+  assert.equal(revs.length, 1, 'one merged reverse-light mesh');
+  // Wheels and indicators stay separate (individually animated).
+  assert.equal(v.children.filter(o => o.name === 'IndicatorL').length, 1);
+  assert.equal(v.children.filter(o => o.name === 'IndicatorR').length, 1);
+  const wheels = v.children.filter(o => o.geometry?.type === 'CylinderGeometry');
+  assert.ok(wheels.length >= 4, 'wheels remain individual meshes');
+  // Merged geometries are cached across spawns like every other factory geometry.
+  const w = SingaporeVehicleFactory.createVehicle('singaporeTaxi');
+  assert.equal(w.children.find(o => o.name === 'TailLight').geometry, tails[0].geometry, 'merged tail geometry cached');
+});
