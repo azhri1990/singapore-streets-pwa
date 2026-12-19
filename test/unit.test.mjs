@@ -4366,3 +4366,17 @@ test('save round-trip carries impound and girlfriends state (v4.380)', () => {
     delete globalThis.localStorage;
   }
 });
+test('no three r187-removed APIs referenced in src (v4.381 maintenance guard)', () => {
+  // r187 removed PCFSoftShadowMap (r186), CubeUVReflectionMapping and all
+  // code deprecated in r177. Guard the whole source tree so a future edit
+  // cannot silently re-introduce them (comments without the THREE. prefix
+  // are fine - we match real usage).
+  const root = new URL('../src/', import.meta.url);
+  const files = readdirSync(root, { recursive: true }).filter((f) => String(f).endsWith('.js'));
+  assert.ok(files.length > 50, 'scanned the tree');
+  const banned = /THREE\.(PCFSoftShadowMap|CubeUVReflectionMapping)/;
+  for (const f of files) {
+    const src = readFileSync(new URL(String(f), root), 'utf8');
+    assert.ok(!banned.test(src), `${f} references an API removed in three r187`);
+  }
+});
