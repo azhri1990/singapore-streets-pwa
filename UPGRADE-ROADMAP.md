@@ -1,5 +1,13 @@
 # Upgrade Roadmap (2026-12-19)
 
+## Delivered log (this session)
+
+- **P0**: contact-shadow shader fixed (never compiled - undeclared uniforms, view-space depth sign, world-space light dir) in 4.376; QA battery adopted as a gate.
+- **P2 animation**: upper-body aim layer (arms track camera pitch) in 4.376; idle breathing + landing squash in 4.377.
+- **P3 storyline**: chapters 6-10 added in 4.376 (10-chapter arc).
+- **P4 trailer/snippets**: `tools/snippet.sh` (stills -> MP4 + GIF, `XFADE=1` trailer mode) and `store-shot --panel=turfclub|burglary|dates` in 4.378.
+- **P5 content**: side jobs extended to seven vehicles (bus, garbage, tow) in 4.378.
+
 The producer asked for a wide, deep rebuild "similar with all GTA games", with
 animation, storyline, trailer and snippets, maximum upgrades, and an APK that
 "won't give any problems in the future" while staying smooth on mobile.
