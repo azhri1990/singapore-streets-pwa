@@ -58,41 +58,67 @@ const WATCHER_JS = `(function () {
   }
   if (/[?&]autobench=1/.test(location.search)) {
     stage('armed', { ua: navigator.userAgent });
+    var wakeLock = null;
+    function keepAwake() {
+      try {
+        if (navigator.wakeLock && !wakeLock) {
+          navigator.wakeLock.request('screen').then(function (w) {
+            wakeLock = w; stage('wake-lock');
+            w.addEventListener('release', function () { wakeLock = null; });
+          }).catch(function (e) { stage('wake-lock-failed', { error: String(e && e.message || e) }); });
+        }
+      } catch (e) {}
+    }
+    keepAwake();
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') keepAwake();
+    });
     var t0 = Date.now();
+    var gateClicked = false;
     (function tick() {
       var gate = document.getElementById('confirm-18');
-      if (gate && document.getElementById('age-gate') && document.getElementById('age-gate').style.display !== 'none') {
-        try { gate.click(); stage('age-gate-dismissed'); } catch (e) {}
-      }
+      if (!gateClicked && gate) { try { gate.click(); gateClicked = true; stage('age-gate-dismissed'); } catch (e) {} }
       var g = window.__game;
       if (!g || !g.getPerfStats) {
         if (Date.now() - t0 > 180000) { stage('timeout-no-game'); return; }
         return setTimeout(tick, 1000);
       }
-      stage('game-found');
+      stage('game-found', { quality: g.qualityManager && g.qualityManager.quality });
       try { if (g.player && !g.player.isInVehicle) { g.player.tryEnterVehicle(); stage('vehicle-attempt', { inVehicle: !!(g.player && g.player.isInVehicle) }); } } catch (e) {}
       var kd = function (code) { window.dispatchEvent(new KeyboardEvent('keydown', { code: code, key: code.replace('Key','').toLowerCase(), bubbles: true })); };
       var ku = function (code) { window.dispatchEvent(new KeyboardEvent('keyup', { code: code, key: code.replace('Key','').toLowerCase(), bubbles: true })); };
-      // Background tabs are rAF-throttled: wait until the page is visible so
-      // the frame samples are real.
-      (function waitVisible() {
-        if (document.visibilityState !== 'visible') { stage('waiting-visible'); return setTimeout(waitVisible, 2000); }
-        stage('visible');
-        // Warm up 5 s, then drive 25 s (throttle + gentle steering), then sample.
+      // Chrome throttles rAF for hidden tabs / sleeping screens. Wait until the
+      // page is visible AND the frame times are real (not a 500 ms throttle
+      // plateau) before measuring; give up and report rather than lie.
+      var settleT0 = Date.now();
+      (function waitSettled() {
+        keepAwake();
+        var hidden = document.visibilityState !== 'visible';
+        var s = null;
+        try { s = g.getPerfStats(); } catch (e) {}
+        var throttled = !s || s.samples < 20 || (s.p50Ms >= 400 && s.p95Ms >= 400);
+        if (hidden || throttled) {
+          if (Date.now() - settleT0 > 120000) { stage('settle-timeout', { hidden: hidden, samples: s && s.samples, p50: s && s.p50Ms, wake: !!wakeLock }); return; }
+          if (Date.now() - settleT0 < 5000 || (Date.now() - settleT0) % 20000 < 2500) stage('waiting-settled', { hidden: hidden, samples: s && s.samples, p50: s && s.p50Ms, wake: !!wakeLock });
+          return setTimeout(waitSettled, 2500);
+        }
+        stage('settled', { p50: s.p50Ms, fps: s.fps, wake: !!wakeLock });
+        // Drive 25 s (throttle + gentle steering), then sample.
+        kd('KeyW'); stage('driving');
+        var steer = setInterval(function () { kd(Math.random() < 0.5 ? 'KeyA' : 'KeyD'); setTimeout(function () { ku('KeyA'); ku('KeyD'); }, 900); }, 2500);
         setTimeout(function () {
-          kd('KeyW'); stage('driving');
-          var steer = setInterval(function () { kd(Math.random() < 0.5 ? 'KeyA' : 'KeyD'); setTimeout(function () { ku('KeyA'); ku('KeyD'); }, 900); }, 2500);
+          clearInterval(steer); ku('KeyW'); ku('KeyA'); ku('KeyD');
           setTimeout(function () {
-            clearInterval(steer); ku('KeyW'); ku('KeyA'); ku('KeyD');
-            setTimeout(function () {
-              try {
-                var s = g.getPerfStats();
-                send(JSON.stringify(s), 'autobench');
-                stage('done', { fps: s.fps, calls: s.calls });
-              } catch (e) { stage('stats-failed', { error: String(e && e.message || e) }); }
-            }, 800);
-          }, 25000);
-        }, 5000);
+            try {
+              var s2 = g.getPerfStats();
+              s2.visibility = document.visibilityState;
+              s2.wakeLock = !!wakeLock;
+              s2.ua = navigator.userAgent;
+              send(JSON.stringify(s2), 'autobench');
+              stage('done', { fps: s2.fps, calls: s2.calls, p50: s2.p50Ms, wake: !!wakeLock });
+            } catch (e) { stage('stats-failed', { error: String(e && e.message || e) }); }
+          }, 800);
+        }, 25000);
       })();
     })();
   }
