@@ -39,7 +39,7 @@ import { WebBackend } from '../src/platform/web/WebBackend.js';
 import { Fdx } from '../src/core/Fdx.js';
 import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { pickAutoAimTarget, CombatSystem } from '../src/combat/CombatSystem.js';
-import { AITrafficSystem } from '../src/improvements/AIFeatures.js'; // v4.352 traffic visibility test
+import { AITrafficSystem, trafficVisibleRadius } from '../src/improvements/AIFeatures.js'; // v4.352 traffic visibility test
 import { SingaporeJobsSystem } from '../src/systems/SingaporeJobsSystem.js'; // v4.355 serialization test
 import { VoiceSynthesizer } from '../src/improvements/VoiceSynthesizer.js'; // v4.357 voice queue test
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
@@ -4471,4 +4471,10 @@ test('mission payout scales with consequence standing (v4.387)', () => {
   assert.ok(missionPayoutMultiplier({ karma: -100, reputation: { citizens: 0 } }) < 0.8, 'criminal standing pays less');
   assert.equal(missionPayoutMultiplier({ karma: 100000, reputation: { citizens: 100000 } }), 1.4, 'clamped high');
   assert.equal(missionPayoutMultiplier({ karma: -100000, reputation: { citizens: -100000 } }), 0.7, 'clamped low');
+});
+test('traffic visibility radius is capped at 160m (v4.390)', () => {
+  assert.equal(trafficVisibleRadius(100), 125, 'mid tier keeps its 125m radius');
+  assert.equal(trafficVisibleRadius(50), 62.5, 'low tier keeps its radius');
+  assert.equal(trafficVisibleRadius(200), 160, 'high tier capped (was 250m)');
+  assert.equal(trafficVisibleRadius(undefined), 160, 'default lod 200 also capped');
 });

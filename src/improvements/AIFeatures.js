@@ -256,6 +256,16 @@ export function honkDecision(distToPlayer, playerSpeed, ahead) {
     return (distToPlayer || 99) < 9 && Math.abs(playerSpeed || 0) < 2 && (ahead || 0) > 0.2;
 }
 
+// v4.390 draw-call trim: traffic visibility radius. Every visible vehicle
+// draws ~15 meshes, so the count scales with radius squared - 1.25x at the
+// high tier (250 m) kept nearly the whole 317-car fleet on screen. Capped at
+// 160 m so the high tier matches what the eye resolves while low/mid keep
+// their existing (smaller) radius.
+export function trafficVisibleRadius(lodDistance) {
+    const base = (lodDistance || 200) * 1.25;
+    return Math.min(base, 160);
+}
+
 import { erpRateFor } from '../core/GameLoop.js';
 
 // v4.112: hoisted out of updateVehicleAI (was allocated per vehicle per
@@ -330,7 +340,7 @@ export class AITrafficSystem {
             try {
                 const pp0 = gameState?.player?.currentVehicle?.position || gameState?.player?.position;
                 if (pp0) {
-                    const visR = (gameState?.qualityManager?.preset?.lodDistance || 200) * 1.25;
+                    const visR = trafficVisibleRadius(gameState?.qualityManager?.preset?.lodDistance);
                     _hidden = Math.hypot(pp0.x - mesh.position.x, pp0.z - mesh.position.z) >= visR;
                     mesh.visible = !_hidden;
                 }
