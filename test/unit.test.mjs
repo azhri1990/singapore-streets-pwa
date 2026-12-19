@@ -44,7 +44,7 @@ import { SingaporeJobsSystem } from '../src/systems/SingaporeJobsSystem.js'; // 
 import { VoiceSynthesizer } from '../src/improvements/VoiceSynthesizer.js'; // v4.357 voice queue test
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
-import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats } from '../src/systems/GTAVISystems.js';
+import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats, pedIdleArmFor } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem, missionPayoutMultiplier } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles, comboTimingTier } from '../src/systems/CombatStylesSystem.js';
@@ -4508,4 +4508,13 @@ test('cutscene camera eases into a slow orbit (v4.392)', () => {
   // negative/NaN time clamps instead of producing NaN
   assert.ok(Number.isFinite(cutsceneCameraPose(-5, 0, 0, 0).x));
   assert.ok(Number.isFinite(cutsceneCameraPose(NaN, 0, 0, 0).x));
+});
+test('NPC idle variety: phone/smoke poses (v4.393)', () => {
+  assert.equal(pedIdleArmFor('phone', 0, 0.4), -2.3, 'phone holds the arm up');
+  assert.equal(pedIdleArmFor('walk', 0, 0.4), 0.4, 'walk keeps the swing');
+  const s1 = pedIdleArmFor('smoke', 0.5);
+  const s2 = pedIdleArmFor('smoke', 1.5);
+  assert.notEqual(s1, s2, 'smoke arm animates over time');
+  assert.ok(s1 < -1.5 && s2 < -1.5, 'smoke keeps the hand near the mouth');
+  assert.ok(Number.isFinite(pedIdleArmFor('smoke', NaN)), 'NaN time is safe');
 });

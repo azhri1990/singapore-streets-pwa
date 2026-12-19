@@ -301,6 +301,18 @@ export function postBenchStats(json, fetchImpl = (typeof fetch === 'function' ? 
     } catch (e) { return Promise.resolve(false); }
 }
 
+/**
+ * v4.393: NPC idle variety - arm pose (radians, x-axis) for an idle kind.
+ * 'phone' holds the arm up to the ear, 'smoke' raises it to the mouth with a
+ * slow puffing motion, anything else keeps the walking swing.
+ */
+export function pedIdleArmFor(kind, t, walkSwing = 0) {
+    const tt = Number(t) || 0;
+    if (kind === 'phone') return -2.3;
+    if (kind === 'smoke') return -1.85 + Math.sin(tt * 1.4) * 0.12;
+    return walkSwing;
+}
+
 export class GTAVISystems {
     constructor(game) {
         this.game = game;
@@ -588,6 +600,7 @@ export class GTAVISystems {
                 speed: 1.8 + ((i * 37) % 10) / 6,
                 scaleVal: 0.92 + ((i * 29) % 10) / 40,
                 phonePose: i % 5 === 2,
+                idleKind: i % 5 === 2 ? 'phone' : (i % 7 === 3 ? 'smoke' : 'walk'),
                 hasHat: i % 3 !== 0,
                 phase: (i * 1.37) % (Math.PI * 2),
                 state: { pos: { x: start.x, z: start.z }, dead: false, isCop },
@@ -2361,7 +2374,9 @@ export class GTAVISystems {
                     1.22 + bob,
                     ped.state.pos.z + rz * 0.42 * side
                 );
-                const armSwing = (side > 0 && ped.phonePose) ? -2.3 : (side < 0 ? swing : -swing);
+                const armSwing = side > 0
+                  ? pedIdleArmFor(ped.idleKind || (ped.phonePose ? 'phone' : 'walk'), this._simNowMs / 1000, -swing)
+                  : (side < 0 ? swing : -swing);
                 this._pedDummy.rotation.set(armSwing, yaw, 0);
                 this._pedDummy.scale.set(capsuleScale, capsuleScale, capsuleScale);
                 this._pedDummy.updateMatrix();
