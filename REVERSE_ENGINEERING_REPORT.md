@@ -32,6 +32,17 @@ Key entry hashes (SHA-256, first 16 hex shown in chat; full manifest generated d
 | `assets/data/gta.dat` | 3,630 | `f4e88bae7e42ff46…` |
 | `assets/data/handling.cfg` | 64,016 | `a5ef88e13ae32fa3…` |
 
+### Port lineage (public record)
+
+- GTA SA Mobile was ported by War Drum Studios (later Grove Street Games) on
+  RenderWare: iOS 12 Dec 2013, Android 19 Dec 2013, Windows UWP 2014.
+- The Xbox 360 "HD" release was in turn a port of that mobile version
+  (Digital Foundry), which is why mobile-era assets look familiar elsewhere.
+- The Definitive Edition (2021+) is a separate UE4 rebuild (see the appendix).
+
+These public facts are consistent with everything measured in sections 1-5:
+RenderWare data pipeline, mobile texture DBs and the thin platform glue.
+
 ## 2. Manifest (aapt2 xmltree)
 
 - Launcher chain: `com.rockstargames.gtasa.GameActivity` (10-line Kotlin stub) →
