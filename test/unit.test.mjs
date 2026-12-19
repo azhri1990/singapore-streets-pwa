@@ -47,7 +47,7 @@ import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem, missionPayoutMultiplier } from '../src/systems/MissionSystem.js';
-import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSystem.js';
+import { CombatStylesSystem, CombatStyles, comboTimingTier } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { SingaporeFoodSystem } from '../src/systems/SingaporeFoodSystem.js';
 import { DisguiseStealthSystem } from '../src/systems/DisguiseStealthSystem.js';
@@ -4477,4 +4477,14 @@ test('traffic visibility radius is capped at 160m (v4.390)', () => {
   assert.equal(trafficVisibleRadius(50), 62.5, 'low tier keeps its radius');
   assert.equal(trafficVisibleRadius(200), 160, 'high tier capped (was 250m)');
   assert.equal(trafficVisibleRadius(undefined), 160, 'default lod 200 also capped');
+});
+test('combo timing windows reward the sweet spot (v4.391)', () => {
+  assert.equal(comboTimingTier(0).tier, 'first');
+  assert.equal(comboTimingTier(40).tier, 'mash', 'too fast');
+  assert.ok(comboTimingTier(40).flowMult < 1);
+  assert.equal(comboTimingTier(300).tier, 'perfect');
+  assert.ok(comboTimingTier(300).flowMult > comboTimingTier(900).flowMult, 'perfect beats good');
+  assert.equal(comboTimingTier(900).tier, 'good');
+  assert.equal(comboTimingTier(1500).tier, 'late');
+  assert.equal(comboTimingTier(2500).tier, 'reset', 'outside the combo window');
 });

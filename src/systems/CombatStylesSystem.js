@@ -329,6 +329,20 @@ export const EnvironmentalWeapons = {
   }
 };
 
+// v4.391: melee combo timing windows. A hit that lands in the sweet spot of
+// the combo window multiplies the flow gained; mashing too fast or too slow
+// does not. Pure so it is unit-testable.
+export const COMBO_TIMING = { perfect: [140, 650], good: [650, 1200] };
+export function comboTimingTier(gapMs, comboWindow = 2000) {
+    const gap = Math.max(0, Number(gapMs) || 0);
+    if (gap <= 0) return { tier: 'first', flowMult: 1 };
+    if (gap > comboWindow) return { tier: 'reset', flowMult: 1 };
+    if (gap < COMBO_TIMING.perfect[0]) return { tier: 'mash', flowMult: 0.5 };
+    if (gap <= COMBO_TIMING.perfect[1]) return { tier: 'perfect', flowMult: 1.5 };
+    if (gap <= COMBO_TIMING.good[1]) return { tier: 'good', flowMult: 1.1 };
+    return { tier: 'late', flowMult: 0.8 };
+}
+
 export class CombatStylesSystem {
   constructor(game) {
     this.game = game;
@@ -632,17 +646,19 @@ export class CombatStylesSystem {
   // Update combo
   updateCombo() {
     const now = (this._simNowMs || 0);
-    
-    if (now - this.lastHitTime < this.comboWindow) {
+    const gap = now - this.lastHitTime;
+    const timing = comboTimingTier(gap, this.comboWindow); // v4.391 timing windows
+    if (gap < this.comboWindow && this.comboCount > 0) {
       this.comboCount++;
       if (this.comboCount > 1) {
-        // Combo bonus
-        this.generateFlow(this.comboCount * 2);
+        // Combo bonus scaled by how well the hit was timed.
+        this.generateFlow(this.comboCount * 2 * timing.flowMult);
       }
     } else {
       this.comboCount = 1;
     }
-    
+    this.lastTimingTier = timing.tier;
+
     this.lastHitTime = now;
     this.comboTimer = now;
   }
