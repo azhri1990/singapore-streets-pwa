@@ -1291,6 +1291,7 @@ export class GraphicsUpgradeSystem {
         const elev = 0.12 + elevSin * 0.75;                                // -0.63..0.87 rad
         const dayF = Math.max(0, Math.min(1, elevSin * 1.6));              // 0 at/below horizon
         const nightF = Math.max(0, Math.min(1, -elevSin * 2));             // 1 deep night
+        this._lastNightF = nightF; // v4.373: read by burglary (night-only entry)
         const dirX = Math.cos(az) * Math.cos(elev);
         const dirZ = Math.sin(az) * Math.cos(elev);
         const dirY = Math.sin(elev);

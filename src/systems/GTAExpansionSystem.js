@@ -5,6 +5,7 @@ import { ProceduralTextures } from './ProceduralTextures.js';
 import { distToRects, waterGainFor, campfireGainFor, caveGainFor, dungeonGainFor } from '../improvements/AudioManager.js';
 import { encodeModCode, decodeModCode } from './GTAVISystems.js'; // v4.210 mod-code sharing
 import { TURF_RUNNERS, raceOrder, betPayout } from './TurfClub.js'; // v4.370 horse betting
+import { BURGLARY_ITEMS, NOISE_LIMIT, noiseAfter, isCaught, lootValue, burglaryOrder } from './Burglary.js'; // v4.373
 
 /**
  * GTAExpansionSystem — closes the remaining GTA gaps:
@@ -123,6 +124,7 @@ export class GTAExpansionSystem {
             arcade: { name: 'Timezone Arcade SG', exterior: new THREE.Vector3(-180, 0, 120), interior: new THREE.Vector3(2400, 0, 800), beam: 0xe879f9, floor: 0x3b0764, wall: 0xf5d0fe },
             hawker: { name: 'Maxwell Food Centre', exterior: new THREE.Vector3(-30, 0, 20), interior: new THREE.Vector3(2500, 0, 800), beam: 0xfb7185, floor: 0x7f1d1d, wall: 0xfecdd3 },
             turfclub: { name: 'Turf Club SG', exterior: new THREE.Vector3(-100, 0, 140), interior: new THREE.Vector3(23400, 0, 800), beam: 0x84cc16, floor: 0x14532d, wall: 0xd9f99d },
+            burglary: { name: 'HDB Unit (night entry)', exterior: new THREE.Vector3(-120, 0, 160), interior: new THREE.Vector3(23500, 0, 800), beam: 0x64748b, floor: 0x292524, wall: 0xd6d3d1 },
             bookshop: { name: 'Kinokuniya SG — Books', exterior: new THREE.Vector3(-120, 0, -30), interior: new THREE.Vector3(2600, 0, 800), beam: 0xa78bfa, floor: 0x4c1d95, wall: 0xede9fe },
             petshop: { name: 'Pet Lovers Centre SG', exterior: new THREE.Vector3(90, 0, -170), interior: new THREE.Vector3(2700, 0, 800), beam: 0xf9a8d4, floor: 0x831843, wall: 0xfbcfe8 },
             cinema: { name: 'Cathay Cineleisure SG', exterior: new THREE.Vector3(170, 0, 90), interior: new THREE.Vector3(2800, 0, 800), beam: 0xf43f5e, floor: 0x450a0a, wall: 0x881337 },
@@ -877,6 +879,13 @@ export class GTAExpansionSystem {
                 this._box(1.2, 0.6, 0.5, 0xf8fafc, c.x - 6 + i * 4, 1.35, c.z - 3, room); // racing forms
             }
             this._box(2.0, 0.4, 0.3, 0xfacc15, c.x, 1.3, c.z + 3.4, room); // payout tray
+        } else if (kind === 'burglary') {
+            this._box(7, 1.0, 2.2, 0x57534e, c.x, 0.5, c.z - 6, room); // sofa
+            this._box(2.6, 1.5, 0.3, 0x111827, c.x - 6, 1.2, c.z - 10, room); // TV
+            this._box(0.2, 0.5, 0.2, 0x374151, c.x - 6, 0.25, c.z - 9.6, room); // TV stand
+            this._box(4, 0.9, 3, 0xb45309, c.x + 6, 0.45, c.z + 4, room); // bed
+            this._box(1.6, 1.2, 0.8, 0x78350f, c.x + 8, 0.6, c.z - 6, room); // cabinet
+            this._box(0.6, 0.4, 0.4, 0xfacc15, c.x + 8, 1.35, c.z - 6, room); // jewellery on top
         } else if (kind === 'hardware') {
             this._box(11, 1.1, 1.3, 0x57534e, c.x, 0.55, c.z - 6, room); // counter
             for (let r = 0; r < 2; r++) {
@@ -4418,6 +4427,7 @@ export class GTAExpansionSystem {
         else if (kind === 'arcade') this._renderArcade();
         else if (kind === 'hawker') this._renderHawker();
         else if (kind === 'turfclub') this._renderTurfClub();
+        else if (kind === 'burglary') this._renderBurglary();
         else if (kind === 'bookshop') this._renderBookshop();
         else if (kind === 'petshop') this._renderPetshop();
         else if (kind === 'cinema') this._renderCinema();
@@ -5158,6 +5168,60 @@ export class GTAExpansionSystem {
                 return this._renderEscape(`💥 Locked out! The code was ${answer}. Pay entry and retry.`);
             }
             this._renderEscape(`Guess: ${g.join('')} → ${exact} exact, ${wrongPlace} right digit wrong place. ${st.attemptsLeft} tries left.`);
+        });
+    }
+
+    _renderBurglary(msg = '') {
+        const night = (this.game.graphicsUpgrade?._lastNightF || 0) >= 0.5;
+        if (!this._burglary || this._burglary.done) {
+            const seed = Math.floor(Math.random() * 100000);
+            this._burglary = { order: burglaryOrder(seed), grabbed: new Set(), noise: 0, items: [], done: false };
+        }
+        const b = this._burglary;
+        if (!night) {
+            this._panel('🏠 HDB Unit', '<div style="margin-bottom:8px">Lights are on inside and the family is watching TV. Come back after dark.</div>');
+            return;
+        }
+        const rows = b.order.map((i) => {
+            const it = BURGLARY_ITEMS[i];
+            const got = b.grabbed.has(i);
+            return `<button data-grab="${i}" ${got ? 'disabled style="opacity:.4"' : ''}>${it.icon} ${it.label} · SGD ${it.value} · noise +${it.noise}</button>`;
+        }).join('');
+        const body = `<div style="margin-bottom:8px">🌙 The household is asleep. Noise <b>${b.noise}</b>/${NOISE_LIMIT} · Bag <b>SGD ${lootValue(b.items)}</b></div>
+            ${rows}
+            <button data-bail="1" style="margin-top:6px">🚪 Leave quietly with the bag</button>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🏠 HDB Unit (night entry)', body);
+        bind('[data-grab]', (el) => {
+            const i = Number(el.dataset.grab);
+            if (b.grabbed.has(i) || b.done) return;
+            b.grabbed.add(i);
+            b.items.push(BURGLARY_ITEMS[i]);
+            b.noise = noiseAfter(b.noise, BURGLARY_ITEMS[i]);
+            if (isCaught(b.noise)) {
+                const lost = lootValue(b.items);
+                b.items = [];
+                b.done = true;
+                try {
+                    const w = this.game.wantedSystem;
+                    if (w) { w.wantedLevel = Math.min(6, (w.wantedLevel || 0) + 1); w.updateUI?.(); }
+                } catch (e) { /* ignore */ }
+                this._notify('🚨 CAUGHT', `The homeowner woke up. Lost SGD ${lost} of loot.`);
+                return this._renderBurglary('Caught! The bag is gone and the police have your description.');
+            }
+            return this._renderBurglary();
+        });
+        bind('[data-bail]', () => {
+            const payout = lootValue(b.items);
+            b.done = true;
+            if (payout > 0) {
+                const vi = this.game.gtaVI;
+                if (vi) vi.lootBag = (vi.lootBag || 0) + payout;
+                else this.player.money = (this.player.money || 0) + payout;
+                this._notify('💰 BAG SECURED', `SGD ${payout} of goods stashed. Fence it at Cash Converters.`);
+            }
+            this._save();
+            this._closePanel();
         });
     }
 
