@@ -108,6 +108,7 @@ public class MainActivity extends Activity {
         settings.setSupportZoom(false);
         setContentView(webView);
         hideSystemBars();
+        registerBackCallback();
 
         server = new LocalAssetServer(getAssets());
         try {
@@ -156,6 +157,17 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
+    }
+    // API 36 future-proofing: with targetSdk 36 onBackPressed is no longer
+    // called (predictive back defaults on). Register an OnBackInvokedCallback
+    // on API 33+ that keeps the exact same behavior; guarded so nothing
+    // changes on older devices (no dispatcher exists there).
+    private void registerBackCallback() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return;
+        try {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
+        } catch (Throwable ignored) { }
     }
 
     @Override
