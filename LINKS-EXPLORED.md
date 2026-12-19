@@ -26,23 +26,102 @@ Play apps: the only real integration point is a pattern, not code.
 
 ## Large Play Store batch (2026-12-20)
 
-~90 Play Store links were shared in one message. They are almost all closed
-apps from these families: AI chat assistants (Mistral, MiniMax, Kimi, Qwen,
-Cici, Venice, Sider, Speechify, Tripo 3D...), video players and streaming
-services (VLC, Jellyfin, Crunchyroll, Disney+, Max, TIDAL, Apple TV, WeTV,
-iQIYI, Megogo, VivaMax/VivaOne, Hayu, OSN+, Canal+, JustWatch, Letterboxd,
-Dropout...), video/photo editors (Alight Motion, NodeVideo, AirBrush, Stop
-Motion Studio, PRISM Live), productivity (XMind, SimpleMind, Deepstash,
-ManaBox, Replit, Base44), IPTV players (implayer, Zen IPTV) and gaming
-(Bikii, JoyArk, Backbone, GearUP).
+Every link of the batch, identified. All are closed Play apps except where
+noted; the game already ships its own versions of the media/IPTV/radio ideas
+(Others and Music tabs), so none was merged.
 
-Only two are open source: `org.videolan.vlc` (GPL) and
-`org.jellyfin.mobile` (GPL). Neither offers code this game needs - the PWA
-already plays its own media through the browser stack - so nothing from the
-batch was merged. Several are direct competitors of features the game
-already ships (IPTV in the Others tab, radio stations in the Music tab,
-photo spots, mission studio); the catalog is kept as a reference of what
-the user likes rather than as code sources.
+| Package | App |
+|---|---|
+| `ai.mistral.chat` | Mistral AI chat |
+| `com.cuyikeji.popmaker` | PopMaker |
+| `tech.butterfly.app` | Butterfly |
+| `to.freedom.android2` | Freedom |
+| `skilldevs.com.manabox` | ManaBox (MTG collection) |
+| `com.replit.app` | Replit |
+| `com.minimax.ai` | MiniMax AI |
+| `com.kmplayer` | KMPlayer |
+| `com.base44.android` | Base44 |
+| `com.wb.goog.dcuniverse` | DC Universe |
+| `com.globalcomix.mobileapp` | GlobalComix |
+| `com.collegehumor.chdropout` | Dropout |
+| `com.kick.mobile` | Kick |
+| `dk.mymovies.mymovies4forandroidfree` | MyMovies |
+| `com.sondo.music.ai` | Sondo AI music |
+| `it.spaace.app` | Spaace |
+| `com.cliffweitzman.speechify2` | Speechify |
+| `com.getmimo` | Mimo (learn to code) |
+| `ai.holymolly.tripo3daimodel` | Tripo 3D AI |
+| `com.apple.atve.androidtv.appletv` | Apple TV |
+| `com.prism.live` | PRISM Live Studio |
+| `com.wbd.stream` | Max (Warner Bros. Discovery) |
+| `com.adobe.firefly` | Adobe Firefly |
+| `com.aspiro.tidal` | TIDAL |
+| `com.gearup.booster` | GearUP Booster |
+| `de.radio.android` | radio.de |
+| `com.cateater.stopmotionstudio` | Stop Motion Studio |
+| `com.disney.disneyplus` | Disney+ |
+| `com.alightcreative.motion` | Alight Motion |
+| `com.scaleup.chatai` | Chat & Ask AI |
+| `com.moonshot.kimichat` | Kimi |
+| `com.shenguangyuan.android.personalhotspot` | Personal hotspot |
+| `com.deepstash` | Deepstash |
+| `org.videolan.vlc` | VLC (GPL, open source) |
+| `com.eklip.se` | Eklip |
+| `com.myiptvonline.implayerm` | imPlayer (IPTV) |
+| `app.zeniptv.mobile` | Zen IPTV |
+| `com.airbrush.video` | AirBrush video |
+| `com.shallwaystudio.nodevideo` | NodeVideo |
+| `com.zhiyun.cama` | Zhiyun CamA |
+| `com.modelmakertools.simplemindpro` | SimpleMind Pro |
+| `ai.sider.ChatGPT.android` | Sider AI |
+| `com.tongyi.intl` | Qwen (Alibaba Tongyi) |
+| `ai.orionarm.toki` | Toki |
+| `com.sobrr.agnes` | Agnes |
+| `ai.migoo.app` | Migoo |
+| `so.fabric.mobile` | Fabric |
+| `com.foyer.merlin` | Merlin |
+| `com.askroi.app` | AskROI |
+| `com.accio.android.app` | Accio |
+| `co.appnation.geniechat` | GenieChat |
+| `net.xmind.doughnut` | XMind |
+| `vincen.ai` | Vincen AI |
+| `com.ecogpt.app` | EcoGPT |
+| `com.larus.wolf` | Cici (ByteDance) |
+| `com.ai.venice` | Venice AI |
+| `ai.okudu.read` | Okudu |
+| `com.vsphone.overseas` | VSPhone |
+| `com.funnyai.chatplay` | ChatPlay |
+| `com.studiolaganne.lengendarylens` | Legendary Lens |
+| `com.tencent.qqlivei18n` | WeTV (Tencent) |
+| `com.magicai.android` | Magic AI |
+| `com.viva.vivamax` | VivaMax |
+| `com.bikii.game` | Bikii cloud gaming |
+| `com.bstar.intl` | iQIYI (Bstar) |
+| `com.iqiyi.i18n` | iQIYI |
+| `com.megogo.application` | Megogo |
+| `com.viva.vivaone` | VivaOne |
+| `com.justwatch.justwatch` | JustWatch |
+| `com.joyark.cloudgames.community` | JoyArk cloud gaming |
+| `com.customuse.customuse` | Customuse |
+| `eu.hetko.xbplayer` | XBPlayer |
+| `ai.botify.app` | Botify AI |
+| `com.rollerbush.games` | RollerBush Games |
+| `com.wavvy.tvplus` | Wavvy TV+ |
+| `com.upst.hayu` | Hayu |
+| `com.ntathome` | NTA Home |
+| `com.playbackbone.android` | Backbone (controller) |
+| `com.osn.go` | OSN+ |
+| `com.ifriend.app` | iFriend |
+| `com.letterboxd.letterboxd` | Letterboxd |
+| `com.crunchyroll.crunchyroid` | Crunchyroll |
+| `com.offshore.picasso` | Picasso |
+| `org.jellyfin.mobile` | Jellyfin (GPL, open source) |
+| `com.canal.android.canal` | Canal+ |
+
+Only `org.videolan.vlc` (VLC, GPL) and `org.jellyfin.mobile` (Jellyfin, GPL)
+are open source, and neither offers code this PWA needs - media playback is
+already the browser stack. The catalog is kept as a reference of what the
+user likes rather than as code sources.
 
 Note: the WebView inside the APK can reach a Termux listener on
 127.0.0.1 (see tools/device-bench.mjs), which is how real device numbers are
