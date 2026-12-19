@@ -120,12 +120,15 @@ async function waitForBoot(label) {
 }
 
 let ok = true;
+// The watchdog covers three boots (online x2 + offline). Scale it with the
+// boot timeout instead of a fixed 9 min so a loaded device that is merely
+// slow is not reported as an offline regression.
 const watchdog = setTimeout(() => {
   console.error('FAIL: overall timeout');
   chrome.kill();
   server.close();
   process.exit(2);
-}, 540000);
+}, BOOT_TIMEOUT * 3 * 1000 + 60000);
 watchdog.unref?.();
 
 function cleanup() {
