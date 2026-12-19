@@ -4380,3 +4380,15 @@ test('no three r187-removed APIs referenced in src (v4.381 maintenance guard)', 
     assert.ok(!banned.test(src), `${f} references an API removed in three r187`);
   }
 });
+test('Activities app indexes every side job and the schools (v4.382)', () => {
+  const gv = Object.create(GTAVISystems.prototype);
+  let body = '';
+  gv._panel = (t, b) => { body = b; return () => {}; };
+  gv.game = { missionSystem: { missions: [{ title: 'Driving School: The Basics', type: 'Driving School' }] } };
+  gv._renderActivities();
+  for (const j of Object.values(SIDE_JOBS)) assert.ok(body.includes(j.label), `lists ${j.label}`);
+  assert.ok(body.includes('Turf Club'), 'lists betting');
+  assert.ok(body.includes('Jetpack'), 'lists the jetpack');
+  assert.ok(body.includes('Driving School: The Basics'), 'lists school missions');
+  assert.ok(body.includes('Collectibles'), 'lists the collectible sets');
+});

@@ -8,6 +8,7 @@ import { HURRY_TIP, SKIP_SURCHARGE, rideFare, sharedRide, rideDurationSeconds, h
 import { BUILTIN_PACKS, MAX_PACKS, installPack, removePack, parseInstalled, resolvePacks, radioStationsFrom, missionJobsFrom } from './ModPacks.js'; // v4.254 data-only mod packs
 import { SingaporeCurrentState } from './SingaporeCurrentState.js'; // v4.255 verified 2026 COE/petrol footer
 import { GIRLFRIENDS, DATE_ACTIONS, AFFECTION_MAX, tierFor, actionGain } from './GirlfriendsSystem.js'; // v4.374 dating
+import { SIDE_JOBS } from './SideJobsSystem.js'; // v4.382 activities index
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -2437,6 +2438,7 @@ export class GTAVISystems {
             ['🎬 Mission Studio', 'studio', 'Create & run your own jobs (DYOM-style)'],
             ['💼 Business', 'business', `Passive income · earned SGD ${Math.floor(this._bizEarnings || 0)}`],
             ['💘 Dates', 'dates', 'Girlfriends & dating'],
+            ['🎡 Activities', 'act', 'Everything to do in the city'],
         ];
         const body = `<div class="sg-app-grid">${apps.map(([label, key, sub]) => `<button data-app="${key}" class="sg-app"><span class="sg-app-label">${label}</span><span class="sg-app-sub">${sub}</span></button>`).join('')}</div>`
             + `<div class="sg-phone-wallet">Wallet: SGD ${Math.floor(this.player?.money || 0)} · Bank: SGD ${this.bank.checking} · Savings: SGD ${this.bank.savings}</div>`
@@ -2466,6 +2468,7 @@ export class GTAVISystems {
             else if (k === 'studio') this._renderStudio();
             else if (k === 'business') this._renderBusiness();
             else if (k === 'dates') this._renderDates();
+            else if (k === 'act') this._renderActivities();
         });
     }
 
@@ -2496,6 +2499,19 @@ export class GTAVISystems {
             this._save();
             return this._renderDates(`+${res.gain} affection.`);
         });
+    }
+
+    _renderActivities(msg = '') {
+        const jobs = Object.values(SIDE_JOBS).map((j) => `${j.icon} ${j.label} <span style="color:#9fb2c8">(${j.vehicles[0]})</span>`).join('<br>');
+        const school = this.game.missionSystem?.missions?.filter((m) => m.type === 'Driving School' || m.type === 'Flight School' || m.type === 'Triathlon') || [];
+        const schoolRows = school.map((m) => `🎓 ${m.title}`).join('<br>') || '🎓 none';
+        const body = `<div style="margin-bottom:10px"><b>🚗 Vehicle side jobs</b> - get into the matching vehicle:<br>${jobs}</div>
+            <div style="margin-bottom:10px"><b>${schoolRows}</b><br><span style="color:#9fb2c8">Start markers glow in the city; see the Missions list.</span></div>
+            <div style="margin-bottom:10px"><b>🏇 Turf Club SG</b> - bet on six runners<br><b>🏠 HDB Unit</b> - night burglary (noise meter)<br><b>💘 Dates</b> - three girlfriends, tiered rewards</div>
+            <div style="margin-bottom:10px"><b>🚀 Jetpack</b> - beside the helipad; hold jump to fly<br><b>🔩 Hydraulics</b> - lowriders: press H or the pad button<br><b>🚔 Impound</b> - busted while driving? Your ride waits at the police lot.</div>
+            <div style="margin-bottom:10px"><b>🌺🦪🧲📸 Collectibles</b> - orchids, oysters, horseshoes, snapshots</div>
+            <div style="color:#fde68a">${msg}</div>`;
+        this._panel('🎡 City Activities', body);
     }
 
     _renderWaink(result = '') {
