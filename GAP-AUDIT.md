@@ -16,7 +16,7 @@ gaps were worked on; assumptions that failed the check were reverted.
 | Crowd AI | `_updatePedestrians` has threat detection (player on foot *and* in a speeding vehicle), flee, shove arc, dead/gib and respawn states, GLB walker upgrades | **Already covered** |
 | Traffic / police AI | GLB traffic + pursuit cars; wanted level drives pursuit | **Covered** |
 | Post-processing | Dormant composer chain enabled on high/ultra; TAA+SSR ultra-only after the draw-call audit | **Narrowed** |
-| Draw-call budget | Measured per tier: low 421 / mid 524 / high **981** (was 2,783) | **Closed** |
+| Draw-call budget | Measured per tier: low 421 / mid 524 / high **981** (was 2,783). Re-measured on 4.376 at high: **860 calls / 304,920 tris** (CLEAN), still inside the 1,000-1,500 budget after 11 releases of new content | **Closed** |
 | Water | Animated normal map + clearcoat, verified in-game | **Partial** |
 | Shadow cascades | CSM implemented via the official addon (`?csm=1`, unit-proven, opt-in) | **Narrowed** |
 | Offline / no-account play | Automated offline boot check PASS | **Project is ahead** |
