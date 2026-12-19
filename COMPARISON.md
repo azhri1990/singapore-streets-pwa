@@ -4,8 +4,8 @@ Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
 Singapore Streets figures are from the v4.389 local build.
 
-Release hashes: v4.389 APK `fc3952ab3c91e8c75b47ea67a183de063a01cfa9fbac97410f3946a15bccb426`
-(46,581,102 B) · AAB `8e36803821b7121238646756020c1d1efbdcbd8c12cccc495405769bd08221cf`
+Release hashes: v4.389 APK `9b7a9e003018c98abb8789a7c1777d010dea435e7cfe2b2c628ab2046adb1391`
+(46,581,102 B) · AAB `bf61ee7ded5bceea1bdcb6a34ece413b56c8208594d5f9ba67727b5236fc4eba`
 (46,044,571 B).
 
 ## Size & code bytes
