@@ -402,6 +402,12 @@ export class MobileGTAControls {
                 this.game.player.jump();
             }
         });
+        // v4.369: hold jump for jetpack thrust (tap still jumps on foot).
+        jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (this.game.player) this.game.player.jumpHeld = true; });
+        const endJumpHold = () => { if (this.game.player) this.game.player.jumpHeld = false; };
+        jumpBtn.addEventListener('pointerup', endJumpHold);
+        jumpBtn.addEventListener('pointercancel', endJumpHold);
+        jumpBtn.addEventListener('pointerleave', endJumpHold);
 
         const enterBtn = this.createButton('✋', 'interact', () => {
             this.game.interactionSystem?.interact();

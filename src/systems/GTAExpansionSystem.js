@@ -18,6 +18,18 @@ import { encodeModCode, decodeModCode } from './GTAVISystems.js'; // v4.210 mod-
 // Saturated deterministic pseudo-random in [0,1)
 function rand01(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 
+// v4.369 jetpack tuning (GTA SA's Black Project reward). Pure so tests
+// can pin the flight feel without a renderer.
+export const JETPACK_THRUST = 26;      // m/s^2 upward while jump is held
+export const JETPACK_MAX_RISE = 6;     // m/s cap on upward speed
+export const JETPACK_FALL_CLAMP = -2.2; // slow descent while gliding
+/** Next vertical velocity for a jetpack wearer (held = thrust). */
+export function jetpackLiftFor(velocityY, held, dt = 0.016) {
+    const vy = Number(velocityY) || 0;
+    if (held) return Math.min(JETPACK_MAX_RISE, vy + JETPACK_THRUST * dt);
+    return Math.max(JETPACK_FALL_CLAMP, vy);
+}
+
 const OUTFITS = {
     default: { name: 'Starter Tee', top: 0x2a4a8a, legs: 0x1a2a4a, price: 0 },
     teal: { name: 'Teal Hawker Fit', top: 0x0d9488, legs: 0x134e4a, price: 100 },
@@ -81,6 +93,8 @@ export class GTAExpansionSystem {
         this._nitroTimer = 0;
         this._prevVehicle = null;
         this._parachuting = false;
+        this._jetpackPickup = null;
+        this._jetpackFlame = null;
 
         this.shops = {
             weapon: { name: 'Ordnance SG — Weapons', exterior: new THREE.Vector3(90, 0, -40), interior: new THREE.Vector3(1000, 0, 800), beam: 0xef4444, floor: 0x334155, wall: 0x64748b },
@@ -10617,6 +10631,23 @@ export class GTAExpansionSystem {
         this._makeHeli(new THREE.Vector3(padPos.x, 0.4, padPos.z));
         this._makePlane(new THREE.Vector3(168, 0.4, 170), 0.5);
         this._beam(0x38bdf8, new THREE.Vector3(168, 0, 170), 1.2);
+        // v4.369: jetpack pickup beside the helipad (walk over it to equip)
+        const jp = new THREE.Group();
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.72, 10),
+            new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.75, roughness: 0.3 }));
+        tank.position.y = 1.0;
+        jp.add(tank);
+        for (const dx of [-0.16, 0.16]) {
+            const nozzle = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.32, 8),
+                new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.8, roughness: 0.4 }));
+            nozzle.position.set(dx, 0.66, 0);
+            nozzle.rotation.x = Math.PI;
+            jp.add(nozzle);
+        }
+        jp.position.set(156, 0, 150);
+        this.scene.add(jp);
+        this._jetpackPickup = jp;
+        this._beam(0xf97316, new THREE.Vector3(156, 0, 150), 1.2);
         // Boats in the marina basin
         this._makeBoat(new THREE.Vector3(190, 0.35, -160), 'speedboat', 0xdc2626);
         this._makeBoat(new THREE.Vector3(206, 0.35, -148), 'yacht', 0xf8fafc);
@@ -10714,6 +10745,48 @@ export class GTAExpansionSystem {
             p.onGround = true;
             this._notify('🧗 TOP', 'Rooftop reached. Mind the fall damage on the way down!');
         }
+    }
+
+    /** v4.369: jetpack pickup + flight (GTA SA's Black Project reward). */
+    _updateJetpack(dt) {
+        const p = this.player;
+        if (!p) return;
+        // Pickup: walk over the prop beside the helipad to equip it once.
+        if (this._jetpackPickup && this._jetpackPickup.visible && !p.hasJetpack) {
+            const d = Math.hypot(p.position.x - this._jetpackPickup.position.x, p.position.z - this._jetpackPickup.position.z);
+            if (d < 2.5) {
+                p.hasJetpack = true;
+                this._jetpackPickup.visible = false;
+                this._equipJetpackVisual(p);
+                this._notify('🚀 JETPACK', 'Hold jump to fly, release to glide. Land to stow it.');
+            }
+        }
+        if (!p.hasJetpack || p.isInVehicle) {
+            if (this._jetpackFlame) this._jetpackFlame.visible = false;
+            return;
+        }
+        const held = !!p.jumpHeld;
+        if (held || !p.onGround) p.velocity.y = jetpackLiftFor(p.velocity.y, held, dt);
+        if (this._jetpackFlame) {
+            this._jetpackFlame.visible = held;
+            if (held) this._jetpackFlame.scale.y = 0.8 + Math.random() * 0.5;
+        }
+    }
+
+    _equipJetpackVisual(p) {
+        try {
+            if (!p.mesh || this._jetpackFlame) return;
+            const pack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.22),
+                new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.4 }));
+            pack.position.set(0, 1.05, -0.24);
+            p.mesh.add(pack);
+            const flame = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 8),
+                new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 }));
+            flame.position.set(0, 0.5, -0.24);
+            flame.rotation.x = Math.PI;
+            p.mesh.add(flame);
+            this._jetpackFlame = flame;
+        } catch (e) { /* headless */ }
     }
 
     _updateAircraftBoats(dt) {
@@ -10860,6 +10933,7 @@ export class GTAExpansionSystem {
         this._updateCutscene(dt);
         this._updateClimb(dt);
         this._updateAircraftBoats(dt);
+        this._updateJetpack(dt);
         this._updateDrone(dt);
         this._updateTriggers();
         this._updatePrompt();

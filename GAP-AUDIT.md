@@ -25,7 +25,7 @@ gaps were worked on; assumptions that failed the check were reverted.
 | Impound | No system | **Closed in v4.367**: `ImpoundSystem` - busted while driving tows the vehicle to the lot beside the police station (3 slots, FIFO), paid retrieval spawns a drivable matching vehicle; saved/restored with the city save; 2 unit tests |
 | Driving / flight school | No system | **Driving school closed in v4.368**: 3 timed tests (`driving-school-1..3`) in the school taxi, checkpoint routes between MRT street anchors, star medals from the time score. Flight school still open (needs aircraft entry points) |
 | Burglary missions | Only a random-event mention | **Open** |
-| Jetpack | `grep` finds nothing (`jetpack`/`thruster` 0 files) - SA's Black Project reward | **Open** |
+| Jetpack | `grep` found nothing (`jetpack`/`thruster` 0 files) - SA's Black Project reward | **Closed in v4.369**: pickup beside the helipad, hold-jump thrust with glide clamp (`jetpackLiftFor`), flame visual, mobile jump-hold wired; unit test |
 | Hydraulics | No bounce system (`hydraulics` 0; lowrider only as a car type) | **Open** |
 | Betting / horse racing | No betting shops or Inside Track (`betting` 0; casino has slots + blackjack only) | **Open** |
 | Billiards | `_renderPool` exists as a panel minigame | **Covered** (panel) |

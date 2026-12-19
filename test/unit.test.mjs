@@ -41,7 +41,7 @@ import { VoiceSynthesizer } from '../src/improvements/VoiceSynthesizer.js'; // v
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor } from '../src/systems/GTAVISystems.js';
-import { GTAExpansionSystem } from '../src/systems/GTAExpansionSystem.js';
+import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
@@ -4151,4 +4151,13 @@ test('Driving school missions exist and are ordered (v4.368)', () => {
   const school = src.slice(ids[0], ids[2] + 400);
   assert.ok(school.includes("requiredVehicle: 'singaporeTaxi'"), 'school car required');
   assert.ok(school.includes("type: 'Driving School'"), 'driving-school type tag');
+});
+test('Jetpack: thrust while held, glide clamp otherwise (v4.369)', () => {
+  assert.ok(jetpackLiftFor(0, true, 0.1) > 0, 'held thrusts upward');
+  assert.equal(jetpackLiftFor(100, true), JETPACK_MAX_RISE, 'rise capped');
+  assert.equal(jetpackLiftFor(-20, false), JETPACK_FALL_CLAMP, 'glide clamps a hard fall');
+  assert.equal(jetpackLiftFor(-1, false), -1, 'slow falls untouched');
+  let vy = 0;
+  for (let i = 0; i < 60; i++) vy = jetpackLiftFor(vy, true, 0.016);
+  assert.equal(vy, JETPACK_MAX_RISE, 'sustained thrust reaches the cap and stops there');
 });

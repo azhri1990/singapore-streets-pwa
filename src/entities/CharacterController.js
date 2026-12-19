@@ -223,19 +223,21 @@ export class CharacterController {
         // Keyboard
         this.boundKeyDown = (e) => {
             this.keys[e.code] = true;
-            if (e.code === remapKey(this.keyRemap, 'jump', 'Space') && this.onGround && !this.isSwimming) {
-                this.jump();
+            if (e.code === remapKey(this.keyRemap, 'jump', 'Space')) {
+                this.jumpHeld = true; // v4.369: jetpack thrust reads the held key
+                if (this.onGround && !this.isSwimming) this.jump();
             }
             if (e.code === remapKey(this.keyRemap, 'sprint', 'ShiftLeft')) this.isRunning = true;
         };
         
         this.boundKeyUp = (e) => {
             this.keys[e.code] = false;
+            if (e.code === remapKey(this.keyRemap, 'jump', 'Space')) this.jumpHeld = false;
             if (e.code === remapKey(this.keyRemap, 'sprint', 'ShiftLeft')) this.isRunning = false;
         };
 
         // v4.158: focus loss / tab hide drops held keys (keyup never arrives)
-        this.boundBlur = () => { this.keys = {}; this.isRunning = false; };
+        this.boundBlur = () => { this.keys = {}; this.isRunning = false; this.jumpHeld = false; };
         this.boundVisibility = () => { if (document.hidden) this.boundBlur(); };
         
         this.boundMouseMove = (e) => {
