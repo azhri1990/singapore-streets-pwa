@@ -1,0 +1,133 @@
+#!/usr/bin/env node
+// Device benchmark harness - collect real hardware FPS numbers with no adb.
+//
+// Why this works: on Android every app shares the loopback interface, so the
+// phone's own Chrome (hardware GPU) can open http://127.0.0.1:<port> served by
+// Termux. We serve dist/ and inject a tiny watcher into index.html: whenever
+// the game writes 'sg-benchmark-stats' to localStorage (the Graphics ->
+// Benchmark button already does that), the JSON is POSTed back here and saved.
+//
+// Usage: node tools/device-bench.mjs [--port=8766] [--no-open]
+// Then on the phone: open the printed URL, play, tap Benchmark in
+// phone -> Graphics, and the stats land in tools/device-bench-result.json.
+
+import http from 'node:http';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { join, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const dist = join(root, 'dist');
+const outFile = join(root, 'tools', 'device-bench-result.json');
+const args = process.argv.slice(2);
+const port = Number((args.find((a) => a.startsWith('--port=')) || '--port=8766').split('=')[1]);
+const shouldOpen = !args.includes('--no-open');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+  '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.mp4': 'video/mp4', '.webm': 'video/webm',
+  '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4',
+  '.woff2': 'font/woff2', '.woff': 'font/woff', '.wasm': 'application/wasm',
+};
+
+// Watcher: reports every new benchmark JSON to the Termux server. Keeps working
+// if the page is reloaded (the game restores its saved stats too).
+// With ?autobench=1 it also runs the benchmark by itself: dismisses the age
+// gate, waits for the game, drives forward for ~25 s with synthetic key events,
+// then posts getPerfStats(). Every stage is posted so Termux can trace it.
+const WATCHER = `<script>
+(function () {
+  var last = '';
+  function send(v, tag) {
+    if (!v || v === last) return;
+    last = v;
+    fetch('/bench', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: v })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { console.log('[device-bench]', tag || 'sent', t); })
+      .catch(function (e) { console.log('[device-bench] send failed:', e && e.message); });
+  }
+  setInterval(function () {
+    try { send(localStorage.getItem('sg-benchmark-stats'), 'localStorage'); } catch (e) {}
+  }, 1000);
+  function stage(name, extra) {
+    try { fetch('/bench', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ stage: name }, extra || {})) }); } catch (e) {}
+  }
+  if (/[?&]autobench=1/.test(location.search)) {
+    stage('armed', { ua: navigator.userAgent });
+    var t0 = Date.now();
+    (function tick() {
+      var gate = document.getElementById('confirm-18');
+      if (gate && document.getElementById('age-gate') && document.getElementById('age-gate').style.display !== 'none') {
+        try { gate.click(); stage('age-gate-dismissed'); } catch (e) {}
+      }
+      var g = window.__game;
+      if (!g || !g.getPerfStats) {
+        if (Date.now() - t0 > 180000) { stage('timeout-no-game'); return; }
+        return setTimeout(tick, 1000);
+      }
+      stage('game-found');
+      var kd = function (code) { window.dispatchEvent(new KeyboardEvent('keydown', { code: code, key: code.replace('Key','').toLowerCase(), bubbles: true })); };
+      var ku = function (code) { window.dispatchEvent(new KeyboardEvent('keyup', { code: code, key: code.replace('Key','').toLowerCase(), bubbles: true })); };
+      // Warm up 5 s, then drive 25 s (throttle + gentle steering), then sample.
+      setTimeout(function () {
+        kd('KeyW'); stage('driving');
+        var steer = setInterval(function () { kd(Math.random() < 0.5 ? 'KeyA' : 'KeyD'); setTimeout(function () { ku('KeyA'); ku('KeyD'); }, 900); }, 2500);
+        setTimeout(function () {
+          clearInterval(steer); ku('KeyW'); ku('KeyA'); ku('KeyD');
+          setTimeout(function () {
+            try {
+              var s = g.getPerfStats();
+              send(JSON.stringify(s), 'autobench');
+              stage('done', { fps: s.fps, calls: s.calls });
+            } catch (e) { stage('stats-failed', { error: String(e && e.message || e) }); }
+          }, 800);
+        }, 25000);
+      }, 5000);
+    })();
+  }
+  console.log('[device-bench] watcher armed - tap Benchmark in Graphics to report');
+})();
+</script>`;
+
+const server = http.createServer((req, res) => {
+  if (req.method === 'POST' && req.url === '/bench') {
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 64 * 1024) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const parsed = JSON.parse(body); // validate before saving
+        writeFileSync(outFile, JSON.stringify({ receivedAt: new Date().toISOString(), ...parsed }, null, 2));
+        console.log(`BENCH RECEIVED ${new Date().toISOString()} fps=${parsed.fps} avg=${parsed.avgMs}ms p95=${parsed.p95Ms}ms calls=${parsed.calls} quality=${parsed.quality}`);
+        res.writeHead(200, { 'Content-Type': 'text/plain' });
+        res.end('saved to tools/device-bench-result.json');
+      } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'text/plain' });
+        res.end('bad JSON');
+      }
+    });
+    return;
+  }
+  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  let file = join(dist, urlPath === '/' ? 'index.html' : urlPath);
+  if (!file.startsWith(dist) || !existsSync(file)) { res.writeHead(404); res.end('not found'); return; }
+  let data = readFileSync(file);
+  if (file.endsWith('index.html')) data = Buffer.from(data.toString('utf8').replace('</body>', WATCHER + '</body>'));
+  res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream' });
+  res.end(data);
+});
+
+server.listen(port, '127.0.0.1', () => {
+  const url = `http://127.0.0.1:${port}/index.html`;
+  console.log(`device-bench: serving dist/ at ${url}`);
+  console.log(`watching for benchmark POSTs -> ${outFile}`);
+  if (shouldOpen) {
+    execFile('termux-open-url', [url], (e) => {
+      if (e) console.log('could not open browser automatically:', e.message);
+      else console.log('opened in the phone browser');
+    });
+  }
+  console.log('on the phone: play, then tap Benchmark (phone -> Graphics). Ctrl-C here when done.');
+});
