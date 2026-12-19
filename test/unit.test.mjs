@@ -46,7 +46,7 @@ import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTraff
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor } from '../src/systems/GTAExpansionSystem.js';
-import { MissionSystem } from '../src/systems/MissionSystem.js';
+import { MissionSystem, missionPayoutMultiplier } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { SingaporeFoodSystem } from '../src/systems/SingaporeFoodSystem.js';
@@ -4460,4 +4460,12 @@ test('traffic detail LOD hides wheels beyond 90m (v4.386)', () => {
   const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
   assert.ok(ai.includes('_detailVisible !== visD'), 'detail toggle is state-cached');
   assert.ok(ai.includes('pdL < 90'), '90m detail cull radius');
+});
+test('mission payout scales with consequence standing (v4.387)', () => {
+  assert.equal(missionPayoutMultiplier(null), 1, 'no consequence system -> flat pay');
+  assert.equal(missionPayoutMultiplier({ karma: 0, reputation: { citizens: 50 } }), 1, 'neutral standing -> 1x');
+  assert.ok(missionPayoutMultiplier({ karma: 100, reputation: { citizens: 100 } }) > 1.2, 'hero standing pays more');
+  assert.ok(missionPayoutMultiplier({ karma: -100, reputation: { citizens: 0 } }) < 0.8, 'criminal standing pays less');
+  assert.equal(missionPayoutMultiplier({ karma: 100000, reputation: { citizens: 100000 } }), 1.4, 'clamped high');
+  assert.equal(missionPayoutMultiplier({ karma: -100000, reputation: { citizens: -100000 } }), 0.7, 'clamped low');
 });
