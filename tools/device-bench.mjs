@@ -19,8 +19,8 @@ import { execFile } from 'node:child_process';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
-const outFile = join(root, 'tools', 'device-bench-result.json');
 const args = process.argv.slice(2);
+const outFile = join(root, 'tools', args.find((a) => a.startsWith('--out='))?.split('=')[1] || 'device-bench-result.json');
 const port = Number((args.find((a) => a.startsWith('--port=')) || '--port=8766').split('=')[1]);
 const shouldOpen = !args.includes('--no-open');
 
@@ -38,8 +38,9 @@ const MIME = {
 // With ?autobench=1 it also runs the benchmark by itself: dismisses the age
 // gate, waits for the game, drives forward for ~25 s with synthetic key events,
 // then posts getPerfStats(). Every stage is posted so Termux can trace it.
-const WATCHER = `<script>
-(function () {
+// Served as an EXTERNAL script because the page's CSP (script-src 'self')
+// blocks inline scripts.
+const WATCHER_JS = `(function () {
   var last = '';
   function send(v, tag) {
     if (!v || v === last) return;
@@ -69,28 +70,35 @@ const WATCHER = `<script>
         return setTimeout(tick, 1000);
       }
       stage('game-found');
+      try { if (g.player && !g.player.isInVehicle) { g.player.tryEnterVehicle(); stage('vehicle-attempt', { inVehicle: !!(g.player && g.player.isInVehicle) }); } } catch (e) {}
       var kd = function (code) { window.dispatchEvent(new KeyboardEvent('keydown', { code: code, key: code.replace('Key','').toLowerCase(), bubbles: true })); };
       var ku = function (code) { window.dispatchEvent(new KeyboardEvent('keyup', { code: code, key: code.replace('Key','').toLowerCase(), bubbles: true })); };
-      // Warm up 5 s, then drive 25 s (throttle + gentle steering), then sample.
-      setTimeout(function () {
-        kd('KeyW'); stage('driving');
-        var steer = setInterval(function () { kd(Math.random() < 0.5 ? 'KeyA' : 'KeyD'); setTimeout(function () { ku('KeyA'); ku('KeyD'); }, 900); }, 2500);
+      // Background tabs are rAF-throttled: wait until the page is visible so
+      // the frame samples are real.
+      (function waitVisible() {
+        if (document.visibilityState !== 'visible') { stage('waiting-visible'); return setTimeout(waitVisible, 2000); }
+        stage('visible');
+        // Warm up 5 s, then drive 25 s (throttle + gentle steering), then sample.
         setTimeout(function () {
-          clearInterval(steer); ku('KeyW'); ku('KeyA'); ku('KeyD');
+          kd('KeyW'); stage('driving');
+          var steer = setInterval(function () { kd(Math.random() < 0.5 ? 'KeyA' : 'KeyD'); setTimeout(function () { ku('KeyA'); ku('KeyD'); }, 900); }, 2500);
           setTimeout(function () {
-            try {
-              var s = g.getPerfStats();
-              send(JSON.stringify(s), 'autobench');
-              stage('done', { fps: s.fps, calls: s.calls });
-            } catch (e) { stage('stats-failed', { error: String(e && e.message || e) }); }
-          }, 800);
-        }, 25000);
-      }, 5000);
+            clearInterval(steer); ku('KeyW'); ku('KeyA'); ku('KeyD');
+            setTimeout(function () {
+              try {
+                var s = g.getPerfStats();
+                send(JSON.stringify(s), 'autobench');
+                stage('done', { fps: s.fps, calls: s.calls });
+              } catch (e) { stage('stats-failed', { error: String(e && e.message || e) }); }
+            }, 800);
+          }, 25000);
+        }, 5000);
+      })();
     })();
   }
   console.log('[device-bench] watcher armed - tap Benchmark in Graphics to report');
 })();
-</script>`;
+`;
 
 const server = http.createServer((req, res) => {
   if (req.method === 'POST' && req.url === '/bench') {
@@ -99,10 +107,14 @@ const server = http.createServer((req, res) => {
     req.on('end', () => {
       try {
         const parsed = JSON.parse(body); // validate before saving
-        writeFileSync(outFile, JSON.stringify({ receivedAt: new Date().toISOString(), ...parsed }, null, 2));
-        console.log(`BENCH RECEIVED ${new Date().toISOString()} fps=${parsed.fps} avg=${parsed.avgMs}ms p95=${parsed.p95Ms}ms calls=${parsed.calls} quality=${parsed.quality}`);
+        if (parsed.stage) {
+          console.log(`STAGE ${parsed.stage}${parsed.fps !== undefined ? ` fps=${parsed.fps} calls=${parsed.calls}` : ''}${parsed.error ? ` error=${parsed.error}` : ''}`);
+        } else {
+          writeFileSync(outFile, JSON.stringify({ receivedAt: new Date().toISOString(), ...parsed }, null, 2));
+          console.log(`BENCH RECEIVED ${new Date().toISOString()} fps=${parsed.fps} avg=${parsed.avgMs}ms p95=${parsed.p95Ms}ms calls=${parsed.calls} quality=${parsed.quality}`);
+        }
         res.writeHead(200, { 'Content-Type': 'text/plain' });
-        res.end('saved to tools/device-bench-result.json');
+        res.end(parsed.stage ? 'stage noted' : 'saved to ' + outFile);
       } catch (e) {
         res.writeHead(400, { 'Content-Type': 'text/plain' });
         res.end('bad JSON');
@@ -111,10 +123,15 @@ const server = http.createServer((req, res) => {
     return;
   }
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (urlPath === '/__device-bench.js') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+    res.end(WATCHER_JS);
+    return;
+  }
   let file = join(dist, urlPath === '/' ? 'index.html' : urlPath);
   if (!file.startsWith(dist) || !existsSync(file)) { res.writeHead(404); res.end('not found'); return; }
   let data = readFileSync(file);
-  if (file.endsWith('index.html')) data = Buffer.from(data.toString('utf8').replace('</body>', WATCHER + '</body>'));
+  if (file.endsWith('index.html')) data = Buffer.from(data.toString('utf8').replace('</body>', '<script src="/__device-bench.js"></script></body>'));
   res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream' });
   res.end(data);
 });
