@@ -4031,6 +4031,9 @@ test('Side jobs: vehicle mapping, pay curve and deterministic routing (v4.366)',
   assert.equal(jobForVehicleType('singaporeTaxi')?.id, 'taxi');
   assert.equal(jobForVehicleType('Vehicle_singaporeTaxi')?.id, 'taxi', 'live Vehicle_ prefix normalized');
   assert.equal(jobForVehicleType('Vehicle_fireTruck')?.id, 'firefighter');
+  assert.equal(jobForVehicleType('Vehicle_cityBus')?.id, 'bus');
+  assert.equal(jobForVehicleType('Vehicle_garbageTruck')?.id, 'garbage');
+  assert.equal(jobForVehicleType('Vehicle_towTruckMini')?.id, 'tow');
   assert.equal(jobForVehicleType('singaporeAmbulance')?.id, 'paramedic');
   assert.equal(jobForVehicleType('fireTruckMini')?.id, 'firefighter');
   assert.equal(jobForVehicleType('scooter')?.id, 'pizza');

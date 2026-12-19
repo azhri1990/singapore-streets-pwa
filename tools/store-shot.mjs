@@ -95,6 +95,9 @@ const evalExpr = `(() => { const g = window.__game; const notes = [];
   ${TELEPORT ? `try { const [x,y,z,h,yaw] = ${JSON.stringify(TELEPORT)}.split(',').map(Number); g.player.position.set(x,y,z); g.player.rotation.y = (yaw === undefined ? 0 : yaw); g.graphicsUpgrade?.setTimeOfDay?.(h); g.scene?.updateMatrixWorld?.(true); notes.push('teleported'); } catch (e) { notes.push('tp-err:'+e.message); }` : ''}
   ${PANEL === 'sgdata' ? `try { const v = window.__game?.gtaVI; if (v) { v._renderSGData(); if (v.phonePanel) v.phonePanel.style.display = 'block'; notes.push('sgdata-open'); } } catch (e) { notes.push('sg-err:'+e.message); }` : ''}
   ${PANEL === 'phone' ? `try { const v = window.__game?.gtaVI; if (v?.phonePanel) { v.phonePanel.style.display = 'block'; notes.push('phone-open'); } } catch (e) { notes.push('ph-err:'+e.message); }` : ''}
+  ${PANEL === 'turfclub' ? `try { const x = window.__game?.gtaExpansion; if (x) { x.enterShop('turfclub'); notes.push('turfclub-open'); } } catch (e) { notes.push('tc-err:'+e.message); }` : ''}
+  ${PANEL === 'burglary' ? `try { const g = window.__game; const x = g?.gtaExpansion; if (g && x) { if (g.graphicsUpgrade) g.graphicsUpgrade._lastNightF = 1; x.enterShop('burglary'); notes.push('burglary-open'); } } catch (e) { notes.push('bg-err:'+e.message); }` : ''}
+  ${PANEL === 'dates' ? `try { const v = window.__game?.gtaVI; if (v) { v._renderDates(); notes.push('dates-open'); } } catch (e) { notes.push('dt-err:'+e.message); }` : ''}
   return 'ok ' + notes.join(','); })()`;
 const ev = await send('Runtime.evaluate', { expression: evalExpr, returnByValue: true });
 console.log('EVAL:', JSON.stringify(ev.result?.result?.value ?? ev).slice(0, 300));
