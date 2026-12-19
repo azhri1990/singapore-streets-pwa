@@ -4180,3 +4180,13 @@ test('Hydraulics: bounded oscillating tilt that decays to rest (v4.370)', () => 
   }
   assert.ok(Math.abs(hydraulicTiltFor(0.9)) > Math.abs(hydraulicTiltFor(0.2)), 'decays with the timer');
 });
+test('Flight school missions exist and use aircraft (v4.371)', () => {
+  const src = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');
+  const ids = ['flight-school-1', 'flight-school-2', 'flight-school-3'].map((id) => src.indexOf(`id: '${id}'`));
+  assert.ok(ids.every((i) => i > 0), 'all three flight-school missions present');
+  assert.deepEqual([...ids].sort((a, b) => a - b), ids, 'defined in difficulty order');
+  const school = src.slice(ids[0], ids[2] + 400);
+  assert.ok(school.includes("requiredVehicle: 'heli'"), 'helicopter tests require the heli');
+  assert.ok(school.includes("requiredVehicle: 'plane'"), 'cross-country requires the plane');
+  assert.ok(school.includes("type: 'Flight School'"), 'flight-school type tag');
+});
