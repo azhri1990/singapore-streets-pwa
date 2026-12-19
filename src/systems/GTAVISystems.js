@@ -289,6 +289,18 @@ export function tumbleFor(shoveT, prevTumble, dt) {
 
 import { EARBUDS_PRICE, nextStationIndex, radioGainFor, canPlayRadio } from './RadioDial.js';
 
+export function postBenchStats(json, fetchImpl = (typeof fetch === 'function' ? fetch : null), port = 8766) {
+    // v4.383: hand benchmark numbers to a dev listener on the Termux loopback
+    // (tools/device-bench.mjs). Fire-and-forget: nothing leaves the device and
+    // a missing listener is silently ignored.
+    if (!json || !fetchImpl) return Promise.resolve(false);
+    try {
+        return fetchImpl(`http://127.0.0.1:${port}/bench`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json })
+            .then((r) => !!r && (r.ok === undefined ? true : r.ok))
+            .catch(() => false);
+    } catch (e) { return Promise.resolve(false); }
+}
+
 export class GTAVISystems {
     constructor(game) {
         this.game = game;
@@ -2874,6 +2886,7 @@ export class GTAVISystems {
                     txt = `FPS ~${s.fps} (avg ${s.avgMs} ms, p50 ${s.p50Ms} · p95 ${s.p95Ms} · p99 ${s.p99Ms} ms over ${s.samples} frames)\n1% low: ${s.low1Fps} fps · Worst: ${s.worstMs} ms · Hitches (>50ms): ${s.hitchCount}\nDraw calls: ${s.calls} · Triangles: ${s.tris}\nRender: ${s.renderW}x${s.renderH} @PR ${s.pixelRatio} · Shadow casters: ${s.shadowCasters}\nGPU mem: ${s.geometries} geometries · ${s.textures} textures\nQuality: ${s.quality} · Cap: ${s.fpsCap}fps · Draw: ${s.drawDistance}m · Auto-res: ${Math.round((s.autoResScale || 1) * 100)}%\nStreamed: ${s.streamedLoaded} chunks (${s.streamedPending} pending) · Authored colliders: ${s.authoredColliders} · Sim alpha: ${s.simAlpha}\nBudget guide: <500 calls low-end / ~700 Epic mobile (Tab S6)`;
                     json = JSON.stringify(s, null, 2);
                     try { localStorage.setItem('sg-benchmark-stats', json); } catch (e) { /* ignore */ }
+                    postBenchStats(json); // v4.383: also report to a Termux dev listener if one is running
                 }
             } catch (e) { txt = 'Benchmark unavailable: ' + (e.message || e); }
             this._renderGraphics(txt);

@@ -128,6 +128,10 @@ const WATCHER_JS = `(function () {
 `;
 
 const server = http.createServer((req, res) => {
+  // The game page (browser or APK WebView) posts from a different origin.
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   if (req.method === 'POST' && req.url === '/bench') {
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 64 * 1024) req.destroy(); });

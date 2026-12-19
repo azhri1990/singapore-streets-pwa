@@ -44,7 +44,7 @@ import { SingaporeJobsSystem } from '../src/systems/SingaporeJobsSystem.js'; // 
 import { VoiceSynthesizer } from '../src/improvements/VoiceSynthesizer.js'; // v4.357 voice queue test
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
-import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor } from '../src/systems/GTAVISystems.js';
+import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSystem.js';
@@ -4391,4 +4391,22 @@ test('Activities app indexes every side job and the schools (v4.382)', () => {
   assert.ok(body.includes('Jetpack'), 'lists the jetpack');
   assert.ok(body.includes('Driving School: The Basics'), 'lists school missions');
   assert.ok(body.includes('Collectibles'), 'lists the collectible sets');
+});
+test('postBenchStats reports to the loopback listener and never throws (v4.383)', async () => {
+  const calls = [];
+  const okFetch = (url, opts) => { calls.push({ url, opts }); return Promise.resolve({ ok: true }); };
+  assert.equal(await postBenchStats('{"fps":30}', okFetch), true);
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.endsWith(':8766/bench'));
+  assert.equal(calls[0].opts.method, 'POST');
+  assert.equal(calls[0].opts.body, '{"fps":30}');
+  // port override
+  await postBenchStats('{"fps":30}', okFetch, 9000);
+  assert.ok(calls[1].url.includes(':9000/bench'));
+  // a missing listener (rejected fetch) resolves false instead of throwing
+  assert.equal(await postBenchStats('{"fps":30}', () => Promise.reject(new Error('refused'))), false);
+  // a throwing fetch is swallowed too
+  assert.equal(await postBenchStats('{"fps":30}', () => { throw new Error('boom'); }), false);
+  // empty input never calls fetch
+  assert.equal(await postBenchStats('', okFetch), false);
 });
