@@ -26,8 +26,8 @@ gaps were worked on; assumptions that failed the check were reverted.
 | Driving / flight school | No system | **Driving school closed in v4.368**: 3 timed tests (`driving-school-1..3`) in the school taxi, checkpoint routes between MRT street anchors, star medals from the time score. Flight school still open (needs aircraft entry points) |
 | Burglary missions | Only a random-event mention | **Open** |
 | Jetpack | `grep` found nothing (`jetpack`/`thruster` 0 files) - SA's Black Project reward | **Closed in v4.369**: pickup beside the helipad, hold-jump thrust with glide clamp (`jetpackLiftFor`), flame visual, mobile jump-hold wired; unit test |
-| Hydraulics | No bounce system (`hydraulics` 0; lowrider only as a car type) | **Open** |
-| Betting / horse racing | No betting shops or Inside Track (`betting` 0; casino has slots + blackjack only) | **Open** |
+| Hydraulics | No bounce system (`hydraulics` 0; lowrider only as a car type) | **Closed in v4.370**: lowrider bounce (visual pitch rock) on desktop `H` and a driving-pad button shown only in lowriders; pure `hydraulicTiltFor` helper + unit test |
+| Betting / horse racing | No betting shops or Inside Track (`betting` 0; casino has slots + blackjack only) | **Closed in v4.370**: Turf Club SG shop - 6 runners with odds, seeded reproducible races, pari-mutuel payout; pure race/payout helpers + unit test |
 | Billiards | `_renderPool` exists as a panel minigame | **Covered** (panel) |
 | BMX / triathlon | No BMX or triathlon events (`bmx`, `triathlon` 0) | **Open** |
 | Collectibles (oysters/horseshoes/snapshots) | Orchid collectibles exist; SA's other sets absent | **Partial** |

@@ -289,6 +289,14 @@ export class MobileGTAControls {
         fireBtn.addEventListener('pointerup', fireRel);
         fireBtn.addEventListener('pointercancel', fireRel);
         pad.appendChild(fireBtn);
+        // v4.370 lowrider hydraulics (only shown while driving a lowrider)
+        const hydroBtn = document.createElement('button');
+        hydroBtn.textContent = '🔩';
+        hydroBtn.title = 'Hydraulics';
+        hydroBtn.style.cssText = 'position:absolute;left:186px;bottom:192px;width:52px;height:52px;pointer-events:auto;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:linear-gradient(180deg,rgba(52,66,88,.92),rgba(10,14,22,.92));color:#fff;font-size:20px;touch-action:none;display:none;';
+        hydroBtn.addEventListener('pointerdown', (event) => { event.preventDefault(); try { this.game.gtaExpansion?.triggerHydraulics?.(); } catch (e) { /* ignore */ } });
+        pad.appendChild(hydroBtn);
+        this._hydroBtn = hydroBtn;
         document.body.appendChild(pad);
         this.drivingPad = pad;
     }
@@ -654,6 +662,7 @@ export class MobileGTAControls {
         const player = this.game.player;
         const driving = player.isInVehicle;
         if (this.drivingPad) this.drivingPad.style.display = driving ? 'block' : 'none';
+        if (this._hydroBtn) this._hydroBtn.style.display = driving && String(player.currentVehicle?.userData?.type || '').includes('lowrider') ? 'block' : 'none';
         // GTA mobile layout: on-foot buttons hide while driving
         if (this.actionButtons) this.actionButtons.style.display = driving ? 'none' : 'flex';
         if (driving) {

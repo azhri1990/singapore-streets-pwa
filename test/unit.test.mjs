@@ -28,6 +28,7 @@ import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { SIDE_JOBS, jobForVehicleType, sideJobLegSeconds, sideJobPay, sideJobPointAt, SideJobsSystem, SIDE_JOB_COMPLETION_BONUS } from '../src/systems/SideJobsSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
+import { TURF_RUNNERS, raceOrder, betPayout } from '../src/systems/TurfClub.js';
 import { CharacterCustomization } from '../src/systems/CharacterCustomization.js';
 import { ActionInput } from '../src/systems/ActionInput.js';
 import { ControllerSupport } from '../src/improvements/ControllerSupport.js';
@@ -41,7 +42,7 @@ import { VoiceSynthesizer } from '../src/improvements/VoiceSynthesizer.js'; // v
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor } from '../src/systems/GTAVISystems.js';
-import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP } from '../src/systems/GTAExpansionSystem.js';
+import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
@@ -4160,4 +4161,22 @@ test('Jetpack: thrust while held, glide clamp otherwise (v4.369)', () => {
   let vy = 0;
   for (let i = 0; i < 60; i++) vy = jetpackLiftFor(vy, true, 0.016);
   assert.equal(vy, JETPACK_MAX_RISE, 'sustained thrust reaches the cap and stops there');
+});
+test('Turf Club: deterministic race order and pari-mutuel payout (v4.370)', () => {
+  const order1 = raceOrder(TURF_RUNNERS, 42);
+  assert.deepEqual(raceOrder(TURF_RUNNERS, 42), order1, 'same seed, same race');
+  assert.deepEqual([...order1].sort((a, b) => a - b), TURF_RUNNERS.map((_, i) => i), 'a permutation of the field');
+  assert.notDeepEqual(raceOrder(TURF_RUNNERS, 43), order1, 'different seed, different finish');
+  assert.equal(betPayout(100, 2.5, true), 250, 'winner returns stake x odds');
+  assert.equal(betPayout(100, 2.5, false), 0, 'loser gets nothing');
+  assert.equal(betPayout(-100, 2.5, true), 0, 'negative stake cannot pay');
+});
+test('Hydraulics: bounded oscillating tilt that decays to rest (v4.370)', () => {
+  assert.equal(hydraulicTiltFor(0), 0, 'at rest when the timer runs out');
+  assert.equal(hydraulicTiltFor(1), 0, 'starts at zero phase');
+  assert.equal(hydraulicTiltFor(-1), 0, 'clamped low');
+  for (const t of [0.2, 0.4, 0.6, 0.8, 0.95]) {
+    assert.ok(Math.abs(hydraulicTiltFor(t)) <= 0.1, `tilt amplitude bounded at t=${t}`);
+  }
+  assert.ok(Math.abs(hydraulicTiltFor(0.9)) > Math.abs(hydraulicTiltFor(0.2)), 'decays with the timer');
 });

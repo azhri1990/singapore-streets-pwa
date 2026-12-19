@@ -4,6 +4,7 @@ import { placeInteriorDressing, placePropAt, placeExteriorDressing, CAMPFIRE_SPO
 import { ProceduralTextures } from './ProceduralTextures.js';
 import { distToRects, waterGainFor, campfireGainFor, caveGainFor, dungeonGainFor } from '../improvements/AudioManager.js';
 import { encodeModCode, decodeModCode } from './GTAVISystems.js'; // v4.210 mod-code sharing
+import { TURF_RUNNERS, raceOrder, betPayout } from './TurfClub.js'; // v4.370 horse betting
 
 /**
  * GTAExpansionSystem — closes the remaining GTA gaps:
@@ -28,6 +29,12 @@ export function jetpackLiftFor(velocityY, held, dt = 0.016) {
     const vy = Number(velocityY) || 0;
     if (held) return Math.min(JETPACK_MAX_RISE, vy + JETPACK_THRUST * dt);
     return Math.max(JETPACK_FALL_CLAMP, vy);
+}
+
+/** v4.370 lowrider hydraulic tilt (radians) for a bounce timer t: 1 -> 0. */
+export function hydraulicTiltFor(t) {
+    const tt = Math.max(0, Math.min(1, Number(t) || 0));
+    return Math.sin((1 - tt) * 20) * 0.1 * tt;
 }
 
 const OUTFITS = {
@@ -95,6 +102,8 @@ export class GTAExpansionSystem {
         this._parachuting = false;
         this._jetpackPickup = null;
         this._jetpackFlame = null;
+        this._hydraulicT = 0;
+        this._hydraulicVehicle = null;
 
         this.shops = {
             weapon: { name: 'Ordnance SG — Weapons', exterior: new THREE.Vector3(90, 0, -40), interior: new THREE.Vector3(1000, 0, 800), beam: 0xef4444, floor: 0x334155, wall: 0x64748b },
@@ -113,6 +122,7 @@ export class GTAExpansionSystem {
             ferry: { name: 'Marina South Ferry Terminal', exterior: new THREE.Vector3(20, 0, 230), interior: new THREE.Vector3(2300, 0, 800), beam: 0x67e8f9, floor: 0x0e7490, wall: 0xcffafe },
             arcade: { name: 'Timezone Arcade SG', exterior: new THREE.Vector3(-180, 0, 120), interior: new THREE.Vector3(2400, 0, 800), beam: 0xe879f9, floor: 0x3b0764, wall: 0xf5d0fe },
             hawker: { name: 'Maxwell Food Centre', exterior: new THREE.Vector3(-30, 0, 20), interior: new THREE.Vector3(2500, 0, 800), beam: 0xfb7185, floor: 0x7f1d1d, wall: 0xfecdd3 },
+            turfclub: { name: 'Turf Club SG', exterior: new THREE.Vector3(-100, 0, 140), interior: new THREE.Vector3(23400, 0, 800), beam: 0x84cc16, floor: 0x14532d, wall: 0xd9f99d },
             bookshop: { name: 'Kinokuniya SG — Books', exterior: new THREE.Vector3(-120, 0, -30), interior: new THREE.Vector3(2600, 0, 800), beam: 0xa78bfa, floor: 0x4c1d95, wall: 0xede9fe },
             petshop: { name: 'Pet Lovers Centre SG', exterior: new THREE.Vector3(90, 0, -170), interior: new THREE.Vector3(2700, 0, 800), beam: 0xf9a8d4, floor: 0x831843, wall: 0xfbcfe8 },
             cinema: { name: 'Cathay Cineleisure SG', exterior: new THREE.Vector3(170, 0, 90), interior: new THREE.Vector3(2800, 0, 800), beam: 0xf43f5e, floor: 0x450a0a, wall: 0x881337 },
@@ -859,6 +869,14 @@ export class GTAExpansionSystem {
                 if (R) for (const dx of [-3.4, 0, 3.4]) placePropAt(R, room, 'checkout-counter', c.x + dx, 0, c.z + 3, Math.PI);
             } catch (e) { /* procedural checkout stays */ }
             this._box(1.4, 2.6, 1, 0xf0f9ff, c.x - 8, 1.3, c.z - 6, room); // fridge
+        } else if (kind === 'turfclub') {
+            this._box(11, 1.1, 1.2, 0x78350f, c.x, 0.55, c.z + 4, room); // betting counter
+            this._box(12, 2.6, 0.3, 0x14532d, c.x, 2.3, c.z - 11.5, room); // tote board backdrop
+            for (let i = 0; i < 4; i++) {
+                this._box(1.4, 0.9, 0.7, 0x334155, c.x - 6 + i * 4, 0.45, c.z - 3, room); // punters' stools
+                this._box(1.2, 0.6, 0.5, 0xf8fafc, c.x - 6 + i * 4, 1.35, c.z - 3, room); // racing forms
+            }
+            this._box(2.0, 0.4, 0.3, 0xfacc15, c.x, 1.3, c.z + 3.4, room); // payout tray
         } else if (kind === 'hardware') {
             this._box(11, 1.1, 1.3, 0x57534e, c.x, 0.55, c.z - 6, room); // counter
             for (let r = 0; r < 2; r++) {
@@ -4399,6 +4417,7 @@ export class GTAExpansionSystem {
         else if (kind === 'ferry') this._renderFerry();
         else if (kind === 'arcade') this._renderArcade();
         else if (kind === 'hawker') this._renderHawker();
+        else if (kind === 'turfclub') this._renderTurfClub();
         else if (kind === 'bookshop') this._renderBookshop();
         else if (kind === 'petshop') this._renderPetshop();
         else if (kind === 'cinema') this._renderCinema();
@@ -5139,6 +5158,28 @@ export class GTAExpansionSystem {
                 return this._renderEscape(`💥 Locked out! The code was ${answer}. Pay entry and retry.`);
             }
             this._renderEscape(`Guess: ${g.join('')} → ${exact} exact, ${wrongPlace} right digit wrong place. ${st.attemptsLeft} tries left.`);
+        });
+    }
+
+    _renderTurfClub(msg = '') {
+        const runners = TURF_RUNNERS.map((r, i) => `<button data-horse="${i}">🏇 ${r.name} · ${r.odds.toFixed(1)}× · bet SGD 100</button>`).join('');
+        const body = `<div style="margin-bottom:8px">🏇 Singapore Turf Club — six runners, SGD 100 a ticket. A winning ticket pays stake × odds.</div>
+            ${runners}
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🏇 Turf Club SG', body);
+        bind('[data-horse]', (el) => {
+            const pick = Number(el.dataset.horse);
+            if (!this._pay(100)) return this._renderTurfClub('Need SGD 100 for a ticket.');
+            this._turfRace = (this._turfRace || 0) + 1;
+            const order = raceOrder(TURF_RUNNERS, this._turfRace * 7919);
+            const winner = order[0];
+            const won = winner === pick;
+            const pay = betPayout(100, TURF_RUNNERS[pick].odds, won);
+            if (pay) this.player.money = (this.player.money || 0) + pay;
+            this._save();
+            return this._renderTurfClub(won
+                ? `🏁 ${TURF_RUNNERS[winner].name} wins! You collected SGD ${pay}.`
+                : `🏁 ${TURF_RUNNERS[winner].name} wins. Your ${TURF_RUNNERS[pick].name} placed ${order.indexOf(pick) + 1}/${TURF_RUNNERS.length}.`);
         });
     }
 
@@ -10666,6 +10707,7 @@ export class GTAExpansionSystem {
             if (e.code === 'Digit1') this._equipWeapon('pistol');
             if (e.code === 'Digit2') this._equipWeapon('smg');
             if (e.code === 'Digit3') this._equipWeapon('rifle');
+            if (e.code === 'KeyH' && !e.repeat) this.triggerHydraulics(); // v4.370 lowrider bounce
         };
         this._onKeyUp = (e) => this._keys.delete(e.code);
         window.addEventListener('keydown', this._onKeyDown);
@@ -10787,6 +10829,37 @@ export class GTAExpansionSystem {
             p.mesh.add(flame);
             this._jetpackFlame = flame;
         } catch (e) { /* headless */ }
+    }
+
+    /** v4.370: lowrider hydraulic bounce (visual pitch rock, no physics change). */
+    triggerHydraulics() {
+        const p = this.player;
+        const v = p?.isInVehicle ? p.currentVehicle : null;
+        if (!v || !String(v.userData?.type || '').includes('lowrider')) {
+            this._notify('🔩 HYDRAULICS', 'Only lowriders have the pumps.');
+            return false;
+        }
+        this._hydraulicVehicle = v;
+        this._hydraulicT = 1;
+        return true;
+    }
+
+    _updateHydraulics(dt) {
+        const v = this._hydraulicVehicle;
+        if (!v || !this._hydraulicT) return;
+        const p = this.player;
+        if (!p?.isInVehicle || p.currentVehicle !== v) {
+            v.rotation.x = 0;
+            this._hydraulicVehicle = null;
+            this._hydraulicT = 0;
+            return;
+        }
+        this._hydraulicT = Math.max(0, this._hydraulicT - dt * 1.6);
+        v.rotation.x = hydraulicTiltFor(this._hydraulicT);
+        if (this._hydraulicT <= 0) {
+            v.rotation.x = 0;
+            this._hydraulicVehicle = null;
+        }
     }
 
     _updateAircraftBoats(dt) {
@@ -10934,6 +11007,7 @@ export class GTAExpansionSystem {
         this._updateClimb(dt);
         this._updateAircraftBoats(dt);
         this._updateJetpack(dt);
+        this._updateHydraulics(dt);
         this._updateDrone(dt);
         this._updateTriggers();
         this._updatePrompt();
