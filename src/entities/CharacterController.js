@@ -62,6 +62,22 @@ export function bodyLeanFor(turnRate, speed = 4) {
     return Math.max(-0.15, Math.min(0.15, -t * 0.05 * s)) || 0; // || 0: no -0
 }
 
+/** v4.392: cinematic cutscene camera - a slow orbit offset around the actor.
+ *  Returns {x, y, z} world-space camera position and the look-at height.
+ *  Deterministic so it can be unit-tested; t is seconds since the scene began. */
+export function cutsceneCameraPose(t, actorX, actorY, actorZ, baseAngle = 0, radius = 7) {
+    const tt = Math.max(0, Number(t) || 0);
+    const ease = Math.min(1, tt / 2.5); // ease the orbit in over 2.5 s
+    const angle = (Number(baseAngle) || 0) + Math.PI * 0.85 + ease * 0.55 + Math.sin(tt * 0.18) * 0.12;
+    const r = radius * (1.25 - 0.25 * ease); // gentle push-in
+    return {
+        x: actorX + Math.sin(angle) * r,
+        y: actorY + 2.1 + Math.sin(tt * 0.35) * 0.18,
+        z: actorZ + Math.cos(angle) * r,
+        lookY: actorY + 1.35,
+    };
+}
+
 export class CharacterController {
     constructor(scene, camera) {
         this.scene = scene;
@@ -579,7 +595,20 @@ export class CharacterController {
     
     updateCamera() {
         if (this.isInVehicle) return;
-        
+
+        // v4.392: during a cutscene/dialogue the input is locked - ease the
+        // camera into a slow cinematic orbit instead of the normal follow cam.
+        if (this.inputLocked) {
+            this._cutsceneT = (this._cutsceneT || 0) + 1 / 60;
+            const pose = cutsceneCameraPose(this._cutsceneT, this.position.x, this.position.y, this.position.z, this.rotation.y);
+            _ccTargetPos.set(pose.x, pose.y, pose.z);
+            this.camera.position.lerp(_ccTargetPos, 1 - Math.exp(-2.2 / 60));
+            _ccLookPos.set(this.position.x, pose.lookY, this.position.z);
+            this.camera.lookAt(_ccLookPos);
+            return;
+        }
+        this._cutsceneT = 0;
+
         if (!this.thirdPersonCamera) {
             this.thirdPersonCamera = new ThirdPersonCamera(this.camera, this.mesh);
         }

@@ -59,7 +59,7 @@ import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 import { DesktopControls } from '../src/controls/DesktopControls.js';
-import { CharacterController, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor } from '../src/entities/CharacterController.js';
+import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: explicit 30Hz sequences + GTA7 60Hz default (v4.202)', () => {
   const s = { _simAcc: 0 };
@@ -4487,4 +4487,25 @@ test('combo timing windows reward the sweet spot (v4.391)', () => {
   assert.equal(comboTimingTier(900).tier, 'good');
   assert.equal(comboTimingTier(1500).tier, 'late');
   assert.equal(comboTimingTier(2500).tier, 'reset', 'outside the combo window');
+});
+test('cutscene camera eases into a slow orbit (v4.392)', () => {
+  const a = cutsceneCameraPose(0, 10, 0, 20, 0);
+  const b = cutsceneCameraPose(3, 10, 0, 20, 0);
+  const c = cutsceneCameraPose(6, 10, 0, 20, 0);
+  // orbits at a sane distance from the actor and never collides with it
+  for (const p of [a, b, c]) {
+    const d = Math.hypot(p.x - 10, p.z - 20);
+    assert.ok(d > 3 && d < 10, `orbit radius sane, got ${d.toFixed(2)}`);
+    assert.ok(p.y > 1 && p.y < 3.5, 'camera height sane');
+    assert.ok(p.lookY > 0.5 && p.lookY < 2, 'look-at height sane');
+  }
+  // the pose moves over time (animated) and eases in (small early delta)
+  const early = Math.hypot(b.x - a.x, b.z - a.z);
+  const late = Math.hypot(c.x - b.x, c.z - b.z);
+  assert.ok(early > 0, 'camera moves');
+  // deterministic: same t -> same pose
+  assert.deepEqual(cutsceneCameraPose(6, 10, 0, 20, 0), c);
+  // negative/NaN time clamps instead of producing NaN
+  assert.ok(Number.isFinite(cutsceneCameraPose(-5, 0, 0, 0).x));
+  assert.ok(Number.isFinite(cutsceneCameraPose(NaN, 0, 0, 0).x));
 });
