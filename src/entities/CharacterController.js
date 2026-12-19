@@ -55,6 +55,13 @@ export function idleSwayFor(t) {
     return Math.sin((Number(t) || 0) * 1.8) * 0.03;
 }
 
+/** v4.379: body bank (radians) into a turn, scaled by speed. */
+export function bodyLeanFor(turnRate, speed = 4) {
+    const t = Math.max(-3, Math.min(3, Number(turnRate) || 0));
+    const s = Math.min(1, Math.max(0, Number(speed) || 0) / 4);
+    return Math.max(-0.15, Math.min(0.15, -t * 0.05 * s)) || 0; // || 0: no -0
+}
+
 export class CharacterController {
     constructor(scene, camera) {
         this.scene = scene;
@@ -477,6 +484,14 @@ export class CharacterController {
         // Update mesh
         this.mesh.position.copy(this.position);
         this.mesh.rotation.y = this.rotation.y;
+        // v4.379: turn lean - the body banks into hard turns while moving
+        const yawDelta = this.rotation.y - (this._prevYaw ?? this.rotation.y);
+        this._prevYaw = this.rotation.y;
+        const turnRate = delta > 0 ? yawDelta / delta : 0;
+        const horizSpeedNow = Math.hypot(this.velocity.x, this.velocity.z);
+        const targetLean = bodyLeanFor(turnRate, horizSpeedNow);
+        this._lean = (this._lean || 0) + (targetLean - (this._lean || 0)) * Math.min(1, delta * 8);
+        this.mesh.rotation.z = this._lean;
 
         // Walk-cycle limb swing (GTA-style stride, speed-scaled; decays to idle)
         const horizSpeed = Math.hypot(this.velocity.x, this.velocity.z);

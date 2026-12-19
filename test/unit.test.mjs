@@ -59,7 +59,7 @@ import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 import { DesktopControls } from '../src/controls/DesktopControls.js';
-import { CharacterController, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor } from '../src/entities/CharacterController.js';
+import { CharacterController, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: explicit 30Hz sequences + GTA7 60Hz default (v4.202)', () => {
   const s = { _simAcc: 0 };
@@ -4321,4 +4321,14 @@ test('Landing squash and idle sway helpers (v4.378)', () => {
   assert.ok(src.includes('this._prevVy = this.velocity.y'), 'fall speed sampled before the physics step');
   assert.ok(src.indexOf('this._prevVy = this.velocity.y') < src.indexOf('landingSquashFor(this._prevVy)'), 'sample precedes use');
   assert.ok(src.includes('idleSwayFor(this._idlePhase)'), 'idle sway wired');
+});
+test('Turn lean: banks into turns, speed-scaled and clamped (v4.379)', () => {
+  assert.equal(bodyLeanFor(0, 4), 0, 'no turn, no lean');
+  assert.ok(bodyLeanFor(2, 4) < 0, 'right turn banks one way');
+  assert.ok(bodyLeanFor(-2, 4) > 0, 'left turn banks the other');
+  assert.equal(bodyLeanFor(2, 0), 0, 'standing still never leans');
+  assert.ok(Math.abs(bodyLeanFor(99, 4)) <= 0.15, 'clamped');
+  assert.ok(Math.abs(bodyLeanFor(2, 10)) >= Math.abs(bodyLeanFor(2, 1)), 'faster = more lean');
+  const src = readFileSync(new URL('../src/entities/CharacterController.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('this.mesh.rotation.z = this._lean'), 'lean applied to the mesh');
 });
