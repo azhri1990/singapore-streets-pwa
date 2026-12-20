@@ -1864,12 +1864,14 @@ export class SingaporeGame {
     // enables it, raw renderer otherwise) — shared by animateStep and
     // the interpolated presentation path in animate().
     _renderFrame() {
+        const _r0 = (typeof performance !== 'undefined') ? performance.now() : 0; // v4.403: render cost for the device report
         const quality = this.qualityManager?.get?.() || {};
         if (quality.postProcessing && this.realisticGraphics?.composer) {
             this.realisticGraphics.composer.render();
         } else {
             this.renderer.render(this.scene, this.camera);
         }
+        this._renderMs = ((typeof performance !== 'undefined') ? performance.now() : 0) - _r0;
         // v4.220: snapshot totals before next frame's info.reset() — the
         // benchmark tap otherwise reads 0 between frames (headless-probed).
         try {
@@ -2151,10 +2153,10 @@ export class SingaporeGame {
         // Render the scene (with post-processing if quality preset enables it).
         // v4.18: intermediate fixed steps skip rendering (renderFrame=false).
         if (renderFrame) {
-            const _preRender = (typeof performance !== 'undefined') ? performance.now() : 0;
-            this._updateMs = _preRender - _stepStart; // v4.403: update cost of this step
+            this._updateMs = ((typeof performance !== 'undefined') ? performance.now() : 0) - _stepStart; // v4.403: update cost of this step
             this._renderFrame();
-            this._renderMs = ((typeof performance !== 'undefined') ? performance.now() : 0) - _preRender; // v4.403: render cost
+        } else {
+            this._updateMs = ((typeof performance !== 'undefined') ? performance.now() : 0) - _stepStart; // v4.403: update-only step
         }
     }
 
