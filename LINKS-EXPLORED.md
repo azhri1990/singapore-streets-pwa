@@ -367,6 +367,18 @@ description. Readable ones:
 No wiki exists for any of them, and I did not open private ones. Nothing from
 them merges into the game.
 
+## Predecessor repo: azhri1990/singapore-streets (public)
+
+The older game repo (last pushed 2026-11-05), predecessor of the current PWA.
+Contents: same `src`/`public`/`index.html` shape, many build guides
+(APK_BUILD*, BUILD_APK, CLOUD_BUILD, WEBVIEW_APK_BUILD, GET_APK),
+GAME_DESIGN.md + GAME_MECHANICS_DESIGN.md, OMNIROUTE_FREE_MODELS.md, and a
+`capacitor.config.json` (`appId com.singapore.streets`, webDir dist,
+SplashScreen plugin). The Capacitor config is the only forward-relevant
+piece: it is the path an iOS build would take (needs macOS + Xcode), whereas
+the current Android build uses the custom WebView APK wrapper. Nothing here
+was merged - the current repo is far ahead - but it is the historical base.
+
 ## APK mirror sites
 
 `https://apkmb.com/` - a closed APK mirror (1,032 listing pages) distributing
