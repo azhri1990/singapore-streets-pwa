@@ -123,6 +123,16 @@ are open source, and neither offers code this PWA needs - media playback is
 already the browser stack. The catalog is kept as a reference of what the
 user likes rather than as code sources.
 
+## APK mirror sites
+
+`https://apkmb.com/` - a closed APK mirror (1,032 listing pages) distributing
+modified builds labelled "Premium Unlocked", "Unlimited Coins", "Mod Menu".
+Nothing to merge into this build; it is recorded because it is one of the
+channels where repackaged APKs of shipping apps (including this one) circulate.
+Repacked builds carry a different signer cert, which is exactly why
+STORE-COMPLIANCE.md pins `fa2a9b2a…e0de` as the only official signature -
+anything else claiming to be Singapore Streets is not ours.
+
 Note: the WebView inside the APK can reach a Termux listener on
 127.0.0.1 (see tools/device-bench.mjs), which is how real device numbers are
 collected without adb.
