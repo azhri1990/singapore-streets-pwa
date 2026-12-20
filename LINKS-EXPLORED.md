@@ -262,6 +262,40 @@ already the upstream of the game's NEA data.
   libraries, specs and small tools; the `anything2explainer` one is by the video-shotcraft
   author (structural HTML explanation).
 
+## Repeat batch (2026-12-20, mostly duplicates)
+
+The batch re-sent many already-cataloged items (Termux collections, anyclaw
+repos, GitHub search pages, Instagram/Facebook shares) plus these new ones:
+
+- **Own repos** (`azhri1990/*`): NAS-ROUTE, JARVIS-gateway, Jarvis-mobile,
+  orchestrator, NAS-EXTRA, project-genesis, NAS-HARNESS, NAS-LAPIS, NAS-GET,
+  NAS-SKILLZ, NAS-SCRAPLING, PROJECT-NAS, OmniRoute, codexskills, jarvis-monorepo.
+  Not on DeepWiki; private/unindexed. They are the user's own agent-infra
+  projects - nothing to merge into the game.
+- `opencode-ai/opencode` - archived Go TUI coding assistant (the predecessor
+  lineage of the OpenCode running this session).
+- `musistudio/claude-code-router` - local gateway routing Claude Code/Codex
+  requests to many providers (same idea as OmniRoute).
+- `Acode-Foundation/Acode` - the Android code editor installed on the phone.
+- `iamr0s/Dhizuku`, `MetaCubeX/ClashMetaForAndroid`, `ViscousPot/GitSync`,
+  `teamclouday/AndroidMic`, `nellogan/AwakeOnLANMobile`, `cryptrr/AutoPie`,
+  `NeatCode-Labs/fixupxer`, `eatenlamp/adbcaptain`, `RisorseArtificiali/anti-vocale`,
+  `codeberg.org/gitnex/GitNex` - Android/desktop utilities.
+- Claude-ecosystem collections: `anthropics/claude-cookbooks`, `anthropics/skills`,
+  `anthropics/claude-plugins-official`, `hesreallyhim/awesome-claude-code`,
+  `travisvn/awesome-claude-skills`, `VoltAgent/awesome-claude-code-subagents`,
+  `davila7/claude-code-templates`, `SuperClaude-Org/SuperClaude_Framework`,
+  `smtg-ai/claude-squad`, `thedotmack/claude-mem`, `jarrodwatts/claude-hud`,
+  `SnailSploit/Claude-Red`, `alirezarezvani/claude-skills`, `Jeffallan/claude-skills`,
+  `AgriciDaniel/claude-seo`, `AgriciDaniel/claude-obsidian`, `sourcery-ai/action`.
+  Many are already installed here as skills (ECC, mattpocock/skills, ponytail, ...).
+- Prompt marketplaces and misc sites: promptgather.io, nanoprompts.org,
+  promptbase.com, bananaprompts.org, gptimage2-prompts.com, gpt-image2.canghe.ai,
+  serpapi.com, novita.ai, ssstik.io, docs.cloud.google.com pages,
+  android-developers.googleblog.com (Tinder R8 cold-start post).
+- GitHub search pages (`github.com/search?q=Repo...`) and the Facebook/Instagram
+  share links - opaque, not readable here, not scraped.
+
 ## APK mirror sites
 
 `https://apkmb.com/` - a closed APK mirror (1,032 listing pages) distributing
