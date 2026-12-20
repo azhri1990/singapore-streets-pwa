@@ -296,6 +296,27 @@ repos, GitHub search pages, Instagram/Facebook shares) plus these new ones:
 - GitHub search pages (`github.com/search?q=Repo...`) and the Facebook/Instagram
   share links - opaque, not readable here, not scraped.
 
+## Repeat batch 3 (2026-12-20, new items only)
+
+Mostly duplicates again. Newly seen and worth a line:
+- Agent/LLM infrastructure: `tailcallhq/forgecode`, `NVIDIA/SkillSpector`,
+  `agent-substrate/substrate`, `strands-agents/harness-sdk`,
+  `BuilderIO/agent-native`, `google/ax`, `opencyvis/opencyvis-phone`,
+  `ZJU-REAL/ClawGUI`, `browser-use/browser-use`, `RooCodeInc/Roo-Code`,
+  `Mcpasi/AGENTCODI`, `superdesigndev/treg`.
+- Mobile security/RE: `mvt-project/mvt` (Pegasus-class forensics),
+  `SimoneAvogadro/android-reverse-engineering-skill`.
+- References: `awesome-selfhosted/awesome-selfhosted`,
+  `trimstray/the-book-of-secret-knowledge`, `avelino/awesome-go`,
+  `Hack-with-Github/Revoke_API_Keys`, `VoltAgent/awesome-openclaw-skills`,
+  `hesreallyhim/awesome-claude-code`.
+- Tools: `dream-num/univer` (spreadsheet/docs engine), `ggml-org/llama.cpp`,
+  `cline/cline`, `QuantumNous/new-api` (LLM gateway, same niche as OmniRoute),
+  `JuliusBrussee/caveman`, `robinEBers/openusage`.
+- Termux: `termux-styling`, `termux-desktop`, `oh-my-termux`,
+  `SocialBox-Termux`, `zai-org/Open-AutoGLM` - collections, nothing needed.
+- Again the GitHub search pages and Facebook/Instagram shares (opaque).
+
 ## APK mirror sites
 
 `https://apkmb.com/` - a closed APK mirror (1,032 listing pages) distributing
