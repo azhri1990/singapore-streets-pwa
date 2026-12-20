@@ -147,6 +147,81 @@ user likes rather than as code sources.
   the pattern this OpenCode-on-Termux setup already follows; nothing to
   merge into the game.
 
+## GitHub/ACode/Instagram batch (2026-12-20)
+
+~200 links shared in two messages. Dived through the ones with real content
+(deepwiki + web); grouped verdicts:
+
+**Agent tooling / harnesses (open source, useful as references or tools)**
+- `droidrun/mobile-harness` + `techjarves/Mobile-Harness` + `Sanuu7/AndroidHarness` -
+  harnesses (Markdown instruction sets / native apps) for AI agents to drive Android.
+- `mobile-next/mobile-mcp` - MCP server giving agents one interface to native
+  iOS/Android apps on emulators or real devices.
+- `deepseek-ai/deepseek-harness` - DeepSeek's plugin-everything agent harness.
+- `ApodexAI/FrontierAgent`, `Untrivial-ai/agent-orchestrator` - agent runtime /
+  multi-agent worktree orchestrator.
+- `black-hole/ai-memory`, `DeusData/codebase-memory-mcp` - persistent memory
+  (Rust app / local MCP knowledge graph) for coding agents.
+- `Twigpine/openclaude`, `Kolevans/FreeClaudeCode` - open coding-agent CLIs.
+- `MultiCAI/andrej-karpathy-skills` - behavioral guidelines for AI coding assistants.
+- `xerj-org/xerj` - local-first hybrid search engine for agent retrieval.
+- `laicode/leanrea` - compact reverse-engineering skill for agents.
+- `hkuDS/CLI-Anything`, `hkuDS/RAG-Anything` - agent-usable CLI harnesses / RAG.
+
+**OpenCode / OmniRoute ecosystem**
+- `slkiser/opencode-quota` - provider quota + token-usage panel plugin for OpenCode.
+- `lidge-jun/opencodex`, `jasonxu114514/opencode2api` - local proxies exposing many
+  LLM providers behind OpenAI/Anthropic-compatible APIs.
+- `jenslys/opencode-gemini-auth`, `Nomadcxx/opencode-cursor` - provider auth plugins.
+- `anomalyco/opentui` - the terminal-UI library (Zig core, TS API) behind TUIs.
+- `diegosouzapw/OmniCopilot`, `diegosouzapw/OmniGlyph` - Copilot chat <-> OmniRoute bridge,
+  glyph tooling.
+- `Cognivanta-AI/self-hosted-OmniRoute`, `Godde3s/omnirouter`, `MiguelFAraujo/omniroute-resilience`,
+  `md-riaz/omniroute-agent-extension`, `oscar-haha/omniroute-pi-extension`,
+  `Alph4d0g/opencode-omniroute-auth`, `47thtechcorner/RayCodes_OmniRoute-Explorer` - self-hosting
+  and client integrations for the OmniRoute gateway this device already runs.
+
+**MCP servers** - `semgrep/mcp` (SAST), `LaurieWired/GhidraMCP` (RE), `BeehiveInnovations/pal-mcp-server`
+(multi-model orchestration), `mobile-next/mobile-mcp`, `apify/apify-mcp-server`,
+`elevenlabs/elevenlabs-mcp`, `MarkusPfundstein/mcp-obsidian`, `srbhptl39/MCP-SuperAssistant`
+(browser extension bringing MCP to web chat UIs), `DeusData/codebase-memory-mcp`.
+
+**Termux ecosystem** - the official `termux/*` repos (api, x11, boot, widget, tasker, float,
+gui, tools, docker, ndk, exec-package, root-packages, termux.github.io, termux-pacman
+glibc/termux-packages) plus community collections (`T4P4N/Awesome-Termux`,
+`mayTermux/myTermux`, `termuxvoid/TermuxVoid-Theme`, `adi1090x/termux-style`,
+`MasterDevX/Termux-ADB`, `Hax4us/Nethunter-In-Termux`, `mumumusuc/termux-flutter`,
+`Happ1ness-dev/bun-termux`, `pkgforge-dev/Termux-Packages`, ...). Mostly tooling
+collections; this device already runs the official Termux stack.
+
+**"Anything" ML family (reference only)** - `facebookresearch/segment-anything`,
+`IDEA-Research/Grounded-Segment-Anything`, `DepthAnything/Depth-Anything-V2`,
+`ByteDance-Seed/Depth-Anything-3`, `LiheYoung/Depth-Anything`, `Track-Anything`,
+`Inpaint-Anything`, `map-anything`, `Ask-Anything`, `EditAnything`, `QAnything`,
+`EmbedAnything`, `Recognize-Anything`, `MeshAnything`, `RelateAnything`, `FastSAM`,
+`zackees/transcribe-anything`, `harness-anything`. Research/AI pipelines; none
+maps onto the game.
+
+**Awesome lists / references** - `awesome-agentic-ai-zh`, `awesome-llm-apps`,
+`awesome-ai-agents`, `awesome-ai-engineering`, `awesome-ai-agents-2026`,
+`awesome-freellm-apis`, `awesome-ChatGPT-repositories`, `how-to-secure-anything`,
+`the-practical-linux-hardening-guide`.
+
+**Other notables** - `pkgxdev/pkgx` (run any tool anywhere), `pocketbase/pocketbase`
+(self-contained backend), `qdrant/qdrant` (vector DB), `scrapy/scrapy`, `microsoft/playwright`,
+`huggingface/transformers`, `stanfordnlp/dspy`, `microsoft/FSQ`, `voideditor/void`,
+`cline/cline`, `wandb/openui`, `activepieces/activepieces` (workflow automation),
+`openchamber/openchamber` (agent workspace across desktop/web/VS Code/mobile),
+`entireio/cli` + `entire-brain` (git forge for human-AI collaboration),
+`Toloka/tolokaforge`, `realworld/agent-qa`, `NVIDIA/Model-Optimizer`.
+
+**ACode** - `acode.app/plugins`, `docs.acode.app/global-apis` - the Acode code editor
+for Android; plugins are JS against its global API. Nothing needed here (OpenCode
+is this session's editor).
+
+**Instagram share links (~40)** - social shares; opaque short links with no
+readable content from this environment, and not something to scrape. Not used.
+
 ## APK mirror sites
 
 `https://apkmb.com/` - a closed APK mirror (1,032 listing pages) distributing
