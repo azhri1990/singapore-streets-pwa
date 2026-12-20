@@ -4631,3 +4631,7 @@ test('required-vehicle hint names the actual vehicle (v4.401)', () => {
   assert.ok(ms.hud.innerHTML.includes('Enter a helicopter to continue'), 'helicopter mission says helicopter, not taxi');
   assert.ok(!ms.hud.innerHTML.includes('taxi to continue'), 'no taxi hint on a helicopter mission');
 });
+test('hidden traffic sub-meshes skip per-frame animation work (v4.402)', () => {
+  const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
+  assert.ok(ai.includes('if (c.visible === false) return;'), 'invisible children are skipped before wheel spin / light emissive work');
+});

@@ -466,6 +466,7 @@ export class AITrafficSystem {
                     }
                 } catch (e) { /* ignore */ }
                 mesh.children.forEach(c => {
+                    if (c.visible === false) return; // v4.402: hidden wheels/lights skip per-frame work
                     if (c.geometry?.type === 'CylinderGeometry' && c.position.y < 0.6) c.rotation.z -= speed * delta * 1.8;
                     if (c.name === 'TailLight' && c.material) {
                         try { c.material.emissiveIntensity = dist < 16 ? 3.2 : 1.1; } catch (e) { /* ignore */ }
