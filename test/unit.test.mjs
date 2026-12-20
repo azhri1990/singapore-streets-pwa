@@ -32,7 +32,7 @@ import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
 import { BURGLARY_ITEMS, NOISE_LIMIT, noiseAfter, isCaught, lootValue, burglaryOrder, bestItemIndex } from '../src/systems/Burglary.js';
 import { GIRLFRIENDS, DATE_ACTIONS, AFFECTION_MAX, LIKED_BONUS, affectionAfter, actionGain, isGirlfriend, rewardsCrossed, tierFor, GirlfriendsSystem } from '../src/systems/GirlfriendsSystem.js';
-import { CharacterCustomization } from '../src/systems/CharacterCustomization.js';
+import { CharacterCustomization, CharacterOptions } from '../src/systems/CharacterCustomization.js';
 import { ActionInput } from '../src/systems/ActionInput.js';
 import { ControllerSupport } from '../src/improvements/ControllerSupport.js';
 import { WebBackend } from '../src/platform/web/WebBackend.js';
@@ -1394,6 +1394,46 @@ test('character customization via delegated pointerdown (v4.177)', () => {
   } finally {
     if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
   }
+});
+
+test('applyCharacterToMesh recolors tagged procedural parts (v4.407)', () => {
+  // The hero mesh from CharacterController.createMesh tags head/neck/arms/
+  // hands as 'skin' and baseHair as 'hair'. Before v4.407 nothing set
+  // userData.part, so applyCharacterToMesh's recolor branches were dead.
+  const cc = Object.create(CharacterController.prototype);
+  cc.position = new THREE.Vector3();
+  cc.scene = new THREE.Scene();
+  cc.createMesh(); // document undefined -> fabric map try/catch falls back to flat color
+  const [body, head, neck, baseHair, leftArm, rightArm, leftLeg, rightLeg] = cc.mesh.children;
+  assert.equal(head.userData.part, 'skin');
+  assert.equal(neck.userData.part, 'skin');
+  assert.equal(baseHair.userData.part, 'hair', 'baseHair is the hair slot');
+  assert.equal(leftArm.userData.part, 'skin');
+  assert.equal(leftArm.children[0].userData.part, 'skin', 'hand inherits the arm tag');
+  assert.equal(rightArm.children[0].userData.part, 'skin');
+  assert.equal(body.userData.part, undefined, 'torso is clothing, not skin');
+  assert.equal(leftLeg.userData.part, undefined, 'legs are clothing, not skin');
+
+  const custom = Object.create(CharacterCustomization.prototype);
+  custom.character = { skinTone: 'dark', hairColor: 'blonde', height: 187, clothes: {} };
+  custom.applyCharacterToMesh(cc.mesh);
+
+  const skin = CharacterOptions.skinTone.dark;
+  const hair = CharacterOptions.hairColors.blonde;
+  assert.equal(head.material.color.getHex(), skin, 'head recolored to skin tone');
+  assert.equal(neck.material.color.getHex(), skin, 'neck shares the head material');
+  assert.equal(leftArm.material.color.getHex(), skin, 'arms recolored');
+  assert.equal(leftArm.children[0].material.color.getHex(), skin, 'hands recolored');
+  assert.equal(baseHair.material.color.getHex(), hair, 'hair recolored');
+  assert.equal(body.material.color.getHex(), 0x2a4a8a, 'untagged torso keeps its own color');
+  assert.equal(leftLeg.material.color.getHex(), 0x1a2a4a, 'untagged legs keep their own color');
+  assert.equal(cc.mesh.scale.y, 187 / 170, 'height scales the mesh');
+
+  // Known gap (pinned so a future clothing-mesh path is a deliberate change):
+  // setClothes only mutates the character model; no mesh part consumes it.
+  custom.setClothes('top', 'hoodie');
+  assert.equal(custom.character.clothes.top, 'hoodie');
+  assert.equal(body.material.color.getHex(), 0x2a4a8a, 'clothing slots do not repaint the mesh');
 });
 
 test('spotify UI delegated pointerdown; batch-2 files clean (v4.182)', () => {
