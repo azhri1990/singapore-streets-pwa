@@ -178,6 +178,24 @@ export class CharacterController {
         head.receiveShadow = true;
         head.userData.part = 'skin';
         group.add(head);
+        // Stylized face (v4.408): eyes/brows/mouth are head children so they
+        // inherit head motion, and they carry no userData.part so the skin
+        // recolor in CharacterCustomization leaves them dark.
+        const faceMat = new THREE.MeshStandardMaterial({ color: 0x1d1512, roughness: 0.6, metalness: 0.0 });
+        const eyeGeo = new THREE.SphereGeometry(0.03, 8, 6);
+        const browGeo = new THREE.BoxGeometry(0.075, 0.018, 0.02);
+        for (const sx of [-1, 1]) {
+            const eye = new THREE.Mesh(eyeGeo, faceMat);
+            eye.position.set(sx * 0.09, 0.06, -0.222);
+            head.add(eye);
+            const brow = new THREE.Mesh(browGeo, faceMat);
+            brow.position.set(sx * 0.09, 0.115, -0.215);
+            brow.rotation.z = sx * -0.15;
+            head.add(brow);
+        }
+        const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.016, 0.02), faceMat);
+        mouth.position.set(0, -0.07, -0.235);
+        head.add(mouth);
         // Neck + default hair cap (hidden when a barber style is applied)
         const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.16, 10), headMat);
         neck.position.y = 1.5;

@@ -1413,6 +1413,8 @@ test('applyCharacterToMesh recolors tagged procedural parts (v4.407)', () => {
   assert.equal(rightArm.children[0].userData.part, 'skin');
   assert.equal(body.userData.part, undefined, 'torso is clothing, not skin');
   assert.equal(leftLeg.userData.part, undefined, 'legs are clothing, not skin');
+  assert.equal(head.children.length, 5, 'face: two eyes, two brows, mouth');
+  assert.ok(head.children.every((c) => c.userData.part === undefined), 'face parts are untagged');
 
   const custom = Object.create(CharacterCustomization.prototype);
   custom.character = { skinTone: 'dark', hairColor: 'blonde', height: 187, clothes: {} };
@@ -1425,6 +1427,9 @@ test('applyCharacterToMesh recolors tagged procedural parts (v4.407)', () => {
   assert.equal(leftArm.material.color.getHex(), skin, 'arms recolored');
   assert.equal(leftArm.children[0].material.color.getHex(), skin, 'hands recolored');
   assert.equal(baseHair.material.color.getHex(), hair, 'hair recolored');
+  for (const part of head.children) {
+    assert.equal(part.material.color.getHex(), 0x1d1512, 'face details keep their dark color');
+  }
   assert.equal(body.material.color.getHex(), 0x2a4a8a, 'untagged torso keeps its own color');
   assert.equal(leftLeg.material.color.getHex(), 0x1a2a4a, 'untagged legs keep their own color');
   assert.equal(cc.mesh.scale.y, 187 / 170, 'height scales the mesh');
