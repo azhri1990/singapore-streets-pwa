@@ -317,6 +317,34 @@ Mostly duplicates again. Newly seen and worth a line:
   `SocialBox-Termux`, `zai-org/Open-AutoGLM` - collections, nothing needed.
 - Again the GitHub search pages and Facebook/Instagram shares (opaque).
 
+## Deep pass on batch 3 repos (2026-12-20)
+
+Read through deepwiki; the ones with real substance:
+- `mvt-project/mvt` - Mobile Verification Toolkit: consensual Android/iOS forensics
+  for spyware traces (Pegasus-class). Usable here against this phone's own data.
+- `dream-num/univer` - SDK for embedding spreadsheet/document/presentation editing
+  into products (plugin architecture).
+- `browser-use/browser-use` - Python library letting AI agents drive a browser.
+- `tailcallhq/forgecode` - "Forge", a terminal-native AI coding environment.
+- `google/ax` - Kubernetes-like manifest orchestrator for sandboxed agent tasks
+  on Agent Substrate.
+- `strands-agents/harness-sdk` - Strands Agents monorepo (Python/TS agent toolkit).
+- `ggml-org/llama.cpp` - local LLM inference (llama library, OpenAI-compatible server).
+- `RooCodeInc/Roo-Code` - open-source AI coding assistant for VS Code.
+- `ZJU-REAL/ClawGUI` - research framework for GUI agents (training/eval/deploy).
+- `opencyvis/opencyvis-phone` - open-source Android AI agent operating apps from
+  natural-language instructions.
+- `agent-substrate/substrate` - Kubernetes platform multiplexing many agent actors
+  over worker pods.
+- `NVIDIA/SkillSpector` - security scanner for AI-agent skill files before install.
+- `superdesigndev/treg` - tools registry exposing ~2,600 endpoints to agents via one API.
+- `JuliusBrussee/caveman` - token-reduction toolkit for coding agents (already
+  installed here as a skill).
+- `robinebers/openusage` - macOS menu-bar AI-subscription usage tracker.
+
+None is mergeable into the game itself; the ones that matter to this workstation
+(caveman, mvt for auditing this phone) are already usable or installable on request.
+
 ## APK mirror sites
 
 `https://apkmb.com/` - a closed APK mirror (1,032 listing pages) distributing
