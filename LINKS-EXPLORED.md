@@ -34,7 +34,7 @@ noted; the game already ships its own versions of the media/IPTV/radio ideas
 |---|---|
 | `ai.mistral.chat` | Mistral AI chat |
 | `com.cuyikeji.popmaker` | PopMaker |
-| `tech.butterfly.app` | Butterfly |
+| `tech.butterfly.app` | Manus AI (Butterfly Effect Pte Ltd) |
 | `to.freedom.android2` | Freedom |
 | `skilldevs.com.manabox` | ManaBox (MTG collection) |
 | `com.replit.app` | Replit |
@@ -75,9 +75,9 @@ noted; the game already ships its own versions of the media/IPTV/radio ideas
 | `com.modelmakertools.simplemindpro` | SimpleMind Pro |
 | `ai.sider.ChatGPT.android` | Sider AI |
 | `com.tongyi.intl` | Qwen (Alibaba Tongyi) |
-| `ai.orionarm.toki` | Toki |
-| `com.sobrr.agnes` | Agnes |
-| `ai.migoo.app` | Migoo |
+| `ai.orionarm.toki` | Toki (AI assistant, OrionArm) |
+| `com.sobrr.agnes` | Agnes - Your AI for life |
+| `ai.migoo.app` | Migoo (AI video agent) |
 | `so.fabric.mobile` | Fabric |
 | `com.foyer.merlin` | Merlin |
 | `com.askroi.app` | AskROI |
