@@ -11,6 +11,14 @@ export function missionPayoutMultiplier(consequence) {
     return Math.round(Math.max(0.7, Math.min(1.4, raw)) * 100) / 100;
 }
 
+// v4.398: story chapters unlock in order - chapter N needs N-1 completed.
+// Returns true when the mission may be started (non-story always may).
+export function storyChapterUnlocked(mission, completedIds) {
+    if (!mission?.story || !mission.chapter || mission.chapter <= 1) return true;
+    const prev = `story-${String(mission.chapter - 1).padStart(2, '0')}-`;
+    return [...(completedIds || [])].some((id) => String(id).startsWith(prev));
+}
+
 export class MissionSystem {
     constructor(game) {
         this.game = game;
@@ -96,6 +104,10 @@ export class MissionSystem {
     start(id) {
         const template = this.missions.find((mission) => mission.id === id);
         if (!template || this.activeMission) return false;
+        if (!storyChapterUnlocked(template, Object.keys(this.bestScores))) {
+            this.game.showNotification?.('🔒 CHAPTER LOCKED', `Finish Chapter ${template.chapter - 1} first.`);
+            return false;
+        }
         this.activeMission = { ...template, checkpointIndex: 0, startedAt: this._simMs || 0 }; // v4.173 sim-time
         this.createMarker(this.activeMission.checkpoints[0]);
         this.renderHUD();

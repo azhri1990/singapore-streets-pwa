@@ -46,7 +46,7 @@ import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTraff
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats, pedIdleArmFor } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor, CHAPTER_SCENES, bounceScoreFor, bounceStreakMultiplier } from '../src/systems/GTAExpansionSystem.js';
-import { MissionSystem, missionPayoutMultiplier } from '../src/systems/MissionSystem.js';
+import { MissionSystem, missionPayoutMultiplier, storyChapterUnlocked } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles, comboTimingTier } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { SingaporeFoodSystem } from '../src/systems/SingaporeFoodSystem.js';
@@ -4566,4 +4566,14 @@ test('turf club place bets pay top-2 at reduced odds (v4.397)', () => {
   assert.equal(placePayout(0, 5, 1), 0, 'zero stake pays nothing');
   const ex = readFileSync(new URL('../src/systems/GTAExpansionSystem.js', import.meta.url), 'utf8');
   assert.ok(ex.includes('data-place'), 'UI offers place tickets');
+});
+test('story chapters unlock in order (v4.398)', () => {
+  const ch2 = { story: true, chapter: 2 };
+  const ch1 = { story: true, chapter: 1 };
+  assert.equal(storyChapterUnlocked(ch1, []), true, 'chapter 1 is always open');
+  assert.equal(storyChapterUnlocked(ch2, []), false, 'chapter 2 locked without chapter 1');
+  assert.equal(storyChapterUnlocked(ch2, ['story-01-arrival']), true, 'chapter 1 completion unlocks chapter 2');
+  assert.equal(storyChapterUnlocked(ch2, ['marina-photo']), false, 'non-story missions do not unlock chapters');
+  assert.equal(storyChapterUnlocked({ id: 'hawker-delivery' }, []), true, 'non-story missions are never locked');
+  assert.equal(storyChapterUnlocked({ story: true }, []), true, 'story mission without a chapter number is not locked');
 });
