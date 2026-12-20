@@ -35,3 +35,4 @@ __pycache__/
 # device-bench runtime output
 tools/device-bench-result.json
 tools/device-bench-local.json
+tools/device-bench-result.history.jsonl

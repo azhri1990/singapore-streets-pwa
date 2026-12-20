@@ -12,7 +12,7 @@
 // phone -> Graphics, and the stats land in tools/device-bench-result.json.
 
 import http from 'node:http';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
@@ -141,8 +141,12 @@ const server = http.createServer((req, res) => {
         if (parsed.stage) {
           console.log(`STAGE ${parsed.stage}${parsed.fps !== undefined ? ` fps=${parsed.fps} calls=${parsed.calls}` : ''}${parsed.error ? ` error=${parsed.error}` : ''}`);
         } else {
-          writeFileSync(outFile, JSON.stringify({ receivedAt: new Date().toISOString(), ...parsed }, null, 2));
-          console.log(`BENCH RECEIVED ${new Date().toISOString()} fps=${parsed.fps} avg=${parsed.avgMs}ms p95=${parsed.p95Ms}ms calls=${parsed.calls} quality=${parsed.quality}`);
+          const record = { receivedAt: new Date().toISOString(), ...parsed };
+          writeFileSync(outFile, JSON.stringify(record, null, 2));
+          // Append-only history: thermal throttling shows as fps falling and
+          // hitch counts rising across successive reports from one play session.
+          appendFileSync(outFile.replace(/\.json$/, '.history.jsonl'), JSON.stringify(record) + '\n');
+          console.log(`BENCH RECEIVED ${record.receivedAt} fps=${parsed.fps} avg=${parsed.avgMs}ms p95=${parsed.p95Ms}ms calls=${parsed.calls} quality=${parsed.quality}`);
         }
         res.writeHead(200, { 'Content-Type': 'text/plain' });
         res.end(parsed.stage ? 'stage noted' : 'saved to ' + outFile);
