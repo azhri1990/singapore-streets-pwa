@@ -1881,6 +1881,7 @@ export class SingaporeGame {
     }
 
     animateStep(delta, renderFrame = true) {
+        const _stepStart = (typeof performance !== 'undefined') ? performance.now() : 0; // v4.403: update/render split for the device report
         const cappedDelta = Math.min(delta, 0.1) * (this._focusActive ? 0.35 : 1); // Cap delta (Focus slow-mo)
 
         // S61 (v2.99): spin authored landmark rotors (Ferris wheel, turbine).
@@ -2149,7 +2150,12 @@ export class SingaporeGame {
         
         // Render the scene (with post-processing if quality preset enables it).
         // v4.18: intermediate fixed steps skip rendering (renderFrame=false).
-        if (renderFrame) this._renderFrame();
+        if (renderFrame) {
+            const _preRender = (typeof performance !== 'undefined') ? performance.now() : 0;
+            this._updateMs = _preRender - _stepStart; // v4.403: update cost of this step
+            this._renderFrame();
+            this._renderMs = ((typeof performance !== 'undefined') ? performance.now() : 0) - _preRender; // v4.403: render cost
+        }
     }
 
     // Benchmark stats for the phone Graphics app (avg/p50/p95/p99 + 1% low over last ~300 frames, v4.192)
@@ -2196,6 +2202,8 @@ export class SingaporeGame {
             streamedPending: this.streamedWorld?.streamedWorld?.chunkManager?.pendingCount?.() ?? '?', // v4.62: load-budget queue depth
             authoredColliders: this._authoredColliderCount ?? '?', // v4.72: static authored-building AABBs in grid
             autoResScale: this.graphicsUpgrade?._autoResScale ?? 1,
+            updateMs: Math.round((this._updateMs || 0) * 10) / 10, // v4.403: JS update vs GPU render split
+            renderMs: Math.round((this._renderMs || 0) * 10) / 10,
             simAlpha: Math.round(Math.max(0, Math.min(1, (this._simAcc || 0) / (1000 / 60))) * 100) / 100, // v4.202 GTA7 60Hz step = GameLoop.simAlpha(this)
             samples: samples.length,
         };
