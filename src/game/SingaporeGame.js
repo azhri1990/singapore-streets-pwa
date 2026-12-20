@@ -2206,6 +2206,13 @@ export class SingaporeGame {
             autoResScale: this.graphicsUpgrade?._autoResScale ?? 1,
             updateMs: Math.round((this._updateMs || 0) * 10) / 10, // v4.403: JS update vs GPU render split
             renderMs: Math.round((this._renderMs || 0) * 10) / 10,
+            glRenderer: (() => { // v4.405: which GL backend the WebView actually uses
+                try {
+                    const gl = this.renderer.getContext();
+                    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+                    return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)).slice(0, 90) : String(gl.getParameter(gl.RENDERER)).slice(0, 90);
+                } catch (e) { return '?'; }
+            })(),
             simAlpha: Math.round(Math.max(0, Math.min(1, (this._simAcc || 0) / (1000 / 60))) * 100) / 100, // v4.202 GTA7 60Hz step = GameLoop.simAlpha(this)
             samples: samples.length,
         };
