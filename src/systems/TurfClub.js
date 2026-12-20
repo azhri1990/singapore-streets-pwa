@@ -43,3 +43,14 @@ export function betPayout(stake, odds, won) {
     const s = Math.max(0, Number(stake) || 0);
     return Math.round(s * Math.max(1, Number(odds) || 1));
 }
+
+/** v4.397 place bet: pays at a fraction of the win odds when the runner
+ *  finishes in the top two (position is 1-based; the classic place pool
+ *  pays less than win because more tickets share it). */
+export function placePayout(stake, odds, position) {
+    const pos = Math.max(1, Math.round(Number(position) || 99));
+    if (pos > 2) return 0;
+    const s = Math.max(0, Number(stake) || 0);
+    const o = Math.max(1, Number(odds) || 1);
+    return Math.round(s * Math.max(1, 1 + (o - 1) * 0.4));
+}

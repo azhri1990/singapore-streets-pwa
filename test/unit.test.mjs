@@ -28,7 +28,7 @@ import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem } from '../src/systems/SaveSystem.js';
 import { SIDE_JOBS, jobForVehicleType, sideJobLegSeconds, sideJobPay, sideJobPointAt, SideJobsSystem, SIDE_JOB_COMPLETION_BONUS } from '../src/systems/SideJobsSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
-import { TURF_RUNNERS, raceOrder, betPayout } from '../src/systems/TurfClub.js';
+import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
 import { BURGLARY_ITEMS, NOISE_LIMIT, noiseAfter, isCaught, lootValue, burglaryOrder, bestItemIndex } from '../src/systems/Burglary.js';
 import { GIRLFRIENDS, DATE_ACTIONS, AFFECTION_MAX, LIKED_BONUS, affectionAfter, actionGain, isGirlfriend, rewardsCrossed, tierFor, GirlfriendsSystem } from '../src/systems/GirlfriendsSystem.js';
@@ -4556,4 +4556,14 @@ test('lowrider bounce competition scoring (v4.396)', () => {
   const ex = readFileSync(new URL('../src/systems/GTAExpansionSystem.js', import.meta.url), 'utf8');
   assert.ok(ex.includes('_bounceComp'), 'competition state exists');
   assert.ok(ex.includes('LOWRIDER CONTEST'), 'pays out a prize');
+});
+test('turf club place bets pay top-2 at reduced odds (v4.397)', () => {
+  assert.equal(placePayout(100, 9, 1), 420, 'winner: 1 + (9-1)*0.4 = 4.2x');
+  assert.equal(placePayout(100, 9, 2), 420, 'second place pays too');
+  assert.equal(placePayout(100, 9, 3), 0, 'third place loses');
+  assert.ok(placePayout(100, 9, 1) < betPayout(100, 9, true), 'place pays less than win');
+  assert.ok(placePayout(100, 2.5, 2) >= 100, 'short-odds place still returns at least the stake');
+  assert.equal(placePayout(0, 5, 1), 0, 'zero stake pays nothing');
+  const ex = readFileSync(new URL('../src/systems/GTAExpansionSystem.js', import.meta.url), 'utf8');
+  assert.ok(ex.includes('data-place'), 'UI offers place tickets');
 });

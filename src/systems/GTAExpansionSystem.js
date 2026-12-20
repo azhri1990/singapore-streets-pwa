@@ -4,7 +4,7 @@ import { placeInteriorDressing, placePropAt, placeExteriorDressing, CAMPFIRE_SPO
 import { ProceduralTextures } from './ProceduralTextures.js';
 import { distToRects, waterGainFor, campfireGainFor, caveGainFor, dungeonGainFor } from '../improvements/AudioManager.js';
 import { encodeModCode, decodeModCode } from './GTAVISystems.js'; // v4.210 mod-code sharing
-import { TURF_RUNNERS, raceOrder, betPayout } from './TurfClub.js'; // v4.370 horse betting
+import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from './TurfClub.js'; // v4.370 horse betting, v4.397 place bets
 import { BURGLARY_ITEMS, NOISE_LIMIT, noiseAfter, isCaught, lootValue, burglaryOrder } from './Burglary.js'; // v4.373
 
 /**
@@ -5310,8 +5310,8 @@ export class GTAExpansionSystem {
     }
 
     _renderTurfClub(msg = '') {
-        const runners = TURF_RUNNERS.map((r, i) => `<button data-horse="${i}">🏇 ${r.name} · ${r.odds.toFixed(1)}× · bet SGD 100</button>`).join('');
-        const body = `<div style="margin-bottom:8px">🏇 Singapore Turf Club — six runners, SGD 100 a ticket. A winning ticket pays stake × odds.</div>
+        const runners = TURF_RUNNERS.map((r, i) => `<button data-horse="${i}">🏇 ${r.name} · ${r.odds.toFixed(1)}× · win bet SGD 100</button><button data-place="${i}">└ place (top-2) · ${Math.max(1, 1 + (r.odds - 1) * 0.4).toFixed(1)}×</button>`).join('');
+        const body = `<div style="margin-bottom:8px">🏇 Singapore Turf Club — six runners, SGD 100 a ticket. Win pays stake × odds; place pays a shorter price for a top-2 finish.</div>
             ${runners}
             <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
         const bind = this._panel('🏇 Turf Club SG', body);
@@ -5328,6 +5328,19 @@ export class GTAExpansionSystem {
             return this._renderTurfClub(won
                 ? `🏁 ${TURF_RUNNERS[winner].name} wins! You collected SGD ${pay}.`
                 : `🏁 ${TURF_RUNNERS[winner].name} wins. Your ${TURF_RUNNERS[pick].name} placed ${order.indexOf(pick) + 1}/${TURF_RUNNERS.length}.`);
+        });
+        bind('[data-place]', (el) => {
+            const pick = Number(el.dataset.place);
+            if (!this._pay(100)) return this._renderTurfClub('Need SGD 100 for a ticket.');
+            this._turfRace = (this._turfRace || 0) + 1;
+            const order = raceOrder(TURF_RUNNERS, this._turfRace * 7919);
+            const position = order.indexOf(pick) + 1;
+            const pay = placePayout(100, TURF_RUNNERS[pick].odds, position);
+            if (pay) this.player.money = (this.player.money || 0) + pay;
+            this._save();
+            return this._renderTurfClub(pay
+                ? `🏁 ${TURF_RUNNERS[order[0]].name} wins. Your ${TURF_RUNNERS[pick].name} placed ${position}/6 - place ticket pays SGD ${pay}.`
+                : `🏁 ${TURF_RUNNERS[order[0]].name} wins. Your ${TURF_RUNNERS[pick].name} placed ${position}/6 - outside the top two.`);
         });
     }
 
