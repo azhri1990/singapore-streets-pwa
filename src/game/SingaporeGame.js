@@ -1670,6 +1670,8 @@ export class SingaporeGame {
         // (Previously fed fixed sim dt 1/30: every measurement pinned at
         // ~30fps by construction, and ultra auto-degraded toward floor.)
         this._realDt = Math.min(elapsed / 1000, 0.1);
+        this._updateMs = 0; // v4.406: accumulate over every fixed step of this frame (was last-step only)
+        this._renderMs = 0;
         this._frameSamples = this._frameSamples || [];
         this._frameSamples.push(Math.min(elapsed, 500)); // v4.192: was 100ms clamp hiding hitch severity in p99/worst
         if (this._frameSamples.length > 300) this._frameSamples.shift();
@@ -1871,7 +1873,7 @@ export class SingaporeGame {
         } else {
             this.renderer.render(this.scene, this.camera);
         }
-        this._renderMs = ((typeof performance !== 'undefined') ? performance.now() : 0) - _r0;
+        this._renderMs = (this._renderMs || 0) + (((typeof performance !== 'undefined') ? performance.now() : 0) - _r0); // v4.406: accumulate
         // v4.220: snapshot totals before next frame's info.reset() — the
         // benchmark tap otherwise reads 0 between frames (headless-probed).
         try {
@@ -2153,10 +2155,10 @@ export class SingaporeGame {
         // Render the scene (with post-processing if quality preset enables it).
         // v4.18: intermediate fixed steps skip rendering (renderFrame=false).
         if (renderFrame) {
-            this._updateMs = ((typeof performance !== 'undefined') ? performance.now() : 0) - _stepStart; // v4.403: update cost of this step
+            this._updateMs += ((typeof performance !== 'undefined') ? performance.now() : 0) - _stepStart; // v4.406: accumulate across steps
             this._renderFrame();
         } else {
-            this._updateMs = ((typeof performance !== 'undefined') ? performance.now() : 0) - _stepStart; // v4.403: update-only step
+            this._updateMs += ((typeof performance !== 'undefined') ? performance.now() : 0) - _stepStart; // v4.406: accumulate across steps
         }
     }
 
