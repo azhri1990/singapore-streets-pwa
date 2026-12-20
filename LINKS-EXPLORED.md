@@ -222,6 +222,46 @@ is this session's editor).
 **Instagram share links (~40)** - social shares; opaque short links with no
 readable content from this environment, and not something to scrape. Not used.
 
+## Play Store batch 2 + GitHub "Open*" batch (2026-12-20)
+
+**Play apps (~78)** - all closed. Identified by package: Claude, Find My Device,
+Google Earth, Intellect, Alexa, Obsidian, Threads (instagram.barcelona),
+Android Device Policy, ChatGPT, Snapseed, Replit, TalkBack, Gitmux, Wispr Flow,
+DeepSeek, DevCheck, Fig, myENV (sg.gov.nea - the NEA data source the game's weather
+already uses), Gemini (bard), Voice Access, GitHub, Google Assistant, IP Tools,
+Cisco cloud, Acode, Adobe Express, FlutterPilot, Incognito, Web Dev Studio,
+MyIP, Singapore GP, Grok, FF macro, TeamSpeak, phone finder, Perplexity, wifi
+analyzer, phyphox, Fing, Instabridge, Asus AI Home, Jarvis launcher, Kaion,
+Onion Services, ISS tracker, live earth map, MikroTik tool, GeForce NOW, Tuya,
+Sony headphones + 360 audio, Remote Desktop, SmartThings, Whisk, Family Link,
+Android Auto, TIDAL. Nothing mergeable; the only game-relevant one (myENV) is
+already the upstream of the game's NEA data.
+
+**GitHub (new in this batch)**
+- `alibaba/open-code-review` - AI code-review CLI with line-level comments.
+- `Gaurav-Gosain/tuios` - Go terminal multiplexer/window manager (vim-like, daemon).
+- `rohitg00/ai-engineering-from-scratch` - hands-on AI engineering curriculum.
+- `debpalash/VoiceStudio` - local-first voice cloning/dubbing/transcription (646 languages).
+- `OpenHands/OpenHands` - self-hosted developer control center for coding agents.
+- `Fission-AI/OpenSpec` - spec framework coordinating developers and AI assistants
+  (the OpenSpec skills installed in this session come from it).
+- `myshell-ai/OpenVoice` - open voice cloning with tone-color transfer.
+- `volcengine/OpenViking` - context database for agents (`viking://` VFS).
+- `jackwener/OpenCLI` - CLI browser automation driving your logged-in Chrome.
+- `calesthio/OpenMontage` - agent-orchestrated video production pipeline.
+- `THU-MAIC/OpenMAIC` - AI classroom/learning platform.
+- `B16f00t/whapa` - WhatsApp forensic toolkit (db parsing).
+- `NationalSecurityAgency/ghidra` - the RE suite (already known).
+- `cursor/plugins`, `OAI/OpenAPI-Specification`, `opensearch-project/OpenSearch`,
+  `openai/openai-cookbook`, `PKU-Alignment/align-anything`, `luca-medeiros/lang-segment-anything`,
+  `HelpCode-ai/anythingmcp`, `goodnight000/api-anything`, `KeJunMao/ai-anything`,
+  `ziqi-jin/finetune-anything`, `Gen-Verse/RSI-Anything`, `peachananr/autofix_anything`,
+  `B16f00t/py-window-styles`, `B16f00t/API-dnsdumpster.com`, `SumantxD/shrike`,
+  `terabyte101/TeraCore`, `vijaygupta18/NodeSage`, `matthewaveryusa/dev_random_fix`,
+  `TheDogOfChaos/team-changer`, `Vincentwei1021/anything2explainer`, `covert-encryption/covert` -
+  libraries, specs and small tools; the `anything2explainer` one is by the video-shotcraft
+  author (structural HTML explanation).
+
 ## APK mirror sites
 
 `https://apkmb.com/` - a closed APK mirror (1,032 listing pages) distributing
