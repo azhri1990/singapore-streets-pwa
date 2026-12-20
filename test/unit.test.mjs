@@ -25,7 +25,7 @@ import { SingaporeVehicleFactory, SingaporeVehicleTypes, disposeOwnedVehicle } f
 import { ParticleEffectsSystem, SkidMarks } from '../src/improvements/ParticleEffects.js';
 import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { AudioManager } from '../src/improvements/AudioManager.js';
-import { SaveSystem } from '../src/systems/SaveSystem.js';
+import { SaveSystem, migrateSave, SAVE_SCHEMA } from '../src/systems/SaveSystem.js';
 import { SIDE_JOBS, jobForVehicleType, sideJobLegSeconds, sideJobPay, sideJobPointAt, SideJobsSystem, SIDE_JOB_COMPLETION_BONUS } from '../src/systems/SideJobsSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
@@ -4576,4 +4576,26 @@ test('story chapters unlock in order (v4.398)', () => {
   assert.equal(storyChapterUnlocked(ch2, ['marina-photo']), false, 'non-story missions do not unlock chapters');
   assert.equal(storyChapterUnlocked({ id: 'hawker-delivery' }, []), true, 'non-story missions are never locked');
   assert.equal(storyChapterUnlocked({ story: true }, []), true, 'story mission without a chapter number is not locked');
+});
+test('save migration upgrades v1 payloads and passes newer ones through (v4.399)', () => {
+  assert.equal(SAVE_SCHEMA, 2);
+  // v1 (no schema): flat impound/girlfriends move under systems
+  const v1 = { player: { money: 10 }, impound: { a: 1 }, girlfriends: { b: 2 } };
+  const out = migrateSave(v1);
+  assert.equal(out.schema, 2);
+  assert.deepEqual(out.systems.impound, { a: 1 });
+  assert.deepEqual(out.systems.girlfriends, { b: 2 });
+  assert.equal(out.player.money, 10, 'other fields preserved');
+  // already v2: untouched (and systems wins over a stale flat copy)
+  const v2 = { schema: 2, systems: { impound: { x: 1 } }, impound: { y: 2 } };
+  assert.deepEqual(migrateSave(v2).systems.impound, { x: 1 });
+  // newer schema from a future build: passed through, nothing lost
+  const v9 = { schema: 9, fancy: true };
+  assert.deepEqual(migrateSave(v9), v9);
+  // garbage never throws
+  assert.equal(migrateSave(null), null);
+  assert.equal(migrateSave('x'), 'x');
+  const ss = readFileSync(new URL('../src/systems/SaveSystem.js', import.meta.url), 'utf8');
+  assert.ok(ss.includes('schema: SAVE_SCHEMA'), 'save writes the schema version');
+  assert.ok(ss.includes('migrateSave(parsed)'), 'load migrates before restoring');
 });

@@ -3,6 +3,28 @@
  * localStorage persistence
  */
 
+// v4.399: save-schema version. Bump when a save field changes meaning and add
+// a step to migrateSave. Old saves (no schema field) are treated as v1.
+export const SAVE_SCHEMA = 2;
+
+/** Pure: upgrade an old save payload to the current schema.
+ *  Never throws on odd input; unknown/newer schemas pass through untouched
+ *  (a newer save opened by an older build must not lose data). */
+export function migrateSave(data) {
+    if (!data || typeof data !== 'object') return data;
+    const from = Number(data.schema) || 1;
+    let out = data;
+    if (from < 2) {
+        // v1 -> v2: the GTA VI pass moved impound/girlfriends under `systems`
+        // and added the classicLighting flag; older payloads kept them flat.
+        const systems = { ...(out.systems || {}) };
+        if (out.impound && !systems.impound) systems.impound = out.impound;
+        if (out.girlfriends && !systems.girlfriends) systems.girlfriends = out.girlfriends;
+        out = { ...out, systems, schema: 2 };
+    }
+    return out;
+}
+
 export class SaveSystem {
     constructor(game) {
         this.game = game;
@@ -50,6 +72,7 @@ export class SaveSystem {
         const pl = this.game.player;
         if (!pl?.position) return;
         const saveData = {
+            schema: SAVE_SCHEMA, // v4.399: migrateSave upgrades older payloads on load
             timestamp: Date.now(),
             player: {
                 position: pl.position.toArray(),
@@ -99,7 +122,8 @@ export class SaveSystem {
             const data = localStorage.getItem(this.saveKey);
             if (!data) return false;
             
-            const saveData = JSON.parse(data);
+            const parsed = JSON.parse(data);
+            const saveData = migrateSave(parsed); // v4.399: old saves upgrade in place
             
             // Restore player (v4.88: validate shapes — corrupt/hand-edited
             // saves must not poison position/stats with NaN/null)
