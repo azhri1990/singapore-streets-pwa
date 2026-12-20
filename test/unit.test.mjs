@@ -4635,3 +4635,12 @@ test('hidden traffic sub-meshes skip per-frame animation work (v4.402)', () => {
   const ai = readFileSync(new URL('../src/improvements/AIFeatures.js', import.meta.url), 'utf8');
   assert.ok(ai.includes('if (c.visible === false) return;'), 'invisible children are skipped before wheel spin / light emissive work');
 });
+test('shop _cylGeo geometry cache shares by dimensions (v4.403)', () => {
+  const ex = Object.create(GTAExpansionSystem.prototype);
+  const a = ex._cylGeo(1.1, 1.1, 40, 12);
+  const b = ex._cylGeo(1.1, 1.1, 40, 12);
+  const c = ex._cylGeo(3, 3, 0.15, 24);
+  assert.equal(a, b, 'same dims -> same geometry instance');
+  assert.notEqual(a, c, 'different dims -> different geometry');
+  assert.ok(ex._cylGeoCache.size >= 2);
+});

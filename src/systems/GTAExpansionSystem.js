@@ -449,7 +449,7 @@ export class GTAExpansionSystem {
 
     _beam(color, pos, radius = 1.1) {
         const beam = new THREE.Mesh(
-            new THREE.CylinderGeometry(radius, radius, 40, 12, 1, true),
+            this._cylGeo(radius, radius, 40, 12),
             new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })
         );
         beam.position.set(pos.x, 20, pos.z);
@@ -458,7 +458,7 @@ export class GTAExpansionSystem {
     }
 
     _pad(pos, color, r = 3) {
-        const pad = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.15, 24),
+        const pad = new THREE.Mesh(this._cylGeo(r, r, 0.15, 24),
             new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35, roughness: 0.6 }));
         pad.position.set(pos.x, 0.1, pos.z);
         pad.receiveShadow = true;
@@ -475,6 +475,16 @@ export class GTAExpansionSystem {
         const k = `${w}|${h}|${d}`;
         let g = this._boxGeoCache.get(k);
         if (!g) { g = new THREE.BoxGeometry(w, h, d); this._boxGeoCache.set(k, g); }
+        return g;
+    }
+
+    // v4.403: same sharing for the cylinders used by shopfront beams and pads
+    // (one geometry per distinct radius instead of one per shop).
+    _cylGeo(rt, rb, h, seg) {
+        this._cylGeoCache = this._cylGeoCache || new Map();
+        const k = `${rt}|${rb}|${h}|${seg}`;
+        let g = this._cylGeoCache.get(k);
+        if (!g) { g = new THREE.CylinderGeometry(rt, rb, h, seg); this._cylGeoCache.set(k, g); }
         return g;
     }
 
