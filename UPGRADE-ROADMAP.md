@@ -133,6 +133,12 @@ extensions that reuse existing machinery:
 ## What needs the producer
 
 - On-device install + 20-minute benchmark (Gate 5, thermal/battery proof).
+  The no-adb path is ready: run `node tools/device-bench.mjs` here, install
+  `SingaporeStreets.apk` from Download, play - numbers POST back by
+  themselves. Alternatively enable Wireless debugging and we run
+  `tools/gate5-soak.sh` for gfxinfo/thermal/screencaps.
+- Screen recording of real gameplay for the final trailer (headless stills
+  stand in meanwhile).
 - Store console access (if ever wanted - currently "no apps store").
 - Art/audio production for the production-scale gaps (see GAP-AUDIT).
 - The 23 Dec DOS/LTA primary data release.
