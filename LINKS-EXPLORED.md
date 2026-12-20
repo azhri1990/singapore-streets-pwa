@@ -345,6 +345,28 @@ Read through deepwiki; the ones with real substance:
 None is mergeable into the game itself; the ones that matter to this workstation
 (caveman, mvt for auditing this phone) are already usable or installable on request.
 
+## Own repos (azhri1990) - what is publicly visible
+
+Checked with the GitHub API: the account hosts ~40 repos, most without a
+description. Readable ones:
+- `singapore-streets-pwa` / `singapore-streets` - this game (public).
+- `jarvis-monorepo` - "Unified JARVIS AI assistant - mobile app, gateway,
+  orchestrator and skill system".
+- `jarvis-agent` - "Local-first Personal JARVIS agent (Termux/Android)".
+- `OmniRoute` - fork/mirror of the MIT AI gateway used on this device.
+- `PROJECT-NAS` - "Operating system for life and work".
+- `anything-llm`, `Understand-Anything` - mirrors of the upstream projects.
+- `Acode`, `acode-ai-agent`, `acode-opencode`, `acode-launch` - Acode editor work.
+- `omniroute-config`, `llama-cpp-config`, `termux-config` - this device's configs.
+- `jarvis-keys-v2` - "Sealed JARVIS key material" (private; never opened).
+- NAS-* family, `orchestrator`, `jarvis-gateway-node`, `jarvis-boot`,
+  `jarvis-plugins`, `jarvis-scripts`, `jarvis-unified`, `project-genesis`,
+  `PocketStrike-AI`, `my-automator`, `jarvis-roadmap`, `jarvis-backup`,
+  `jarvis-runtime-backup`, `my-app` - no description or private.
+
+No wiki exists for any of them, and I did not open private ones. Nothing from
+them merges into the game.
+
 ## APK mirror sites
 
 `https://apkmb.com/` - a closed APK mirror (1,032 listing pages) distributing
