@@ -86,11 +86,14 @@ Two honest constraints shape this plan:
 Current: walk/run cycles, ragdoll, wheel spin, rotor/prop, jetpack flame,
 hydraulic pitch, parachute fall clamp.
 
-Next, in increasing effort:
-1. Upper-body aim layer while moving (blend spine rotation toward camera yaw).
-2. Melee combo timing windows tied to `CombatStylesSystem`.
-3. NPC idle variety (phone, smoke, sit) via `NPCLivingWorldSystem`.
-4. Cutscene camera easing in the dialogue scenes (letterbox exists).
+Delivered this session:
+1. Upper-body aim layer while moving (4.376).
+2. Melee combo timing windows tied to `CombatStylesSystem` (4.391).
+3. NPC idle variety - phone and smoke poses (4.393).
+4. Cutscene camera easing in the dialogue scenes (4.392).
+
+Next ideas: bench-sitting idle (needs bench positions from the streamed
+chunks), vehicle suspension squash over kerbs, ped umbrella in rain.
 
 ## P3 - Storyline
 
