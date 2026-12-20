@@ -4599,3 +4599,19 @@ test('save migration upgrades v1 payloads and passes newer ones through (v4.399)
   assert.ok(ss.includes('schema: SAVE_SCHEMA'), 'save writes the schema version');
   assert.ok(ss.includes('migrateSave(parsed)'), 'load migrates before restoring');
 });
+test('locked story chapters are shown with a lock in the mission list (v4.400)', () => {
+  const ms = Object.create(MissionSystem.prototype);
+  ms.missions = [{ id: 'story-02-hawker-list', type: 'Story', title: 'Chapter 2', story: true, chapter: 2 }, { id: 'marina-photo', type: 'Tourism', title: 'Marina Photo Walk' }];
+  ms.bestScores = {}; ms.reputation = 0; ms.completed = 0; ms.activeMission = null; ms._missionsOpen = true;
+  ms.game = { player: { money: 0 } };
+  const buttons = [];
+  ms.hud = { innerHTML: '', querySelectorAll: () => buttons, querySelector: () => null };
+  ms.distanceToTarget = () => 0; ms.hasRequiredVehicle = () => true;
+  ms.renderHUD();
+  assert.ok(ms.hud.innerHTML.includes('🔒 Story: Chapter 2'), 'locked chapter shows the lock');
+  assert.ok(ms.hud.innerHTML.includes('data-locked="1"'), 'locked marker present');
+  assert.ok(!ms.hud.innerHTML.match(/🔒[^<]*Marina Photo Walk/), 'non-story mission is not locked');
+  ms.bestScores = { 'story-01-arrival': { stars: 3 } };
+  ms.renderHUD();
+  assert.ok(!ms.hud.innerHTML.includes('🔒 Story: Chapter 2'), 'unlocked once chapter 1 is cleared');
+});
