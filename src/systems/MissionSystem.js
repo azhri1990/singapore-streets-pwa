@@ -19,6 +19,14 @@ export function storyChapterUnlocked(mission, completedIds) {
     return [...(completedIds || [])].some((id) => String(id).startsWith(prev));
 }
 
+// v4.401: human label for a mission's required vehicle. The hint used to say
+// "taxi" even for helicopter/plane missions.
+export function requiredVehicleLabel(required) {
+    const key = String(required || '');
+    const labels = { singaporeTaxi: 'taxi', heli: 'helicopter', plane: 'plane' };
+    return labels[key] || key.replace(/([A-Z])/g, ' $1').toLowerCase().trim() || 'vehicle';
+}
+
 export class MissionSystem {
     constructor(game) {
         this.game = game;
@@ -85,7 +93,7 @@ export class MissionSystem {
         const mission = this.activeMission;
         const cash = Math.round(this.game.player?.money || 0);
         const vehicleHint = mission?.requiredVehicle && !this.hasRequiredVehicle()
-            ? '<br><span style="color:#ffcf6d">Enter the nearby taxi to continue.</span>' : '';
+            ? `<br><span style="color:#ffcf6d">Enter a ${requiredVehicleLabel(mission.requiredVehicle)} to continue.</span>` : '';
         const status = mission
             ? `<strong style="color:#eef4fb">${mission.title}</strong><br><span style="color:#c4d4e6">${mission.description}</span><br><span style="color:#f2c94c">Checkpoint ${mission.checkpointIndex + 1}/${mission.checkpoints.length}: ${this.distanceToTarget()} m</span>${vehicleHint}`
             : '<strong style="color:#eef4fb">City Campaign</strong><br><span style="color:#c4d4e6">Visit a glowing start point or choose a mission below.</span>';

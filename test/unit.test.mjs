@@ -46,7 +46,7 @@ import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTraff
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats, pedIdleArmFor } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor, CHAPTER_SCENES, bounceScoreFor, bounceStreakMultiplier } from '../src/systems/GTAExpansionSystem.js';
-import { MissionSystem, missionPayoutMultiplier, storyChapterUnlocked } from '../src/systems/MissionSystem.js';
+import { MissionSystem, missionPayoutMultiplier, storyChapterUnlocked, requiredVehicleLabel } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles, comboTimingTier } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { SingaporeFoodSystem } from '../src/systems/SingaporeFoodSystem.js';
@@ -4614,4 +4614,20 @@ test('locked story chapters are shown with a lock in the mission list (v4.400)',
   ms.bestScores = { 'story-01-arrival': { stars: 3 } };
   ms.renderHUD();
   assert.ok(!ms.hud.innerHTML.includes('🔒 Story: Chapter 2'), 'unlocked once chapter 1 is cleared');
+});
+test('required-vehicle hint names the actual vehicle (v4.401)', () => {
+  assert.equal(requiredVehicleLabel('singaporeTaxi'), 'taxi');
+  assert.equal(requiredVehicleLabel('heli'), 'helicopter');
+  assert.equal(requiredVehicleLabel('plane'), 'plane');
+  assert.equal(requiredVehicleLabel('garbageTruck'), 'garbage truck', 'unknown types are humanized');
+  assert.equal(requiredVehicleLabel(''), 'vehicle', 'empty falls back');
+  const ms = Object.create(MissionSystem.prototype);
+  ms.activeMission = { title: 'T', description: 'D', checkpointIndex: 0, checkpoints: [{}], requiredVehicle: 'heli' };
+  ms.bestScores = {}; ms._missionsOpen = false; ms.missions = [];
+  ms.game = { player: { money: 0 } };
+  ms.distanceToTarget = () => 10; ms.hasRequiredVehicle = () => false;
+  ms.hud = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null };
+  ms.renderHUD();
+  assert.ok(ms.hud.innerHTML.includes('Enter a helicopter to continue'), 'helicopter mission says helicopter, not taxi');
+  assert.ok(!ms.hud.innerHTML.includes('taxi to continue'), 'no taxi hint on a helicopter mission');
 });
