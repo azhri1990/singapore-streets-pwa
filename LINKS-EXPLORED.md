@@ -123,6 +123,23 @@ are open source, and neither offers code this PWA needs - media playback is
 already the browser stack. The catalog is kept as a reference of what the
 user likes rather than as code sources.
 
+## Deep dives (content level)
+
+- **VLC (org.videolan.vlc, GPL)** - layered Gradle project: `libvlc` embeds the
+  multimedia engine (decode, streaming, network browsing, casting);
+  `PlaybackService` owns the long-lived playback session; `PlayerController`
+  builds the LibVLC MediaPlayer; a separate `medialibrary` module is the media
+  database. Nothing transferable - this PWA plays media through <video>/WebAudio.
+- **Jellyfin (org.jellyfin.mobile, GPL)** - native Android shell around the
+  Jellyfin web client in a WebView, with Media3/ExoPlayer playback,
+  DownloadService offline media and a MediaLibraryService for Android Auto.
+  Architecture-wise it is the same WebView-shell shape this APK uses.
+- **Komi Store (zed.rainxch.githubstore, Apache-2.0)** - forge-agnostic app
+  catalog (GitHub, Codeberg, Forgejo, Gitea, self-hosted): release discovery,
+  install/update tracking with notifications, Obtainium import/export,
+  optional Shizuku/Dhizuku/root silent install. Only the update-channel idea
+  maps here, and the game already checks its own version.json.
+
 ## APK mirror sites
 
 `https://apkmb.com/` - a closed APK mirror (1,032 listing pages) distributing
