@@ -139,6 +139,13 @@ user likes rather than as code sources.
   install/update tracking with notifications, Obtainium import/export,
   optional Shizuku/Dhizuku/root silent install. Only the update-channel idea
   maps here, and the game already checks its own version.json.
+- **Paseo (getpaseo/paseo, Apache-2.0)** - local-first client/server agent
+  orchestrator: a Node daemon on the machine with the code, a WebSocket API,
+  and Expo/CLI/web/Electron clients; it wraps installed agent CLIs (including
+  OpenCode) instead of replacing them, normalizes their events into a shared
+  timeline protocol and keeps credentials and MCP servers on the host. It is
+  the pattern this OpenCode-on-Termux setup already follows; nothing to
+  merge into the game.
 
 ## APK mirror sites
 
