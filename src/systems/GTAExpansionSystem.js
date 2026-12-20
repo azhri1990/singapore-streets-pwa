@@ -10494,10 +10494,10 @@ export class GTAExpansionSystem {
         const top = new THREE.Color(outfit.top);
         const legs = new THREE.Color(outfit.legs);
         if (parts[0]) parts[0].material?.color?.copy(top);                    // torso
-        if (parts[2]) parts[2].material?.color?.copy(top);                    // left arm
-        if (parts[3]) parts[3].material?.color?.copy(top);                    // right arm
-        if (parts[4]) parts[4].material?.color?.copy(legs);                   // left leg
-        if (parts[5]) parts[5].material?.color?.copy(legs);                   // right leg
+        if (parts[4]) parts[4].material?.color?.copy(top);                    // left arm
+        if (parts[5]) parts[5].material?.color?.copy(top);                    // right arm
+        if (parts[6]) parts[6].material?.color?.copy(legs);                   // left leg
+        if (parts[7]) parts[7].material?.color?.copy(legs);                   // right leg
         this.currentOutfit = id;
     }
 

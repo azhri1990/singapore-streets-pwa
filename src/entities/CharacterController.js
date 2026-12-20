@@ -176,15 +176,18 @@ export class CharacterController {
         head.position.y = 1.7;
         head.castShadow = true;
         head.receiveShadow = true;
+        head.userData.part = 'skin';
         group.add(head);
         // Neck + default hair cap (hidden when a barber style is applied)
         const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.16, 10), headMat);
         neck.position.y = 1.5;
+        neck.userData.part = 'skin';
         group.add(neck);
         const baseHair = new THREE.Mesh(
             new THREE.SphereGeometry(0.265, 16, 12, 0, Math.PI * 2, 0, 1.9),
             new THREE.MeshStandardMaterial({ color: 0x2b211c, roughness: 0.92, metalness: 0.0 }));
         baseHair.name = 'baseHair';
+        baseHair.userData.part = 'hair';
         baseHair.position.y = 1.72;
         baseHair.rotation.x = 0.45; // covers top/back, face (-Z) open
         baseHair.castShadow = true;
@@ -204,8 +207,10 @@ export class CharacterController {
         leftArm.rotation.z = 0.3;
         leftArm.castShadow = true;
         leftArm.receiveShadow = true;
+        leftArm.userData.part = 'skin';
         const leftHand = new THREE.Mesh(handGeo, handMat);
         leftHand.position.set(0, -0.42, 0);
+        leftHand.userData.part = 'skin';
         leftArm.add(leftHand); // inherits swing
         group.add(leftArm);
 
@@ -214,8 +219,10 @@ export class CharacterController {
         rightArm.rotation.z = -0.3;
         rightArm.castShadow = true;
         rightArm.receiveShadow = true;
+        rightArm.userData.part = 'skin';
         const rightHand = new THREE.Mesh(handGeo, handMat);
         rightHand.position.set(0, -0.42, 0);
+        rightHand.userData.part = 'skin';
         rightArm.add(rightHand);
         group.add(rightArm);
         
