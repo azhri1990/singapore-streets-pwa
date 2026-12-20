@@ -45,7 +45,7 @@ import { VoiceSynthesizer } from '../src/improvements/VoiceSynthesizer.js'; // v
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats, pedIdleArmFor } from '../src/systems/GTAVISystems.js';
-import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor, CHAPTER_SCENES } from '../src/systems/GTAExpansionSystem.js';
+import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor, CHAPTER_SCENES, bounceScoreFor, bounceStreakMultiplier } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem, missionPayoutMultiplier } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles, comboTimingTier } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
@@ -4540,4 +4540,20 @@ test('shop _box geometry cache shares by dimensions (v4.395)', () => {
   assert.equal(a, b, 'same dims -> same geometry instance');
   assert.notEqual(a, c, 'different dims -> different geometry');
   assert.ok(ex._boxGeoCache.size >= 2, 'cache is populated');
+});
+test('lowrider bounce competition scoring (v4.396)', () => {
+  assert.equal(bounceScoreFor(0), 100, 'on the beat is perfect');
+  assert.equal(bounceScoreFor(0.5), 0, 'halfway between beats scores nothing');
+  assert.equal(bounceScoreFor(0.25), 25, 'quarter off is 25');
+  assert.equal(bounceScoreFor(1), 100, 'wraps (1 == 0)');
+  assert.equal(bounceScoreFor(-0.5), 0, 'negative phase is safe');
+  assert.ok(Number.isFinite(bounceScoreFor(NaN)), 'NaN phase is safe');
+  assert.equal(bounceStreakMultiplier(0), 1);
+  assert.equal(bounceStreakMultiplier(5), 1.5);
+  assert.equal(bounceStreakMultiplier(25), 3);
+  assert.equal(bounceStreakMultiplier(999), 3, 'capped at 3x');
+  // the wiring: triggerHydraulics scores repeated bounces
+  const ex = readFileSync(new URL('../src/systems/GTAExpansionSystem.js', import.meta.url), 'utf8');
+  assert.ok(ex.includes('_bounceComp'), 'competition state exists');
+  assert.ok(ex.includes('LOWRIDER CONTEST'), 'pays out a prize');
 });

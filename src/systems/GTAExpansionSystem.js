@@ -38,6 +38,19 @@ export function hydraulicTiltFor(t) {
     return Math.sin((1 - tt) * 20) * 0.1 * tt;
 }
 
+/** v4.396 lowrider competition: score for one bounce at phase p in [0,1) of the
+ *  beat cycle - center of the beat scores 100, edges fall off quadratically. */
+export function bounceScoreFor(p) {
+    const phase = Math.abs(Number(p) || 0) % 1;
+    const off = Math.min(phase, 1 - phase); // distance to the beat center
+    return Math.max(0, Math.round(100 * (1 - off / 0.5) ** 2));
+}
+
+/** v4.396 lowrider competition: multiplier from a streak of good bounces. */
+export function bounceStreakMultiplier(streak) {
+    return 1 + Math.min(4, Math.floor((Number(streak) || 0) / 5)) * 0.5;
+}
+
 const OUTFITS = {
     default: { name: 'Starter Tee', top: 0x2a4a8a, legs: 0x1a2a4a, price: 0 },
     teal: { name: 'Teal Hawker Fit', top: 0x0d9488, legs: 0x134e4a, price: 100 },
@@ -10966,7 +10979,9 @@ export class GTAExpansionSystem {
         } catch (e) { /* headless */ }
     }
 
-    /** v4.370: lowrider hydraulic bounce (visual pitch rock, no physics change). */
+    /** v4.370: lowrider hydraulic bounce (visual pitch rock, no physics change).
+     *  v4.396: repeated presses run a beat-timed bounce competition - each
+     *  bounce scores by how close it lands to the beat, streaks multiply. */
     triggerHydraulics() {
         const p = this.player;
         const v = p?.isInVehicle ? p.currentVehicle : null;
@@ -10976,6 +10991,29 @@ export class GTAExpansionSystem {
         }
         this._hydraulicVehicle = v;
         this._hydraulicT = 1;
+        const now = (this._simNowMs || 0) / 1000;
+        const comp = this._bounceComp;
+        if (!comp || now - comp.lastAt > 3) {
+            // start (or restart) a 12-bounce competition
+            this._bounceComp = { startedAt: now, lastAt: now, beat: 0.5, score: 0, streak: 0, bounces: 0, left: 12 };
+            this._notify('🔩 LOWRIDER BOUNCE', 'Hit the beat! Bounce with H - 12 chances.');
+        } else {
+            const phase = ((now - comp.startedAt) % comp.beat) / comp.beat;
+            const pts = bounceScoreFor(phase);
+            if (pts >= 60) comp.streak++; else comp.streak = 0;
+            comp.score += Math.round(pts * bounceStreakMultiplier(comp.streak));
+            comp.bounces++;
+            comp.left--;
+            comp.lastAt = now;
+            if (comp.left <= 0) {
+                const prize = Math.round(comp.score / 4);
+                if (p) p.money = (p.money || 0) + prize;
+                this._notify('🏆 LOWRIDER CONTEST', `Score ${comp.score} - you win SGD ${prize}!`);
+                this._bounceComp = null;
+            } else {
+                this._notify('🔩 BOUNCE', `${pts >= 60 ? '✓' : '✗'} +${pts} (x${bounceStreakMultiplier(comp.streak)}) · ${comp.left} left`);
+            }
+        }
         return true;
     }
 
