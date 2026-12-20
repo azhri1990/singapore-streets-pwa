@@ -379,6 +379,18 @@ piece: it is the path an iOS build would take (needs macOS + Xcode), whereas
 the current Android build uses the custom WebView APK wrapper. Nothing here
 was merged - the current repo is far ahead - but it is the historical base.
 
+## Social share links: readable after all
+
+The Instagram/Facebook share links earlier marked "unreadable" CAN be read
+through `agent-reach read <url>` (web channel, jina backend). Verified on two:
+- facebook.com/share/r/19U7fvyZJc - a reel: "Different domains. Different
+  needs. One right OS." (7.2K views).
+- instagram.com/reel/Dcy54Lrq1Yp - Kayvon Jafarzadeh promoting "Graphify",
+  a tool claiming to cut Claude Code tokens by 70x.
+They are social media reels (memes, tool promos) - readable, but carry no
+code or feature for the build. A full pass over every share link is possible
+with the same command if their content is ever wanted.
+
 ## APK mirror sites
 
 `https://apkmb.com/` - a closed APK mirror (1,032 listing pages) distributing
