@@ -2557,6 +2557,10 @@ export class GTAVISystems {
             <div style="margin-bottom:10px"><b>🏋️ Fitness Corner</b> - ${gymStats}<br>${gymRows}</div>
             <div style="margin-bottom:10px"><b>📦 Jurong Export Yard</b> - ${expProg ? `${expProg.done}/${expProg.total} vehicles shipped (${expProg.pct}%)` : 'closed'}<br><span style="color:#9fb2c8">Drive a wanted car into the yard ring; pay per car + list bonus.</span></div>
             <div style="margin-bottom:10px"><b>🏟️ Kallang Stadium</b> - ${stadiumRows}<br><span style="color:#9fb2c8">Bring the listed vehicle type; medal payouts by time.</span></div>
+            <div style="margin-bottom:10px"><b>💾 Save file</b> - yours to keep:
+                <button data-save-export="1">⬇ Export</button>
+                <label style="display:inline-block;padding:6px 10px;border:1px solid rgba(255,255,255,.25);border-radius:8px;cursor:pointer">⬆ Import<input type="file" data-save-import="1" accept="application/json,.json" style="display:none"></label>
+            </div>
             <div style="margin-bottom:10px"><b>🏇 Turf Club SG</b> - bet on six runners<br><b>🏠 HDB Unit</b> - night burglary (noise meter)<br><b>💘 Dates</b> - three girlfriends, tiered rewards</div>
             <div style="margin-bottom:10px"><b>🚀 Jetpack</b> - beside the helipad; hold jump to fly<br><b>🔩 Hydraulics</b> - lowriders: press H or the pad button<br><b>🚔 Impound</b> - busted while driving? Your ride waits at the police lot.</div>
             <div style="margin-bottom:10px"><b>🌺🦪🧲📸 Collectibles</b> - orchids, oysters, horseshoes, snapshots</div>
@@ -2573,6 +2577,25 @@ export class GTAVISystems {
             const ok = this.game.stadiumSystem?.start(el.dataset.stadium);
             this._renderActivities(ok ? `${ev.label} started - reach every checkpoint!` : `${ev.label}: enter one of ${ev.vehicle.join(', ')} first.`);
         });
+        bind('[data-save-export]', () => {
+            const data = this.game.saveSystem?.exportPayload?.();
+            if (!data) { this._renderActivities('Nothing saved yet.'); return; }
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'singapore-streets-save.json';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            this._renderActivities('Save exported.');
+        });
+        if (typeof document !== 'undefined') {
+            document.querySelector('[data-save-import]')?.addEventListener('change', async (e) => {
+                const file = e.target?.files?.[0];
+                if (!file) return;
+                const ok = this.game.saveSystem?.importPayload?.(await file.text());
+                this._renderActivities(ok ? 'Save imported - reload to apply.' : 'That file is not a valid save.');
+            });
+        }
     }
 
     _renderWaink(result = '') {

@@ -4324,6 +4324,30 @@ test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages(), {});
   assert.deepEqual(phaseAverages({ only: [Infinity, 1] }), { only: 0.5 });
 });
+test('save export/import round-trips through localStorage', () => {
+  const had = 'localStorage' in globalThis;
+  const saved = globalThis.localStorage;
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+  try {
+    const ss = Object.create(SaveSystem.prototype);
+    ss.saveKey = 'test-save';
+    assert.equal(ss.exportPayload(), null);
+    const payload = { schema: SAVE_SCHEMA, player: { position: [4, 5, 6], money: 99 } };
+    assert.equal(ss.importPayload(JSON.stringify(payload)), true);
+    assert.deepEqual(ss.exportPayload(), payload);
+    assert.equal(ss.importPayload('nope'), false);
+    assert.equal(ss.importPayload({ nope: 1 }), false);
+    assert.equal(ss.importPayload({ player: { position: [1, 2, 3] } }), true, 'old saves migrate');
+    assert.equal(ss.exportPayload().schema, SAVE_SCHEMA);
+  } finally {
+    if (had) globalThis.localStorage = saved;
+    else delete globalThis.localStorage;
+  }
+});
 
 test('Side job loop: enter taxi, run a fare, fail on exit, cooldown (v4.366)', () => {
   const vehicle = { userData: { type: 'singaporeTaxi' } };

@@ -65,6 +65,25 @@ export class SaveSystem {
         } catch (e) { /* ignore */ }
     }
     
+    /** Portable save: the stored payload as a plain object (null when empty). */
+    exportPayload() {
+        try {
+            const raw = globalThis.localStorage?.getItem(this.saveKey);
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+    }
+
+    /** Import a save JSON (string or object). Returns true when it was stored. */
+    importPayload(data) {
+        try {
+            const parsed = typeof data === 'string' ? JSON.parse(data) : data;
+            if (!parsed || typeof parsed !== 'object' || !parsed.player) return false;
+            const migrated = migrateSave(parsed);
+            globalThis.localStorage?.setItem(this.saveKey, JSON.stringify(migrated));
+            return true;
+        } catch (e) { return false; }
+    }
+
     save() {
         try {
         // v4.88: whole payload build is guarded (previously outside the
