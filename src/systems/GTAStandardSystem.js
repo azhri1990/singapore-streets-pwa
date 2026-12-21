@@ -399,6 +399,7 @@ export class GTAStandardSystem {
         this._addMoney(-bill);
         this._clearWanted();
         this._showOverlay('wasted');
+        try { this.game.missionSystem?.fail?.('WASTED'); } catch (e) { /* never block respawn */ }
         this._notify('🏥 HOSPITAL', `You were rushed to hospital. Bill: SGD ${bill}`);
     }
 
@@ -410,6 +411,7 @@ export class GTAStandardSystem {
         this._addMoney(-fine);
         this._clearWanted();
         this._showOverlay('busted');
+        try { this.game.missionSystem?.fail?.('BUSTED'); } catch (e) { /* never block respawn */ }
         this._notify('🚔 BUSTED', `Released after paying SGD ${fine} fine.`);
     }
 

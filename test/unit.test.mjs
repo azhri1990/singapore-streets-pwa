@@ -4364,6 +4364,34 @@ test('cheat codes normalize and resolve to registry entries', () => {
   assert.equal(sys.used.has('hesoyam'), true);
   assert.equal(sys.apply('nope'), false);
 });
+test('mission retry resumes at the checkpoint and teleports the player', () => {
+  const pos = new THREE.Vector3(0, 0, 0);
+  const vehPos = new THREE.Vector3(0, 0, 0);
+  const game = {
+    player: { position: pos, currentVehicle: { position: vehPos } },
+    showNotification() {},
+    saveSystem: { save() {} },
+  };
+  const template = { id: 'm1', title: 'T', description: '', reward: 10, reputation: 1, checkpoints: [new THREE.Vector3(5, 0, 5), new THREE.Vector3(50, 0, 50)] };
+  const ms = Object.create(MissionSystem.prototype);
+  Object.assign(ms, { game, reputation: 0, completed: 0, bestScores: {}, missions: [template], activeMission: { ...template, checkpointIndex: 1, startedAt: 0 } });
+  ms.createMarker = () => {};
+  ms.removeMarker = () => {};
+  ms.renderHUD = () => {};
+  assert.equal(ms.retry(true), true);
+  assert.equal(ms.activeMission.checkpointIndex, 1);
+  assert.equal(pos.x, 50, 'player teleported to the checkpoint');
+  assert.equal(vehPos.x, 50, 'vehicle follows');
+  assert.equal(ms.retry(false), true);
+  assert.equal(ms.activeMission.checkpointIndex, 0);
+  assert.equal(pos.x, 5);
+  ms.activeMission.checkpointIndex = 1;
+  assert.equal(ms.fail('WASTED'), true);
+  assert.equal(ms.activeMission, null);
+  assert.equal(ms.retry(true), true, 'retry after failure');
+  assert.equal(ms.activeMission.checkpointIndex, 1);
+  assert.equal(pos.x, 50);
+});
 
 test('Side job loop: enter taxi, run a fare, fail on exit, cooldown (v4.366)', () => {
   const vehicle = { userData: { type: 'singaporeTaxi' } };

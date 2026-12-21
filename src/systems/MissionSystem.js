@@ -97,12 +97,14 @@ export class MissionSystem {
         const status = mission
             ? `<strong style="color:#eef4fb">${mission.title}</strong><br><span style="color:#c4d4e6">${mission.description}</span><br><span style="color:#f2c94c">Checkpoint ${mission.checkpointIndex + 1}/${mission.checkpoints.length}: ${this.distanceToTarget()} m</span>${vehicleHint}`
             : '<strong style="color:#eef4fb">City Campaign</strong><br><span style="color:#c4d4e6">Visit a glowing start point or choose a mission below.</span>';
-        const actions = mission ? '<button data-action="cancel">Cancel mission</button>'
+        const actions = mission ? '<button data-action="retry">⟳ Retry checkpoint</button><button data-action="cancel">Cancel mission</button>'
             : `<button data-action="toggle-missions">${this._missionsOpen ? '▾' : '▸'} Missions (${this.missions.length})</button>` + (this._missionsOpen ? this.missions.map((item) => { const locked = !storyChapterUnlocked(item, Object.keys(this.bestScores)); return `<button data-mission="${item.id}"${locked ? ' data-locked="1" style="opacity:.55"' : ''}>${locked ? '🔒 ' : ''}${item.type}: ${item.title}${this.bestScores[item.id] ? ` · ★ ${this.bestScores[item.id].stars}` : ''}</button>`; }).join('') : '');
         this.hud.innerHTML = `${status}<div style="margin:10px 0;padding:8px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:#cfe0ef;font-variant-numeric:tabular-nums">Cash: SGD ${cash} · Reputation: ${this.reputation} · Completed: ${this.completed}</div><div style="display:grid;gap:6px">${actions}</div>`;
         this.hud.querySelectorAll('[data-mission]').forEach((button) => { button.style.cssText = this.buttonStyle(); button.addEventListener('click', () => this.start(button.dataset.mission)); }); // v4.186
         const cancel = this.hud.querySelector('[data-action="cancel"]');
         if (cancel) { cancel.style.cssText = this.buttonStyle('rgba(224,49,49,.18)'); cancel.addEventListener('click', () => this.cancel()); } // v4.186
+        const retry = this.hud.querySelector('[data-action="retry"]');
+        if (retry) { retry.style.cssText = this.buttonStyle('rgba(242,201,76,.14)'); retry.addEventListener('click', () => this.retry(true)); }
         const tog = this.hud.querySelector('[data-action="toggle-missions"]');
         if (tog) { tog.style.cssText = this.buttonStyle('rgba(143,208,255,.12)'); tog.addEventListener('click', () => { this._missionsOpen = !this._missionsOpen; this.renderHUD(); }); } // v4.186
     }
@@ -112,6 +114,7 @@ export class MissionSystem {
     start(id) {
         const template = this.missions.find((mission) => mission.id === id);
         if (!template || this.activeMission) return false;
+        this._lastFailure = null;
         if (!storyChapterUnlocked(template, Object.keys(this.bestScores))) {
             this.game.showNotification?.('🔒 CHAPTER LOCKED', `Finish Chapter ${template.chapter - 1} first.`);
             return false;
@@ -214,7 +217,51 @@ export class MissionSystem {
         card.querySelector('button').addEventListener('click', () => { if (this._scoreCard === card) this._scoreCard = null; card.remove(); }); document.body.appendChild(card); // v4.186
     }
 
-    cancel() { if (!this.activeMission) return; this.activeMission = null; this.removeMarker(); this.renderHUD(); this.game.showNotification?.('MISSION CANCELLED', 'No rewards were earned.'); }
+    cancel() { if (!this.activeMission) return; this.activeMission = null; this._lastFailure = null; this.removeMarker(); this.renderHUD(); this.game.showNotification?.('MISSION CANCELLED', 'No rewards were earned.'); }
+
+    /** Mission failed (WASTED/BUSTED): remember where the retry should resume. */
+    fail(reason = 'Mission failed') {
+        const mission = this.activeMission;
+        if (!mission) return false;
+        this._lastFailure = { id: mission.id, title: mission.title, checkpointIndex: mission.checkpointIndex };
+        this.activeMission = null;
+        this.removeMarker();
+        this.renderHUD();
+        this.game.showNotification?.(`❌ ${reason}`, `${mission.title} failed at checkpoint ${mission.checkpointIndex + 1}/${mission.checkpoints.length}. Retry from the mission list.`);
+        return true;
+    }
+
+    /** Retry a mission from its checkpoint (default) or from the start. */
+    retry(fromCheckpoint = true) {
+        if (this.activeMission) {
+            const mission = this.activeMission;
+            const index = fromCheckpoint ? Math.min(mission.checkpointIndex, mission.checkpoints.length - 1) : 0;
+            this.activeMission = { ...mission, checkpointIndex: index, startedAt: this._simMs || 0 };
+            this._teleportToCheckpoint(this.activeMission.checkpoints[index]);
+            this.createMarker(this.activeMission.checkpoints[index]);
+            this.renderHUD();
+            this.game.showNotification?.('⟳ MISSION RETRY', `${mission.title} resumes at checkpoint ${index + 1}/${mission.checkpoints.length}.`);
+            return true;
+        }
+        const failure = this._lastFailure;
+        if (!failure) return false;
+        this._lastFailure = null;
+        if (!this.start(failure.id)) return false;
+        const index = Math.min(failure.checkpointIndex, this.activeMission.checkpoints.length - 1);
+        this.activeMission.checkpointIndex = index;
+        this._teleportToCheckpoint(this.activeMission.checkpoints[index]);
+        this.createMarker(this.activeMission.checkpoints[index]);
+        this.renderHUD();
+        return true;
+    }
+
+    _teleportToCheckpoint(target) {
+        if (!target) return;
+        const p = this.game.player;
+        if (!p?.position) return;
+        p.position.set(target.x, 1, target.z);
+        if (p.currentVehicle?.position) p.currentVehicle.position.set(target.x, 0.5, target.z);
+    }
     serialize() { return { reputation: this.reputation, completed: this.completed, bestScores: this.bestScores, activeMissionId: this.activeMission?.id || null, checkpointIndex: this.activeMission?.checkpointIndex || 0 }; }
     restore(data = {}) { this.reputation = Number(data.reputation) || 0; this.completed = Number(data.completed) || 0; this.bestScores = data.bestScores || {}; if (data.activeMissionId) { this.start(data.activeMissionId); if (this.activeMission) { this.activeMission.checkpointIndex = Math.min(Number(data.checkpointIndex) || 0, this.activeMission.checkpoints.length - 1); this.createMarker(this.activeMission.checkpoints[this.activeMission.checkpointIndex]); } } this.renderHUD(); }
     destroy() { this.removeMarker(); this.hud?.remove(); }
