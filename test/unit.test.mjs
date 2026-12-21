@@ -30,6 +30,7 @@ import { SIDE_JOBS, jobForVehicleType, sideJobLegSeconds, sideJobPay, sideJobPoi
 import { GYM_EXERCISES, GYM_DEFAULT_STATS, bodyStatEffects, clampBodyStat, trainingGain, GymSystem } from '../src/systems/GymSystem.js';
 import { CAR_EXPORT_LIST, CAR_EXPORT_BONUS, CarExportSystem, exportPoint, exportProgress, normalizeVehicleType, wantedItem } from '../src/systems/CarExportSystem.js';
 import { STADIUM_EVENTS, STADIUM_POINTS, StadiumSystem, circuitPoints, eventCircuit, eventPay, medalFor } from '../src/systems/StadiumSystem.js';
+import { CHEATS, CheatsSystem, cheatIdForCode, normalizeCheatCode } from '../src/systems/CheatsSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4347,6 +4348,21 @@ test('save export/import round-trips through localStorage', () => {
     if (had) globalThis.localStorage = saved;
     else delete globalThis.localStorage;
   }
+});
+test('cheat codes normalize and resolve to registry entries', () => {
+  assert.equal(normalizeCheatCode('  hesoyam '), 'HESOYAM');
+  assert.equal(cheatIdForCode('aspirine'), 'aspirine');
+  assert.equal(cheatIdForCode('nope'), null);
+  assert.equal(cheatIdForCode(''), null);
+  assert.ok(Object.keys(CHEATS).length >= 4);
+  const p = { health: 10, maxHealth: 100, armor: 0, maxArmor: 100, money: 0 };
+  const sys = new CheatsSystem({ player: p, showNotification() {} });
+  assert.equal(sys.apply('hesoyam'), true);
+  assert.equal(p.health, 100);
+  assert.equal(p.armor, 100);
+  assert.equal(p.money, 250000);
+  assert.equal(sys.used.has('hesoyam'), true);
+  assert.equal(sys.apply('nope'), false);
 });
 
 test('Side job loop: enter taxi, run a fare, fail on exit, cooldown (v4.366)', () => {

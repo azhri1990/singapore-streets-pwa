@@ -12,6 +12,7 @@ import { SIDE_JOBS } from './SideJobsSystem.js'; // v4.382 activities index
 import { GYM_EXERCISES } from './GymSystem.js'; // SA body stats
 import { exportProgress } from './CarExportSystem.js'; // SA import/export list
 import { STADIUM_EVENTS } from './StadiumSystem.js'; // SA stadium events
+import { CHEATS } from './CheatsSystem.js'; // SA cheat list
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -2552,6 +2553,7 @@ export class GTAVISystems {
         const expProg = exp ? exportProgress(exp.delivered) : null;
         const stadium = this.game.stadiumSystem;
         const stadiumRows = Object.entries(STADIUM_EVENTS).map(([id, ev]) => `<button data-stadium="${id}">${ev.label}</button>${stadium?.bests[id] ? ` best ${(stadium.bests[id] / 1000).toFixed(1)}s` : ''}`).join(' ');
+        const cheatRows = Object.entries(CHEATS).map(([id, c]) => `<button data-cheat="${id}">${c.label}</button>`).join(' ');
         const body = `<div style="margin-bottom:10px"><b>🚗 Vehicle side jobs</b> - get into the matching vehicle:<br>${jobs}</div>
             <div style="margin-bottom:10px"><b>${schoolRows}</b><br><span style="color:#9fb2c8">Start markers glow in the city; see the Missions list.</span></div>
             <div style="margin-bottom:10px"><b>🏋️ Fitness Corner</b> - ${gymStats}<br>${gymRows}</div>
@@ -2561,6 +2563,7 @@ export class GTAVISystems {
                 <button data-save-export="1">⬇ Export</button>
                 <label style="display:inline-block;padding:6px 10px;border:1px solid rgba(255,255,255,.25);border-radius:8px;cursor:pointer">⬆ Import<input type="file" data-save-import="1" accept="application/json,.json" style="display:none"></label>
             </div>
+            <div style="margin-bottom:10px"><b>🎮 Cheats</b> - classic codes:<br>${cheatRows}</div>
             <div style="margin-bottom:10px"><b>🏇 Turf Club SG</b> - bet on six runners<br><b>🏠 HDB Unit</b> - night burglary (noise meter)<br><b>💘 Dates</b> - three girlfriends, tiered rewards</div>
             <div style="margin-bottom:10px"><b>🚀 Jetpack</b> - beside the helipad; hold jump to fly<br><b>🔩 Hydraulics</b> - lowriders: press H or the pad button<br><b>🚔 Impound</b> - busted while driving? Your ride waits at the police lot.</div>
             <div style="margin-bottom:10px"><b>🌺🦪🧲📸 Collectibles</b> - orchids, oysters, horseshoes, snapshots</div>
@@ -2576,6 +2579,10 @@ export class GTAVISystems {
             const ev = STADIUM_EVENTS[el.dataset.stadium];
             const ok = this.game.stadiumSystem?.start(el.dataset.stadium);
             this._renderActivities(ok ? `${ev.label} started - reach every checkpoint!` : `${ev.label}: enter one of ${ev.vehicle.join(', ')} first.`);
+        });
+        bind('[data-cheat]', (el) => {
+            const ok = this.game.cheatsSystem?.apply(el.dataset.cheat);
+            this._renderActivities(ok ? 'Cheat applied.' : 'Nothing to apply it to.');
         });
         bind('[data-save-export]', () => {
             const data = this.game.saveSystem?.exportPayload?.();
