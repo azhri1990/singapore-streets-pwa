@@ -78,6 +78,7 @@ import { CarExportSystem } from '../systems/CarExportSystem.js';
 import { StadiumSystem } from '../systems/StadiumSystem.js';
 import { CheatsSystem } from '../systems/CheatsSystem.js';
 import { PhotoModeSystem } from '../systems/PhotoModeSystem.js';
+import { WakeLockSystem } from '../systems/WakeLockSystem.js';
 import { GTAStandardSystem } from '../systems/GTAStandardSystem.js';
 import { GTAExpansionSystem } from '../systems/GTAExpansionSystem.js';
 import { GTAVISystems } from '../systems/GTAVISystems.js';
@@ -341,6 +342,8 @@ export class SingaporeGame {
         this.stadiumSystem = new StadiumSystem(this); // SA stadium events
         this.cheatsSystem = new CheatsSystem(this); // SA cheat list
         this.photoModeSystem = new PhotoModeSystem(this); // free camera + capture
+        this.wakeLockSystem = new WakeLockSystem(this); // keep the screen on while playing
+        this.wakeLockSystem.request();
         this.graphicsUpgrade = new GraphicsUpgradeSystem(this);
         // Wire quality manager preset changes to graphics upgrade (volumetric fog, etc.)
         this.qualityManager.setPresetChangeCallback((preset) => {

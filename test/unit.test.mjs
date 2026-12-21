@@ -33,6 +33,7 @@ import { STADIUM_EVENTS, STADIUM_POINTS, StadiumSystem, circuitPoints, eventCirc
 import { CHEATS, CheatsSystem, cheatIdForCode, normalizeCheatCode } from '../src/systems/CheatsSystem.js';
 import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPosition, photoFileName, photoFilterCss, PHOTO_PITCH_LIMIT, PHOTO_MIN_DISTANCE, PHOTO_MAX_DISTANCE } from '../src/systems/PhotoModeSystem.js';
 import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../src/improvements/AIFeatures.js';
+import { WakeLockSystem, wakeLockSupported } from '../src/systems/WakeLockSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4444,6 +4445,25 @@ test('mission checkpoint pings haptics when available', () => {
   ms.renderHUD = () => {};
   ms.reachCheckpoint();
   assert.deepEqual(buzz, [12]);
+});
+test('wake lock requests once, releases and survives denial', async () => {
+  assert.equal(wakeLockSupported({}), false);
+  let requests = 0;
+  const sentinel = { released: 0, release() { this.released++; }, addEventListener() {} };
+  const nav = { wakeLock: { request: async () => { requests++; return sentinel; } } };
+  assert.equal(wakeLockSupported(nav), true);
+  const sys = new WakeLockSystem({}, nav);
+  assert.equal(await sys.request(), true);
+  assert.equal(requests, 1);
+  assert.equal(await sys.request(), false, 'holds a single sentinel');
+  await sys.release();
+  assert.equal(sentinel.released, 1);
+  assert.equal(sys.sentinel, null);
+  assert.equal(await sys.request(), true);
+  assert.equal(requests, 2);
+  await sys.destroy();
+  const denied = new WakeLockSystem({}, { wakeLock: { request: async () => { throw new Error('denied'); } } });
+  assert.equal(await denied.request(), false, 'denied request is contained');
 });
 test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });
