@@ -44,6 +44,18 @@ export function photoFileName(stamp = 'shot') {
     return `singapore-streets-${safe}.png`;
 }
 
+export const PHOTO_FILTERS = {
+    none: '',
+    noir: 'grayscale(1) contrast(1.15)',
+    sepia: 'sepia(0.85) saturate(1.2)',
+    vivid: 'saturate(1.6) contrast(1.05)',
+};
+
+/** CSS filter for a named photo filter ('' for none/unknown). */
+export function photoFilterCss(name) {
+    return PHOTO_FILTERS[String(name)] || '';
+}
+
 export class PhotoModeSystem {
     constructor(game) {
         this.game = game;
@@ -51,6 +63,7 @@ export class PhotoModeSystem {
         this.yaw = Math.PI;
         this.pitch = 0.35;
         this.distance = 9;
+        this.filter = 'none';
         this._pointer = null;
         this._style = null;
         this._toolbar = null;
@@ -72,6 +85,7 @@ export class PhotoModeSystem {
     enter() {
         if (this.active) return false;
         this.active = true;
+        this._applyFilterPreview();
         this._hideHUD();
         if (this._toggle) this._toggle.style.display = 'none';
         if (this._toolbar) this._toolbar.style.display = 'flex';
@@ -82,6 +96,8 @@ export class PhotoModeSystem {
         if (!this.active) return false;
         this.active = false;
         this._pointer = null;
+        const canvas = this.game?.renderer?.domElement;
+        if (canvas?.style) canvas.style.filter = '';
         this._showHUD();
         if (this._toggle) this._toggle.style.display = '';
         if (this._toolbar) this._toolbar.style.display = 'none';
@@ -90,13 +106,42 @@ export class PhotoModeSystem {
 
     toggle() { return this.active ? this.exit() : this.enter(); }
 
-    /** Re-render (buffer not preserved) then grab a PNG data URL. */
+    /** Next filter in the ring; previews live on the canvas. */
+    cycleFilter() {
+        const names = Object.keys(PHOTO_FILTERS);
+        this.filter = names[(names.indexOf(this.filter) + 1) % names.length];
+        this._applyFilterPreview();
+        return this.filter;
+    }
+
+    _applyFilterPreview() {
+        const canvas = this.game?.renderer?.domElement;
+        if (canvas?.style) canvas.style.filter = photoFilterCss(this.filter);
+    }
+
+    /** Re-render (buffer not preserved) then grab a PNG data URL.
+     *  A filter is baked by redrawing through a 2D canvas (CSS filters
+     *  alone are preview-only and never reach toDataURL). */
     capture() {
         const r = this.game?.renderer;
         if (!r?.render || !r.domElement?.toDataURL) return null;
         try {
             r.render(this.game.scene, this.game.camera);
-            const url = r.domElement.toDataURL('image/png');
+            const css = photoFilterCss(this.filter);
+            let url = null;
+            if (css && typeof document !== 'undefined') {
+                const src = r.domElement;
+                const c = document.createElement('canvas');
+                c.width = src.width;
+                c.height = src.height;
+                const ctx = c.getContext('2d');
+                if (ctx) {
+                    ctx.filter = css;
+                    ctx.drawImage(src, 0, 0);
+                    url = c.toDataURL('image/png');
+                }
+            }
+            if (!url) url = r.domElement.toDataURL('image/png');
             this._download(url);
             return url;
         } catch (e) { return null; }
@@ -150,6 +195,7 @@ export class PhotoModeSystem {
             this._toolbar.appendChild(b);
         };
         mk('➖', 'Zoom out', () => { this.distance = clampPhotoDistance(this.distance + 2); });
+        mk('🎨', 'Cycle photo filter', () => this.cycleFilter());
         mk('📸 Capture', 'Capture photo', () => this.capture());
         mk('➕', 'Zoom in', () => { this.distance = clampPhotoDistance(this.distance - 2); });
         mk('✕ Exit', 'Exit photo mode', () => this.exit());

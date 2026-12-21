@@ -31,7 +31,7 @@ import { GYM_EXERCISES, GYM_DEFAULT_STATS, bodyStatEffects, clampBodyStat, train
 import { CAR_EXPORT_LIST, CAR_EXPORT_BONUS, CarExportSystem, exportPoint, exportProgress, normalizeVehicleType, wantedItem } from '../src/systems/CarExportSystem.js';
 import { STADIUM_EVENTS, STADIUM_POINTS, StadiumSystem, circuitPoints, eventCircuit, eventPay, medalFor } from '../src/systems/StadiumSystem.js';
 import { CHEATS, CheatsSystem, cheatIdForCode, normalizeCheatCode } from '../src/systems/CheatsSystem.js';
-import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPosition, photoFileName, PHOTO_PITCH_LIMIT, PHOTO_MIN_DISTANCE, PHOTO_MAX_DISTANCE } from '../src/systems/PhotoModeSystem.js';
+import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPosition, photoFileName, photoFilterCss, PHOTO_PITCH_LIMIT, PHOTO_MIN_DISTANCE, PHOTO_MAX_DISTANCE } from '../src/systems/PhotoModeSystem.js';
 import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../src/improvements/AIFeatures.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
@@ -4364,6 +4364,20 @@ test('photo mode orbits a clamped camera and captures the frame', () => {
   assert.equal(sys.capture(), 'data:image/png;base64,abc');
   assert.equal(renderer.rendered, true, 'capture re-renders before reading the buffer');
   assert.equal(sys.exit(), true);
+});
+test('photo mode filters preview and bake on capture', () => {
+  assert.equal(photoFilterCss('noir'), 'grayscale(1) contrast(1.15)');
+  assert.equal(photoFilterCss('nope'), '');
+  assert.equal(photoFilterCss(undefined), '');
+  const camera = { position: new THREE.Vector3(), lookAt() {} };
+  const domElement = { style: {}, width: 10, height: 10, toDataURL: () => 'data:image/png;base64,raw' };
+  const sys = new PhotoModeSystem({ camera, renderer: { render() {}, domElement }, scene: {}, player: { position: new THREE.Vector3() } });
+  assert.equal(sys.filter, 'none');
+  assert.equal(sys.cycleFilter(), 'noir');
+  assert.equal(domElement.style.filter, 'grayscale(1) contrast(1.15)', 'preview applies to the canvas');
+  assert.equal(sys.cycleFilter(), 'sepia');
+  // No document in node: capture falls back to the raw canvas URL.
+  assert.equal(sys.capture(), 'data:image/png;base64,raw');
 });
 test('traffic behavior keys normalize vehicle types', () => {
   assert.equal(trafficBehaviorKey('singaporeTaxi'), 'taxi');
