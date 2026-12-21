@@ -1,6 +1,12 @@
 import { defineConfig } from 'vite'
+import { readFileSync } from 'node:fs'
+
+// v4.414: bake the release version into the bundle so device reports
+// identify the build they came from (they previously carried no version).
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   // Relative asset paths so the build works from any mount point:
   // GitHub Pages subpath (/singapore-streets-pwa/) AND inside the Android TWA/APK WebView.
   base: './',

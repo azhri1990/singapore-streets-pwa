@@ -2209,6 +2209,7 @@ export class SingaporeGame {
             shadowCasters = n;
         } catch (e) { /* ignore */ }
         return {
+            build: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '?', // v4.414: report self-identifies
             fps: avg > 0 ? Math.round(1000 / avg) : 0,
             avgMs: Math.round(avg * 10) / 10,
             p50Ms: Math.round(p50 * 10) / 10,
