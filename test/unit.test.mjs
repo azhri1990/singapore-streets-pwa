@@ -4433,6 +4433,18 @@ test('steerToward is rate-based with quick counter-steer and speed fall-off', ()
   assert.equal(steerToward(NaN, 5, NaN, 1 / 60), steerToward(0, 1, 0, 1 / 60));
   assert.equal(steerToward(0.3, 1, 0, 0), 0.3, 'zero dt changes nothing');
 });
+test('mission checkpoint pings haptics when available', () => {
+  const buzz = [];
+  const template = { id: 'h1', title: 'H', description: '', reward: 1, reputation: 1, checkpoints: [new THREE.Vector3(1, 0, 1), new THREE.Vector3(2, 0, 2)] };
+  const game = { player: { position: new THREE.Vector3() }, showNotification() {}, saveSystem: { save() {} }, drivingSettings: { vibrate: (p) => buzz.push(p) } };
+  const ms = Object.create(MissionSystem.prototype);
+  Object.assign(ms, { game, reputation: 0, completed: 0, bestScores: {}, missions: [template], activeMission: { ...template, checkpointIndex: 0, startedAt: 0 } });
+  ms.createMarker = () => {};
+  ms.removeMarker = () => {};
+  ms.renderHUD = () => {};
+  ms.reachCheckpoint();
+  assert.deepEqual(buzz, [12]);
+});
 test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });
   assert.deepEqual(phaseAverages(), {});

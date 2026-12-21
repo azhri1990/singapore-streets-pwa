@@ -188,6 +188,7 @@ export class MissionSystem {
         this.game.saveSystem?.save(); // v4.350: checkpoint actually checkpoints (was autosave-only, up to 60s rollback)
         this.renderHUD();
         this.game.showNotification?.('✓ CHECKPOINT', `Checkpoint ${mission.checkpointIndex}/${mission.checkpoints.length} reached.`);
+        try { this.game.drivingSettings?.vibrate?.(12); } catch (e) { /* haptics are best-effort */ }
     }
 
     complete() {
@@ -205,6 +206,7 @@ export class MissionSystem {
         this.game.player.money = (this.game.player.money || 0) + payout;
         this.reputation += repGain; this.completed += 1; this.activeMission = null; this.removeMarker(); this.renderHUD();
         this.showScoreCard(mission, { ...score, payout, repGain, mult }, !prior || seconds < prior.seconds);
+        try { this.game.drivingSettings?.vibrate?.([15, 60, 25]); } catch (e) { /* haptics are best-effort */ }
         this.game.saveSystem?.save();
     }
 

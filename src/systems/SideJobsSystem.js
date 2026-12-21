@@ -149,6 +149,7 @@ export class SideJobsSystem {
         job.earned += pay;
         this._player().money = (this._player().money || 0) + pay;
         this._notify(`${job.icon} Level ${job.level} done`, `+SGD ${pay}`);
+        try { this.game.drivingSettings?.vibrate?.([15, 60, 25]); } catch (e) { /* haptics are best-effort */ }
         if (job.level >= SIDE_JOB_LEVELS) {
             this._finish(`${job.label} complete!`, `Bonus +SGD ${SIDE_JOB_COMPLETION_BONUS}`);
             return;

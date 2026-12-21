@@ -52,9 +52,9 @@ Observed on MTN-NX1 (Gate 5 device): auto-tier **low** (LOW badge).
 |---|---|---|
 | Target API 35 (Android 15) | OK | `aapt2 dump badging`: targetSdkVersion 35 |
 | 64-bit native libs | N/A | Pure WebView shell; no native `.so` — Play requires 64-bit only when native code is shipped `[verify: policy still N/A for pure-WebView]` |
-| Permissions declared & justified | OK (2 only) | INTERNET, ACCESS_NETWORK_STATE; no others |
+| Permissions declared & justified | OK (3 only) | INTERNET, ACCESS_NETWORK_STATE, VIBRATE (haptic feedback on crashes, checkpoints, payouts); no others |
 | Data safety section | DRAFT READY | `STORE-LISTING.md` holds the console-ready answers: data collected = none; data shared = none; encrypted in transit = HTTPS; user-initiated fetches (public stats, optional Spotify SDK, optional mod packs, CDN models SHA-256-verified). Paste into Play Console / App Store privacy labels at submission |
-| Privacy policy URL | OK (published) | `public/privacy.html` ships in `dist/` via the Pages workflow; live at `https://azhri1990.github.io/singapore-streets-pwa/privacy.html` (verified HTTP 200 after deploy). Covers: no collection/accounts/analytics, HTTPS public-stats fetches, optional Spotify SDK + mod-pack fetches (user-initiated), on-device saves/PIN, the 2 permissions |
+| Privacy policy URL | OK (published) | `public/privacy.html` ships in `dist/` via the Pages workflow; live at `https://azhri1990.github.io/singapore-streets-pwa/privacy.html` (verified HTTP 200 after deploy). Covers: no collection/accounts/analytics, HTTPS public-stats fetches, optional Spotify SDK + mod-pack fetches (user-initiated), on-device saves/PIN, the 3 permissions |
 | Content rating (IARC) | TODO | Open-world driving, mild violence (wanted/police systems), no gambling content. Expect PEGI 12 / ESRB Teen territory `[verify questionnaire at submission]` |
 | Ads declaration | N/A | No ads SDK linked |
 | Families policy | N/A | Not targeting children (rated content) |
@@ -91,7 +91,7 @@ for the record in case this is ever revisited.
   transcoder allowed via `wasm-unsafe-eval`); mod packs are validated
   data manifests — no code execution path.
 - No analytics/ads SDKs linked; no device identifiers requested;
-  permissions limited to INTERNET + ACCESS_NETWORK_STATE.
+  permissions limited to INTERNET + ACCESS_NETWORK_STATE + VIBRATE (haptics).
 
 ## Submission Blockers (in order)
 
