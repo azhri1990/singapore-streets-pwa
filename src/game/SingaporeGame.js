@@ -308,7 +308,7 @@ export class SingaporeGame {
         try { if (this.charCustom.loadCharacter()) this.charCustom.applyCharacterToMesh?.(this.player?.mesh); } catch (e) { /* ignore */ } // v4.197: saved appearance was never restored at boot
         // v4.411: swap the visible hero to the skinned walker (procedural
         // mesh stays as the fallback and keeps the customization data).
-        tryUpgradePlayer(this.renderer, this.player).catch(() => {});
+        tryUpgradePlayer(this.renderer, this.player).then((h) => { if (h) this.charCustom?.renderUI?.(); }).catch(() => {});
         this.goreSystem = new GoreSystem(this);
         this.sexualContent = new SexualContentSystem(this);
         this.singaporeRealism = new SingaporeRealismSystem(this);

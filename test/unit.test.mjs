@@ -1847,6 +1847,27 @@ test('perf split + hero walker wiring pinned (v4.415)', () => {
   assert.ok(gv.includes('cloneSkeleton(src)'), 'skinned clone rebinds the skeleton');
 });
 
+test('customization controls disabled while the walker is active (v4.417)', () => {
+  const cc = Object.create(CharacterCustomization.prototype);
+  cc.character = {
+    gender: 'male', height: 170, weight: 70, skinTone: 'medium', hairStyle: 'crew',
+    hairColor: 'black', eyeColor: 'brown', faceShape: 'oval',
+    clothes: { top: 'tshirt', bottom: 'jeans', shoes: 'sneakers' },
+    accessories: { glasses: 'none', hat: 'none' }, tattoos: []
+  };
+  cc.game = { player: {} };
+  cc.panel = { innerHTML: '' };
+  cc.renderUI();
+  assert.ok(!cc.panel.innerHTML.includes('disabled'), 'controls enabled without the walker');
+  assert.ok(!cc.panel.innerHTML.includes('baked into it'), 'no note without the walker');
+  cc.game.player._walker = {};
+  cc.renderUI();
+  const on = cc.panel.innerHTML;
+  assert.ok(on.includes('baked into it'), 'note shown with the walker');
+  const dis = (on.match(/ disabled[ >]/g) || []).length;
+  assert.ok(dis >= 4, `disabled on skin/hair/clothes controls, got ${dis}`);
+});
+
 test('chase cam frame-rate independent at 60Hz sim (v4.220)', () => {
   const cc = Object.create(CharacterController.prototype);
   cc.camera = { position: new THREE.Vector3(0, 0, 0), lookAt: () => {} };
