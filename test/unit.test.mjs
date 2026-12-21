@@ -60,7 +60,7 @@ import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 import { DesktopControls } from '../src/controls/DesktopControls.js';
-import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor, walkerTimeScale } from '../src/entities/CharacterController.js';
+import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor, walkerTimeScale, walkerWalkPaused } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: explicit 30Hz sequences + GTA7 60Hz default (v4.202)', () => {
   const s = { _simAcc: 0 };
@@ -1774,6 +1774,7 @@ test('frame cost split reports averages, not one hitch (v4.410)', () => {
   assert.deepEqual(frameCostStats([], []), { updateMs: 0, renderMs: 0 });
   assert.deepEqual(frameCostStats(undefined, undefined), { updateMs: 0, renderMs: 0 });
   assert.deepEqual(frameCostStats([1.04], [2.06]), { updateMs: 1, renderMs: 2.1 }, 'one decimal rounding');
+  assert.deepEqual(frameCostStats([NaN, 4], []), { updateMs: 2, renderMs: 0 }, 'non-finite samples count as 0');
 });
 
 test('walker time scale follows ground speed, clamped (v4.411)', () => {
@@ -1781,6 +1782,10 @@ test('walker time scale follows ground speed, clamped (v4.411)', () => {
   assert.ok(Math.abs(walkerTimeScale(1.4) - 1.05) < 1e-9, 'walk pace');
   assert.equal(walkerTimeScale(4), 1.8, 'run hits the cap');
   assert.equal(walkerTimeScale(undefined), 0.6, 'garbage input is safe');
+  assert.equal(walkerWalkPaused(0), true, 'standing pauses the walk clip');
+  assert.equal(walkerWalkPaused(0.29), true);
+  assert.equal(walkerWalkPaused(0.3), false, 'threshold');
+  assert.equal(walkerWalkPaused(4), false);
 });
 
 test('ensureLimbs re-attaches detached hero limbs (v4.411)', () => {
@@ -1807,6 +1812,39 @@ test('gang member limbs merged into the body mesh (v4.412)', () => {
     'arms merged into the body geometry');
   assert.equal(body.material.color.getHex(), 0x336699, 'gang color preserved');
   assert.equal(member.userData.type, 'gang_member');
+});
+
+test('skinned clones get their own skeleton (v4.415)', async () => {
+  const { clone: cloneSkeleton } = await import('three/addons/utils/SkeletonUtils.js');
+  const root = new THREE.Group();
+  const bone = new THREE.Bone();
+  bone.name = 'root-bone';
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([0,0,0, 1,0,0, 0,1,0], 3));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute([0,0,0,0, 0,0,0,0, 0,0,0,0], 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1,0,0,0, 1,0,0,0, 1,0,0,0], 4));
+  const mesh = new THREE.SkinnedMesh(geo, new THREE.MeshBasicMaterial());
+  mesh.add(bone);
+  mesh.bind(new THREE.Skeleton([bone]));
+  root.add(mesh);
+  const clone = cloneSkeleton(root);
+  const cm = clone.children.find((o) => o.isSkinnedMesh);
+  assert.ok(cm, 'skinned mesh cloned');
+  assert.notEqual(cm.skeleton, mesh.skeleton, 'skeleton is not shared');
+  assert.notEqual(cm.skeleton.bones[0], bone, 'bones are cloned');
+  assert.equal(cm.skeleton.bones[0].name, 'root-bone', 'bone identity preserved');
+});
+
+test('perf split + hero walker wiring pinned (v4.415)', () => {
+  const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
+  assert.ok(sg.includes('_updateSamples.push'), 'frame cost samples recorded');
+  assert.ok(sg.includes('frameCostStats(this._updateSamples'), 'report uses averaged split');
+  assert.ok(sg.includes('tryUpgradePlayer(this.renderer'), 'hero walker wired at boot');
+  assert.ok(sg.includes('__APP_VERSION__'), 'build id in report');
+  const cc = readFileSync(new URL('../src/entities/CharacterController.js', import.meta.url), 'utf8');
+  assert.ok(cc.includes('_walker.mixer.update'), 'walker mixer driven per step');
+  const gv = readFileSync(new URL('../src/improvements/GltfHeroVehicles.js', import.meta.url), 'utf8');
+  assert.ok(gv.includes('cloneSkeleton(src)'), 'skinned clone rebinds the skeleton');
 });
 
 test('chase cam frame-rate independent at 60Hz sim (v4.220)', () => {

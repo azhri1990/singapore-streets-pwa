@@ -97,7 +97,9 @@ export class SingaporeGangSystem {
             arm.translate(sx * 0.36, 0.05, 0);
             limbGeos.push(arm);
         }
-        const body = new THREE.Mesh(mergeGeometries(limbGeos, false) || bodyGeo, bodyMat);
+        const mergedBody = mergeGeometries(limbGeos, false);
+        if (mergedBody) { for (const g of limbGeos) g.dispose(); } // v4.415: sources are copies, release them
+        const body = new THREE.Mesh(mergedBody || bodyGeo, bodyMat);
         body.position.y = 0.9;
         body.castShadow = true;
         body.receiveShadow = true;

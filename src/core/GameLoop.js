@@ -90,7 +90,9 @@ export function interpAngle(a, b, t) {
 // window as the frame samples. Reporting the last frame made a single 500 ms
 // hitch look like steady-state cost (updateMs larger than the average frame).
 export function frameCostStats(updateSamples, renderSamples) {
-    const avg = (a) => (Array.isArray(a) && a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+    const avg = (a) => (Array.isArray(a) && a.length
+        ? a.reduce((x, y) => x + (Number.isFinite(y) ? y : 0), 0) / a.length // v4.415: non-finite samples can't poison the sum
+        : 0);
     const round = (v) => Math.round(v * 10) / 10;
     return { updateMs: round(avg(updateSamples)), renderMs: round(avg(renderSamples)) };
 }

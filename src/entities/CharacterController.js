@@ -68,6 +68,11 @@ export function walkerTimeScale(speed) {
     return Math.max(0.6, Math.min(1.8, s * 0.75));
 }
 
+/** v4.415: below this the walk clip pauses so a standing hero doesn't walk in place. */
+export function walkerWalkPaused(speed) {
+    return (Number(speed) || 0) < 0.3;
+}
+
 /** v4.392: cinematic cutscene camera - a slow orbit offset around the actor.
  *  Returns {x, y, z} world-space camera position and the look-at height.
  *  Deterministic so it can be unit-tested; t is seconds since the scene began. */
@@ -426,7 +431,10 @@ export class CharacterController {
         // clip to ground speed. The procedural mesh stays as the fallback.
         if (this._walker) {
             const speed = Math.hypot(this.velocity.x, this.velocity.z);
-            if (this._walker.walkAction) this._walker.walkAction.timeScale = walkerTimeScale(speed);
+            if (this._walker.walkAction) {
+                this._walker.walkAction.paused = walkerWalkPaused(speed);
+                if (!this._walker.walkAction.paused) this._walker.walkAction.timeScale = walkerTimeScale(speed);
+            }
             try { this._walker.mixer.update(delta); } catch (e) { /* ignore */ }
         }
         this._prevVy = this.velocity.y; // v4.378: fall speed before the physics step (for landing squash)
@@ -700,10 +708,14 @@ export class CharacterController {
         if (!this.mesh) return false;
         let restored = false;
         for (const part of [this._armL, this._armR, this._legL, this._legR]) {
-            if (part && part.parent !== this.mesh) {
+            if (!part) continue;
+            if (part.parent !== this.mesh) {
                 this.mesh.add(part);
                 restored = true;
             }
+            // The walker owns the visible body; a repaired limb must not
+            // pop back on beside it.
+            if (this._walker && part.visible) part.visible = false;
         }
         return restored;
     }

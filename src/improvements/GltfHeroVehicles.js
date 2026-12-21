@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js'; // v4.415: skinned clones need their own skeleton
 import { SingaporeVehicleTypes, disposeOwnedVehicle } from './SingaporeVehicles.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -691,7 +692,11 @@ const _peopleCache = new Map();
 function loadPerson(renderer, slug) {
     if (!_peopleCache.has(slug)) {
         const url = resolveModelUrl(slug, 2);
-        _peopleCache.set(slug, getLoader(renderer).loadAsync(url));
+        const p = getLoader(renderer).loadAsync(url);
+        _peopleCache.set(slug, p);
+        // v4.415: a transient failure must not poison the cache for the
+        // whole session (the vehicle loader evicts rejected loads too).
+        p.catch(() => { if (_peopleCache.get(slug) === p) _peopleCache.delete(slug); });
     }
     return _peopleCache.get(slug);
 }
@@ -709,7 +714,10 @@ export async function tryUpgradePedestrian(renderer, ped, index = 0) {
         const gltf = await loadPerson(renderer, slug);
         const src = gltf.scene;
         if (!src) return null;
-        const clone = src.clone(true);
+        // v4.415: plain .clone(true) shares the source skeleton (SkinnedMesh.copy
+        // keeps source.skeleton), so the mixer animates bones the renderer never
+        // reads and the walker stays in bind pose. SkeletonUtils rebinds it.
+        const clone = cloneSkeleton(src);
         clone.traverse((o) => {
             if (o.isMesh) {
                 o.castShadow = true;
@@ -739,18 +747,29 @@ export async function tryUpgradePedestrian(renderer, ped, index = 0) {
  */
 export async function tryUpgradePlayer(renderer, player) {
     if (!player || !player.mesh || player._walker) return null;
-    const h = await tryUpgradePedestrian(renderer, player, 0);
-    if (!h || !h.group) return null;
-    const g = h.group;
-    g.position.set(0, 0, 0);
-    g.rotation.set(0, 0, 0);
-    g.scale.set(1, 1, 1);
-    for (const child of [...player.mesh.children]) {
-        if (child !== g) child.visible = false;
+    try {
+        const h = await tryUpgradePedestrian(renderer, player, 0);
+        if (!h || !h.group) return null;
+        const g = h.group;
+        g.position.set(0, 0, 0);
+        g.rotation.set(0, 0, 0);
+        g.scale.set(1, 1, 1);
+        player.mesh.add(g);
+        player._walker = h;
+        for (const child of [...player.mesh.children]) {
+            if (child !== g) child.visible = false;
+        }
+        // v4.415: hide limbs by reference too - a limb detached at attach
+        // time is not a child, so the loop above would miss it and
+        // ensureLimbs would re-add it visible next to the walker.
+        for (const part of [player._armL, player._armR, player._legL, player._legR]) {
+            if (part) part.visible = false;
+        }
+        return h;
+    } finally {
+        // Success or failure: the per-frame limb repair can stop.
+        player._walkerSettled = true;
     }
-    player.mesh.add(g);
-    player._walker = h;
-    return h;
 }
 
 /**

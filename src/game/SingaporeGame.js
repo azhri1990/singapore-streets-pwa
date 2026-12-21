@@ -1898,11 +1898,11 @@ export class SingaporeGame {
 
     animateStep(delta, renderFrame = true) {
         const _stepStart = (typeof performance !== 'undefined') ? performance.now() : 0; // v4.403: update/render split for the device report
-        // v4.411: one-shot limb repair - a boot path detaches the hero's
-        // arms/legs while keeping the references; re-attach after boot.
-        if (!this._limbsChecked) {
-            this._limbsChecked = true;
-            try { this.player?.ensureLimbs?.(); } catch (e) { /* ignore */ }
+        // v4.411/v4.415: a boot path detaches the hero's arms/legs while
+        // keeping the references. Keep repairing until the walker upgrade
+        // settles (success or failure) - a one-shot could miss a later detach.
+        if (this.player && !this.player._walkerSettled) {
+            try { this.player.ensureLimbs?.(); } catch (e) { /* ignore */ }
         }
         const cappedDelta = Math.min(delta, 0.1) * (this._focusActive ? 0.35 : 1); // Cap delta (Focus slow-mo)
 
