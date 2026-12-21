@@ -92,6 +92,30 @@ export function reverseBeepInterval(speed) {
  * Accessible arcade vehicle motion for the lightweight Three.js city.
  * It intentionally favours responsive controls over full rigid-body simulation.
  */
+// Mined from apex-formula's SteeringModel: steering should feel like a wheel,
+// not a switch - rate-based approach, quick counter-steer through centre,
+// speed-sensitive lock, and auto-centre on release. Pure and unit-tested.
+export function steerToward(current, target, speedKmh = 0, dt = 1 / 60, opts = {}) {
+    const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    const clamp = (v) => Math.max(-1, Math.min(1, v));
+    const cur = clamp(n(current));
+    const tgt = clamp(n(target));
+    const d = Math.max(0, n(dt));
+    if (d === 0) return cur;
+    const speed = Math.max(0, n(speedKmh));
+    const baseRate = opts.assist === false ? 8 : 11;
+    const speedFactor = Math.max(0.45, Math.min(1, 80 / Math.max(40, speed))); // less lock with speed
+    const rate = baseRate * speedFactor;
+    if (tgt === 0) {
+        const step = Math.max(rate, 4) * d; // release auto-centres
+        return Math.abs(cur) <= step ? 0 : cur - Math.sign(cur) * step;
+    }
+    const crossing = cur !== 0 && Math.sign(tgt) !== Math.sign(cur);
+    const step = (crossing ? Math.max(rate, 14) : rate) * d; // counter-steer is always quick
+    const diff = tgt - cur;
+    return Math.abs(diff) <= step ? tgt : cur + Math.sign(diff) * step;
+}
+
 export class ArcadeVehicleController {
     constructor(game) {
         this.game = game;
@@ -161,8 +185,9 @@ export class ArcadeVehicleController {
         const speedRatio = Math.min(1, Math.abs(state.speed) / maxSpeed);
         const sensitivity = settings.steering ?? 1;
         const steeringTarget = (input.steer || 0) * sensitivity;
-        const steerResponse = settings.assist === false ? 9 : 13;
-        state.steering = THREE.MathUtils.damp(state.steering, steeringTarget, steerResponse, delta);
+        // Wheel-like steering (mined from apex-formula): rate-based, quick
+        // counter-steer, less lock at speed, auto-centre on release.
+        state.steering = steerToward(state.steering, steeringTarget, Math.abs(state.speed || 0) * 3.6, delta, { assist: settings.assist !== false });
         // Procedural engine audio via the existing AudioManager chain
         try {
             const am = this.game.audioManager;

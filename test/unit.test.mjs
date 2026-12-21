@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor, frameCostStats, phaseAverages } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
-import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor } from '../src/systems/ArcadeVehicleController.js';
+import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor, steerToward } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor, snapToShadowTexel } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount, prefetchCdnPacks, registerCdnBlobUrl, cdnBlobCount } from '../src/improvements/GltfHeroVehicles.js';
@@ -4415,6 +4415,23 @@ test('grid leader scan matches brute force for near traffic', () => {
   const far = buildVehicleGrid([{ mesh: { position: { x: 200, z: 0 } }, _speed: 1 }]);
   assert.equal(nearestLeaderInGrid(far, origin, 1, 0).leader, null, 'scan is bounded to the 3x3 cells');
   assert.deepEqual(nearestLeaderInGrid(null, origin, 1, 0), { leaderGap: Infinity, leader: null });
+});
+test('steerToward is rate-based with quick counter-steer and speed fall-off', () => {
+  // Full lock takes several frames, not one switch flip.
+  assert.ok(steerToward(0, 1, 0, 1 / 60) < 0.3);
+  assert.equal(steerToward(0, 1, 0, 1), 1, 'a whole second reaches the target');
+  // Higher speed -> less lock.
+  assert.ok(steerToward(0, 1, 200, 1 / 60) < steerToward(0, 1, 50, 1 / 60));
+  // Counter-steering through centre is quicker than steering further out.
+  const cross = Math.abs(steerToward(0.5, -1, 100, 1 / 60) - 0.5);
+  const outward = Math.abs(steerToward(0.5, 1, 100, 1 / 60) - 0.5);
+  assert.ok(cross > outward);
+  // Release auto-centres.
+  assert.ok(steerToward(0.2, 0, 0, 1 / 60) < 0.2);
+  assert.equal(steerToward(0.01, 0, 0, 1), 0);
+  // Sanitized inputs.
+  assert.equal(steerToward(NaN, 5, NaN, 1 / 60), steerToward(0, 1, 0, 1 / 60));
+  assert.equal(steerToward(0.3, 1, 0, 0), 0.3, 'zero dt changes nothing');
 });
 test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });
