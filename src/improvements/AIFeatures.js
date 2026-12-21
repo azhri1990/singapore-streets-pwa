@@ -283,6 +283,46 @@ export function trafficBehaviorKey(type) {
     return 'private';
 }
 
+/** Uniform grid of vehicles for the leader scan (rebuilt once per frame). */
+export function buildVehicleGrid(vehicles, cellSize = 25) {
+    const grid = new Map();
+    for (const v of vehicles || []) {
+        const p = v?.mesh?.position;
+        if (!p) continue;
+        const key = `${Math.floor(p.x / cellSize)},${Math.floor(p.z / cellSize)}`;
+        const cell = grid.get(key);
+        if (cell) cell.push(v); else grid.set(key, [v]);
+    }
+    return grid;
+}
+
+/** Nearest vehicle ahead in the corridor, scanning the 3x3 cells around origin.
+ *  Bounded by design: leaders beyond the 3x3 window are ignored (they barely
+ *  affect IDM at that range). */
+export function nearestLeaderInGrid(grid, origin, ux, uz, cellSize = 25, maxSide = 2.6) {
+    const out = { leaderGap: Infinity, leader: null };
+    if (!grid || !origin) return out;
+    const cx = Math.floor(origin.x / cellSize);
+    const cz = Math.floor(origin.z / cellSize);
+    for (let ix = cx - 1; ix <= cx + 1; ix++) {
+        for (let iz = cz - 1; iz <= cz + 1; iz++) {
+            const cell = grid.get(`${ix},${iz}`);
+            if (!cell) continue;
+            for (const ov of cell) {
+                const p = ov.mesh.position;
+                const relX = p.x - origin.x, relZ = p.z - origin.z;
+                const ahead = relX * ux + relZ * uz;
+                const side = Math.abs(relX * uz - relZ * ux);
+                if (ahead > 0 && side < maxSide && ahead < out.leaderGap) {
+                    out.leaderGap = ahead;
+                    out.leader = ov;
+                }
+            }
+        }
+    }
+    return out;
+}
+
 const VEHICLE_BEHAVIORS = {
     'taxi': { aggressive: 0.7, laneChange: 0.8, speedLimit: 1.1 },
     'bus': { aggressive: 0.3, laneChange: 0.2, speedLimit: 0.9 },
@@ -307,6 +347,8 @@ export class AITrafficSystem {
         this.updateERPRates();
         // Hoisted per-frame invariant: cull radius depends on the preset only.
         this._visR = trafficVisibleRadius(gameState?.qualityManager?.preset?.lodDistance);
+        // One grid per frame for the IDM leader scan (was O(n^2) per vehicle).
+        this._grid = buildVehicleGrid(this.vehicles);
 
         // Process each AI vehicle
         for (const vehicle of this.vehicles) this.updateVehicleAI(vehicle, delta, gameState);
@@ -400,21 +442,14 @@ export class AITrafficSystem {
                 let leaderGap = Infinity, leaderV = 0;
                 try {
                     const ux = dx / dist, uz = dz / dist;
-                    for (const ov of this.vehicles) {
-                        if (!ov || ov === vehicle || !ov.mesh?.position) continue;
-                        const relX = ov.mesh.position.x - mesh.position.x, relZ = ov.mesh.position.z - mesh.position.z;
-                        const ahead = relX * ux + relZ * uz;
-                        const side = Math.abs(relX * uz - relZ * ux);
-                        if (ahead > 0 && side < 2.6 && ahead < leaderGap) {
-                            leaderGap = ahead;
-                            leaderV = ov._speed || 0;
-                            try {
-                                if (ov.mesh === gameState?.player?.currentVehicle) {
-                                    const sp = gameState.player.currentVehicle.userData?.speed || 0;
-                                    const ry = ov.mesh.rotation?.y || 0;
-                                    leaderV = (-Math.sin(ry) * ux + -Math.cos(ry) * uz) * sp;
-                                }
-                            } catch (e) { /* ignore */ }
+                    const hit = nearestLeaderInGrid(this._grid, mesh.position, ux, uz);
+                    if (hit.leader) {
+                        leaderGap = hit.leaderGap;
+                        leaderV = hit.leader._speed || 0;
+                        if (hit.leader.mesh === gameState?.player?.currentVehicle) {
+                            const sp = gameState.player.currentVehicle.userData?.speed || 0;
+                            const ry = hit.leader.mesh.rotation?.y || 0;
+                            leaderV = (-Math.sin(ry) * ux + -Math.cos(ry) * uz) * sp;
                         }
                     }
                 } catch (e) { /* ignore */ }

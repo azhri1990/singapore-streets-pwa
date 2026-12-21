@@ -32,7 +32,7 @@ import { CAR_EXPORT_LIST, CAR_EXPORT_BONUS, CarExportSystem, exportPoint, export
 import { STADIUM_EVENTS, STADIUM_POINTS, StadiumSystem, circuitPoints, eventCircuit, eventPay, medalFor } from '../src/systems/StadiumSystem.js';
 import { CHEATS, CheatsSystem, cheatIdForCode, normalizeCheatCode } from '../src/systems/CheatsSystem.js';
 import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPosition, photoFileName, PHOTO_PITCH_LIMIT, PHOTO_MIN_DISTANCE, PHOTO_MAX_DISTANCE } from '../src/systems/PhotoModeSystem.js';
-import { trafficBehaviorKey } from '../src/improvements/AIFeatures.js';
+import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../src/improvements/AIFeatures.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4372,6 +4372,35 @@ test('traffic behavior keys normalize vehicle types', () => {
   assert.equal(trafficBehaviorKey('grabCar'), 'grab');
   assert.equal(trafficBehaviorKey('sportsCar'), 'private');
   assert.equal(trafficBehaviorKey(undefined), 'private');
+});
+test('grid leader scan matches brute force for near traffic', () => {
+  const vs = [];
+  for (let i = 0; i < 40; i++) {
+    vs.push({ mesh: { position: { x: ((i * 37) % 49) - 24, z: ((i * 53) % 49) - 24 } }, _speed: i % 7 });
+  }
+  const grid = buildVehicleGrid(vs);
+  const origin = { x: 0, z: 0 };
+  const brute = (ax, az) => {
+    let gap = Infinity, lead = null;
+    for (const ov of vs) {
+      const p = ov.mesh.position;
+      const relX = p.x - origin.x, relZ = p.z - origin.z;
+      const ahead = relX * ax + relZ * az;
+      const side = Math.abs(relX * az - relZ * ax);
+      if (ahead > 0 && side < 2.6 && ahead < gap) { gap = ahead; lead = ov; }
+    }
+    return { gap, lead };
+  };
+  for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0.6, 0.8]]) {
+    const b = brute(ax, az);
+    const g = nearestLeaderInGrid(grid, origin, ax, az);
+    // Every test vehicle sits inside the 3x3 window, so the scan must agree exactly.
+    assert.equal(g.leaderGap, b.gap, `gap agrees for ${ax},${az}`);
+    assert.equal(g.leader, b.lead, `leader agrees for ${ax},${az}`);
+  }
+  const far = buildVehicleGrid([{ mesh: { position: { x: 200, z: 0 } }, _speed: 1 }]);
+  assert.equal(nearestLeaderInGrid(far, origin, 1, 0).leader, null, 'scan is bounded to the 3x3 cells');
+  assert.deepEqual(nearestLeaderInGrid(null, origin, 1, 0), { leaderGap: Infinity, leader: null });
 });
 test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });
