@@ -733,6 +733,27 @@ export async function tryUpgradePedestrian(renderer, ped, index = 0) {
 }
 
 /**
+ * v4.411: attach a tevy skinned walker to the player as the visible hero.
+ * The procedural mesh stays (hidden) as the fallback and keeps owning the
+ * customization data; on any failure the bean remains visible.
+ */
+export async function tryUpgradePlayer(renderer, player) {
+    if (!player || !player.mesh || player._walker) return null;
+    const h = await tryUpgradePedestrian(renderer, player, 0);
+    if (!h || !h.group) return null;
+    const g = h.group;
+    g.position.set(0, 0, 0);
+    g.rotation.set(0, 0, 0);
+    g.scale.set(1, 1, 1);
+    for (const child of [...player.mesh.children]) {
+        if (child !== g) child.visible = false;
+    }
+    player.mesh.add(g);
+    player._walker = h;
+    return h;
+}
+
+/**
  * S5 grounds: tevy KTX2 PBR sets (asphalt / worn-concrete @1K, tileable).
  * Applies color+normal+ORM to a material in place; returns false on any
  * failure so procedural canvas textures stay. Repeat is set by caller via

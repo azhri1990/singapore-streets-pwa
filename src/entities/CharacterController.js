@@ -62,6 +62,12 @@ export function bodyLeanFor(turnRate, speed = 4) {
     return Math.max(-0.15, Math.min(0.15, -t * 0.05 * s)) || 0; // || 0: no -0
 }
 
+/** v4.411: walk-clip playback rate from ground speed (same tuning as peds). */
+export function walkerTimeScale(speed) {
+    const s = Number(speed) || 0;
+    return Math.max(0.6, Math.min(1.8, s * 0.75));
+}
+
 /** v4.392: cinematic cutscene camera - a slow orbit offset around the actor.
  *  Returns {x, y, z} world-space camera position and the look-at height.
  *  Deterministic so it can be unit-tested; t is seconds since the scene began. */
@@ -416,6 +422,13 @@ export class CharacterController {
 
     update(delta) {
         if (!this.mesh || !this.scene) return;
+        // v4.411: skinned hero walker - drive its mixer and match the walk
+        // clip to ground speed. The procedural mesh stays as the fallback.
+        if (this._walker) {
+            const speed = Math.hypot(this.velocity.x, this.velocity.z);
+            if (this._walker.walkAction) this._walker.walkAction.timeScale = walkerTimeScale(speed);
+            try { this._walker.mixer.update(delta); } catch (e) { /* ignore */ }
+        }
         this._prevVy = this.velocity.y; // v4.378: fall speed before the physics step (for landing squash)
 
         if (this.inputLocked) {
@@ -680,8 +693,22 @@ export class CharacterController {
         this.armor = Math.min(this.maxArmor, this.armor + amount);
     }
 
-    destroy() {
-        // Remove event listeners
+    // v4.411: some boot path detaches the hero limbs (observed parent=null
+    // while _armL/_legL references survive). Re-attach defensively; keeping
+    // the original references preserves the walk-cycle animation.
+    ensureLimbs() {
+        if (!this.mesh) return false;
+        let restored = false;
+        for (const part of [this._armL, this._armR, this._legL, this._legR]) {
+            if (part && part.parent !== this.mesh) {
+                this.mesh.add(part);
+                restored = true;
+            }
+        }
+        return restored;
+    }
+
+    destroy() {        // Remove event listeners
         window.removeEventListener('keydown', this.boundKeyDown);
         window.removeEventListener('keyup', this.boundKeyUp);
         window.removeEventListener('blur', this.boundBlur); // v4.158

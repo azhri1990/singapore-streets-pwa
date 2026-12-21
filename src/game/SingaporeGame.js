@@ -11,7 +11,7 @@ import { RoadSigns } from '../world/RoadSigns.js';
 import { Player } from '../entities/Player.js';
 import { VehicleManager } from '../entities/VehicleManager.js';
 import { SingaporeVehicleFactory } from '../improvements/SingaporeVehicles.js';
-import { maybeUpgradeVehicle, updateLandmarkSpinners, cullAuthoredByDistance, cullPropsByDistance, cullScaleForLod, AUTHORED_CULL_RADIUS, PROP_CULL_RADIUS } from '../improvements/GltfHeroVehicles.js';
+import { maybeUpgradeVehicle, updateLandmarkSpinners, cullAuthoredByDistance, cullPropsByDistance, cullScaleForLod, AUTHORED_CULL_RADIUS, PROP_CULL_RADIUS, tryUpgradePlayer } from '../improvements/GltfHeroVehicles.js';
 import { HDBBuildingGenerator } from '../improvements/HDBBuildings.js';
 import { SingaporeAtmosphere } from '../improvements/SingaporeAtmosphere.js';
 import { ProceduralCBD } from '../improvements/ProceduralCBD.js';
@@ -306,6 +306,9 @@ export class SingaporeGame {
         this.randomEvents = new RandomEventsSystem(this);
         this.charCustom = new CharacterCustomization(this);
         try { if (this.charCustom.loadCharacter()) this.charCustom.applyCharacterToMesh?.(this.player?.mesh); } catch (e) { /* ignore */ } // v4.197: saved appearance was never restored at boot
+        // v4.411: swap the visible hero to the skinned walker (procedural
+        // mesh stays as the fallback and keeps the customization data).
+        tryUpgradePlayer(this.renderer, this.player).catch(() => {});
         this.goreSystem = new GoreSystem(this);
         this.sexualContent = new SexualContentSystem(this);
         this.singaporeRealism = new SingaporeRealismSystem(this);
@@ -1895,6 +1898,12 @@ export class SingaporeGame {
 
     animateStep(delta, renderFrame = true) {
         const _stepStart = (typeof performance !== 'undefined') ? performance.now() : 0; // v4.403: update/render split for the device report
+        // v4.411: one-shot limb repair - a boot path detaches the hero's
+        // arms/legs while keeping the references; re-attach after boot.
+        if (!this._limbsChecked) {
+            this._limbsChecked = true;
+            try { this.player?.ensureLimbs?.(); } catch (e) { /* ignore */ }
+        }
         const cappedDelta = Math.min(delta, 0.1) * (this._focusActive ? 0.35 : 1); // Cap delta (Focus slow-mo)
 
         // S61 (v2.99): spin authored landmark rotors (Ferris wheel, turbine).

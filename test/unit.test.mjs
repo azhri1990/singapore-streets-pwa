@@ -59,7 +59,7 @@ import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 import { DesktopControls } from '../src/controls/DesktopControls.js';
-import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor } from '../src/entities/CharacterController.js';
+import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor, walkerTimeScale } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: explicit 30Hz sequences + GTA7 60Hz default (v4.202)', () => {
   const s = { _simAcc: 0 };
@@ -1773,6 +1773,26 @@ test('frame cost split reports averages, not one hitch (v4.410)', () => {
   assert.deepEqual(frameCostStats([], []), { updateMs: 0, renderMs: 0 });
   assert.deepEqual(frameCostStats(undefined, undefined), { updateMs: 0, renderMs: 0 });
   assert.deepEqual(frameCostStats([1.04], [2.06]), { updateMs: 1, renderMs: 2.1 }, 'one decimal rounding');
+});
+
+test('walker time scale follows ground speed, clamped (v4.411)', () => {
+  assert.equal(walkerTimeScale(0), 0.6, 'idle floor');
+  assert.ok(Math.abs(walkerTimeScale(1.4) - 1.05) < 1e-9, 'walk pace');
+  assert.equal(walkerTimeScale(4), 1.8, 'run hits the cap');
+  assert.equal(walkerTimeScale(undefined), 0.6, 'garbage input is safe');
+});
+
+test('ensureLimbs re-attaches detached hero limbs (v4.411)', () => {
+  const cc = Object.create(CharacterController.prototype);
+  cc.mesh = new THREE.Group();
+  cc._armL = new THREE.Mesh(); cc._armR = new THREE.Mesh();
+  cc._legL = new THREE.Mesh(); cc._legR = new THREE.Mesh();
+  cc.mesh.add(cc._armL);
+  cc._armL.removeFromParent(); // simulate the boot detach
+  assert.equal(cc.ensureLimbs(), true);
+  assert.equal(cc._armL.parent, cc.mesh, 're-attached');
+  assert.equal(cc._armR.parent, cc.mesh, 'missing limb added too');
+  assert.equal(cc.ensureLimbs(), false, 'idempotent when already attached');
 });
 
 test('chase cam frame-rate independent at 60Hz sim (v4.220)', () => {
