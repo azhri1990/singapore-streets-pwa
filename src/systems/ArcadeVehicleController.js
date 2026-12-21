@@ -56,7 +56,7 @@ export function stepVehicleFor(st, input, cfg, dt) {
     forward = Math.max(-cfg.reverseMaxSpeed, Math.min(cfg.maxSpeed, forward));
     vx = nfx * forward + nrx * lateral;
     vz = nfz * forward + nrz * lateral;
-    return { x: st.x + vx * dt, z: st.z + vz * dt, heading, vx, vz };
+    return { x: st.x + vx * dt, z: st.z + vz * dt, heading, vx, vz, lateral }; // lateral = post-grip slide, for drift scoring
 }
 
 // v4.210 unflip mod: car is rolled if its world-up Y component collapses.
@@ -385,6 +385,8 @@ export class ArcadeVehicleController {
         const fx = -Math.sin(out.heading), fz = -Math.cos(out.heading);
         state.speed = out.vx * fx + out.vz * fz;
         state.distance = (state.distance || 0) + Math.hypot(out.vx, out.vz) * delta;
+        state.lateral = out.lateral || 0;
+        this.game?.driftSystem?.update(delta, { lateral: state.lateral, speed: Math.abs(state.speed) });
     }
 
     updateVisuals(vehicle, state, input, delta = 1 / 60) {

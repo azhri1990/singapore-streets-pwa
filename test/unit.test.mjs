@@ -34,6 +34,7 @@ import { CHEATS, CheatsSystem, cheatIdForCode, normalizeCheatCode } from '../src
 import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPosition, photoFileName, photoFilterCss, PHOTO_PITCH_LIMIT, PHOTO_MIN_DISTANCE, PHOTO_MAX_DISTANCE } from '../src/systems/PhotoModeSystem.js';
 import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../src/improvements/AIFeatures.js';
 import { WakeLockSystem, wakeLockSupported } from '../src/systems/WakeLockSystem.js';
+import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4464,6 +4465,29 @@ test('wake lock requests once, releases and survives denial', async () => {
   await sys.destroy();
   const denied = new WakeLockSystem({}, { wakeLock: { request: async () => { throw new Error('denied'); } } });
   assert.equal(await denied.request(), false, 'denied request is contained');
+});
+test('drift scoring builds a combo from slip and banks it after grace', () => {
+  assert.equal(driftIntensity(5, 3), 0, 'too slow');
+  assert.equal(driftIntensity(0.5, 30), 0, 'too little slip');
+  assert.equal(driftIntensity(5, 20), 2.5);
+  assert.equal(driftPoints(2, 0.5, 2), 20);
+  assert.equal(comboMultiplier(0), 1);
+  assert.equal(comboMultiplier(500), 1.5);
+  assert.equal(comboMultiplier(100000), 5);
+  const notes = [];
+  const sys = new DriftSystem({ player: {}, showNotification: (t) => notes.push(t), saveSystem: { save() {} } });
+  for (let i = 0; i < 60; i++) sys.update(1 / 60, { lateral: 5, speed: 20 });
+  assert.ok(sys.combo > 0, 'combo built while sliding');
+  for (let i = 0; i < 200; i++) sys.update(1 / 60, { lateral: 0, speed: 20 });
+  assert.equal(sys.combo, 0, 'combo banked after the grace period');
+  assert.ok(sys.best > 0);
+  assert.ok(sys.total >= sys.best);
+  assert.ok(notes.includes('💨 DRIFT BANKED'));
+  assert.deepEqual(sys.serialize(), { best: sys.best, total: sys.total });
+  const sys2 = new DriftSystem({});
+  assert.equal(sys2.restore({ best: 120, total: 400 }), true);
+  assert.equal(sys2.best, 120);
+  assert.equal(sys2.restore(null), false);
 });
 test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });
