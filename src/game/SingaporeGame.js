@@ -77,6 +77,7 @@ import { GymSystem } from '../systems/GymSystem.js';
 import { CarExportSystem } from '../systems/CarExportSystem.js';
 import { StadiumSystem } from '../systems/StadiumSystem.js';
 import { CheatsSystem } from '../systems/CheatsSystem.js';
+import { PhotoModeSystem } from '../systems/PhotoModeSystem.js';
 import { GTAStandardSystem } from '../systems/GTAStandardSystem.js';
 import { GTAExpansionSystem } from '../systems/GTAExpansionSystem.js';
 import { GTAVISystems } from '../systems/GTAVISystems.js';
@@ -339,6 +340,7 @@ export class SingaporeGame {
         this.carExportSystem = new CarExportSystem(this); // SA import/export list
         this.stadiumSystem = new StadiumSystem(this); // SA stadium events
         this.cheatsSystem = new CheatsSystem(this); // SA cheat list
+        this.photoModeSystem = new PhotoModeSystem(this); // free camera + capture
         this.graphicsUpgrade = new GraphicsUpgradeSystem(this);
         // Wire quality manager preset changes to graphics upgrade (volumetric fog, etc.)
         this.qualityManager.setPresetChangeCallback((preset) => {
@@ -2159,6 +2161,11 @@ export class SingaporeGame {
                 traffic: this.singaporeTraffic, // v4.195: signal phase for AI stop-at-red
                 streamedWorld: this.streamedWorld // v4.201: traffic building push-out
             });
+        }
+        
+        // Photo mode overrides the follow cam, so it runs last in the frame.
+        if (this.photoModeSystem) {
+            this.photoModeSystem.update();
         }
         
         // Update AI mission director

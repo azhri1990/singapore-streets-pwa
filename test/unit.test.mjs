@@ -31,6 +31,7 @@ import { GYM_EXERCISES, GYM_DEFAULT_STATS, bodyStatEffects, clampBodyStat, train
 import { CAR_EXPORT_LIST, CAR_EXPORT_BONUS, CarExportSystem, exportPoint, exportProgress, normalizeVehicleType, wantedItem } from '../src/systems/CarExportSystem.js';
 import { STADIUM_EVENTS, STADIUM_POINTS, StadiumSystem, circuitPoints, eventCircuit, eventPay, medalFor } from '../src/systems/StadiumSystem.js';
 import { CHEATS, CheatsSystem, cheatIdForCode, normalizeCheatCode } from '../src/systems/CheatsSystem.js';
+import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPosition, photoFileName, PHOTO_PITCH_LIMIT, PHOTO_MIN_DISTANCE, PHOTO_MAX_DISTANCE } from '../src/systems/PhotoModeSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4338,6 +4339,30 @@ test('blood bowl: survival pays and clears heat, leaving the ring fails', () => 
   sys.update(1);
   assert.equal(sys.active, null, 'leaving the ring fails');
   assert.equal(heat[heat.length - 1], 0);
+});
+test('photo mode orbits a clamped camera and captures the frame', () => {
+  assert.equal(clampPhotoPitch(9), PHOTO_PITCH_LIMIT);
+  assert.equal(clampPhotoPitch(-9), -PHOTO_PITCH_LIMIT);
+  assert.equal(clampPhotoPitch(NaN), 0);
+  assert.equal(clampPhotoDistance(0), PHOTO_MIN_DISTANCE);
+  assert.equal(clampPhotoDistance(999), PHOTO_MAX_DISTANCE);
+  const target = new THREE.Vector3(10, 0, -5);
+  const pos = photoCameraPosition(target, 0, 0, 9);
+  assert.ok(Math.abs(pos.x - target.x) < 1e-9);
+  assert.ok(Math.abs(pos.z - (target.z + 9)) < 1e-9, 'pitch 0 sits level on +z');
+  assert.ok(Math.abs(pos.y - 1.2) < 1e-9);
+  assert.equal(photoFileName('2026-12-22T10:00:00Z'), 'singapore-streets-2026-12-22T10-00-00Z.png');
+  const camera = { position: new THREE.Vector3(), lookAt(x, y, z) { this.look = [x, y, z]; } };
+  const renderer = { render() { this.rendered = true; }, domElement: { toDataURL: () => 'data:image/png;base64,abc' } };
+  const sys = new PhotoModeSystem({ camera, renderer, scene: {}, player: { position: target } });
+  assert.equal(sys.active, false);
+  assert.equal(sys.enter(), true);
+  sys.update();
+  assert.ok(camera.position.distanceTo(target) > 5, 'camera moved off the player');
+  assert.deepEqual(camera.look, [10, 1.2, -5]);
+  assert.equal(sys.capture(), 'data:image/png;base64,abc');
+  assert.equal(renderer.rendered, true, 'capture re-renders before reading the buffer');
+  assert.equal(sys.exit(), true);
 });
 test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });
