@@ -86,5 +86,14 @@ export function interpAngle(a, b, t) {
     return a + d * t;
 }
 
+// v4.410: average the per-frame update/render split over the same 300-frame
+// window as the frame samples. Reporting the last frame made a single 500 ms
+// hitch look like steady-state cost (updateMs larger than the average frame).
+export function frameCostStats(updateSamples, renderSamples) {
+    const avg = (a) => (Array.isArray(a) && a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+    const round = (v) => Math.round(v * 10) / 10;
+    return { updateMs: round(avg(updateSamples)), renderMs: round(avg(renderSamples)) };
+}
+
 // v4.167: GameLoop class removed — Fdx instantiated it but start() had
 // zero callers (SG runs its own rAF loop); pure helpers above are live.

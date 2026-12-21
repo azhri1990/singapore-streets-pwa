@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
-import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor } from '../src/core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor, frameCostStats } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
 import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
@@ -1763,6 +1763,16 @@ test('benchmark frame-stats snapshot survives info.reset (v4.220)', () => {
   const sg = readFileSync(new URL('../src/game/SingaporeGame.js', import.meta.url), 'utf8');
   assert.ok(sg.includes('_lastFrameStats'), 'snapshot stored in _renderFrame');
   assert.ok(sg.includes('if (!calls && this._lastFrameStats)'), 'getPerfStats falls back to snapshot between frames');
+});
+
+test('frame cost split reports averages, not one hitch (v4.410)', () => {
+  const hitchy = Array(299).fill(8).concat([140]);
+  const s = frameCostStats(hitchy, Array(300).fill(12));
+  assert.ok(s.updateMs < 9, `one 140ms hitch averaged away over 300 frames, got ${s.updateMs}`);
+  assert.equal(s.renderMs, 12);
+  assert.deepEqual(frameCostStats([], []), { updateMs: 0, renderMs: 0 });
+  assert.deepEqual(frameCostStats(undefined, undefined), { updateMs: 0, renderMs: 0 });
+  assert.deepEqual(frameCostStats([1.04], [2.06]), { updateMs: 1, renderMs: 2.1 }, 'one decimal rounding');
 });
 
 test('chase cam frame-rate independent at 60Hz sim (v4.220)', () => {

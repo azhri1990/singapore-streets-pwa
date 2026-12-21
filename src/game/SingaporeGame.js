@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { consumeFixedSteps, simAlpha, interpAngle, consumeCullGate } from '../core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle, consumeCullGate, frameCostStats } from '../core/GameLoop.js';
 import { isBuildingColliderBox } from '../systems/ChunkManager.js';
 import { RealisticGraphics } from '../systems/RealisticGraphics.js';
 import { QualityManager } from '../systems/QualityManager.js';
@@ -1821,6 +1821,15 @@ export class SingaporeGame {
             try { this.renderer.render(this.scene, this.camera); } catch (e2) { /* ignore */ }
         }
 
+        // v4.410: keep the per-frame cost split in the same 300-frame window
+        // as _frameSamples so the device report shows steady-state averages.
+        this._updateSamples = this._updateSamples || [];
+        this._renderSamples = this._renderSamples || [];
+        this._updateSamples.push(this._updateMs || 0);
+        this._renderSamples.push(this._renderMs || 0);
+        if (this._updateSamples.length > 300) this._updateSamples.shift();
+        if (this._renderSamples.length > 300) this._renderSamples.shift();
+
         // v4.95: frame samples + debug FPS now measured in animate() from
         // real elapsed time (was sim dt here — pinned at ~30fps).
     }
@@ -2168,6 +2177,7 @@ export class SingaporeGame {
         const avg = samples.length ? samples.reduce((a, b) => a + b, 0) / samples.length : 0;
         const at = (q) => samples.length ? samples[Math.min(samples.length - 1, Math.floor(samples.length * q))] : 0;
         const p50 = at(0.5), p95 = at(0.95), p99 = at(0.99);
+        const cost = frameCostStats(this._updateSamples, this._renderSamples); // v4.410: 300-frame averages
         const worstMs = samples.length ? samples[samples.length - 1] : 0;
         const hitchCount = samples.filter(s => s > 50).length;
         const worstN = Math.max(1, Math.floor(samples.length * 0.01));
@@ -2206,8 +2216,8 @@ export class SingaporeGame {
             streamedPending: this.streamedWorld?.streamedWorld?.chunkManager?.pendingCount?.() ?? '?', // v4.62: load-budget queue depth
             authoredColliders: this._authoredColliderCount ?? '?', // v4.72: static authored-building AABBs in grid
             autoResScale: this.graphicsUpgrade?._autoResScale ?? 1,
-            updateMs: Math.round((this._updateMs || 0) * 10) / 10, // v4.403: JS update vs GPU render split
-            renderMs: Math.round((this._renderMs || 0) * 10) / 10,
+            updateMs: cost.updateMs, // v4.410: JS update split, averaged (was last-frame snapshot)
+            renderMs: cost.renderMs, // v4.410: GPU/present split, averaged
             glRenderer: (() => { // v4.405: which GL backend the WebView actually uses
                 try {
                     const gl = this.renderer.getContext();
