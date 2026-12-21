@@ -75,6 +75,7 @@ import { ImpoundSystem } from '../systems/ImpoundSystem.js';
 import { GirlfriendsSystem } from '../systems/GirlfriendsSystem.js';
 import { GymSystem } from '../systems/GymSystem.js';
 import { CarExportSystem } from '../systems/CarExportSystem.js';
+import { StadiumSystem } from '../systems/StadiumSystem.js';
 import { GTAStandardSystem } from '../systems/GTAStandardSystem.js';
 import { GTAExpansionSystem } from '../systems/GTAExpansionSystem.js';
 import { GTAVISystems } from '../systems/GTAVISystems.js';
@@ -335,6 +336,7 @@ export class SingaporeGame {
         this.girlfriendsSystem = new GirlfriendsSystem(this); // v4.374 dating
         this.gymSystem = new GymSystem(this); // SA body stats: muscle/fat/stamina
         this.carExportSystem = new CarExportSystem(this); // SA import/export list
+        this.stadiumSystem = new StadiumSystem(this); // SA stadium events
         this.graphicsUpgrade = new GraphicsUpgradeSystem(this);
         // Wire quality manager preset changes to graphics upgrade (volumetric fog, etc.)
         this.qualityManager.setPresetChangeCallback((preset) => {
@@ -2048,6 +2050,10 @@ export class SingaporeGame {
 
         if (this.carExportSystem) {
             this.carExportSystem.update(cappedDelta);
+        }
+
+        if (this.stadiumSystem) {
+            this.stadiumSystem.update(cappedDelta);
         }
         
         if (this.govComms) {

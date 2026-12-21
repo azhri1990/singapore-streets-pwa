@@ -29,6 +29,7 @@ import { SaveSystem, migrateSave, SAVE_SCHEMA } from '../src/systems/SaveSystem.
 import { SIDE_JOBS, jobForVehicleType, sideJobLegSeconds, sideJobPay, sideJobPointAt, SideJobsSystem, SIDE_JOB_COMPLETION_BONUS } from '../src/systems/SideJobsSystem.js';
 import { GYM_EXERCISES, GYM_DEFAULT_STATS, bodyStatEffects, clampBodyStat, trainingGain, GymSystem } from '../src/systems/GymSystem.js';
 import { CAR_EXPORT_LIST, CAR_EXPORT_BONUS, CarExportSystem, exportPoint, exportProgress, normalizeVehicleType, wantedItem } from '../src/systems/CarExportSystem.js';
+import { STADIUM_EVENTS, STADIUM_POINTS, StadiumSystem, circuitPoints, eventCircuit, eventPay, medalFor } from '../src/systems/StadiumSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4274,6 +4275,49 @@ test('car export list pays per car, dedupes and restores', () => {
   assert.equal(sys3.restore({ delivered: ['tukTuk', 'bogus', 42] }), true);
   assert.deepEqual([...sys3.delivered], ['tukTuk']);
   assert.equal(sys3.restore(null), false);
+});
+test('stadium circuits are deterministic and medals pay by time', () => {
+  const oval = circuitPoints('oval', { x: 10, z: 20 }, 60, 6);
+  assert.deepEqual(circuitPoints('oval', { x: 10, z: 20 }, 60, 6), oval, 'deterministic');
+  assert.equal(oval.length, STADIUM_POINTS);
+  for (const pt of oval) assert.ok(Math.hypot(pt.x - 10, pt.z - 20) > 50, 'points sit on the ring');
+  assert.notDeepEqual(circuitPoints('figure8', { x: 0, z: 0 }, 55), circuitPoints('oval', { x: 0, z: 0 }, 55));
+  assert.equal(circuitPoints('zigzag', { x: 0, z: 0 }, 60).length, STADIUM_POINTS);
+  assert.equal(eventCircuit('eightTrack').length, STADIUM_POINTS);
+  assert.equal(eventCircuit('nope').length, 0);
+  assert.equal(medalFor('eightTrack', 50000), 'gold');
+  assert.equal(medalFor('eightTrack', 100000), 'silver');
+  assert.equal(medalFor('eightTrack', 200000), 'bronze');
+  assert.equal(medalFor('eightTrack', NaN), null);
+  assert.equal(eventPay('eightTrack', 50000), STADIUM_EVENTS.eightTrack.pay.gold);
+  assert.equal(eventPay('eightTrack', 999999999), 0);
+});
+test('stadium event runs laps, pays and persists bests', () => {
+  const player = {
+    isInVehicle: true,
+    currentVehicle: { userData: { type: 'Vehicle_sportsCar' }, position: { x: 0, z: 0 } },
+    position: { x: 0, z: 0 },
+    money: 0,
+  };
+  const sys = new StadiumSystem({ player, showNotification() {}, audioManager: {} });
+  assert.equal(sys.start('eightTrack'), true);
+  const pts = eventCircuit('eightTrack');
+  const total = pts.length * STADIUM_EVENTS.eightTrack.laps;
+  for (let i = 0; i < total; i++) {
+    const pt = pts[i % pts.length];
+    player.currentVehicle.position = { x: pt.x, z: pt.z };
+    sys.update(1);
+  }
+  assert.equal(sys.active, null, 'event finished');
+  assert.ok(sys.bests.eightTrack > 0);
+  assert.ok(player.money > 0);
+  assert.equal(sys.completed.has('eightTrack'), true);
+  player.currentVehicle.userData.type = 'garbageTruck';
+  assert.equal(sys.start('eightTrack'), false, 'wrong vehicle refused');
+  const sys2 = new StadiumSystem({ player, showNotification() {} });
+  sys2.restore({ bests: { eightTrack: 12345, bogus: 1 }, completed: ['kickstart', 'nope'] });
+  assert.deepEqual(sys2.bests, { eightTrack: 12345 });
+  assert.deepEqual([...sys2.completed], ['kickstart']);
 });
 
 test('Side job loop: enter taxi, run a fare, fail on exit, cooldown (v4.366)', () => {
