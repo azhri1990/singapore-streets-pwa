@@ -4320,6 +4320,25 @@ test('stadium event runs laps, pays and persists bests', () => {
   assert.deepEqual(sys2.bests, { eightTrack: 12345 });
   assert.deepEqual([...sys2.completed], ['kickstart']);
 });
+test('blood bowl: survival pays and clears heat, leaving the ring fails', () => {
+  const pos = new THREE.Vector3(70, 1, 20); // Kallang
+  const heat = [];
+  const player = { position: pos, isInVehicle: false, money: 0, health: 100, maxHealth: 100 };
+  const game = { player, showNotification() {}, wantedSystem: { setWanted: (n) => heat.push(n), clearWanted: () => heat.push(0) } };
+  const sys = new StadiumSystem(game);
+  assert.equal(sys.start('bloodBowl'), true);
+  assert.deepEqual(heat, [3], 'arena starts at 3 stars');
+  for (let i = 0; i < 90; i++) sys.update(1);
+  assert.equal(sys.active, null, 'survived to the end');
+  assert.equal(player.money, STADIUM_EVENTS.bloodBowl.pay);
+  assert.equal(heat[heat.length - 1], 0, 'heat cleared');
+  assert.equal(sys.completed.has('bloodBowl'), true);
+  assert.equal(sys.start('bloodBowl'), true);
+  pos.x += 100;
+  sys.update(1);
+  assert.equal(sys.active, null, 'leaving the ring fails');
+  assert.equal(heat[heat.length - 1], 0);
+});
 test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });
   assert.deepEqual(phaseAverages(), {});

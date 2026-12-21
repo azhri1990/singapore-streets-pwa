@@ -19,6 +19,7 @@ export const STADIUM_EVENTS = {
     eightTrack: { label: '🏁 8-Track', pattern: 'oval', radius: 60, laps: 2, vehicle: ['rallyCar', 'sportsCar', 'monsterTruck'], goldMs: 80000, silverMs: 130000, pay: { gold: 800, silver: 450, bronze: 200 } },
     kickstart: { label: '🏍️ Kickstart', pattern: 'figure8', radius: 55, laps: 2, vehicle: ['sportsBike', 'motorcycleCourier', 'sidecarBike'], goldMs: 85000, silverMs: 140000, pay: { gold: 900, silver: 500, bronze: 220 } },
     dirtTrack: { label: '🏎️ Dirt Track', pattern: 'zigzag', radius: 65, laps: 3, vehicle: ['rallyTruck', 'monsterTruck', 'duneBuggy'], goldMs: 95000, silverMs: 150000, pay: { gold: 1000, silver: 550, bronze: 250 } },
+    bloodBowl: { label: '🩸 Blood Bowl', combat: true, durationMs: 90000, radius: 32, pay: 1200 },
 };
 export const STADIUM_CHECKPOINT_RADIUS = 9;
 export const STADIUM_TIMEOUT_MS = 300000;
@@ -98,9 +99,19 @@ export class StadiumSystem {
         const a = this.active;
         if (!a) return;
         a.elapsed += dt;
-        if (a.elapsed * 1000 > STADIUM_TIMEOUT_MS) { this.fail('Timed out.'); return; }
         const p = this._player();
         if (!p) return;
+        if (a.combat) {
+            const center = stadiumPoint();
+            const out = center && p.position ? Math.hypot(p.position.x - center.x, p.position.z - center.z) : 0;
+            if (out > a.radius) { this.fail('You left the arena.'); return; }
+            const stars = a.elapsed >= 60 ? 5 : a.elapsed >= 30 ? 4 : 3;
+            if (stars !== this._stars) { this._stars = stars; this.game?.wantedSystem?.setWanted?.(stars); }
+            if (a.elapsed * 1000 >= a.durationMs) { this.finish(); return; }
+            this._renderHUD();
+            return;
+        }
+        if (a.elapsed * 1000 > STADIUM_TIMEOUT_MS) { this.fail('Timed out.'); return; }
         if (!p.isInVehicle) { this.fail('You left the vehicle.'); return; }
         const pos = p.currentVehicle?.position || p.position;
         if (!pos) return;
@@ -117,6 +128,18 @@ export class StadiumSystem {
         const ev = STADIUM_EVENTS[eventId];
         if (!ev || this.active) return false;
         const p = this._player();
+        const center = stadiumPoint();
+        if (ev.combat) {
+            if (!p) return false;
+            if (p.isInVehicle) { this._notify(ev.label, 'Step out of the vehicle first.'); return false; }
+            if (!center) return false;
+            if (p.position) { p.position.x = center.x; p.position.z = center.z; p.position.y = 1; }
+            this._stars = 3;
+            try { this.game?.wantedSystem?.setWanted?.(3); } catch (e) { /* ignore */ }
+            this.active = { id: eventId, label: ev.label, combat: true, radius: ev.radius, durationMs: ev.durationMs, elapsed: 0, points: [], laps: 0, stage: 0 };
+            this._notify(`${ev.label} STARTED`, `Survive ${Math.round(ev.durationMs / 1000)}s inside the Kallang ring. The heat rises every 30s.`);
+            return true;
+        }
         if (!p?.isInVehicle) { this._notify(ev.label, 'Enter a vehicle first.'); return false; }
         const type = normalizeVehicleType(p.currentVehicle?.userData?.type);
         if (!ev.vehicle.includes(type)) {
@@ -133,16 +156,21 @@ export class StadiumSystem {
     finish() {
         const a = this.active;
         if (!a) return null;
+        const ev = STADIUM_EVENTS[a.id] || {};
         const ms = Math.round(a.elapsed * 1000);
-        const medal = medalFor(a.id, ms);
-        const pay = eventPay(a.id, ms);
+        const medal = ev.combat ? 'survived' : medalFor(a.id, ms);
+        const pay = ev.combat ? (ev.pay || 0) : eventPay(a.id, ms);
         this.active = null;
         this.completed.add(a.id);
-        if (!this.bests[a.id] || ms < this.bests[a.id]) this.bests[a.id] = ms;
+        if (!ev.combat && (!this.bests[a.id] || ms < this.bests[a.id])) this.bests[a.id] = ms;
+        if (ev.combat) {
+            try { this.game?.wantedSystem?.clearWanted?.(); } catch (e) { /* ignore */ }
+            this._stars = 0;
+        }
         const p = this._player();
         if (p && pay) p.money = (p.money || 0) + pay;
         try { this.game?.audioManager?.playMissionComplete?.(); } catch (e) { /* ignore */ }
-        this._notify('🏟️ STADIUM FINISH', `${a.label} ${medal ? medal.toUpperCase() : 'finished'} in ${(ms / 1000).toFixed(1)}s — +SGD ${pay}. Best: ${(this.bests[a.id] / 1000).toFixed(1)}s.`);
+        this._notify('🏟️ STADIUM FINISH', `${a.label} ${medal ? String(medal).toUpperCase() : 'finished'} in ${(ms / 1000).toFixed(1)}s — +SGD ${pay}.` + (ev.combat ? '' : ` Best: ${(this.bests[a.id] / 1000).toFixed(1)}s.`));
         this._save();
         this._renderHUD(true);
         return { ms, medal, pay };
@@ -152,6 +180,10 @@ export class StadiumSystem {
         const a = this.active;
         if (!a) return;
         this.active = null;
+        if (STADIUM_EVENTS[a.id]?.combat) {
+            try { this.game?.wantedSystem?.clearWanted?.(); } catch (e) { /* ignore */ }
+            this._stars = 0;
+        }
         this._notify('❌ Stadium event ended', reason);
         this._renderHUD(true);
     }
@@ -200,7 +232,11 @@ export class StadiumSystem {
         }
         const lap = Math.min(a.laps, Math.floor(a.stage / a.points.length) + 1);
         this._fields.title.textContent = a.label;
-        this._fields.lap.textContent = `Lap ${lap}/${a.laps} · checkpoint ${(a.stage % a.points.length) + 1}/${a.points.length}`;
+        if (a.combat) {
+            this._fields.lap.textContent = `Survive ${Math.max(0, Math.ceil(a.durationMs / 1000 - a.elapsed))}s · ${this._stars || 3}★ heat`;
+        } else {
+            this._fields.lap.textContent = `Lap ${lap}/${a.laps} · checkpoint ${(a.stage % a.points.length) + 1}/${a.points.length}`;
+        }
         this._fields.time.textContent = `${(a.elapsed).toFixed(1)}s`;
     }
 }
