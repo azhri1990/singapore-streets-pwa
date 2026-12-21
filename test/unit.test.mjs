@@ -4210,6 +4210,10 @@ test('Side jobs: vehicle mapping, pay curve and deterministic routing (v4.366)',
   assert.equal(jobForVehicleType('motorcycleCourier')?.id, 'courier');
   assert.equal(jobForVehicleType('Vehicle_motorcycleCourier')?.id, 'courier');
   assert.equal(sideJobPay('courier', 2), 70);
+  assert.equal(jobForVehicleType('tankerTruck')?.id, 'trucking');
+  assert.equal(jobForVehicleType('cargoTruckLux')?.id, 'trucking');
+  assert.equal(jobForVehicleType('limousine')?.id, 'valet');
+  assert.equal(sideJobPay('trucking', 1), 80);
 });
 test('gym body stats clamp, diminish and drive run speed + health', () => {
   assert.equal(clampBodyStat(-5), 0);

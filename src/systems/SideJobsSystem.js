@@ -23,6 +23,8 @@ export const SIDE_JOBS = {
     bus: { vehicles: ['cityBus', 'doubleDecker'], label: 'Bus Route', icon: '🚌', basePay: 35, color: 0x3b82f6 },
     garbage: { vehicles: ['garbageTruck'], label: 'Garbage Run', icon: '🗑️', basePay: 45, color: 0x84cc16 },
     tow: { vehicles: ['towTruck', 'towTruckMini'], label: 'Tow Calls', icon: '🪝', basePay: 55, color: 0xf97316 },
+    trucking: { vehicles: ['tankerTruck', 'cargoTruckLux'], label: 'Trucking Hauls', icon: '🚚', basePay: 80, color: 0xf59e0b },
+    valet: { vehicles: ['limousine', 'limoVan'], label: 'Valet Service', icon: '🛎️', basePay: 50, color: 0xa855f7 },
 };
 
 export const SIDE_JOB_PICKUP_RADIUS = 5;
