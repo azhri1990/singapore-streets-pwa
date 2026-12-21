@@ -27,6 +27,7 @@ import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem, migrateSave, SAVE_SCHEMA } from '../src/systems/SaveSystem.js';
 import { SIDE_JOBS, jobForVehicleType, sideJobLegSeconds, sideJobPay, sideJobPointAt, SideJobsSystem, SIDE_JOB_COMPLETION_BONUS } from '../src/systems/SideJobsSystem.js';
+import { GYM_EXERCISES, GYM_DEFAULT_STATS, bodyStatEffects, clampBodyStat, trainingGain, GymSystem } from '../src/systems/GymSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4208,6 +4209,40 @@ test('Side jobs: vehicle mapping, pay curve and deterministic routing (v4.366)',
   assert.equal(jobForVehicleType('motorcycleCourier')?.id, 'courier');
   assert.equal(jobForVehicleType('Vehicle_motorcycleCourier')?.id, 'courier');
   assert.equal(sideJobPay('courier', 2), 70);
+});
+test('gym body stats clamp, diminish and drive run speed + health', () => {
+  assert.equal(clampBodyStat(-5), 0);
+  assert.equal(clampBodyStat(150), 100);
+  assert.equal(clampBodyStat(NaN), 0);
+  assert.ok(trainingGain(4, 0) >= trainingGain(4, 90), 'diminishing returns');
+  assert.ok(trainingGain(4, 99) >= 1, 'a session always gains at least 1');
+  assert.equal(trainingGain(0, 10), 0);
+  const weak = bodyStatEffects({ muscle: 0, fat: 0, stamina: 0 });
+  const strong = bodyStatEffects({ muscle: 100, fat: 0, stamina: 100 });
+  assert.ok(strong.runMultiplier > weak.runMultiplier);
+  assert.ok(strong.maxHealthBonus > weak.maxHealthBonus);
+  assert.ok(bodyStatEffects({ muscle: 0, fat: 100, stamina: 0 }).runMultiplier < 1, 'fat slows you down');
+});
+test('gym training raises the stat, blocks on cooldown and restore clamps', () => {
+  const player = { runSpeed: 9, maxHealth: 100 };
+  const sys = new GymSystem({ player });
+  assert.equal(sys.ready('weights'), true);
+  const res = sys.train('weights');
+  assert.equal(res.stat, 'muscle');
+  assert.ok(res.after > res.before);
+  assert.equal(sys.train('weights'), null, 'cooldown blocks');
+  assert.ok(sys.cooldownLeft('weights') > 0);
+  sys.update(GYM_EXERCISES.weights.cooldown);
+  assert.equal(sys.ready('weights'), true);
+  assert.ok(player.maxHealth > 100, 'muscle raises max health');
+  assert.ok(player.runSpeed >= 9, 'run speed never drops below base');
+  const snap = sys.serialize();
+  assert.ok(snap.stats.muscle > GYM_DEFAULT_STATS.muscle);
+  const sys2 = new GymSystem({ player: { runSpeed: 9, maxHealth: 100 } });
+  sys2.restore({ stats: { muscle: 1e6, fat: -50 }, totalSessions: 2.9 });
+  assert.equal(sys2.stats.muscle, 100, 'restore clamps');
+  assert.equal(sys2.stats.fat, 0);
+  assert.equal(sys2.totalSessions, 2);
 });
 
 test('Side job loop: enter taxi, run a fare, fail on exit, cooldown (v4.366)', () => {

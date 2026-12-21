@@ -102,6 +102,7 @@ export class SaveSystem {
                 gtaExpansion: this.game.gtaExpansion?.serialize?.() || null,
                 impound: this.game.impoundSystem?.serialize?.() || null,
                 girlfriends: this.game.girlfriendsSystem?.serialize?.() || null,
+                gym: this.game.gymSystem?.serialize?.() || null,
                 classicLighting: this.game.graphicsUpgrade?.classicLighting ?? null,
             },
             settings: {
@@ -168,6 +169,7 @@ export class SaveSystem {
                 if (saveData.combat) this.game.combatSystem?.restoreAmmo?.(saveData.combat);
                 if (saveData.systems?.impound) this.game.impoundSystem?.restore?.(saveData.systems.impound);
                 if (saveData.systems?.girlfriends) this.game.girlfriendsSystem?.restore?.(saveData.systems.girlfriends);
+                if (saveData.systems?.gym) this.game.gymSystem?.restore?.(saveData.systems.gym);
             } catch (e) { console.warn('Slice-2 restore failed:', e); }
 
             // Restore extended systems (profile/bank/weapons/graphics mode)
