@@ -28,6 +28,7 @@ import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem, migrateSave, SAVE_SCHEMA } from '../src/systems/SaveSystem.js';
 import { SIDE_JOBS, jobForVehicleType, sideJobLegSeconds, sideJobPay, sideJobPointAt, SideJobsSystem, SIDE_JOB_COMPLETION_BONUS } from '../src/systems/SideJobsSystem.js';
 import { GYM_EXERCISES, GYM_DEFAULT_STATS, bodyStatEffects, clampBodyStat, trainingGain, GymSystem } from '../src/systems/GymSystem.js';
+import { CAR_EXPORT_LIST, CAR_EXPORT_BONUS, CarExportSystem, exportPoint, exportProgress, normalizeVehicleType, wantedItem } from '../src/systems/CarExportSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4243,6 +4244,32 @@ test('gym training raises the stat, blocks on cooldown and restore clamps', () =
   assert.equal(sys2.stats.muscle, 100, 'restore clamps');
   assert.equal(sys2.stats.fat, 0);
   assert.equal(sys2.totalSessions, 2);
+});
+test('car export list pays per car, dedupes and restores', () => {
+  assert.equal(normalizeVehicleType('Vehicle_sportsCar'), 'sportsCar');
+  assert.equal(wantedItem('Vehicle_sportsCar', new Set())?.pay, 1300);
+  assert.equal(wantedItem('nope', new Set()), null);
+  const point = exportPoint();
+  assert.equal(point.name, 'Jurong Export Yard');
+  assert.ok(Number.isFinite(point.x) && Number.isFinite(point.z));
+  const player = { money: 0 };
+  const game = { player, scene: { add() {}, remove() {} }, showNotification() {} };
+  const sys = new CarExportSystem(game);
+  const first = sys.deliver('sportsCar');
+  assert.equal(first.pay, 1300);
+  assert.equal(player.money, 1300);
+  assert.equal(sys.deliver('sportsCar'), null, 'shipped cars leave the list');
+  assert.equal(sys.deliver('nope'), null);
+  assert.equal(exportProgress(sys.delivered).done, 1);
+  const sys2 = new CarExportSystem({ player: { money: 0 }, scene: { add() {} } });
+  for (const item of CAR_EXPORT_LIST) sys2.deliver(item.type);
+  const totalPay = CAR_EXPORT_LIST.reduce((sum, i) => sum + i.pay, 0);
+  assert.equal(sys2.game.player.money, totalPay + CAR_EXPORT_BONUS, 'completion pays the list bonus');
+  assert.equal(exportProgress(sys2.delivered).complete, true);
+  const sys3 = new CarExportSystem(game);
+  assert.equal(sys3.restore({ delivered: ['tukTuk', 'bogus', 42] }), true);
+  assert.deepEqual([...sys3.delivered], ['tukTuk']);
+  assert.equal(sys3.restore(null), false);
 });
 
 test('Side job loop: enter taxi, run a fare, fail on exit, cooldown (v4.366)', () => {

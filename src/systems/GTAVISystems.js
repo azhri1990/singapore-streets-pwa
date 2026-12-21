@@ -10,6 +10,7 @@ import { SingaporeCurrentState } from './SingaporeCurrentState.js'; // v4.255 ve
 import { GIRLFRIENDS, DATE_ACTIONS, AFFECTION_MAX, tierFor, actionGain } from './GirlfriendsSystem.js'; // v4.374 dating
 import { SIDE_JOBS } from './SideJobsSystem.js'; // v4.382 activities index
 import { GYM_EXERCISES } from './GymSystem.js'; // SA body stats
+import { exportProgress } from './CarExportSystem.js'; // SA import/export list
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -2546,9 +2547,12 @@ export class GTAVISystems {
             const cd = gym ? gym.cooldownLeft(id) : 0;
             return `<button data-gym="${id}"${cd > 0 ? ' disabled' : ''}>${ex.label}${cd > 0 ? ` (${Math.ceil(cd)}s)` : ''}</button>`;
         }).join(' ');
+        const exp = this.game.carExportSystem;
+        const expProg = exp ? exportProgress(exp.delivered) : null;
         const body = `<div style="margin-bottom:10px"><b>🚗 Vehicle side jobs</b> - get into the matching vehicle:<br>${jobs}</div>
             <div style="margin-bottom:10px"><b>${schoolRows}</b><br><span style="color:#9fb2c8">Start markers glow in the city; see the Missions list.</span></div>
             <div style="margin-bottom:10px"><b>🏋️ Fitness Corner</b> - ${gymStats}<br>${gymRows}</div>
+            <div style="margin-bottom:10px"><b>📦 Jurong Export Yard</b> - ${expProg ? `${expProg.done}/${expProg.total} vehicles shipped (${expProg.pct}%)` : 'closed'}<br><span style="color:#9fb2c8">Drive a wanted car into the yard ring; pay per car + list bonus.</span></div>
             <div style="margin-bottom:10px"><b>🏇 Turf Club SG</b> - bet on six runners<br><b>🏠 HDB Unit</b> - night burglary (noise meter)<br><b>💘 Dates</b> - three girlfriends, tiered rewards</div>
             <div style="margin-bottom:10px"><b>🚀 Jetpack</b> - beside the helipad; hold jump to fly<br><b>🔩 Hydraulics</b> - lowriders: press H or the pad button<br><b>🚔 Impound</b> - busted while driving? Your ride waits at the police lot.</div>
             <div style="margin-bottom:10px"><b>🌺🦪🧲📸 Collectibles</b> - orchids, oysters, horseshoes, snapshots</div>
