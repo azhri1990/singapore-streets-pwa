@@ -32,6 +32,7 @@ import { CAR_EXPORT_LIST, CAR_EXPORT_BONUS, CarExportSystem, exportPoint, export
 import { STADIUM_EVENTS, STADIUM_POINTS, StadiumSystem, circuitPoints, eventCircuit, eventPay, medalFor } from '../src/systems/StadiumSystem.js';
 import { CHEATS, CheatsSystem, cheatIdForCode, normalizeCheatCode } from '../src/systems/CheatsSystem.js';
 import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPosition, photoFileName, PHOTO_PITCH_LIMIT, PHOTO_MIN_DISTANCE, PHOTO_MAX_DISTANCE } from '../src/systems/PhotoModeSystem.js';
+import { trafficBehaviorKey } from '../src/improvements/AIFeatures.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4363,6 +4364,14 @@ test('photo mode orbits a clamped camera and captures the frame', () => {
   assert.equal(sys.capture(), 'data:image/png;base64,abc');
   assert.equal(renderer.rendered, true, 'capture re-renders before reading the buffer');
   assert.equal(sys.exit(), true);
+});
+test('traffic behavior keys normalize vehicle types', () => {
+  assert.equal(trafficBehaviorKey('singaporeTaxi'), 'taxi');
+  assert.equal(trafficBehaviorKey('Vehicle_policeVan'), 'police');
+  assert.equal(trafficBehaviorKey('cityBus'), 'bus');
+  assert.equal(trafficBehaviorKey('grabCar'), 'grab');
+  assert.equal(trafficBehaviorKey('sportsCar'), 'private');
+  assert.equal(trafficBehaviorKey(undefined), 'private');
 });
 test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });

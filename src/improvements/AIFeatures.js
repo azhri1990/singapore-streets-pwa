@@ -273,6 +273,16 @@ import { erpRateFor } from '../core/GameLoop.js';
 // v4.224 light sub-mesh distance culling (draw-call census: ~1400 light meshes scene-wide)
 const LIGHT_MESH_NAMES = new Set(['TailLight', 'ReverseLight', 'IndicatorL', 'IndicatorR', 'RoofLightL', 'RoofLightR']);
 
+/** Behavior bucket for a vehicle type (pure; cached per vehicle below). */
+export function trafficBehaviorKey(type) {
+    const t = String(type || 'private').toLowerCase();
+    if (t.includes('taxi')) return 'taxi';
+    if (t.includes('police')) return 'police';
+    if (t.includes('bus')) return 'bus';
+    if (t.includes('grab')) return 'grab';
+    return 'private';
+}
+
 const VEHICLE_BEHAVIORS = {
     'taxi': { aggressive: 0.7, laneChange: 0.8, speedLimit: 1.1 },
     'bus': { aggressive: 0.3, laneChange: 0.2, speedLimit: 0.9 },
@@ -295,15 +305,17 @@ export class AITrafficSystem {
     update(delta, gameState) {
         // Update ERP rates based on time
         this.updateERPRates();
-        
+        // Hoisted per-frame invariant: cull radius depends on the preset only.
+        this._visR = trafficVisibleRadius(gameState?.qualityManager?.preset?.lodDistance);
+
         // Process each AI vehicle
-        this.vehicles.forEach(vehicle => {
-            this.updateVehicleAI(vehicle, delta, gameState);
-        });
+        for (const vehicle of this.vehicles) this.updateVehicleAI(vehicle, delta, gameState);
     }
 
     updateERPRates() {
         const hour = new Date().getHours();
+        if (hour === this._erpHour) return; // rates only change with the hour
+        this._erpHour = hour;
         this.erpZones.forEach(zone => {
             // Peak hours: 7-9am, 5-8pm
             zone.active = (hour >= 7 && hour < 9) || (hour >= 17 && hour < 20);
@@ -317,12 +329,12 @@ export class AITrafficSystem {
         // Vehicles pushed by SingaporeGame are plain objects ({...userData, mesh})
         // without changeLane()/distanceToZone() methods — normalise the type key
         // (e.g. 'singaporeTaxi' -> 'taxi') instead of assuming class instances.
-        const rawType = String(vehicle.type || 'private').toLowerCase();
-        const typeKey = rawType.includes('taxi') ? 'taxi'
-            : rawType.includes('police') ? 'police'
-            : rawType.includes('bus') ? 'bus'
-            : rawType.includes('grab') ? 'grab' : 'private';
-        const behavior = VEHICLE_BEHAVIORS[typeKey] || VEHICLE_BEHAVIORS.private;
+        let behavior = vehicle._behavior;
+        if (!behavior || vehicle._behaviorType !== vehicle.type) {
+            vehicle._behaviorType = vehicle.type;
+            behavior = VEHICLE_BEHAVIORS[trafficBehaviorKey(vehicle.type)] || VEHICLE_BEHAVIORS.private;
+            vehicle._behavior = behavior;
+        }
 
         // Apply behavior (+ rush-hour flow by time of day, v2.48)
         vehicle.targetSpeed = (vehicle.maxSpeed || 20) * behavior.speedLimit * trafficFlowFactor(gameState?.time);
@@ -340,15 +352,15 @@ export class AITrafficSystem {
             try {
                 const pp0 = gameState?.player?.currentVehicle?.position || gameState?.player?.position;
                 if (pp0) {
-                    const visR = trafficVisibleRadius(gameState?.qualityManager?.preset?.lodDistance);
-                    _hidden = Math.hypot(pp0.x - mesh.position.x, pp0.z - mesh.position.z) >= visR;
+                    const visR = this._visR ?? trafficVisibleRadius(gameState?.qualityManager?.preset?.lodDistance);
+                    _hidden = Math.sqrt((pp0.x - mesh.position.x) ** 2 + (pp0.z - mesh.position.z) ** 2) >= visR;
                     mesh.visible = !_hidden;
                 }
             } catch (e) { /* ignore */ }
             const target = vehicle.route[vehicle.routeIdx || 0];
             const dx = target.x - mesh.position.x;
             const dz = target.z - mesh.position.z;
-            const dist = Math.hypot(dx, dz);
+            const dist = Math.sqrt(dx * dx + dz * dz);
             if (dist < 3) {
                 vehicle.routeIdx = ((vehicle.routeIdx || 0) + 1) % vehicle.route.length;
                 vehicle._speed = 0; vehicle._vx = 0; vehicle._vz = 0; // v4.199 impact queries read these
@@ -438,7 +450,7 @@ export class AITrafficSystem {
                     const pl = gameState?.player;
                     const pp = pl?.currentVehicle?.position || pl?.position;
                     if (pp && vehicle._honkCd <= 0) {
-                        const pd = Math.hypot(pp.x - mesh.position.x, pp.z - mesh.position.z);
+                        const pd = Math.sqrt((pp.x - mesh.position.x) ** 2 + (pp.z - mesh.position.z) ** 2);
                         const ahead = pd > 0.01 ? ((pp.x - mesh.position.x) * dx + (pp.z - mesh.position.z) * dz) / (pd * dist) : 0;
                         const pSpeed = pl?.currentVehicle?.userData?.drive?.speed ?? pl?.currentVehicle?.userData?.speed ?? Math.abs(pl?.velocity?.length?.() ?? 0);
                         if (honkDecision(pd, pSpeed, ahead) && Math.random() < 0.5) {
@@ -450,7 +462,7 @@ export class AITrafficSystem {
                 // v4.224 toggle vehicle light sub-meshes by player distance (state-cached)
                 try {
                     const ppL = gameState?.player?.currentVehicle?.position || gameState?.player?.position;
-                    const pdL = ppL ? Math.hypot(ppL.x - mesh.position.x, ppL.z - mesh.position.z) : 999;
+                    const pdL = ppL ? Math.sqrt((ppL.x - mesh.position.x) ** 2 + (ppL.z - mesh.position.z) ** 2) : 999;
                     const visL = pdL < 120;
                     if (vehicle._lightsVisible !== visL) {
                         vehicle._lightsVisible = visL;
