@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { consumeFixedSteps, simAlpha, interpAngle, consumeCullGate, frameCostStats } from '../core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle, consumeCullGate, frameCostStats, phaseAverages } from '../core/GameLoop.js';
 import { isBuildingColliderBox } from '../systems/ChunkManager.js';
 import { RealisticGraphics } from '../systems/RealisticGraphics.js';
 import { QualityManager } from '../systems/QualityManager.js';
@@ -1655,6 +1655,10 @@ export class SingaporeGame {
     }
 
     animate() {
+        // Per-subsystem profiling is opt-in (?perfbreakdown=1 in the URL) so a
+        // device report can name the hot subsystem without costing normal runs.
+        if (this.debugBreakdown === undefined) this.debugBreakdown = typeof location !== 'undefined' && /[?&]perfbreakdown=1/.test(location.search || '');
+        if (this.debugBreakdown && !this._instrumented) this.setPerfBreakdown(true);
         if (this.destroyed) return;
         this.animationFrameId = requestAnimationFrame(this._boundAnimate);
         if (this._paused) { this.lastFrameTime = performance.now(); return; }
@@ -2198,6 +2202,34 @@ export class SingaporeGame {
         }
     }
 
+    // ?perfbreakdown=1: wrap update() of the named systems once so
+    // getPerfStats().breakdown reports per-subsystem cost. Names that are not
+    // live systems are skipped, so the list can outlive renames.
+    setPerfBreakdown(on) {
+        this.debugBreakdown = !!on;
+        if (!this.debugBreakdown || this._instrumented) return;
+        this._instrumented = true;
+        this._phaseSamples = this._phaseSamples || {};
+        const names = ['vehicleFuelSystem', 'sideJobsSystem', 'impoundSystem', 'missionSystem', 'wantedSystem', 'foodSystem', 'combatSystem', 'jobsSystem', 'gangSystem', 'goreSystem', 'aiTrafficSystem', 'phoneSystem', 'chunkManager', 'npcLivingWorldSystem', 'streamedWorldIntegration', 'vehicleManager'];
+        for (const name of names) {
+            const sys = this[name];
+            if (!sys || typeof sys.update !== 'function') continue;
+            const original = sys.update.bind(sys);
+            const samples = this._phaseSamples;
+            sys.update = function (...args) {
+                const t0 = (typeof performance !== 'undefined') ? performance.now() : 0;
+                try { return original(...args); }
+                finally {
+                    if (t0) {
+                        const arr = samples[name] || (samples[name] = []);
+                        arr.push(performance.now() - t0);
+                        if (arr.length > 300) arr.shift();
+                    }
+                }
+            };
+        }
+    }
+
     // Benchmark stats for the phone Graphics app (avg/p50/p95/p99 + 1% low over last ~300 frames, v4.192)
     getPerfStats() {
         const samples = [...(this._frameSamples || [])].sort((a, b) => a - b);
@@ -2246,6 +2278,7 @@ export class SingaporeGame {
             autoResScale: this.graphicsUpgrade?._autoResScale ?? 1,
             updateMs: cost.updateMs, // v4.410: JS update split, averaged (was last-frame snapshot)
             renderMs: cost.renderMs, // v4.410: GPU/present split, averaged
+            ...(this.debugBreakdown ? { breakdown: phaseAverages(this._phaseSamples) } : {}), // ?perfbreakdown=1: per-subsystem update cost
             glRenderer: (() => { // v4.405: which GL backend the WebView actually uses
                 try {
                     const gl = this.renderer.getContext();

@@ -97,5 +97,18 @@ export function frameCostStats(updateSamples, renderSamples) {
     return { updateMs: round(avg(updateSamples)), renderMs: round(avg(renderSamples)) };
 }
 
+// Per-subsystem update cost: average each named phase over its own window so a
+// single hitch cannot pose as steady-state cost. Empty/unknown phases drop out.
+export function phaseAverages(phaseSamples = {}) {
+    const round = (v) => Math.round(v * 10) / 10;
+    const out = {};
+    for (const [name, arr] of Object.entries(phaseSamples || {})) {
+        if (!Array.isArray(arr) || !arr.length) continue;
+        const sum = arr.reduce((x, y) => x + (Number.isFinite(y) ? y : 0), 0);
+        out[name] = round(sum / arr.length);
+    }
+    return out;
+}
+
 // v4.167: GameLoop class removed — Fdx instantiated it but start() had
 // zero callers (SG runs its own rAF loop); pure helpers above are live.

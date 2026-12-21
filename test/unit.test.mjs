@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
-import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor, frameCostStats } from '../src/core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor, frameCostStats, phaseAverages } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
 import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
@@ -4318,6 +4318,11 @@ test('stadium event runs laps, pays and persists bests', () => {
   sys2.restore({ bests: { eightTrack: 12345, bogus: 1 }, completed: ['kickstart', 'nope'] });
   assert.deepEqual(sys2.bests, { eightTrack: 12345 });
   assert.deepEqual([...sys2.completed], ['kickstart']);
+});
+test('phase averages drop empty phases and survive non-finite samples', () => {
+  assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });
+  assert.deepEqual(phaseAverages(), {});
+  assert.deepEqual(phaseAverages({ only: [Infinity, 1] }), { only: 0.5 });
 });
 
 test('Side job loop: enter taxi, run a fare, fail on exit, cooldown (v4.366)', () => {
