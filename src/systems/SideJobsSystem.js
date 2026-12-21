@@ -19,6 +19,7 @@ export const SIDE_JOBS = {
     paramedic: { vehicles: ['singaporeAmbulance'], label: 'Paramedic Calls', icon: '🚑', basePay: 60, color: 0xef4444 },
     firefighter: { vehicles: ['fireTruck', 'fireTruckMini'], label: 'Fire Calls', icon: '🚒', basePay: 70, color: 0xf97316 },
     pizza: { vehicles: ['scooter'], label: 'Pizza Delivery', icon: '🍕', basePay: 30, color: 0x22c55e },
+    courier: { vehicles: ['motorcycleCourier'], label: 'Courier Runs', icon: '📦', basePay: 35, color: 0x0ea5e9 },
     bus: { vehicles: ['cityBus', 'doubleDecker'], label: 'Bus Route', icon: '🚌', basePay: 35, color: 0x3b82f6 },
     garbage: { vehicles: ['garbageTruck'], label: 'Garbage Run', icon: '🗑️', basePay: 45, color: 0x84cc16 },
     tow: { vehicles: ['towTruck', 'towTruckMini'], label: 'Tow Calls', icon: '🪝', basePay: 55, color: 0xf97316 },

@@ -4204,6 +4204,10 @@ test('Side jobs: vehicle mapping, pay curve and deterministic routing (v4.366)',
   const a = sideJobPointAt(0);
   assert.deepEqual(sideJobPointAt(0), a, 'same index, same point');
   assert.notDeepEqual(sideJobPointAt(0, a), a, 'skips the from point');
+  // Courier runs ride the spawnable motorcycleCourier (SA-style delivery job).
+  assert.equal(jobForVehicleType('motorcycleCourier')?.id, 'courier');
+  assert.equal(jobForVehicleType('Vehicle_motorcycleCourier')?.id, 'courier');
+  assert.equal(sideJobPay('courier', 2), 70);
 });
 
 test('Side job loop: enter taxi, run a fare, fail on exit, cooldown (v4.366)', () => {
