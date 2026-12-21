@@ -41,6 +41,7 @@ import { MobileGTAControls } from '../src/improvements/MobileGTAControls.js';
 import { pickAutoAimTarget, CombatSystem } from '../src/combat/CombatSystem.js';
 import { AITrafficSystem, trafficVisibleRadius } from '../src/improvements/AIFeatures.js'; // v4.352 traffic visibility test
 import { SingaporeJobsSystem } from '../src/systems/SingaporeJobsSystem.js'; // v4.355 serialization test
+import { SingaporeGangSystem } from '../src/systems/SingaporeGangSystem.js'; // v4.412 merged gang limbs
 import { VoiceSynthesizer } from '../src/improvements/VoiceSynthesizer.js'; // v4.357 voice queue test
 import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTrafficSystem.js';
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
@@ -1793,6 +1794,19 @@ test('ensureLimbs re-attaches detached hero limbs (v4.411)', () => {
   assert.equal(cc._armL.parent, cc.mesh, 're-attached');
   assert.equal(cc._armR.parent, cc.mesh, 'missing limb added too');
   assert.equal(cc.ensureLimbs(), false, 'idempotent when already attached');
+});
+
+test('gang member limbs merged into the body mesh (v4.412)', () => {
+  const gs = Object.create(SingaporeGangSystem.prototype);
+  const gang = { color: 0x336699, tagColor: 0xff0000 };
+  const member = gs.createGangMember('test', gang);
+  assert.equal(member.children.length, 4, 'body, head, bandana, tag - no extra draw calls');
+  const body = member.children[0];
+  const plain = new THREE.CapsuleGeometry(0.3, 1.2, 8, 16);
+  assert.ok(body.geometry.attributes.position.count > plain.attributes.position.count,
+    'arms merged into the body geometry');
+  assert.equal(body.material.color.getHex(), 0x336699, 'gang color preserved');
+  assert.equal(member.userData.type, 'gang_member');
 });
 
 test('chase cam frame-rate independent at 60Hz sim (v4.220)', () => {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; // v4.412 merged gang limbs
 /**
  * Singapore Gang System Manager
  * Manages gang territories, graffiti, hangouts, and interactions
@@ -81,14 +82,22 @@ export class SingaporeGangSystem {
     createGangMember(gangName, gang) {
         const group = new THREE.Group();
         
-        // Body
+        // Body + merged arms: reads as a human silhouette while staying a
+        // single mesh (one draw call on a render-bound phone).
         const bodyGeo = new THREE.CapsuleGeometry(0.3, 1.2, 8, 16);
         const bodyMat = new THREE.MeshStandardMaterial({ 
             color: gang.color, 
             roughness: 0.8, 
             metalness: 0.1 
         });
-        const body = new THREE.Mesh(bodyGeo, bodyMat);
+        const limbGeos = [bodyGeo];
+        for (const sx of [-1, 1]) {
+            const arm = new THREE.CapsuleGeometry(0.08, 0.55, 4, 8);
+            arm.rotateZ(sx * 0.18);
+            arm.translate(sx * 0.36, 0.05, 0);
+            limbGeos.push(arm);
+        }
+        const body = new THREE.Mesh(mergeGeometries(limbGeos, false) || bodyGeo, bodyMat);
         body.position.y = 0.9;
         body.castShadow = true;
         body.receiveShadow = true;
