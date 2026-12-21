@@ -36,6 +36,10 @@
             --ss-money: #9fe8b1;
             --ss-amber: #f2c94c;
             --ss-health: #e5484d;
+            --ss-accent-ink: #06121f;
+            --ss-amber-dim: rgba(242, 201, 76, 0.12);
+            --ss-money-dim: rgba(159, 232, 177, 0.12);
+            --ss-night-rail: linear-gradient(180deg, #c9eaff 0%, #8fd0ff 100%);
             --ss-font: Arial, Helvetica, sans-serif;
         }
 
@@ -57,7 +61,9 @@
         }
 
         button { font-family: inherit; }
-        button:focus-visible {
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible {
             outline: 2px solid var(--ss-accent);
             outline-offset: 2px;
         }
@@ -132,11 +138,12 @@
 
         .loading-bar {
             width: min(480px, 84vw);
-            height: 4px;
-            background: rgba(255, 255, 255, 0.14);
-            border-radius: 2px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.10);
+            border-radius: 3px;
             overflow: hidden;
             margin-bottom: 18px;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
         }
 
         .loading-progress {
@@ -161,8 +168,9 @@
             width: min(340px, 100%);
             padding: 20px;
             text-align: center;
-            background: var(--ss-panel);
+            background: linear-gradient(180deg, rgba(18, 30, 46, 0.92) 0%, rgba(6, 12, 20, 0.88) 100%);
             border: 1px solid var(--ss-line);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
             border-top: 3px solid var(--ss-red);
             border-radius: 10px;
         }
@@ -197,7 +205,7 @@
             font-weight: 800;
             letter-spacing: 0.04em;
             cursor: pointer;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 3px 10px rgba(0, 0, 0, 0.35);
             transition: transform 0.12s ease, filter 0.12s ease;
         }
         @media (hover: hover) {
@@ -431,12 +439,13 @@
         }
 
         .hud-item {
-            background: var(--ss-panel-soft);
+            background: linear-gradient(180deg, rgba(16, 26, 40, 0.82) 0%, rgba(10, 18, 28, 0.78) 100%);
             padding: 8px 12px;
             margin-bottom: 8px;
             border-radius: 6px;
             border: 1px solid var(--ss-line);
             border-left: 3px solid var(--ss-accent);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
             font-size: 14px;
             font-variant-numeric: tabular-nums;
         }
@@ -447,9 +456,36 @@
            rules add the states inline styles cannot express
            (hover/focus) and the coarse-pointer layout lifts.
            ============================================================ */
-        .ss-panel { overscroll-behavior: contain; }
+        .ss-panel { overscroll-behavior: contain; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+        .ss-panel button { transition: filter 0.12s ease, transform 0.12s ease; }
         .ss-panel button:hover { filter: brightness(1.18); }
-        .ss-panel button:active { filter: brightness(0.92); }
+        .ss-panel button:active { filter: brightness(0.92); transform: scale(0.98); }
+        .ss-panel input[type="range"],
+        .sg-phone-panel input[type="range"] { accent-color: var(--ss-accent); min-height: 44px; cursor: pointer; }
+        .ss-panel input[type="checkbox"],
+        .ss-panel input[type="radio"],
+        .sg-phone-panel input[type="checkbox"] { accent-color: var(--ss-accent); }
+        .ss-panel select,
+        .sg-phone-panel select { accent-color: var(--ss-accent); }
+
+        /* Settings overlay controls (SettingsOverlay.js sets layout inline;
+           these own the shared control affordances inline styles cannot:
+           44px slider hit area, accent form controls, press feedback).
+           Cheap only: filter/transform transitions, no blur/shadow stacks. */
+        #settings-overlay button { transition: filter 0.12s ease, transform 0.12s ease; }
+        #settings-overlay button:active { transform: scale(0.98); }
+        #settings-overlay input[type="range"] { accent-color: var(--ss-accent); min-height: 44px; cursor: pointer; }
+        #settings-overlay input[type="checkbox"] { accent-color: var(--ss-accent); }
+        #settings-overlay select { accent-color: var(--ss-accent); }
+        @media (hover: hover) {
+            #settings-overlay button:hover { filter: brightness(1.15); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .ss-panel button,
+            #settings-overlay button { transition: none; }
+            .ss-panel button:active,
+            #settings-overlay button:active { transform: none; }
+        }
 
         /* Wanted stars sit over the scene — keep them legible */
         #wanted-ui-enhanced { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65)); }
@@ -513,8 +549,9 @@
             border-radius: 1px;
         }
 
+        .sg-phone-panel button { transition: filter 0.12s ease, transform 0.12s ease; }
         .sg-phone-panel button:hover { filter: brightness(1.18); }
-        .sg-phone-panel button:active { filter: brightness(0.92); }
+        .sg-phone-panel button:active { filter: brightness(0.92); transform: scale(0.98); }
 
         .sg-app-grid {
             display: grid;
@@ -549,10 +586,11 @@
         .sg-data-row {
             padding: 10px 12px;
             margin: 0 0 8px;
-            background: rgba(255, 255, 255, 0.04);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.02) 100%);
             border: 1px solid rgba(255, 255, 255, 0.08);
             border-left: 3px solid var(--ss-accent);
             border-radius: 8px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
         }
         .sg-data-row-title {
             display: block;
@@ -579,9 +617,10 @@
         .sg-mod-row {
             padding: 10px 12px;
             margin: 0 0 8px;
-            background: rgba(255, 255, 255, 0.04);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.02) 100%);
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 8px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
             font-size: 13px;
             line-height: 1.5;
         }
