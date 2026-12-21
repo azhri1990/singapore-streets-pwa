@@ -79,6 +79,26 @@ export const CharacterOptions = {
     }
 };
 
+// Clothing item -> tint applied to the tagged hero mesh parts. Items not
+// listed here keep the mesh's own color.
+export const ClothingColors = {
+    top: {
+        tshirt: 0xd8d8d8, polo: 0x2f6d4f, button_down: 0xe8e4da, hoodie: 0x33383f,
+        tank_top: 0xd9d9d9, dress_shirt: 0xf0f0f0, blouse: 0xe6d5e0, suit_jacket: 0x1d1f26,
+        uniform: 0x3a5a40, apron: 0x8a6a3a, gang_colors: 0x2a4a8a
+    },
+    bottom: {
+        jeans: 0x2f4a6a, shorts: 0x6a6a4a, chinos: 0xb0a080, joggers: 0x3a3a3a,
+        cargo: 0x4a5a3a, dress_pants: 0x1d1f26, skirt: 0x5a2a3a, suit_pants: 0x1d1f26,
+        work_pants: 0x4a4a3a, baggy_jeans: 0x3a4a5a
+    },
+    shoes: {
+        sneakers: 0xd8d8d8, sandals: 0x6a4a2a, boots: 0x2a2018, flip_flops: 0x2a6a8a,
+        dress_shoes: 0x151515, heels: 0x3a1520, loafers: 0x3a2a1a, work_boots: 0x4a3a2a,
+        safety_shoes: 0x8a6a00
+    }
+};
+
 export class CharacterCustomization {
     constructor(game) {
         this.game = game;
@@ -294,6 +314,7 @@ export class CharacterCustomization {
     
     setHeight(height) {
         this.character.height = parseInt(height);
+        this._refreshMesh();
     }
     
     setWeight(weight) {
@@ -302,6 +323,7 @@ export class CharacterCustomization {
     
     setSkinTone(tone) {
         this.character.skinTone = tone;
+        this._refreshMesh();
         this.renderUI();
     }
     
@@ -312,6 +334,7 @@ export class CharacterCustomization {
     
     setHairColor(color) {
         this.character.hairColor = color;
+        this._refreshMesh();
         this.renderUI();
     }
     
@@ -327,6 +350,7 @@ export class CharacterCustomization {
     
     setClothes(type, item) {
         this.character.clothes[type] = item;
+        this._refreshMesh();
     }
     
     setAccessory(type, item) {
@@ -362,6 +386,12 @@ export class CharacterCustomization {
         return false;
     }
     
+    _refreshMesh() {
+        // Re-apply to the live hero mesh so UI changes are visible immediately.
+        const mesh = this.game && this.game.player && this.game.player.mesh;
+        if (mesh) this.applyCharacterToMesh(mesh);
+    }
+
     applyCharacterToMesh(mesh) {
         // Apply customization to 3D mesh
         // This would update the character model based on settings
@@ -370,11 +400,17 @@ export class CharacterCustomization {
         
         mesh.traverse((child) => {
             if (child.isMesh && child.material) {
-                if (child.userData.part === 'skin') {
+                const part = child.userData.part;
+                if (part === 'skin') {
                     child.material.color.setHex(skinColor);
                 }
-                if (child.userData.part === 'hair') {
+                if (part === 'hair') {
                     child.material.color.setHex(hairColor);
+                }
+                const slot = ClothingColors[part];
+                const item = this.character.clothes && this.character.clothes[part];
+                if (slot && item !== undefined && slot[item] !== undefined) {
+                    child.material.color.setHex(slot[item]);
                 }
             }
         });

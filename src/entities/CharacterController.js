@@ -162,6 +162,7 @@ export class CharacterController {
         body.scale.set(1.12, 1, 0.8); // shoulders broader than deep
         body.castShadow = true;
         body.receiveShadow = true;
+        body.userData.part = 'top';
         group.add(body);
         
         // Head
@@ -258,9 +259,11 @@ export class CharacterController {
         leftLeg.position.set(-0.15, 0.35, 0);
         leftLeg.castShadow = true;
         leftLeg.receiveShadow = true;
+        leftLeg.userData.part = 'bottom';
         const leftShoe = new THREE.Mesh(shoeGeo, shoeMat);
         leftShoe.position.set(0, -0.47, -0.06); // facing is -Z
         leftShoe.castShadow = true;
+        leftShoe.userData.part = 'shoes';
         leftLeg.add(leftShoe); // inherits stride swing
         group.add(leftLeg);
 
@@ -268,9 +271,11 @@ export class CharacterController {
         rightLeg.position.set(0.15, 0.35, 0);
         rightLeg.castShadow = true;
         rightLeg.receiveShadow = true;
+        rightLeg.userData.part = 'bottom';
         const rightShoe = new THREE.Mesh(shoeGeo, shoeMat);
         rightShoe.position.set(0, -0.47, -0.06);
         rightShoe.castShadow = true;
+        rightShoe.userData.part = 'shoes';
         rightLeg.add(rightShoe);
         group.add(rightLeg);
         

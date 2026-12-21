@@ -32,7 +32,7 @@ import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
 import { BURGLARY_ITEMS, NOISE_LIMIT, noiseAfter, isCaught, lootValue, burglaryOrder, bestItemIndex } from '../src/systems/Burglary.js';
 import { GIRLFRIENDS, DATE_ACTIONS, AFFECTION_MAX, LIKED_BONUS, affectionAfter, actionGain, isGirlfriend, rewardsCrossed, tierFor, GirlfriendsSystem } from '../src/systems/GirlfriendsSystem.js';
-import { CharacterCustomization, CharacterOptions } from '../src/systems/CharacterCustomization.js';
+import { CharacterCustomization, CharacterOptions, ClothingColors } from '../src/systems/CharacterCustomization.js';
 import { ActionInput } from '../src/systems/ActionInput.js';
 import { ControllerSupport } from '../src/improvements/ControllerSupport.js';
 import { WebBackend } from '../src/platform/web/WebBackend.js';
@@ -1411,13 +1411,15 @@ test('applyCharacterToMesh recolors tagged procedural parts (v4.407)', () => {
   assert.equal(leftArm.userData.part, 'skin');
   assert.equal(leftArm.children[0].userData.part, 'skin', 'hand inherits the arm tag');
   assert.equal(rightArm.children[0].userData.part, 'skin');
-  assert.equal(body.userData.part, undefined, 'torso is clothing, not skin');
-  assert.equal(leftLeg.userData.part, undefined, 'legs are clothing, not skin');
+  assert.equal(body.userData.part, 'top', 'torso is the top slot');
+  assert.equal(leftLeg.userData.part, 'bottom', 'legs are the bottom slot');
+  assert.equal(leftLeg.children[0].userData.part, 'shoes', 'shoe is the shoes slot');
   assert.equal(head.children.length, 5, 'face: two eyes, two brows, mouth');
   assert.ok(head.children.every((c) => c.userData.part === undefined), 'face parts are untagged');
 
   const custom = Object.create(CharacterCustomization.prototype);
   custom.character = { skinTone: 'dark', hairColor: 'blonde', height: 187, clothes: {} };
+  custom.game = { player: { mesh: cc.mesh } };
   custom.applyCharacterToMesh(cc.mesh);
 
   const skin = CharacterOptions.skinTone.dark;
@@ -1434,11 +1436,14 @@ test('applyCharacterToMesh recolors tagged procedural parts (v4.407)', () => {
   assert.equal(leftLeg.material.color.getHex(), 0x1a2a4a, 'untagged legs keep their own color');
   assert.equal(cc.mesh.scale.y, 187 / 170, 'height scales the mesh');
 
-  // Known gap (pinned so a future clothing-mesh path is a deliberate change):
-  // setClothes only mutates the character model; no mesh part consumes it.
+  // Clothing slots repaint the tagged parts through the live-mesh refresh.
   custom.setClothes('top', 'hoodie');
   assert.equal(custom.character.clothes.top, 'hoodie');
-  assert.equal(body.material.color.getHex(), 0x2a4a8a, 'clothing slots do not repaint the mesh');
+  assert.equal(body.material.color.getHex(), ClothingColors.top.hoodie, 'top repaints on change');
+  custom.setClothes('bottom', 'jeans');
+  assert.equal(leftLeg.material.color.getHex(), ClothingColors.bottom.jeans, 'legs repaint on change');
+  custom.setClothes('shoes', 'boots');
+  assert.equal(leftLeg.children[0].material.color.getHex(), ClothingColors.shoes.boots, 'shoes repaint on change');
 });
 
 test('spotify UI delegated pointerdown; batch-2 files clean (v4.182)', () => {
