@@ -116,6 +116,13 @@ export function steerToward(current, target, speedKmh = 0, dt = 1 / 60, opts = {
     return Math.abs(diff) <= step ? tgt : cur + Math.sign(diff) * step;
 }
 
+// Hard landings hurt: vertical speed beyond 6 m/s costs condition.
+export function landingDamage(vy) {
+    const v = Number(vy) || 0;
+    if (v > -6) return 0;
+    return Math.min(40, Math.round((-v - 6) * 4));
+}
+
 export class ArcadeVehicleController {
     constructor(game) {
         this.game = game;
@@ -331,9 +338,16 @@ export class ArcadeVehicleController {
             _drive.vy = (_drive.vy || 0) - 9.81 * delta;
             vehicle.position.y += _drive.vy * delta;
             if (vehicle.position.y <= 0.5) {
+                const impact = _drive.vy || 0;
                 vehicle.position.y = 0.5;
                 _drive.vy = 0;
                 _drive.airborne = false;
+                const dmg = landingDamage(impact);
+                if (dmg > 0) {
+                    state.condition = Math.max(0, (state.condition ?? 100) - dmg);
+                    try { this.game.drivingSettings?.vibrate?.([20, 35, 20]); } catch (e) { /* ignore */ }
+                    try { this.game.particleEffects?.triggerDust?.(vehicle.position, 3); } catch (e) { /* ignore */ }
+                }
             } else {
                 _drive.airborne = true;
             }

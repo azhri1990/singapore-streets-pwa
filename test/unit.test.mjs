@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor, frameCostStats, phaseAverages, perfBreakdownEnabled } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
-import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor, steerToward } from '../src/systems/ArcadeVehicleController.js';
+import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor, steerToward, landingDamage } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor, snapToShadowTexel } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount, prefetchCdnPacks, registerCdnBlobUrl, cdnBlobCount } from '../src/improvements/GltfHeroVehicles.js';
@@ -4442,6 +4442,12 @@ test('steerToward is rate-based with quick counter-steer and speed fall-off', ()
   // Sanitized inputs.
   assert.equal(steerToward(NaN, 5, NaN, 1 / 60), steerToward(0, 1, 0, 1 / 60));
   assert.equal(steerToward(0.3, 1, 0, 0), 0.3, 'zero dt changes nothing');
+  // Stunt landings: only hard impacts cost condition, capped.
+  assert.equal(landingDamage(0), 0);
+  assert.equal(landingDamage(-5), 0);
+  assert.equal(landingDamage(-8), 8);
+  assert.equal(landingDamage(-20), 40);
+  assert.equal(landingDamage(NaN), 0);
 });
 test('mission checkpoint pings haptics when available', () => {
   const buzz = [];
