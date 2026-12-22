@@ -148,6 +148,7 @@ export class SingaporeTrafficSystem {
         else if (hour >= 17 && hour <= 19) this.trafficDensity = 1.5; // Evening rush
         else if (hour >= 22 || hour <= 5) this.trafficDensity = 0.3; // Night
         else this.trafficDensity = 1.0;
+        if (this._liveDensity) this.trafficDensity *= this._liveDensity; // real taxi availability
     }
 
     // Lane discipline

@@ -11,6 +11,7 @@
  */
 export const LIVE_WEATHER_URL = 'https://api.data.gov.sg/v1/environment/2-hour-weather-forecast';
 export const PSI_URL = 'https://api.data.gov.sg/v1/environment/psi';
+export const TAXI_URL = 'https://api.data.gov.sg/v1/transport/taxi-availability';
 export const LIVE_WEATHER_REFRESH_SECONDS = 600;
 export const LIVE_WEATHER_RAIN_SHARE = 0.25; // island share that counts as raining
 export const HAZE_COLOR = { r: 0.79, g: 0.71, b: 0.54 }; // warm grey-brown
@@ -27,6 +28,12 @@ export function hazeFromPsi(psi) {
     const v = Number(psi);
     if (!Number.isFinite(v) || v <= 50) return 0;
     return Math.round(Math.min(1, (v - 50) / 150) * 100) / 100;
+}
+
+/** Live traffic factor from the real taxi availability (about 5000 = normal). */
+export function densityFromTaxiCount(count) {
+    const c = Math.max(0, Number(count) || 0);
+    return Math.round(Math.max(0.3, Math.min(1.8, c / 5000)) * 100) / 100;
 }
 
 /** Share of areas with rain, 0..1 (rounded to 2 decimals). */
@@ -79,12 +86,22 @@ export class LiveWeatherSystem {
         return level;
     }
 
+    /** Feed real taxi availability into traffic density (base × live factor). */
+    applyTaxiCount(count) {
+        this.lastTaxiCount = Math.max(0, Math.round(Number(count) || 0));
+        const level = densityFromTaxiCount(this.lastTaxiCount);
+        try {
+            if (this.game?.singaporeTraffic) this.game.singaporeTraffic._liveDensity = level;
+        } catch (e) { /* ignore */ }
+        return level;
+    }
+
     async refresh() {
         if (!this.enabled || !this.fetchImpl || this._busy) return false;
         this._busy = true;
         try {
             const get = (url) => this.fetchImpl(url, { headers: { Accept: 'application/json' } });
-            const [w, p] = await Promise.allSettled([get(LIVE_WEATHER_URL), get(PSI_URL)]);
+            const [w, p, t] = await Promise.allSettled([get(LIVE_WEATHER_URL), get(PSI_URL), get(TAXI_URL)]);
             let ok = false;
             if (w.status === 'fulfilled' && w.value?.ok) {
                 const data = await w.value.json();
@@ -96,6 +113,12 @@ export class LiveWeatherSystem {
                 const readings = data?.items?.[0]?.readings?.psi_twenty_four_hourly || {};
                 const psi = readings.national ?? readings.central;
                 if (Number.isFinite(Number(psi))) { this.applyPsi(psi); ok = true; }
+            }
+            if (t.status === 'fulfilled' && t.value?.ok) {
+                const data = await t.value.json();
+                const feature = data?.features?.[0];
+                const count = Number(feature?.properties?.taxi_count ?? feature?.geometry?.coordinates?.length ?? 0);
+                if (Number.isFinite(count) && count > 0) { this.applyTaxiCount(count); ok = true; }
             }
             return ok;
         } catch (e) {

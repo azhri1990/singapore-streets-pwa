@@ -35,7 +35,7 @@ import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPositi
 import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../src/improvements/AIFeatures.js';
 import { WakeLockSystem, wakeLockSupported } from '../src/systems/WakeLockSystem.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
-import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled } from '../src/systems/LiveWeather.js';
+import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
@@ -4563,6 +4563,11 @@ test('live weather maps real forecasts to in-game rain', async () => {
   assert.equal(liveWeatherEnabled('', '1'), true);
   assert.equal(liveWeatherEnabled('', '0'), false);
   assert.equal(liveWeatherEnabled('?x=1', null), false);
+  // Real taxi availability scales traffic density.
+  assert.equal(densityFromTaxiCount(0), 0.3);
+  assert.equal(densityFromTaxiCount(3552), 0.71);
+  assert.equal(densityFromTaxiCount(8000), 1.6);
+  assert.equal(densityFromTaxiCount(99999), 1.8);
 });
 test('stunt jumps launch, qualify on landing and persist', () => {
   assert.equal(launchVelocity(0), 5);
