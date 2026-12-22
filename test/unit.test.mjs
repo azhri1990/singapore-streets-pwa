@@ -37,6 +37,7 @@ import { WakeLockSystem, wakeLockSupported } from '../src/systems/WakeLockSystem
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
+import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4448,6 +4449,12 @@ test('steerToward is rate-based with quick counter-steer and speed fall-off', ()
   assert.equal(landingDamage(-8), 8);
   assert.equal(landingDamage(-20), 40);
   assert.equal(landingDamage(NaN), 0);
+});
+test('master limiter settings keep peaks in check', () => {
+  assert.ok(LIMITER_SETTINGS.threshold < 0, 'limits below full scale');
+  assert.ok(LIMITER_SETTINGS.ratio > 1, 'compresses peaks');
+  assert.ok(LIMITER_SETTINGS.attack < LIMITER_SETTINGS.release, 'fast attack, slower release');
+  assert.ok(LIMITER_SETTINGS.knee >= 0);
 });
 test('mission checkpoint pings haptics when available', () => {
   const buzz = [];

@@ -191,6 +191,10 @@ export function engineConfigFor(vehicleType) {
     return { baseFreq: 75, rpm: 2400, gain: 0.1, wave: 'sawtooth', putter: false };
 }
 
+// Master limiter settings: with horns, crashes, radio and engine all summed,
+// peaks clip at the destination; a compressor keeps them in check.
+export const LIMITER_SETTINGS = { threshold: -6, knee: 6, ratio: 12, attack: 0.003, release: 0.25 };
+
 export class AudioManager {
     constructor() {
         this.audioContext = null;
@@ -202,6 +206,7 @@ export class AudioManager {
         this.engineSounds = new Map(); // vehicleId -> { osc, stop, updateRPM }
         this.volumes = { master: 1, music: 1, sfx: 1, voice: 1 }; // v4.85: SettingsOverlay volume setters (were missing -> save threw)
         this.masterGain = null;
+        this.masterLimiter = null;
         this.init();
     }
 
@@ -229,7 +234,20 @@ export class AudioManager {
             try {
                 this.masterGain = this.audioContext.createGain();
                 this.masterGain.gain.value = this.volumes.master;
-                this.masterGain.connect(this.audioContext.destination);
+                // Limiter between the master bus and the speakers.
+                try {
+                    const lim = this.audioContext.createDynamicsCompressor();
+                    lim.threshold.value = LIMITER_SETTINGS.threshold;
+                    lim.knee.value = LIMITER_SETTINGS.knee;
+                    lim.ratio.value = LIMITER_SETTINGS.ratio;
+                    lim.attack.value = LIMITER_SETTINGS.attack;
+                    lim.release.value = LIMITER_SETTINGS.release;
+                    this.masterGain.connect(lim);
+                    lim.connect(this.audioContext.destination);
+                    this.masterLimiter = lim;
+                } catch (e) {
+                    this.masterGain.connect(this.audioContext.destination);
+                }
             } catch (e) { this.masterGain = this.audioContext.destination; }
             // v4.86: category buses between sources and masterGain.
             // Music/ambience methods route to musicGain, everything else
