@@ -67,9 +67,12 @@ export class DriftSystem {
         this.ttl = 0;
         if (earned <= 0) return 0;
         this.total += earned;
-        if (earned > this.best) this.best = earned;
+        const improved = earned > this.best;
+        if (improved) this.best = earned;
         try { this.game?.showNotification?.('💨 DRIFT BANKED', `+${earned} drift points (best ${this.best})`); } catch (e) { /* ignore */ }
-        try { this.game?.saveSystem?.save?.(); } catch (e) { /* ignore */ }
+        // Saving on every drift can hitch on a phone: persist only a new best
+        // (the autosave covers the rest of the progress).
+        if (improved) { try { this.game?.saveSystem?.save?.(); } catch (e) { /* ignore */ } }
         return earned;
     }
 

@@ -4534,6 +4534,15 @@ test('drift scoring builds a combo from slip and banks it after grace', () => {
   assert.equal(sys2.restore({ best: 120, total: 400 }), true);
   assert.equal(sys2.best, 120);
   assert.equal(sys2.restore(null), false);
+  // Only a new best writes a save (a save per drift can hitch on a phone).
+  const saves = [];
+  const sys3 = new DriftSystem({ player: {}, showNotification() {}, saveSystem: { save: () => saves.push(1) } });
+  for (let i = 0; i < 60; i++) sys3.update(1 / 60, { lateral: 5, speed: 20 });
+  for (let i = 0; i < 200; i++) sys3.update(1 / 60, { lateral: 0, speed: 20 });
+  assert.equal(saves.length, 1, 'first best saves');
+  for (let i = 0; i < 30; i++) sys3.update(1 / 60, { lateral: 5, speed: 20 });
+  for (let i = 0; i < 200; i++) sys3.update(1 / 60, { lateral: 0, speed: 20 });
+  assert.equal(saves.length, 1, 'a non-best drift does not hitch the save');
 });
 test('bike school missions exist beside the other schools', () => {
   const ms = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');
