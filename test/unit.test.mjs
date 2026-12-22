@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
-import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor, frameCostStats, phaseAverages } from '../src/core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle, followDistance, lookLead, consumeCullGate, remapKey, erpRateFor, frameCostStats, phaseAverages, perfBreakdownEnabled } from '../src/core/GameLoop.js';
 import * as THREE from 'three';
 import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseFor, isOverturnedUp, radiusForMass, radiusForSpec, stepVehicleFor, steerToward } from '../src/systems/ArcadeVehicleController.js';
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
@@ -4536,6 +4536,12 @@ test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });
   assert.deepEqual(phaseAverages(), {});
   assert.deepEqual(phaseAverages({ only: [Infinity, 1] }), { only: 0.5 });
+  // Breakdown opt-in: URL flag (dev/QA) or the stored in-app toggle.
+  assert.equal(perfBreakdownEnabled('?perfbreakdown=1', null), true);
+  assert.equal(perfBreakdownEnabled('?x=1&perfbreakdown=1', null), true);
+  assert.equal(perfBreakdownEnabled('', '1'), true);
+  assert.equal(perfBreakdownEnabled('', '0'), false);
+  assert.equal(perfBreakdownEnabled('', null), false);
 });
 test('save export/import round-trips through localStorage', () => {
   const had = 'localStorage' in globalThis;

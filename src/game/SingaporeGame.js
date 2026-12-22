@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { consumeFixedSteps, simAlpha, interpAngle, consumeCullGate, frameCostStats, phaseAverages } from '../core/GameLoop.js';
+import { consumeFixedSteps, simAlpha, interpAngle, consumeCullGate, frameCostStats, phaseAverages, perfBreakdownEnabled } from '../core/GameLoop.js';
 import { isBuildingColliderBox } from '../systems/ChunkManager.js';
 import { RealisticGraphics } from '../systems/RealisticGraphics.js';
 import { QualityManager } from '../systems/QualityManager.js';
@@ -1667,9 +1667,13 @@ export class SingaporeGame {
     }
 
     animate() {
-        // Per-subsystem profiling is opt-in (?perfbreakdown=1 in the URL) so a
-        // device report can name the hot subsystem without costing normal runs.
-        if (this.debugBreakdown === undefined) this.debugBreakdown = typeof location !== 'undefined' && /[?&]perfbreakdown=1/.test(location.search || '');
+        // Per-subsystem profiling is opt-in (?perfbreakdown=1 in the URL, or the
+        // Activities toggle stored in localStorage for the installed APK).
+        if (this.debugBreakdown === undefined) {
+            let stored = null;
+            try { stored = typeof localStorage !== 'undefined' ? localStorage.getItem('sg-perf-breakdown') : null; } catch (e) { /* ignore */ }
+            this.debugBreakdown = perfBreakdownEnabled(typeof location !== 'undefined' ? location.search : '', stored);
+        }
         if (this.debugBreakdown && !this._instrumented) this.setPerfBreakdown(true);
         if (this.destroyed) return;
         this.animationFrameId = requestAnimationFrame(this._boundAnimate);

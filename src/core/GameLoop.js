@@ -110,5 +110,11 @@ export function phaseAverages(phaseSamples = {}) {
     return out;
 }
 
+// The breakdown is opt-in: the URL flag (dev/QA) or a stored toggle (the
+// installed APK has no address bar, so the Activities app writes the flag).
+export function perfBreakdownEnabled(search = '', stored = null) {
+    return /[?&]perfbreakdown=1/.test(String(search || '')) || String(stored) === '1';
+}
+
 // v4.167: GameLoop class removed — Fdx instantiated it but start() had
 // zero callers (SG runs its own rAF loop); pure helpers above are live.

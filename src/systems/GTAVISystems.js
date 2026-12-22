@@ -2552,6 +2552,8 @@ export class GTAVISystems {
         const exp = this.game.carExportSystem;
         const expProg = exp ? exportProgress(exp.delivered) : null;
         const expNext = exp ? nextWanted(exp.delivered) : null;
+        let breakdownOn = false;
+        try { breakdownOn = typeof localStorage !== 'undefined' && localStorage.getItem('sg-perf-breakdown') === '1'; } catch (e) { /* ignore */ }
         const stadium = this.game.stadiumSystem;
         const stadiumRows = Object.entries(STADIUM_EVENTS).map(([id, ev]) => `<button data-stadium="${id}">${ev.label}</button>${stadium?.bests[id] ? ` best ${(stadium.bests[id] / 1000).toFixed(1)}s` : ''}`).join(' ');
         const cheatRows = Object.entries(CHEATS).map(([id, c]) => `<button data-cheat="${id}">${c.label}</button>`).join(' ');
@@ -2565,6 +2567,7 @@ export class GTAVISystems {
                 <label style="display:inline-block;padding:6px 10px;border:1px solid rgba(255,255,255,.25);border-radius:8px;cursor:pointer">⬆ Import<input type="file" data-save-import="1" accept="application/json,.json" style="display:none"></label>
             </div>
             <div style="margin-bottom:10px"><b>🎮 Cheats</b> - classic codes:<br>${cheatRows}</div>
+            <div style="margin-bottom:10px"><b>⚡ Perf breakdown</b> - ${breakdownOn ? 'ON' : 'off'} <button data-perfbreakdown="1">${breakdownOn ? 'Turn off' : 'Turn on'}</button><br><span style="color:#9fb2c8">?perfbreakdown=1 also works. The device report gains per-subsystem timings; reload to apply.</span></div>
             <div style="margin-bottom:10px"><b>🏇 Turf Club SG</b> - bet on six runners<br><b>🏠 HDB Unit</b> - night burglary (noise meter)<br><b>💘 Dates</b> - three girlfriends, tiered rewards</div>
             <div style="margin-bottom:10px"><b>🚀 Jetpack</b> - beside the helipad; hold jump to fly<br><b>🔩 Hydraulics</b> - lowriders: press H or the pad button<br><b>🚔 Impound</b> - busted while driving? Your ride waits at the police lot.</div>
             <div style="margin-bottom:10px"><b>🌺🦪🧲📸 Collectibles</b> - orchids, oysters, horseshoes, snapshots</div>
@@ -2584,6 +2587,13 @@ export class GTAVISystems {
         bind('[data-cheat]', (el) => {
             const ok = this.game.cheatsSystem?.apply(el.dataset.cheat);
             this._renderActivities(ok ? 'Cheat applied.' : 'Nothing to apply it to.');
+        });
+        bind('[data-perfbreakdown]', () => {
+            try {
+                const on = localStorage.getItem('sg-perf-breakdown') === '1';
+                localStorage.setItem('sg-perf-breakdown', on ? '0' : '1');
+            } catch (e) { /* ignore */ }
+            this._renderActivities('Perf breakdown toggled - reload the game to apply.');
         });
         bind('[data-save-export]', () => {
             const data = this.game.saveSystem?.exportPayload?.();
