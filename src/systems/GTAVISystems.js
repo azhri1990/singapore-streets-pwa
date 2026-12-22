@@ -13,6 +13,7 @@ import { GYM_EXERCISES } from './GymSystem.js'; // SA body stats
 import { exportProgress, nextWanted } from './CarExportSystem.js'; // SA import/export list
 import { STADIUM_EVENTS } from './StadiumSystem.js'; // SA stadium events
 import { CHEATS } from './CheatsSystem.js'; // SA cheat list
+import { applyHudScale, nextHudScale } from '../ui/HudScale.js'; // HUD size setting
 import { nextStunt, stuntProgress } from './StuntSystem.js'; // SA stunt jumps
 import { RACE_COURSES, raceCoursePoints, raceThresholds, rivalStepSpeed } from './RaceCourses.js'; // multi-course races
 
@@ -2566,6 +2567,8 @@ export class GTAVISystems {
         try { breakdownOn = typeof localStorage !== 'undefined' && localStorage.getItem('sg-perf-breakdown') === '1'; } catch (e) { /* ignore */ }
         let liveWeatherOn = false;
         try { liveWeatherOn = typeof localStorage !== 'undefined' && localStorage.getItem('sg-live-weather') === '1'; } catch (e) { /* ignore */ }
+        let hudScale = 'normal';
+        try { hudScale = (typeof localStorage !== 'undefined' && localStorage.getItem('sg-hud-scale')) || 'normal'; } catch (e) { /* ignore */ }
         const stunts = this.game.stuntSystem;
         const stuntProg = stunts ? stuntProgress(stunts.done) : null;
         const stuntNext = stunts ? nextStunt(stunts.done) : null;
@@ -2585,6 +2588,7 @@ export class GTAVISystems {
             <div style="margin-bottom:10px"><b>🎮 Cheats</b> - classic codes:<br>${cheatRows}</div>
             <div style="margin-bottom:10px"><b>⚡ Perf breakdown</b> - ${breakdownOn ? 'ON' : 'off'} <button data-perfbreakdown="1">${breakdownOn ? 'Turn off' : 'Turn on'}</button><br><span style="color:#9fb2c8">?perfbreakdown=1 also works. The device report gains per-subsystem timings; reload to apply.</span></div>
             <div style="margin-bottom:10px"><b>🌦️ Live Singapore weather</b> - ${liveWeatherOn ? 'ON' : 'off'} <button data-liveweather="1">${liveWeatherOn ? 'Turn off' : 'Turn on'}</button><br><span style="color:#9fb2c8">Real rain + haze from data.gov.sg; reload to apply.</span></div>
+            <div style="margin-bottom:10px"><b>🔠 HUD size</b> - ${hudScale} <button data-hudscale="1">Cycle (normal → large → huge)</button><br><span style="color:#9fb2c8">Scales every panel for readability.</span></div>
             <div style="margin-bottom:10px"><b>🏇 Turf Club SG</b> - bet on six runners<br><b>🏠 HDB Unit</b> - night burglary (noise meter)<br><b>💘 Dates</b> - three girlfriends, tiered rewards</div>
             <div style="margin-bottom:10px"><b>🚀 Jetpack</b> - beside the helipad; hold jump to fly<br><b>🔩 Hydraulics</b> - lowriders: press H or the pad button<br><b>🚔 Impound</b> - busted while driving? Your ride waits at the police lot.</div>
             <div style="margin-bottom:10px"><b>🌺🦪🧲📸 Collectibles</b> - orchids, oysters, horseshoes, snapshots</div>
@@ -2618,6 +2622,13 @@ export class GTAVISystems {
                 localStorage.setItem('sg-live-weather', on ? '0' : '1');
             } catch (e) { /* ignore */ }
             this._renderActivities('Live weather toggled - reload the game to apply.');
+        });
+        bind('[data-hudscale]', () => {
+            let cur = 'normal';
+            try { cur = localStorage.getItem('sg-hud-scale') || 'normal'; } catch (e) { /* ignore */ }
+            const nx = nextHudScale(cur);
+            try { localStorage.setItem('sg-hud-scale', nx); applyHudScale(nx); } catch (e) { /* ignore */ }
+            this._renderActivities(`HUD size: ${nx}`);
         });
         bind('[data-save-export]', () => {
             const data = this.game.saveSystem?.exportPayload?.();

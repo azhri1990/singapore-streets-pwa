@@ -82,6 +82,7 @@ import { WakeLockSystem } from '../systems/WakeLockSystem.js';
 import { DriftSystem } from '../systems/DriftSystem.js';
 import { LiveWeatherSystem, liveWeatherEnabled } from '../systems/LiveWeather.js';
 import { StuntSystem } from '../systems/StuntSystem.js';
+import { applyHudScale } from '../ui/HudScale.js';
 import { GTAStandardSystem } from '../systems/GTAStandardSystem.js';
 import { GTAExpansionSystem } from '../systems/GTAExpansionSystem.js';
 import { GTAVISystems } from '../systems/GTAVISystems.js';
@@ -353,6 +354,7 @@ export class SingaporeGame {
         this.liveWeatherSystem = new LiveWeatherSystem(this, { enabled: liveWeatherEnabled(typeof location !== 'undefined' ? location.search : '', liveWeatherStored) });
         if (this.liveWeatherSystem.enabled) this.liveWeatherSystem.refresh(); // real Singapore weather, opt-in
         this.stuntSystem = new StuntSystem(this); // SA unique stunt jumps
+        try { applyHudScale((typeof localStorage !== 'undefined' && localStorage.getItem('sg-hud-scale')) || 'normal'); } catch (e) { /* ignore */ }
         this.graphicsUpgrade = new GraphicsUpgradeSystem(this);
         // Wire quality manager preset changes to graphics upgrade (volumetric fog, etc.)
         this.qualityManager.setPresetChangeCallback((preset) => {

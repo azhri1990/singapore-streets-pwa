@@ -34,6 +34,7 @@ import { CHEATS, CheatsSystem, cheatIdForCode, normalizeCheatCode } from '../src
 import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPosition, photoFileName, photoFilterCss, PHOTO_PITCH_LIMIT, PHOTO_MIN_DISTANCE, PHOTO_MAX_DISTANCE } from '../src/systems/PhotoModeSystem.js';
 import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../src/improvements/AIFeatures.js';
 import { WakeLockSystem, wakeLockSupported } from '../src/systems/WakeLockSystem.js';
+import { HUD_SCALES, HUD_SCALE_FACTORS, hudScaleCss, nextHudScale } from '../src/ui/HudScale.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
@@ -4511,6 +4512,18 @@ test('wake lock requests once, releases and survives denial', async () => {
   await sys.destroy();
   const denied = new WakeLockSystem({}, { wakeLock: { request: async () => { throw new Error('denied'); } } });
   assert.equal(await denied.request(), false, 'denied request is contained');
+});
+test('hud size cycles and only non-normal scales emit CSS', () => {
+  assert.deepEqual(HUD_SCALES, ['normal', 'large', 'huge']);
+  assert.equal(nextHudScale('normal'), 'large');
+  assert.equal(nextHudScale('large'), 'huge');
+  assert.equal(nextHudScale('huge'), 'normal');
+  assert.equal(nextHudScale('bogus'), 'normal');
+  assert.equal(hudScaleCss('normal'), '');
+  assert.ok(hudScaleCss('large').includes('zoom: 1.15'));
+  assert.ok(hudScaleCss('huge').includes('zoom: 1.3'));
+  assert.equal(hudScaleCss('nope'), '');
+  assert.ok(HUD_SCALE_FACTORS.large < HUD_SCALE_FACTORS.huge);
 });
 test('drift scoring builds a combo from slip and banks it after grace', () => {
   assert.equal(driftIntensity(5, 3), 0, 'too slow');
