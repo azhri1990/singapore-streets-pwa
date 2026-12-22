@@ -4523,6 +4523,12 @@ test('story continues past chapter 10 with scene data', () => {
   const exp = readFileSync(new URL('../src/systems/GTAExpansionSystem.js', import.meta.url), 'utf8');
   assert.ok(/^\s{4}11: \[/m.test(exp), 'chapter 11 scene lines');
   assert.ok(/^\s{4}12: \[/m.test(exp), 'chapter 12 scene lines');
+  assert.ok(ms.includes("id: 'story-13-the-office'"), 'chapter 13 mission');
+  assert.ok(ms.includes("id: 'story-14-hawker-network'"), 'chapter 14 mission');
+  assert.ok(ms.includes("id: 'story-15-sentosa-send-off'"), 'chapter 15 mission');
+  assert.ok(/^\s{4}13: \[/m.test(exp), 'chapter 13 scene lines');
+  assert.ok(/^\s{4}14: \[/m.test(exp), 'chapter 14 scene lines');
+  assert.ok(/^\s{4}15: \[/m.test(exp), 'chapter 15 scene lines');
 });
 test('live weather maps real forecasts to in-game rain', async () => {
   assert.equal(rainFromForecast('Light Rain'), true);

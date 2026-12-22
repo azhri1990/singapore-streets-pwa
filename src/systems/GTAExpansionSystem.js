@@ -133,6 +133,18 @@ export const CHAPTER_SCENES = {
         { s: 'Narrator', t: 'Chapter 12. Sunrise over the bay, and the city is still standing.' },
         { s: 'Ah Beng', t: 'Same skyline that watched me arrive. Let\'s give it a good morning.' },
     ],
+    13: [
+        { s: 'Narrator', t: 'Chapter 13. A new office, same skyline. Ah Beng is the boss now - and bosses do not sleep.' },
+        { s: 'Ah Beng', t: 'Nice desk. Shame about the paperwork.' },
+    ],
+    14: [
+        { s: 'Uncle Wong', t: 'Hawker network wants a new driver. You look like you can eat paperwork, boy.' },
+        { s: 'Ah Beng', t: 'I can eat chilli crab too. Where do we start?' },
+    ],
+    15: [
+        { s: 'Narrator', t: 'Chapter 15. Sentosa at dusk: the last ride of the arc, and the city glitters behind.' },
+        { s: 'Ah Beng', t: 'One more sunset run. Then I rest. Maybe.' },
+    ],
 };
 
 export class GTAExpansionSystem {
