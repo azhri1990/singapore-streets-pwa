@@ -23,6 +23,26 @@ export const CAR_EXPORT_LIST = [
     { type: 'armoredTruck', pay: 1800 },
     { type: 'iceCreamTruck', pay: 900 },
     { type: 'tukTuk', pay: 800 },
+    { type: 'bmx', pay: 300 },
+    { type: 'scooter', pay: 350 },
+    { type: 'sportsBike', pay: 900 },
+    { type: 'convertible', pay: 1200 },
+    { type: 'camperVan', pay: 1000 },
+    { type: 'classicJeep', pay: 950 },
+    { type: 'duneBuggy', pay: 800 },
+    { type: 'hatchback', pay: 600 },
+    { type: 'jeepPickup', pay: 850 },
+    { type: 'keiTruck', pay: 700 },
+    { type: 'minibus', pay: 1100 },
+    { type: 'mpv', pay: 850 },
+    { type: 'pedicab', pay: 400 },
+    { type: 'pickup', pay: 900 },
+    { type: 'safariJeep', pay: 1000 },
+    { type: 'smartCar', pay: 600 },
+    { type: 'tankerTruck', pay: 1900 },
+    { type: 'van', pay: 700 },
+    { type: 'vanCoupe', pay: 800 },
+    { type: 'roadster', pay: 1250 },
 ];
 export const CAR_EXPORT_RADIUS = 18;
 export const CAR_EXPORT_BONUS = 2500;
@@ -45,6 +65,11 @@ export function exportProgress(delivered = new Set()) {
     const total = CAR_EXPORT_LIST.length;
     const done = CAR_EXPORT_LIST.filter((i) => delivered.has(i.type)).length;
     return { done, total, pct: Math.round((done / total) * 100), complete: done === total };
+}
+
+/** Next unshipped vehicle on the list, or null when everything is exported. */
+export function nextWanted(delivered = new Set()) {
+    return CAR_EXPORT_LIST.find((i) => !delivered.has(i.type)) || null;
 }
 
 /** Yard location (Jurong East anchors the western edge of the world). */

@@ -28,7 +28,7 @@ import { AudioManager } from '../src/improvements/AudioManager.js';
 import { SaveSystem, migrateSave, SAVE_SCHEMA } from '../src/systems/SaveSystem.js';
 import { SIDE_JOBS, jobForVehicleType, sideJobLegSeconds, sideJobPay, sideJobPointAt, SideJobsSystem, SIDE_JOB_COMPLETION_BONUS } from '../src/systems/SideJobsSystem.js';
 import { GYM_EXERCISES, GYM_DEFAULT_STATS, bodyStatEffects, clampBodyStat, trainingGain, GymSystem } from '../src/systems/GymSystem.js';
-import { CAR_EXPORT_LIST, CAR_EXPORT_BONUS, CarExportSystem, exportPoint, exportProgress, normalizeVehicleType, wantedItem } from '../src/systems/CarExportSystem.js';
+import { CAR_EXPORT_LIST, CAR_EXPORT_BONUS, CarExportSystem, exportPoint, exportProgress, normalizeVehicleType, wantedItem, nextWanted } from '../src/systems/CarExportSystem.js';
 import { STADIUM_EVENTS, STADIUM_POINTS, StadiumSystem, circuitPoints, eventCircuit, eventPay, medalFor } from '../src/systems/StadiumSystem.js';
 import { CHEATS, CheatsSystem, cheatIdForCode, normalizeCheatCode } from '../src/systems/CheatsSystem.js';
 import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPosition, photoFileName, photoFilterCss, PHOTO_PITCH_LIMIT, PHOTO_MIN_DISTANCE, PHOTO_MAX_DISTANCE } from '../src/systems/PhotoModeSystem.js';
@@ -4281,6 +4281,12 @@ test('car export list pays per car, dedupes and restores', () => {
   assert.equal(sys3.restore({ delivered: ['tukTuk', 'bogus', 42] }), true);
   assert.deepEqual([...sys3.delivered], ['tukTuk']);
   assert.equal(sys3.restore(null), false);
+  // SA had 30 export cars; the list is exactly that and every type is unique.
+  assert.equal(CAR_EXPORT_LIST.length, 30);
+  assert.equal(new Set(CAR_EXPORT_LIST.map((i) => i.type)).size, 30);
+  assert.equal(nextWanted(new Set())?.type, CAR_EXPORT_LIST[0].type);
+  assert.equal(nextWanted(new Set(['vintageCar']))?.type, CAR_EXPORT_LIST[1].type);
+  assert.equal(nextWanted(new Set(CAR_EXPORT_LIST.map((i) => i.type))), null);
 });
 test('stadium circuits are deterministic and medals pay by time', () => {
   const oval = circuitPoints('oval', { x: 10, z: 20 }, 60, 6);
