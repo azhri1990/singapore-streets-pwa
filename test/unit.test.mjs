@@ -35,7 +35,7 @@ import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPositi
 import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../src/improvements/AIFeatures.js';
 import { WakeLockSystem, wakeLockSupported } from '../src/systems/WakeLockSystem.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
-import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi } from '../src/systems/LiveWeather.js';
+import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
@@ -4545,6 +4545,11 @@ test('live weather maps real forecasts to in-game rain', async () => {
   assert.ok(fog.color.b < 0.75, 'tinted toward haze');
   assert.equal(hazy.applyPsi(40), 0);
   assert.ok(Math.abs(fog.color.b - 1) < 1e-9, 'restored when clear');
+  // Live weather opt-in mirrors the perf toggle: URL flag or stored choice.
+  assert.equal(liveWeatherEnabled('?liveweather=1', null), true);
+  assert.equal(liveWeatherEnabled('', '1'), true);
+  assert.equal(liveWeatherEnabled('', '0'), false);
+  assert.equal(liveWeatherEnabled('?x=1', null), false);
 });
 test('stunt jumps launch, qualify on landing and persist', () => {
   assert.equal(launchVelocity(0), 5);

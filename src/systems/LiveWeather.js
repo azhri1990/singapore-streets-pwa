@@ -37,6 +37,11 @@ export function islandRainLevel(forecasts = []) {
     return Math.round((wet / list.length) * 100) / 100;
 }
 
+/** Opt-in: URL flag (dev/QA) or the stored in-app toggle (the APK has no URL bar). */
+export function liveWeatherEnabled(search = '', stored = null) {
+    return /[?&]liveweather=1/.test(String(search || '')) || String(stored) === '1';
+}
+
 export class LiveWeatherSystem {
     constructor(game, opts = {}) {
         this.game = game;

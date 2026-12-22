@@ -80,7 +80,7 @@ import { CheatsSystem } from '../systems/CheatsSystem.js';
 import { PhotoModeSystem } from '../systems/PhotoModeSystem.js';
 import { WakeLockSystem } from '../systems/WakeLockSystem.js';
 import { DriftSystem } from '../systems/DriftSystem.js';
-import { LiveWeatherSystem } from '../systems/LiveWeather.js';
+import { LiveWeatherSystem, liveWeatherEnabled } from '../systems/LiveWeather.js';
 import { StuntSystem } from '../systems/StuntSystem.js';
 import { GTAStandardSystem } from '../systems/GTAStandardSystem.js';
 import { GTAExpansionSystem } from '../systems/GTAExpansionSystem.js';
@@ -348,7 +348,9 @@ export class SingaporeGame {
         this.wakeLockSystem = new WakeLockSystem(this); // keep the screen on while playing
         this.wakeLockSystem.request();
         this.driftSystem = new DriftSystem(this); // drift combo scoring
-        this.liveWeatherSystem = new LiveWeatherSystem(this, { enabled: typeof location !== 'undefined' && /[?&]liveweather=1/.test(location.search || '') });
+        let liveWeatherStored = null;
+        try { liveWeatherStored = typeof localStorage !== 'undefined' ? localStorage.getItem('sg-live-weather') : null; } catch (e) { /* ignore */ }
+        this.liveWeatherSystem = new LiveWeatherSystem(this, { enabled: liveWeatherEnabled(typeof location !== 'undefined' ? location.search : '', liveWeatherStored) });
         if (this.liveWeatherSystem.enabled) this.liveWeatherSystem.refresh(); // real Singapore weather, opt-in
         this.stuntSystem = new StuntSystem(this); // SA unique stunt jumps
         this.graphicsUpgrade = new GraphicsUpgradeSystem(this);

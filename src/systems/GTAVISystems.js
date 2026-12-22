@@ -2555,6 +2555,8 @@ export class GTAVISystems {
         const expNext = exp ? nextWanted(exp.delivered) : null;
         let breakdownOn = false;
         try { breakdownOn = typeof localStorage !== 'undefined' && localStorage.getItem('sg-perf-breakdown') === '1'; } catch (e) { /* ignore */ }
+        let liveWeatherOn = false;
+        try { liveWeatherOn = typeof localStorage !== 'undefined' && localStorage.getItem('sg-live-weather') === '1'; } catch (e) { /* ignore */ }
         const stunts = this.game.stuntSystem;
         const stuntProg = stunts ? stuntProgress(stunts.done) : null;
         const stuntNext = stunts ? nextStunt(stunts.done) : null;
@@ -2573,6 +2575,7 @@ export class GTAVISystems {
             </div>
             <div style="margin-bottom:10px"><b>🎮 Cheats</b> - classic codes:<br>${cheatRows}</div>
             <div style="margin-bottom:10px"><b>⚡ Perf breakdown</b> - ${breakdownOn ? 'ON' : 'off'} <button data-perfbreakdown="1">${breakdownOn ? 'Turn off' : 'Turn on'}</button><br><span style="color:#9fb2c8">?perfbreakdown=1 also works. The device report gains per-subsystem timings; reload to apply.</span></div>
+            <div style="margin-bottom:10px"><b>🌦️ Live Singapore weather</b> - ${liveWeatherOn ? 'ON' : 'off'} <button data-liveweather="1">${liveWeatherOn ? 'Turn off' : 'Turn on'}</button><br><span style="color:#9fb2c8">Real rain + haze from data.gov.sg; reload to apply.</span></div>
             <div style="margin-bottom:10px"><b>🏇 Turf Club SG</b> - bet on six runners<br><b>🏠 HDB Unit</b> - night burglary (noise meter)<br><b>💘 Dates</b> - three girlfriends, tiered rewards</div>
             <div style="margin-bottom:10px"><b>🚀 Jetpack</b> - beside the helipad; hold jump to fly<br><b>🔩 Hydraulics</b> - lowriders: press H or the pad button<br><b>🚔 Impound</b> - busted while driving? Your ride waits at the police lot.</div>
             <div style="margin-bottom:10px"><b>🌺🦪🧲📸 Collectibles</b> - orchids, oysters, horseshoes, snapshots</div>
@@ -2599,6 +2602,13 @@ export class GTAVISystems {
                 localStorage.setItem('sg-perf-breakdown', on ? '0' : '1');
             } catch (e) { /* ignore */ }
             this._renderActivities('Perf breakdown toggled - reload the game to apply.');
+        });
+        bind('[data-liveweather]', () => {
+            try {
+                const on = localStorage.getItem('sg-live-weather') === '1';
+                localStorage.setItem('sg-live-weather', on ? '0' : '1');
+            } catch (e) { /* ignore */ }
+            this._renderActivities('Live weather toggled - reload the game to apply.');
         });
         bind('[data-save-export]', () => {
             const data = this.game.saveSystem?.exportPayload?.();
