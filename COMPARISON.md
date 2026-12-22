@@ -2,17 +2,17 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.420 local build.
+Singapore Streets figures are from the v4.421 local build.
 
-Release hashes: v4.420 APK `058c9a40da8714c47b0dc278a35ba9b84c48d0bc8b5d5de2338be7c996646d3c`
-(46,597,460 B) · AAB `d7202909a232baf9972b16d6dee26850ef37cd7f89e0fef7d11c15f5af4d8dcf`
-(46,059,555 B).
+Release hashes: v4.421 APK `e03c622cc5e7c8f404b8a7477111a1890520b2ffac287402521e4b10d2cc8c3e`
+(46,597,461 B) · AAB `33013a6da37e2fcca97d5ca8fbbc908a7c98da8c53642bc9129786ffd2e45f20`
+(46,061,192 B).
 
 ## Size & code bytes
 
 | Metric | Singapore Streets v4.361 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 46597460 B APK (325 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 46597461 B APK (325 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
