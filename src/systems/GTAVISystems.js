@@ -14,6 +14,7 @@ import { exportProgress, nextWanted } from './CarExportSystem.js'; // SA import/
 import { STADIUM_EVENTS } from './StadiumSystem.js'; // SA stadium events
 import { CHEATS } from './CheatsSystem.js'; // SA cheat list
 import { applyHudScale, nextHudScale } from '../ui/HudScale.js'; // HUD size setting
+import { HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from './HoopShot.js'; // basketball court
 import { nextStunt, stuntProgress } from './StuntSystem.js'; // SA stunt jumps
 import { RACE_COURSES, raceCoursePoints, raceThresholds, rivalStepSpeed } from './RaceCourses.js'; // multi-course races
 
@@ -2589,6 +2590,7 @@ export class GTAVISystems {
             <div style="margin-bottom:10px"><b>⚡ Perf breakdown</b> - ${breakdownOn ? 'ON' : 'off'} <button data-perfbreakdown="1">${breakdownOn ? 'Turn off' : 'Turn on'}</button><br><span style="color:#9fb2c8">?perfbreakdown=1 also works. The device report gains per-subsystem timings; reload to apply.</span></div>
             <div style="margin-bottom:10px"><b>🌦️ Live Singapore weather</b> - ${liveWeatherOn ? 'ON' : 'off'} <button data-liveweather="1">${liveWeatherOn ? 'Turn off' : 'Turn on'}</button><br><span style="color:#9fb2c8">Real rain + haze from data.gov.sg; reload to apply.</span></div>
             <div style="margin-bottom:10px"><b>🔠 HUD size</b> - ${hudScale} <button data-hudscale="1">Cycle (normal → large → huge)</button><br><span style="color:#9fb2c8">Scales every panel for readability.</span></div>
+            <div style="margin-bottom:10px"><b>🏀 Basketball court</b> <button data-hoop="1">Play</button> <span style="color:#9fb2c8">- time the meter to the ring</span></div>
             <div style="margin-bottom:10px"><b>🏇 Turf Club SG</b> - bet on six runners<br><b>🏠 HDB Unit</b> - night burglary (noise meter)<br><b>💘 Dates</b> - three girlfriends, tiered rewards</div>
             <div style="margin-bottom:10px"><b>🚀 Jetpack</b> - beside the helipad; hold jump to fly<br><b>🔩 Hydraulics</b> - lowriders: press H or the pad button<br><b>🚔 Impound</b> - busted while driving? Your ride waits at the police lot.</div>
             <div style="margin-bottom:10px"><b>🌺🦪🧲📸 Collectibles</b> - orchids, oysters, horseshoes, snapshots</div>
@@ -2630,6 +2632,7 @@ export class GTAVISystems {
             try { localStorage.setItem('sg-hud-scale', nx); applyHudScale(nx); } catch (e) { /* ignore */ }
             this._renderActivities(`HUD size: ${nx}`);
         });
+        bind('[data-hoop]', () => this._renderCourt());
         bind('[data-save-export]', () => {
             const data = this.game.saveSystem?.exportPayload?.();
             if (!data) { this._renderActivities('Nothing saved yet.'); return; }
@@ -2649,6 +2652,41 @@ export class GTAVISystems {
                 this._renderActivities(ok ? 'Save imported - reload to apply.' : 'That file is not a valid save.');
             });
         }
+    }
+
+    /* ---------------- basketball court ---------------- */
+
+    _renderCourt(msg = '') {
+        const now = (this._simNowMs || 0) / 1000;
+        if (!this._hoop || this._hoop.shots >= HOOP_SHOTS) this._hoop = { startedAt: now, shots: 0, score: 0 };
+        const phase = hoopPhase(now - this._hoop.startedAt);
+        const body = `<div style="margin-bottom:8px">🏀 Shot ${this._hoop.shots + 1}/${HOOP_SHOTS} · score ${this._hoop.score} · meter ${(phase * 100).toFixed(0)}%</div>
+            <div style="position:relative;height:16px;border:1px solid rgba(255,255,255,.2);border-radius:8px;overflow:hidden;margin-bottom:8px;background:rgba(255,255,255,.05)">
+                <div style="position:absolute;left:44%;width:12%;top:0;bottom:0;background:rgba(34,197,94,.35)"></div>
+                <div style="position:absolute;left:calc(${(phase * 100).toFixed(1)}% - 3px);top:0;bottom:0;width:6px;background:#f2c94c"></div>
+            </div>
+            <button data-hoop-shoot="1">🏀 Shoot</button>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🏀 Basketball', body);
+        bind('[data-hoop-shoot]', () => {
+            const ph = hoopPhase(((this._simNowMs || 0) / 1000) - this._hoop.startedAt);
+            const pts = shotScoreFor(ph);
+            this._hoop.shots++;
+            this._hoop.score += pts;
+            if (this._hoop.shots >= HOOP_SHOTS) {
+                const finalScore = this._hoop.score;
+                const prize = hoopPrize(finalScore);
+                const grade = hoopGrade(finalScore);
+                const p = this.player;
+                if (p) p.money = (p.money || 0) + prize;
+                this._notify('🏀 COURT RESULT', `${grade} - ${finalScore} pts, SGD ${prize}.`);
+                this._save();
+                this._hoop = null;
+                this._renderCourt(`Final: ${grade} · ${finalScore} pts · SGD ${prize}. Tap Shoot to run it back.`);
+            } else {
+                this._renderCourt(`${pts === 3 ? '🏀 SWISH' : pts === 2 ? '✓ clean' : pts === 1 ? '● rim in' : '✗ brick'} +${pts} at ${(ph * 100).toFixed(0)}%`);
+            }
+        });
     }
 
     _renderWaink(result = '') {

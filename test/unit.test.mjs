@@ -35,6 +35,7 @@ import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPositi
 import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../src/improvements/AIFeatures.js';
 import { WakeLockSystem, wakeLockSupported } from '../src/systems/WakeLockSystem.js';
 import { HUD_SCALES, HUD_SCALE_FACTORS, hudScaleCss, nextHudScale } from '../src/ui/HudScale.js';
+import { HOOP_CYCLE_SECONDS, HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from '../src/systems/HoopShot.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
@@ -4524,6 +4525,28 @@ test('hud size cycles and only non-normal scales emit CSS', () => {
   assert.ok(hudScaleCss('huge').includes('zoom: 1.3'));
   assert.equal(hudScaleCss('nope'), '');
   assert.ok(HUD_SCALE_FACTORS.large < HUD_SCALE_FACTORS.huge);
+});
+test('hoop shot meter scores by proximity to the ring', () => {
+  assert.equal(hoopPhase(0), 0);
+  assert.equal(hoopPhase(HOOP_CYCLE_SECONDS / 2), 0.5);
+  assert.equal(hoopPhase(HOOP_CYCLE_SECONDS), 0);
+  assert.equal(hoopPhase(HOOP_CYCLE_SECONDS * 3 + HOOP_CYCLE_SECONDS * 0.25), 0.25);
+  assert.equal(hoopPhase(-5), 0);
+  assert.equal(shotScoreFor(0.5), 3);
+  assert.equal(shotScoreFor(0.54), 3);
+  assert.equal(shotScoreFor(0.56), 2);
+  assert.equal(shotScoreFor(0.6), 2);
+  assert.equal(shotScoreFor(0.7), 1);
+  assert.equal(shotScoreFor(0.25), 0);
+  assert.equal(shotScoreFor(0.9), 0);
+  assert.equal(shotScoreFor(NaN), 0);
+  assert.equal(hoopPrize(30), 600);
+  assert.equal(hoopPrize(0), 0);
+  assert.equal(hoopGrade(24), 'MVP');
+  assert.equal(hoopGrade(15), 'Pro');
+  assert.equal(hoopGrade(8), 'Street');
+  assert.equal(hoopGrade(0), 'Rookie');
+  assert.equal(HOOP_SHOTS, 10);
 });
 test('drift scoring builds a combo from slip and banks it after grace', () => {
   assert.equal(driftIntensity(5, 3), 0, 'too slow');
