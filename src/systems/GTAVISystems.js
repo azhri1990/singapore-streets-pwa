@@ -14,7 +14,7 @@ import { exportProgress, nextWanted } from './CarExportSystem.js'; // SA import/
 import { STADIUM_EVENTS } from './StadiumSystem.js'; // SA stadium events
 import { CHEATS } from './CheatsSystem.js'; // SA cheat list
 import { nextStunt, stuntProgress } from './StuntSystem.js'; // SA stunt jumps
-import { RACE_COURSES, raceCoursePoints, raceThresholds } from './RaceCourses.js'; // multi-course races
+import { RACE_COURSES, raceCoursePoints, raceThresholds, rivalStepSpeed } from './RaceCourses.js'; // multi-course races
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -1853,7 +1853,7 @@ export class GTAVISystems {
             }
             return;
         }
-        const step = 13.5 * dt;
+        const step = rivalStepSpeed(13.5, r.stage, this._race?.stage, this._race?.points?.length) * dt;
         pos.x += (dx / d) * step;
         pos.z += (dz / d) * step;
         mesh.rotation.y = Math.atan2(-dz, dx);

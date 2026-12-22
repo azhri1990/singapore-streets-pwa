@@ -38,7 +38,7 @@ import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../sr
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
-import { RACE_COURSES, RACE_ISLAND_GOLD_MS, RACE_ISLAND_SILVER_MS, raceCoursePoints, raceCourseDistance, raceThresholds } from '../src/systems/RaceCourses.js';
+import { RACE_COURSES, RACE_ISLAND_GOLD_MS, RACE_ISLAND_SILVER_MS, raceCoursePoints, raceCourseDistance, raceThresholds, rivalStepSpeed } from '../src/systems/RaceCourses.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4474,6 +4474,12 @@ test('race courses: island unchanged, shorter courses scale their par', () => {
   const mutable = raceCoursePoints('island');
   mutable[0].x = 999;
   assert.equal(RACE_COURSES.island.points[0].x, 0, 'returns copies');
+  // Rubber-banded rival: keeps the chase close without teleporting.
+  assert.ok(rivalStepSpeed(13.5, 0, 3, 7) > 13.5, 'rival behind speeds up');
+  assert.ok(rivalStepSpeed(13.5, 3, 0, 7) < 13.5, 'rival ahead eases off');
+  assert.equal(rivalStepSpeed(13.5, 3, 3, 7), 13.5, 'level pace at equal stage');
+  assert.ok(rivalStepSpeed(13.5, 0, 100, 1) <= 18);
+  assert.ok(rivalStepSpeed(13.5, 100, 0, 1) >= 8);
 });
 test('mission checkpoint pings haptics when available', () => {
   const buzz = [];

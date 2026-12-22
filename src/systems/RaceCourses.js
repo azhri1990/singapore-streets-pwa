@@ -64,3 +64,12 @@ export function raceThresholds(courseId) {
         silverMs: Math.round((d / (RACE_GOLD_MPS / 2)) * 1000),
     };
 }
+
+/** Rubber-band step speed for the rival racer: behind -> faster, ahead -> slower. */
+export function rivalStepSpeed(baseSpeed = 13.5, rivalStage = 0, playerStage = 0, pointsLength = 7, min = 8, max = 18) {
+    const base = Number.isFinite(Number(baseSpeed)) ? Number(baseSpeed) : 13.5;
+    const lead = (Number(playerStage) || 0) - (Number(rivalStage) || 0);
+    const span = Math.max(1, Number(pointsLength) || 7);
+    const speed = base + Math.max(-1, Math.min(1, lead / span)) * 4;
+    return Math.max(min, Math.min(max, speed));
+}
