@@ -14,6 +14,7 @@ import { exportProgress, nextWanted } from './CarExportSystem.js'; // SA import/
 import { STADIUM_EVENTS } from './StadiumSystem.js'; // SA stadium events
 import { CHEATS } from './CheatsSystem.js'; // SA cheat list
 import { nextStunt, stuntProgress } from './StuntSystem.js'; // SA stunt jumps
+import { RACE_COURSES, raceCoursePoints, raceThresholds } from './RaceCourses.js'; // multi-course races
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -1559,7 +1560,8 @@ export class GTAVISystems {
             ${!active && done >= defs.length ? `<button data-prestige="1">⭐ Prestige — restart chain at x${2 + (this._prestigeLevel || 0)} payouts</button>` : ''}
             ${active ? '<button data-mabandon="1">🏳️ Abandon mission</button>' : done < defs.length ? '<button data-mstart="1">🎯 Start next mission</button>' : ''}
             <div style="color:#a5b4fc;margin:8px 0">🏁 Island GP — lap the island via Sentosa start line. Best: ${this._fmtRaceMs(this._raceBestMs || 0)} · Gold &lt; 1:30 (SGD 600) · Silver &lt; 2:30 (SGD 350)</div>
-            ${this._race?.active ? `<button data-raceabort="1">🏁 Abandon race (stage ${this._race.stage + 1}/7)</button>` : '<button data-racestart="1">🏁 Start race (be in a vehicle)</button> <button data-racerev="1">🏁 Reverse lap (best ' + this._fmtRaceMs(this._raceBestRevMs || 0) + ')</button>'}
+            ${this._race?.active ? `<button data-raceabort="1">🏁 Abandon race (stage ${this._race.stage + 1}/${this._race.points?.length || 7})</button>` : '<button data-racestart="1">🏁 Start race (be in a vehicle)</button> <button data-racerev="1">🏁 Reverse lap (best ' + this._fmtRaceMs(this._raceBestRevMs || 0) + ')</button>'}
+            <div style="color:#a5b4fc;margin:4px 0">🏁 More courses: ${Object.entries(RACE_COURSES).filter(([id]) => id !== 'island').map(([id, c]) => `<button data-racecourse="${id}">${c.label}</button> best ${this._fmtRaceMs(this._raceBests?.[`${id}:fwd`] || 0)}`).join(' ')}</div>
             <div style="color:#a5b4fc;margin:4px 0">⚔️ Rival race: beat the red car around the same loop for +SGD 400.</div>
             ${this._rival?.active && !this._rival.finished ? '<button data-rivalabort="1">⚔️ Quit rival race</button>' : '<button data-rivalstart="1">⚔️ Race the rival (in vehicle)</button> <button data-rivalrev="1">⚔️ Rival reverse lap</button>'}
             <div style="color:#a5b4fc;margin:4px 0">📦 Delivery contracts done: ${this._deliveriesDone || 0}${this._delivery?.active ? ` · Active: ${this._delivery.from.name} → ${this._delivery.to.name} (${Math.max(0, Math.ceil((this._delivery.deadline - (this._simNowMs || 0)) / 1000))}s left, pays SGD ${150 + Math.floor(this._delivery.dist * 0.8)})` : ''}</div>
@@ -1590,6 +1592,11 @@ export class GTAVISystems {
         bind('[data-racerev]', () => {
             const ok = this._startRace('rev');
             this._renderMissions(ok ? 'Reverse lap live — counter-clockwise!' : 'Be in a vehicle for the reverse lap.');
+        });
+        bind('[data-racecourse]', (el) => {
+            const id = el.dataset.racecourse;
+            const ok = this._startRace('fwd', id);
+            this._renderMissions(ok ? `${RACE_COURSES[id].label} live!` : 'Be in a vehicle to start the race.');
         });
         bind('[data-raceabort]', () => {
             if (this._race) this._race.active = false;
@@ -1685,18 +1692,16 @@ export class GTAVISystems {
         return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}.${Math.floor((s % 1) * 10)}`;
     }
 
-    _startRace(dir = 'fwd') {
+    _startRace(dir = 'fwd', course = 'island') {
         const p = this.player;
         if (!p?.isInVehicle) {
             this._notify('🏁 RACE', 'Enter a vehicle first — the clock only respects drivers.');
             return false;
         }
-        const pts = this._racePoints();
-        const points = dir === 'rev' ? [...pts].reverse() : pts;
-        this._race = { active: true, stage: 0, startedAt: (this._simNowMs || 0), dir, points };
-        this._notify('🏁 RACE STARTED', dir === 'rev'
-            ? 'Reverse lap! Counter-clockwise loop from Sentosa. Gold < 1:30.'
-            : 'Reach the Sentosa start line, then loop the island. Gold < 1:30.');
+        const points = raceCoursePoints(course, dir === 'rev');
+        const label = RACE_COURSES[course]?.label || RACE_COURSES.island.label;
+        this._race = { active: true, stage: 0, startedAt: (this._simNowMs || 0), dir, course, points };
+        this._notify('🏁 RACE STARTED', `${label}${dir === 'rev' ? ' (reverse)' : ''} — reach each checkpoint in order. Medal by time.`);
         return true;
     }
 
@@ -1722,14 +1727,18 @@ export class GTAVISystems {
             if (r.stage >= pts.length) {
                 const ms = (this._simNowMs || 0) - r.startedAt;
                 r.active = false;
-                const payout = ms < 90000 ? 600 : ms < 150000 ? 350 : 150;
-                const medal = ms < 90000 ? '🥇 GOLD' : ms < 150000 ? '🥈 SILVER' : '🥉 FINISH';
+                const medalTh = raceThresholds(r.course);
+                const payout = ms < medalTh.goldMs ? 600 : ms < medalTh.silverMs ? 350 : 150;
+                const medal = ms < medalTh.goldMs ? '🥇 GOLD' : ms < medalTh.silverMs ? '🥈 SILVER' : '🥉 FINISH';
                 if (p) p.money = (p.money || 0) + payout;
                 this._racesDone = (this._racesDone || 0) + 1;
+                const raceKey = `${r.course || 'island'}:${r.dir || 'fwd'}`;
+                this._raceBests = this._raceBests || {};
+                if (!this._raceBests[raceKey] || ms < this._raceBests[raceKey]) this._raceBests[raceKey] = ms;
                 if (r.dir === 'rev') {
                     if (!this._raceBestRevMs || ms < this._raceBestRevMs) this._raceBestRevMs = ms;
                 } else if (!this._raceBestMs || ms < this._raceBestMs) this._raceBestMs = ms;
-                const bestShown = r.dir === 'rev' ? this._raceBestRevMs : this._raceBestMs;
+                const bestShown = this._raceBests[raceKey];
                 try { this.game.audioManager?.playMissionComplete?.(); } catch (e) { /* ignore */ }
                 if (this._rival?.active && !this._rival.finished) {
                     if (p) p.money = (p.money || 0) + 400;
@@ -3321,6 +3330,7 @@ export class GTAVISystems {
             collectBonusDone: !!this._collectBonusDone,
             raceBestMs: this._raceBestMs || 0,
             raceBestRevMs: this._raceBestRevMs || 0,
+            raceBests: this._raceBests || {},
             photos: [...(this._photos || [])],
             photoBonusDone: !!this._photoBonusDone,
             deliveriesDone: this._deliveriesDone || 0,
@@ -3354,6 +3364,7 @@ export class GTAVISystems {
         if (typeof data.collectBonusDone === 'boolean') this._collectBonusDone = data.collectBonusDone;
         if (typeof data.raceBestMs === 'number') this._raceBestMs = data.raceBestMs;
         if (typeof data.raceBestRevMs === 'number') this._raceBestRevMs = data.raceBestRevMs;
+        if (data.raceBests && typeof data.raceBests === 'object') this._raceBests = { ...data.raceBests };
         if (Array.isArray(data.photos)) this._photos = new Set(data.photos);
         if (typeof data.photoBonusDone === 'boolean') this._photoBonusDone = data.photoBonusDone;
         if (typeof data.deliveriesDone === 'number') this._deliveriesDone = data.deliveriesDone;

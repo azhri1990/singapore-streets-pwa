@@ -38,6 +38,7 @@ import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../sr
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
+import { RACE_COURSES, RACE_ISLAND_GOLD_MS, RACE_ISLAND_SILVER_MS, raceCoursePoints, raceCourseDistance, raceThresholds } from '../src/systems/RaceCourses.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4455,6 +4456,24 @@ test('master limiter settings keep peaks in check', () => {
   assert.ok(LIMITER_SETTINGS.ratio > 1, 'compresses peaks');
   assert.ok(LIMITER_SETTINGS.attack < LIMITER_SETTINGS.release, 'fast attack, slower release');
   assert.ok(LIMITER_SETTINGS.knee >= 0);
+});
+test('race courses: island unchanged, shorter courses scale their par', () => {
+  const island = raceCoursePoints('island');
+  assert.equal(island.length, 7);
+  assert.deepEqual(island[0], { x: 0, z: 190 });
+  assert.deepEqual(island[island.length - 1], island[0], 'closing loop point');
+  const rev = raceCoursePoints('island', true);
+  assert.deepEqual(rev[0], { x: 0, z: 190 });
+  assert.deepEqual(rev[1], { x: 60, z: 170 });
+  assert.ok(raceCourseDistance(island) > 1000, 'island is a full loop');
+  assert.ok(raceCourseDistance(raceCoursePoints('eastcoast')) < raceCourseDistance(island));
+  assert.deepEqual(raceThresholds('island'), { goldMs: RACE_ISLAND_GOLD_MS, silverMs: RACE_ISLAND_SILVER_MS });
+  assert.ok(raceThresholds('eastcoast').goldMs < RACE_ISLAND_GOLD_MS, 'short course has a tighter gold');
+  assert.ok(raceThresholds('west').silverMs > raceThresholds('west').goldMs);
+  assert.deepEqual(raceCoursePoints('nope'), island, 'unknown ids fall back to the island');
+  const mutable = raceCoursePoints('island');
+  mutable[0].x = 999;
+  assert.equal(RACE_COURSES.island.points[0].x, 0, 'returns copies');
 });
 test('mission checkpoint pings haptics when available', () => {
   const buzz = [];
