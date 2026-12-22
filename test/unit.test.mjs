@@ -4473,6 +4473,15 @@ test('race courses: island unchanged, shorter courses scale their par', () => {
   assert.ok(raceThresholds('eastcoast').goldMs < RACE_ISLAND_GOLD_MS, 'short course has a tighter gold');
   assert.ok(raceThresholds('west').silverMs > raceThresholds('west').goldMs);
   assert.deepEqual(raceCoursePoints('nope'), island, 'unknown ids fall back to the island');
+  // Every registered course is raceable: enough points, sane medal windows.
+  assert.ok(Object.keys(RACE_COURSES).length >= 6);
+  for (const id of Object.keys(RACE_COURSES)) {
+    const pts = raceCoursePoints(id);
+    assert.ok(pts.length >= 5, `${id} has a course`);
+    assert.ok(raceCourseDistance(pts) > 100, `${id} has distance`);
+    const th = raceThresholds(id);
+    assert.ok(th.goldMs > 0 && th.silverMs > th.goldMs, `${id} medal windows ordered`);
+  }
   const mutable = raceCoursePoints('island');
   mutable[0].x = 999;
   assert.equal(RACE_COURSES.island.points[0].x, 0, 'returns copies');

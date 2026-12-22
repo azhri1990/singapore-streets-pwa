@@ -31,6 +31,27 @@ export const RACE_COURSES = {
             { x: -60, z: 35 }, { x: -40, z: 30 }, { x: -25, z: 25 },
         ],
     },
+    sentosa: {
+        label: 'Sentosa Coastal',
+        points: [
+            { x: 0, z: 60 }, { x: 8, z: 120 }, { x: 8, z: 235 },
+            { x: -30, z: 120 }, { x: 0, z: 60 },
+        ],
+    },
+    north: {
+        label: 'Northern Woods',
+        points: [
+            { x: -100, z: -200 }, { x: -100, z: -220 }, { x: -80, z: -180 },
+            { x: -95, z: -210 }, { x: -93, z: -160 }, { x: -60, z: -75 },
+        ],
+    },
+    airport: {
+        label: 'Airport Circuit',
+        points: [
+            { x: 180, z: -40 }, { x: 150, z: -50 }, { x: 150, z: 0 },
+            { x: 100, z: 15 }, { x: 70, z: 20 },
+        ],
+    },
 };
 
 export const RACE_GOLD_MPS = 13; // island par: ~1150 m in 90 s
