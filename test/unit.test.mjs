@@ -35,6 +35,7 @@ import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPositi
 import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../src/improvements/AIFeatures.js';
 import { WakeLockSystem, wakeLockSupported } from '../src/systems/WakeLockSystem.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
+import { LiveWeatherSystem, islandRainLevel, rainFromForecast } from '../src/systems/LiveWeather.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4488,6 +4489,28 @@ test('drift scoring builds a combo from slip and banks it after grace', () => {
   assert.equal(sys2.restore({ best: 120, total: 400 }), true);
   assert.equal(sys2.best, 120);
   assert.equal(sys2.restore(null), false);
+});
+test('live weather maps real forecasts to in-game rain', async () => {
+  assert.equal(rainFromForecast('Light Rain'), true);
+  assert.equal(rainFromForecast('Thundery Showers'), true);
+  assert.equal(rainFromForecast('Cloudy'), false);
+  assert.equal(rainFromForecast(''), false);
+  assert.equal(islandRainLevel([]), 0);
+  assert.equal(islandRainLevel(['Light Rain', 'Cloudy', 'Cloudy', 'Cloudy']), 0.25);
+  assert.equal(islandRainLevel([{ forecast: 'Rain' }, { forecast: 'Fair' }]), 0.5);
+  const calls = [];
+  const game = { graphicsUpgrade: { setWeather: (r, m) => calls.push([r, m]) } };
+  const payload = { items: [{ forecasts: [{ forecast: 'Light Rain' }, { forecast: 'Cloudy' }, { forecast: 'Cloudy' }, { forecast: 'Cloudy' }] }] };
+  const sys = new LiveWeatherSystem(game, { enabled: true, fetchImpl: async () => ({ ok: true, json: async () => payload }) });
+  assert.equal(sys.applyForecasts(['Cloudy', 'Cloudy']), 0);
+  assert.deepEqual(calls[0], [false, true], 'dry forecast clears rain as a manual override');
+  assert.equal(await sys.refresh(), true);
+  assert.equal(sys.lastLevel, 0.25);
+  assert.deepEqual(calls[calls.length - 1], [true, true], 'rainy forecast starts rain');
+  const off = new LiveWeatherSystem(game, { enabled: false, fetchImpl: async () => ({ ok: true, json: async () => payload }) });
+  assert.equal(await off.refresh(), false);
+  const failing = new LiveWeatherSystem(game, { enabled: true, fetchImpl: async () => { throw new Error('offline'); } });
+  assert.equal(await failing.refresh(), false);
 });
 test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });

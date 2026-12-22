@@ -60,11 +60,11 @@ export const CHEATS = {
     },
     rain: {
         code: 'RAIN', label: '🌧️ Rain',
-        apply: (g) => { if (!g?.weatherSystem?.setWeather) return false; g.weatherSystem.setWeather(true); return true; },
+        apply: (g) => { if (!g?.graphicsUpgrade?.setWeather) return false; g.graphicsUpgrade.setWeather(true, true); return true; },
     },
     sunshine: {
         code: 'SUNNY', label: '☀️ Clear sky',
-        apply: (g) => { if (!g?.weatherSystem?.setWeather) return false; g.weatherSystem.setWeather(false); return true; },
+        apply: (g) => { if (!g?.graphicsUpgrade?.setWeather) return false; g.graphicsUpgrade.setWeather(false, true); return true; },
     },
 };
 
