@@ -13,6 +13,7 @@ import { GYM_EXERCISES } from './GymSystem.js'; // SA body stats
 import { exportProgress, nextWanted } from './CarExportSystem.js'; // SA import/export list
 import { STADIUM_EVENTS } from './StadiumSystem.js'; // SA stadium events
 import { CHEATS } from './CheatsSystem.js'; // SA cheat list
+import { nextStunt, stuntProgress } from './StuntSystem.js'; // SA stunt jumps
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -2554,6 +2555,9 @@ export class GTAVISystems {
         const expNext = exp ? nextWanted(exp.delivered) : null;
         let breakdownOn = false;
         try { breakdownOn = typeof localStorage !== 'undefined' && localStorage.getItem('sg-perf-breakdown') === '1'; } catch (e) { /* ignore */ }
+        const stunts = this.game.stuntSystem;
+        const stuntProg = stunts ? stuntProgress(stunts.done) : null;
+        const stuntNext = stunts ? nextStunt(stunts.done) : null;
         const stadium = this.game.stadiumSystem;
         const stadiumRows = Object.entries(STADIUM_EVENTS).map(([id, ev]) => `<button data-stadium="${id}">${ev.label}</button>${stadium?.bests[id] ? ` best ${(stadium.bests[id] / 1000).toFixed(1)}s` : ''}`).join(' ');
         const cheatRows = Object.entries(CHEATS).map(([id, c]) => `<button data-cheat="${id}">${c.label}</button>`).join(' ');
@@ -2561,6 +2565,7 @@ export class GTAVISystems {
             <div style="margin-bottom:10px"><b>${schoolRows}</b><br><span style="color:#9fb2c8">Start markers glow in the city; see the Missions list.</span></div>
             <div style="margin-bottom:10px"><b>🏋️ Fitness Corner</b> - ${gymStats}<br>${gymRows}</div>
             <div style="margin-bottom:10px"><b>📦 Jurong Export Yard</b> - ${expProg ? `${expProg.done}/${expProg.total} vehicles shipped (${expProg.pct}%)${expNext ? ` · next: ${expNext.type}` : ' · all done'}` : 'closed'}<br><span style="color:#9fb2c8">Drive a wanted car into the yard ring; pay per car + list bonus.</span></div>
+            <div style="margin-bottom:10px"><b>🪂 Stunt jumps</b> - ${stuntProg ? `${stuntProg.done}/${stuntProg.total} (${stuntProg.pct}%)${stuntNext ? ` · next pad: ${stuntNext.label}` : ' · all landed'}` : 'closed'}<br><span style="color:#9fb2c8">Hit the cyan pad fast in a vehicle, fly, land far.</span></div>
             <div style="margin-bottom:10px"><b>🏟️ Kallang Stadium</b> - ${stadiumRows}<br><span style="color:#9fb2c8">Bring the listed vehicle type; medal payouts by time.</span></div>
             <div style="margin-bottom:10px"><b>💾 Save file</b> - yours to keep:
                 <button data-save-export="1">⬇ Export</button>

@@ -325,7 +325,21 @@ export class ArcadeVehicleController {
                 this.game.particleEffects?.triggerExhaust?.(exPos, 3);
             } catch (e) { /* ignore */ }
         }
-        vehicle.position.y = Math.max(0.5, vehicle.position.y);
+        // Vertical motion for stunt jumps: gravity while airborne, ground glue otherwise.
+        const _drive = vehicle.userData.drive;
+        if (_drive) {
+            _drive.vy = (_drive.vy || 0) - 9.81 * delta;
+            vehicle.position.y += _drive.vy * delta;
+            if (vehicle.position.y <= 0.5) {
+                vehicle.position.y = 0.5;
+                _drive.vy = 0;
+                _drive.airborne = false;
+            } else {
+                _drive.airborne = true;
+            }
+        } else {
+            vehicle.position.y = Math.max(0.5, vehicle.position.y);
+        }
         // state.distance now accumulates inside _integrateMotion substeps (v4.23)
         vehicle.userData.speed = state.speed;
 

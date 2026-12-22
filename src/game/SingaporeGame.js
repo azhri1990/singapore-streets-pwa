@@ -81,6 +81,7 @@ import { PhotoModeSystem } from '../systems/PhotoModeSystem.js';
 import { WakeLockSystem } from '../systems/WakeLockSystem.js';
 import { DriftSystem } from '../systems/DriftSystem.js';
 import { LiveWeatherSystem } from '../systems/LiveWeather.js';
+import { StuntSystem } from '../systems/StuntSystem.js';
 import { GTAStandardSystem } from '../systems/GTAStandardSystem.js';
 import { GTAExpansionSystem } from '../systems/GTAExpansionSystem.js';
 import { GTAVISystems } from '../systems/GTAVISystems.js';
@@ -349,6 +350,7 @@ export class SingaporeGame {
         this.driftSystem = new DriftSystem(this); // drift combo scoring
         this.liveWeatherSystem = new LiveWeatherSystem(this, { enabled: typeof location !== 'undefined' && /[?&]liveweather=1/.test(location.search || '') });
         if (this.liveWeatherSystem.enabled) this.liveWeatherSystem.refresh(); // real Singapore weather, opt-in
+        this.stuntSystem = new StuntSystem(this); // SA unique stunt jumps
         this.graphicsUpgrade = new GraphicsUpgradeSystem(this);
         // Wire quality manager preset changes to graphics upgrade (volumetric fog, etc.)
         this.qualityManager.setPresetChangeCallback((preset) => {
@@ -1958,6 +1960,10 @@ export class SingaporeGame {
         }
         if (this.arcadeVehicleController) {
             this.arcadeVehicleController.update(cappedDelta);
+        }
+
+        if (this.stuntSystem) {
+            this.stuntSystem.update(cappedDelta);
         }
         if (this.enhancedVehiclePhysics) {
             this.enhancedVehiclePhysics.update(cappedDelta);

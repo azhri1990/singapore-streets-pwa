@@ -125,6 +125,7 @@ export class SaveSystem {
                 carExport: this.game.carExportSystem?.serialize?.() || null,
                 stadium: this.game.stadiumSystem?.serialize?.() || null,
                 drift: this.game.driftSystem?.serialize?.() || null,
+                stunt: this.game.stuntSystem?.serialize?.() || null,
                 classicLighting: this.game.graphicsUpgrade?.classicLighting ?? null,
             },
             settings: {
@@ -195,6 +196,7 @@ export class SaveSystem {
                 if (saveData.systems?.carExport) this.game.carExportSystem?.restore?.(saveData.systems.carExport);
                 if (saveData.systems?.stadium) this.game.stadiumSystem?.restore?.(saveData.systems.stadium);
                 if (saveData.systems?.drift) this.game.driftSystem?.restore?.(saveData.systems.drift);
+                if (saveData.systems?.stunt) this.game.stuntSystem?.restore?.(saveData.systems.stunt);
             } catch (e) { console.warn('Slice-2 restore failed:', e); }
 
             // Restore extended systems (profile/bank/weapons/graphics mode)

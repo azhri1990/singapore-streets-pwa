@@ -36,6 +36,7 @@ import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../sr
 import { WakeLockSystem, wakeLockSupported } from '../src/systems/WakeLockSystem.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast } from '../src/systems/LiveWeather.js';
+import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4531,6 +4532,32 @@ test('live weather maps real forecasts to in-game rain', async () => {
   assert.equal(await off.refresh(), false);
   const failing = new LiveWeatherSystem(game, { enabled: true, fetchImpl: async () => { throw new Error('offline'); } });
   assert.equal(await failing.refresh(), false);
+});
+test('stunt jumps launch, qualify on landing and persist', () => {
+  assert.equal(launchVelocity(0), 5);
+  assert.equal(launchVelocity(10), 5);
+  assert.equal(launchVelocity(30), 12);
+  assert.equal(stuntQualifies(0.7, 20), false);
+  assert.equal(stuntQualifies(1, 9), false);
+  assert.equal(stuntQualifies(1, 12), true);
+  const jump = STUNT_JUMPS[0];
+  const veh = { position: new THREE.Vector3(jump.x, 0.5, jump.z), userData: { drive: { speed: 20, airborne: false, vy: 0 }, speed: 20 } };
+  const player = { isInVehicle: true, currentVehicle: veh, money: 0 };
+  const sys = new StuntSystem({ player, showNotification() {}, saveSystem: { save() {} }, audioManager: {} });
+  sys.update(1 / 60);
+  assert.ok(veh.userData.drive.vy > 0, 'pad launches the car');
+  veh.userData.drive.airborne = true;
+  for (let i = 0; i < 60; i++) sys.update(1 / 60);
+  veh.position.x += 15;
+  veh.userData.drive.airborne = false;
+  sys.update(1 / 60);
+  assert.equal(sys.done.has(jump.id), true);
+  assert.equal(player.money, STUNT_PAY);
+  const sys2 = new StuntSystem({ player, showNotification() {} });
+  assert.equal(sys2.restore({ done: [jump.id, 'bogus'] }), true);
+  assert.deepEqual([...sys2.done], [jump.id]);
+  assert.equal(stuntProgress(sys2.done).done, 1);
+  assert.equal(sys2.restore(null), false);
 });
 test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });
