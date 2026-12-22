@@ -4562,6 +4562,8 @@ test('bike school missions exist beside the other schools', () => {
   assert.ok(ms.includes("type: 'Bike School'"), 'bike-school type tag');
   assert.equal((ms.match(/id: 'bike-school-/g) || []).length, 3, 'three bike school tests');
   assert.ok(ms.includes("requiredVehicle: 'bmx'"), 'rides the bmx');
+  assert.equal((ms.match(/id: 'city-/g) || []).length, 5, 'five city jobs');
+  assert.ok(ms.includes("id: 'city-changi-cargo'") && ms.includes("requiredVehicle: 'van'"), 'cargo run needs the van');
 });
 test('story continues past chapter 10 with scene data', () => {
   const ms = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');
