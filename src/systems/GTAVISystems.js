@@ -2541,7 +2541,7 @@ export class GTAVISystems {
 
     _renderActivities(msg = '') {
         const jobs = Object.values(SIDE_JOBS).map((j) => `${j.icon} ${j.label} <span style="color:#9fb2c8">(${j.vehicles[0]})</span>`).join('<br>');
-        const school = this.game.missionSystem?.missions?.filter((m) => m.type === 'Driving School' || m.type === 'Flight School' || m.type === 'Triathlon') || [];
+        const school = this.game.missionSystem?.missions?.filter((m) => m.type === 'Driving School' || m.type === 'Flight School' || m.type === 'Bike School' || m.type === 'Triathlon') || [];
         const schoolRows = school.map((m) => `🎓 ${m.title}`).join('<br>') || '🎓 none';
         const gym = this.game.gymSystem;
         const gymStats = gym ? `Muscle ${Math.round(gym.stats.muscle)} · Fat ${Math.round(gym.stats.fat)} · Stamina ${Math.round(gym.stats.stamina)}` : 'gym closed';

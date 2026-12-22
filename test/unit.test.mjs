@@ -4490,6 +4490,12 @@ test('drift scoring builds a combo from slip and banks it after grace', () => {
   assert.equal(sys2.best, 120);
   assert.equal(sys2.restore(null), false);
 });
+test('bike school missions exist beside the other schools', () => {
+  const ms = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');
+  assert.ok(ms.includes("type: 'Bike School'"), 'bike-school type tag');
+  assert.equal((ms.match(/id: 'bike-school-/g) || []).length, 3, 'three bike school tests');
+  assert.ok(ms.includes("requiredVehicle: 'bmx'"), 'rides the bmx');
+});
 test('live weather maps real forecasts to in-game rain', async () => {
   assert.equal(rainFromForecast('Light Rain'), true);
   assert.equal(rainFromForecast('Thundery Showers'), true);
