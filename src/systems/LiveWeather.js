@@ -10,14 +10,23 @@
  * Pure helpers are exported so unit tests can pin the mapping headless.
  */
 export const LIVE_WEATHER_URL = 'https://api.data.gov.sg/v1/environment/2-hour-weather-forecast';
+export const PSI_URL = 'https://api.data.gov.sg/v1/environment/psi';
 export const LIVE_WEATHER_REFRESH_SECONDS = 600;
 export const LIVE_WEATHER_RAIN_SHARE = 0.25; // island share that counts as raining
+export const HAZE_COLOR = { r: 0.79, g: 0.71, b: 0.54 }; // warm grey-brown
 
 const RAIN_RE = /rain|shower|thunder|drizzle/i; // 'Light Rain', 'Thundery Showers', ...
 
 /** True when a forecast string means precipitation. */
 export function rainFromForecast(forecast) {
     return RAIN_RE.test(String(forecast || ''));
+}
+
+/** Haze level 0..1 from the 24-hour PSI: 0 up to 50, 1 at 200+. */
+export function hazeFromPsi(psi) {
+    const v = Number(psi);
+    if (!Number.isFinite(v) || v <= 50) return 0;
+    return Math.round(Math.min(1, (v - 50) / 150) * 100) / 100;
 }
 
 /** Share of areas with rain, 0..1 (rounded to 2 decimals). */
@@ -47,17 +56,43 @@ export class LiveWeatherSystem {
         return level;
     }
 
+    /** Tint the scene fog by the PSI haze level (0 = clear, 1 = thick). */
+    applyPsi(psi) {
+        const level = hazeFromPsi(psi);
+        this.lastPsi = Number(psi) || 0;
+        this.hazeLevel = level;
+        const fog = this.game?.scene?.fog;
+        if (fog?.color) {
+            if (!this._fogBase) this._fogBase = fog.color.clone();
+            fog.color.copy(this._fogBase);
+            if (level > 0) fog.color.lerp(HAZE_COLOR, level * 0.6);
+        }
+        try {
+            const vol = this.game?.graphicsUpgrade?._volFog?.fogColor?.value;
+            if (vol) vol.lerp(HAZE_COLOR, level * 0.4);
+        } catch (e) { /* ignore */ }
+        return level;
+    }
+
     async refresh() {
         if (!this.enabled || !this.fetchImpl || this._busy) return false;
         this._busy = true;
         try {
-            const res = await this.fetchImpl(LIVE_WEATHER_URL, { headers: { Accept: 'application/json' } });
-            if (!res?.ok) return false;
-            const data = await res.json();
-            const forecasts = data?.items?.[0]?.forecasts || [];
-            if (!forecasts.length) return false;
-            this.applyForecasts(forecasts);
-            return true;
+            const get = (url) => this.fetchImpl(url, { headers: { Accept: 'application/json' } });
+            const [w, p] = await Promise.allSettled([get(LIVE_WEATHER_URL), get(PSI_URL)]);
+            let ok = false;
+            if (w.status === 'fulfilled' && w.value?.ok) {
+                const data = await w.value.json();
+                const forecasts = data?.items?.[0]?.forecasts || [];
+                if (forecasts.length) { this.applyForecasts(forecasts); ok = true; }
+            }
+            if (p.status === 'fulfilled' && p.value?.ok) {
+                const data = await p.value.json();
+                const readings = data?.items?.[0]?.readings?.psi_twenty_four_hourly || {};
+                const psi = readings.national ?? readings.central;
+                if (Number.isFinite(Number(psi))) { this.applyPsi(psi); ok = true; }
+            }
+            return ok;
         } catch (e) {
             return false;
         } finally {

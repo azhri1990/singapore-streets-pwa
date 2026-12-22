@@ -35,7 +35,7 @@ import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPositi
 import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../src/improvements/AIFeatures.js';
 import { WakeLockSystem, wakeLockSupported } from '../src/systems/WakeLockSystem.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
-import { LiveWeatherSystem, islandRainLevel, rainFromForecast } from '../src/systems/LiveWeather.js';
+import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
@@ -4532,6 +4532,19 @@ test('live weather maps real forecasts to in-game rain', async () => {
   assert.equal(await off.refresh(), false);
   const failing = new LiveWeatherSystem(game, { enabled: true, fetchImpl: async () => { throw new Error('offline'); } });
   assert.equal(await failing.refresh(), false);
+  // PSI haze bands and reversible fog tinting.
+  assert.equal(hazeFromPsi(40), 0);
+  assert.equal(hazeFromPsi(50), 0);
+  assert.equal(hazeFromPsi(125), 0.5);
+  assert.equal(hazeFromPsi(200), 1);
+  assert.equal(hazeFromPsi(400), 1);
+  assert.equal(hazeFromPsi(NaN), 0);
+  const fog = { color: { r: 0.8, g: 0.9, b: 1, clone() { return { r: this.r, g: this.g, b: this.b }; }, copy(c) { this.r = c.r; this.g = c.g; this.b = c.b; return this; }, lerp(c, a) { this.r += (c.r - this.r) * a; this.g += (c.g - this.g) * a; this.b += (c.b - this.b) * a; return this; } } };
+  const hazy = new LiveWeatherSystem({ scene: { fog } });
+  assert.equal(hazy.applyPsi(200), 1);
+  assert.ok(fog.color.b < 0.75, 'tinted toward haze');
+  assert.equal(hazy.applyPsi(40), 0);
+  assert.ok(Math.abs(fog.color.b - 1) < 1e-9, 'restored when clear');
 });
 test('stunt jumps launch, qualify on landing and persist', () => {
   assert.equal(launchVelocity(0), 5);
