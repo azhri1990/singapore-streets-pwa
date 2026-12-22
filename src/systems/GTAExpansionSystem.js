@@ -125,6 +125,14 @@ export const CHAPTER_SCENES = {
         { s: 'Narrator', t: 'Marina Bay. Everything Ah Beng built meets everyone he crossed.' },
         { s: 'Ah Beng', t: 'Alright. Let\'s settle this like Singaporeans - quietly, then all at once.' },
     ],
+    11: [
+        { s: 'Narrator', t: 'Chapter 11. The papers called it a marina accident. Ah Beng called it Tuesday.' },
+        { s: 'Ah Beng', t: 'One last delivery to Changi. Then I sleep for a week.' },
+    ],
+    12: [
+        { s: 'Narrator', t: 'Chapter 12. Sunrise over the bay, and the city is still standing.' },
+        { s: 'Ah Beng', t: 'Same skyline that watched me arrive. Let\'s give it a good morning.' },
+    ],
 };
 
 export class GTAExpansionSystem {

@@ -4502,6 +4502,14 @@ test('bike school missions exist beside the other schools', () => {
   assert.equal((ms.match(/id: 'bike-school-/g) || []).length, 3, 'three bike school tests');
   assert.ok(ms.includes("requiredVehicle: 'bmx'"), 'rides the bmx');
 });
+test('story continues past chapter 10 with scene data', () => {
+  const ms = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');
+  assert.ok(ms.includes("id: 'story-11-changi-heat'"), 'chapter 11 mission');
+  assert.ok(ms.includes("id: 'story-12-sunrise-finale'"), 'chapter 12 mission');
+  const exp = readFileSync(new URL('../src/systems/GTAExpansionSystem.js', import.meta.url), 'utf8');
+  assert.ok(/^\s{4}11: \[/m.test(exp), 'chapter 11 scene lines');
+  assert.ok(/^\s{4}12: \[/m.test(exp), 'chapter 12 scene lines');
+});
 test('live weather maps real forecasts to in-game rain', async () => {
   assert.equal(rainFromForecast('Light Rain'), true);
   assert.equal(rainFromForecast('Thundery Showers'), true);
