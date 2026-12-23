@@ -94,3 +94,12 @@ export function rivalStepSpeed(baseSpeed = 13.5, rivalStage = 0, playerStage = 0
     const speed = base + Math.max(-1, Math.min(1, lead / span)) * 4;
     return Math.max(min, Math.min(max, speed));
 }
+
+/** NFS-style speedtrap bonus: reward carrying speed through the checkpoints.
+ *  Input is the top speed in m/s (25 = 90 km/h, 35 = 126 km/h). */
+export function speedtrapBonus(maxSpeedMps) {
+    const v = Math.max(0, Number(maxSpeedMps) || 0);
+    if (v >= 35) return 150;
+    if (v >= 25) return 75;
+    return 0;
+}

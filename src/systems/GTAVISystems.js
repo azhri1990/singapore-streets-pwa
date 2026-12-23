@@ -16,7 +16,7 @@ import { CHEATS } from './CheatsSystem.js'; // SA cheat list
 import { applyHudScale, nextHudScale } from '../ui/HudScale.js'; // HUD size setting
 import { HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from './HoopShot.js'; // basketball court
 import { nextStunt, stuntProgress } from './StuntSystem.js'; // SA stunt jumps
-import { RACE_COURSES, raceCoursePoints, raceThresholds, rivalStepSpeed } from './RaceCourses.js'; // multi-course races
+import { RACE_COURSES, raceCoursePoints, raceThresholds, rivalStepSpeed, speedtrapBonus } from './RaceCourses.js'; // multi-course races
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -1726,11 +1726,14 @@ export class GTAVISystems {
         if (!pt) return;
         if (Math.hypot(pos.x - pt.x, pos.z - pt.z) < 8) {
             r.stage++;
+            // Speedtrap: remember the fastest pass through a checkpoint.
+            r.topSpeed = Math.max(Number(r.topSpeed) || 0, Math.abs(Number(p.currentVehicle?.userData?.speed) || 0));
             if (r.stage >= pts.length) {
                 const ms = (this._simNowMs || 0) - r.startedAt;
                 r.active = false;
                 const medalTh = raceThresholds(r.course);
-                const payout = ms < medalTh.goldMs ? 600 : ms < medalTh.silverMs ? 350 : 150;
+                const trapBonus = speedtrapBonus(r.topSpeed);
+                const payout = (ms < medalTh.goldMs ? 600 : ms < medalTh.silverMs ? 350 : 150) + trapBonus;
                 const medal = ms < medalTh.goldMs ? '🥇 GOLD' : ms < medalTh.silverMs ? '🥈 SILVER' : '🥉 FINISH';
                 if (p) p.money = (p.money || 0) + payout;
                 this._racesDone = (this._racesDone || 0) + 1;
@@ -1749,7 +1752,7 @@ export class GTAVISystems {
                     this._rival.active = false;
                     this._removeRivalMesh();
                 }
-                this._notify('🏁 RACE FINISHED', `${medal} ${this._fmtRaceMs(ms)} — +SGD ${payout}. Best: ${this._fmtRaceMs(bestShown)}.`);
+                this._notify('🏁 RACE FINISHED', `${medal} ${this._fmtRaceMs(ms)} — +SGD ${payout}. Best: ${this._fmtRaceMs(bestShown)}. Top speed ${Math.round((Number(r.topSpeed) || 0) * 3.6)} km/h${trapBonus ? ` (+SGD ${trapBonus} speedtrap)` : ''}.`);
                 this._save();
             } else {
                 try { this.game.audioManager?.playCheckpoint?.(); } catch (e) { /* ignore */ }

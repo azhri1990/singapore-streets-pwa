@@ -40,7 +40,7 @@ import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../sr
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
-import { RACE_COURSES, RACE_ISLAND_GOLD_MS, RACE_ISLAND_SILVER_MS, raceCoursePoints, raceCourseDistance, raceThresholds, rivalStepSpeed } from '../src/systems/RaceCourses.js';
+import { RACE_COURSES, RACE_ISLAND_GOLD_MS, RACE_ISLAND_SILVER_MS, raceCoursePoints, raceCourseDistance, raceThresholds, rivalStepSpeed, speedtrapBonus } from '../src/systems/RaceCourses.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4491,6 +4491,12 @@ test('race courses: island unchanged, shorter courses scale their par', () => {
   assert.equal(rivalStepSpeed(13.5, 3, 3, 7), 13.5, 'level pace at equal stage');
   assert.ok(rivalStepSpeed(13.5, 0, 100, 1) <= 18);
   assert.ok(rivalStepSpeed(13.5, 100, 0, 1) >= 8);
+  // NFS-style speedtrap: carrying speed pays.
+  assert.equal(speedtrapBonus(0), 0);
+  assert.equal(speedtrapBonus(24), 0);
+  assert.equal(speedtrapBonus(25), 75);
+  assert.equal(speedtrapBonus(35), 150);
+  assert.equal(speedtrapBonus(NaN), 0);
 });
 test('mission checkpoint pings haptics when available', () => {
   const buzz = [];
