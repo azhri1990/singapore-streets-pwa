@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import { MRTStations } from './MRTTravelSystem.js';
+import { colorblindEnabled, markerColor } from '../ui/MarkerPalette.js';
 
 export const CAR_EXPORT_LIST = [
     { type: 'vintageCar', pay: 1200 },
@@ -133,7 +134,7 @@ export class CarExportSystem {
         try {
             const marker = new THREE.Mesh(
                 new THREE.CylinderGeometry(CAR_EXPORT_RADIUS, CAR_EXPORT_RADIUS, 0.15, 28),
-                new THREE.MeshStandardMaterial({ color: 0xf2c94c, roughness: 0.9, transparent: true, opacity: 0.55 }),
+                new THREE.MeshStandardMaterial({ color: markerColor(0xf2c94c, colorblindEnabled()), roughness: 0.9, transparent: true, opacity: 0.55 }),
             );
             marker.position.set(point.x, 0.2, point.z);
             marker.userData.carExportMarker = true;

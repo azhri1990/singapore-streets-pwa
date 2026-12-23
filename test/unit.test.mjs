@@ -36,6 +36,7 @@ import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../sr
 import { WakeLockSystem, wakeLockSupported } from '../src/systems/WakeLockSystem.js';
 import { HUD_SCALES, HUD_SCALE_FACTORS, hudScaleCss, nextHudScale } from '../src/ui/HudScale.js';
 import { CONTRAST_MODES, contrastCss, nextContrast } from '../src/ui/Contrast.js';
+import { CB_SAFE_COLORS, hueOf, hueDistance, markerColor } from '../src/ui/MarkerPalette.js';
 import { HOOP_CYCLE_SECONDS, HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from '../src/systems/HoopShot.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
@@ -4584,6 +4585,18 @@ test('high contrast only emits overrides for the high mode', () => {
   const css = contrastCss('high');
   assert.ok(css.includes('background: #000 !important'));
   assert.ok(css.includes('.ss-panel button'));
+});
+test('colorblind-safe markers snap to the Okabe-Ito palette', () => {
+  for (const c of [0xff0000, 0x00e5ff, 0xf2c94c, 0x22c55e]) {
+    const m = markerColor(c, true);
+    assert.ok(CB_SAFE_COLORS.includes(m), `${c.toString(16)} maps into the palette`);
+    assert.equal(markerColor(c, true), m, 'deterministic');
+    assert.equal(markerColor(c, false), c, 'off keeps the base color');
+  }
+  assert.equal(markerColor(undefined, true), undefined);
+  assert.equal(hueOf(0xff0000), 0);
+  assert.ok(Math.abs(hueOf(0x00ff00) - 120) < 1e-9);
+  assert.equal(hueDistance(10, 350), 20);
 });
 test('hoop shot meter scores by proximity to the ring', () => {
   assert.equal(hoopPhase(0), 0);

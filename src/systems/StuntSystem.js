@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import { MRTStations } from './MRTTravelSystem.js';
+import { colorblindEnabled, markerColor } from '../ui/MarkerPalette.js';
 
 export const STUNT_PAD_RADIUS = 8;
 export const STUNT_MIN_SPEED = 8;
@@ -141,7 +142,7 @@ export class StuntSystem {
                 if (!this.game?.scene) return;
                 const marker = new THREE.Mesh(
                     new THREE.CylinderGeometry(STUNT_PAD_RADIUS, STUNT_PAD_RADIUS, 0.12, 24),
-                    new THREE.MeshStandardMaterial({ color: 0x22d3ee, roughness: 0.9, transparent: true, opacity: 0.5 }),
+                    new THREE.MeshStandardMaterial({ color: markerColor(0x22d3ee, colorblindEnabled()), roughness: 0.9, transparent: true, opacity: 0.5 }),
                 );
                 marker.position.set(next.x, 0.15, next.z);
                 marker.userData.stuntMarker = true;

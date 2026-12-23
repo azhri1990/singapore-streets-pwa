@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { colorblindEnabled, markerColor } from '../ui/MarkerPalette.js';
 
 /** A compact, offline campaign with checkpoints, rewards and replay scores. */
 /** P3 consequence continuity: karma and citizen standing scale mission payouts.
@@ -177,7 +178,7 @@ export class MissionSystem {
     createMarker(position) {
         this.removeMarker();
         const marker = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.15, 20), new THREE.MeshStandardMaterial({ 
-    color: 0x00e5ff, 
+    color: markerColor(0x00e5ff, colorblindEnabled()), 
     roughness: 0.9, 
     metalness: 0.0,
     transparent: true,

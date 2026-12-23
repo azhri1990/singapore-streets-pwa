@@ -2576,6 +2576,8 @@ export class GTAVISystems {
         try { hudScale = (typeof localStorage !== 'undefined' && localStorage.getItem('sg-hud-scale')) || 'normal'; } catch (e) { /* ignore */ }
         let contrastMode = 'normal';
         try { contrastMode = (typeof localStorage !== 'undefined' && localStorage.getItem('sg-contrast')) || 'normal'; } catch (e) { /* ignore */ }
+        let colorblindOn = false;
+        try { colorblindOn = typeof localStorage !== 'undefined' && localStorage.getItem('sg-colorblind') === '1'; } catch (e) { /* ignore */ }
         const stunts = this.game.stuntSystem;
         const stuntProg = stunts ? stuntProgress(stunts.done) : null;
         const stuntNext = stunts ? nextStunt(stunts.done) : null;
@@ -2597,6 +2599,7 @@ export class GTAVISystems {
             <div style="margin-bottom:10px"><b>🌦️ Live Singapore weather</b> - ${liveWeatherOn ? 'ON' : 'off'} <button data-liveweather="1">${liveWeatherOn ? 'Turn off' : 'Turn on'}</button><br><span style="color:#9fb2c8">Real rain + haze from data.gov.sg; reload to apply.</span></div>
             <div style="margin-bottom:10px"><b>🔠 HUD size</b> - ${hudScale} <button data-hudscale="1">Cycle (normal → large → huge)</button><br><span style="color:#9fb2c8">Scales every panel for readability.</span></div>
             <div style="margin-bottom:10px"><b>◐ High contrast</b> - ${contrastMode} <button data-contrast="1">Toggle</button><br><span style="color:#9fb2c8">Solid black panels, white text and borders.</span></div>
+            <div style="margin-bottom:10px"><b>👁️ Colorblind-safe markers</b> - ${colorblindOn ? 'ON' : 'off'} <button data-colorblind="1">Toggle</button><br><span style="color:#9fb2c8">Snaps marker colors to the Okabe-Ito palette.</span></div>
             <div style="margin-bottom:10px"><b>🏀 Basketball court</b> <button data-hoop="1">Play</button> <span style="color:#9fb2c8">- time the meter to the ring</span></div>
             <div style="margin-bottom:10px"><b>🏇 Turf Club SG</b> - bet on six runners<br><b>🏠 HDB Unit</b> - night burglary (noise meter)<br><b>💘 Dates</b> - three girlfriends, tiered rewards</div>
             <div style="margin-bottom:10px"><b>🚀 Jetpack</b> - beside the helipad; hold jump to fly<br><b>🔩 Hydraulics</b> - lowriders: press H or the pad button<br><b>🚔 Impound</b> - busted while driving? Your ride waits at the police lot.</div>
@@ -2645,6 +2648,11 @@ export class GTAVISystems {
             const nx = nextContrast(cur);
             try { localStorage.setItem('sg-contrast', nx); applyContrast(nx); } catch (e) { /* ignore */ }
             this._renderActivities(`High contrast: ${nx}`);
+        });
+        bind('[data-colorblind]', () => {
+            let on = false;
+            try { on = localStorage.getItem('sg-colorblind') === '1'; localStorage.setItem('sg-colorblind', on ? '0' : '1'); } catch (e) { /* ignore */ }
+            this._renderActivities(`Colorblind-safe markers: ${on ? 'off' : 'ON'} (markers re-color as they respawn)`);
         });
         bind('[data-hoop]', () => this._renderCourt());
         bind('[data-save-export]', () => {

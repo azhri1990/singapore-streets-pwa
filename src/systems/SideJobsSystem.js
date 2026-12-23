@@ -13,6 +13,7 @@
  */
 import * as THREE from 'three';
 import { MRTStations } from './MRTTravelSystem.js';
+import { colorblindEnabled, markerColor } from '../ui/MarkerPalette.js';
 
 export const SIDE_JOBS = {
     taxi: { vehicles: ['singaporeTaxi'], label: 'Taxi Fares', icon: '🚕', basePay: 40, color: 0xf2c94c },
@@ -188,7 +189,7 @@ export class SideJobsSystem {
         try {
             const marker = new THREE.Mesh(
                 new THREE.CylinderGeometry(2.4, 2.4, 0.15, 20),
-                new THREE.MeshStandardMaterial({ color, roughness: 0.9, transparent: true, opacity: 0.85 }),
+                new THREE.MeshStandardMaterial({ color: markerColor(color, colorblindEnabled()), roughness: 0.9, transparent: true, opacity: 0.85 }),
             );
             marker.position.set(point.x, 0.2, point.z);
             marker.userData.sideJobMarker = true;
