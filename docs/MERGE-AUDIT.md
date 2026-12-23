@@ -35,7 +35,7 @@ merged; "covered" means the build already had it when mined.
 | Checkpoints, retry, weapon/radio wheels, classic lighting | SA:DE | merged | fc50c26 + wheels + classic lighting |
 
 ## Open items, ranked
-1. Dedicated animation clips for mantle, roof hold, drop and dive (all states are functional; poses are procedural).
+1. Dedicated animation clips for mantle, roof hold, drop and dive (all states are functional; poses are procedural). The hero walker is a 55-joint skinned GLB whose bones could be posed procedurally, but it is not attached in the headless build (`player._walker` is null), so that work cannot be verified in this environment and remains art-dependent.
 
 ## Notes
 - Bullet time appears in four titles (NFS, Max Payne, Matrix, plus Focus in our combat) and is one system here: `Focus`.
