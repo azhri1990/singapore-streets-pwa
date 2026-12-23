@@ -73,6 +73,15 @@ export function walkerWalkPaused(speed) {
     return (Number(speed) || 0) < 0.3;
 }
 
+/** May the player mantle right now? Airborne always may; from a roof only while
+ *  jump is held (chained multi-ledge ascent); a cooldown blocks re-mantling. */
+export function canMantleNow({ onGround = false, onRoof = false, jumpHeld = false, lockT = 0, moveLen = 0 } = {}) {
+    if (!(Number(moveLen) > 0.01)) return false;
+    if (Number(lockT) > 0) return false;
+    if (!onGround) return true;
+    return !!onRoof && !!jumpHeld;
+}
+
 /** v4.392: cinematic cutscene camera - a slow orbit offset around the actor.
  *  Returns {x, y, z} world-space camera position and the look-at height.
  *  Deterministic so it can be unit-tested; t is seconds since the scene began. */
@@ -554,9 +563,9 @@ export class CharacterController {
             this.onGround = false;
         }
 
-        // Mantle: airborne and moving toward a low roof -> pull up onto it.
+        // Mantle: airborne, or chained from a roof while holding jump.
         this._mantleLockT = Math.max(0, (this._mantleLockT || 0) - delta);
-        if (!this.onGround && !this.isSwimming && this._mantleLockT <= 0 && moveDir.lengthSq() > 0.01) {
+        if (!this.isSwimming && canMantleNow({ onGround: this.onGround, onRoof: this._climbGroundY != null, jumpHeld: this.jumpHeld, lockT: this._mantleLockT, moveLen: moveDir.length() })) {
             this._tryMantle(moveDir);
         }
         // Drop the roof hold when off the roof or jumping off it.

@@ -78,7 +78,7 @@ import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 import { DesktopControls } from '../src/controls/DesktopControls.js';
-import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor, walkerTimeScale, walkerWalkPaused } from '../src/entities/CharacterController.js';
+import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor, walkerTimeScale, walkerWalkPaused, canMantleNow } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: explicit 30Hz sequences + GTA7 60Hz default (v4.202)', () => {
   const s = { _simAcc: 0 };
@@ -4456,6 +4456,15 @@ test('steerToward is rate-based with quick counter-steer and speed fall-off', ()
   assert.equal(landingDamage(-8), 8);
   assert.equal(landingDamage(-20), 40);
   assert.equal(landingDamage(NaN), 0);
+});
+test('mantling: airborne always, roof only while jump is held', () => {
+  assert.equal(canMantleNow({ onGround: false, moveLen: 1 }), true);
+  assert.equal(canMantleNow({ onGround: true, onRoof: false, jumpHeld: true, moveLen: 1 }), false, 'needs a roof when grounded');
+  assert.equal(canMantleNow({ onGround: true, onRoof: true, jumpHeld: false, moveLen: 1 }), false, 'chain needs jump held');
+  assert.equal(canMantleNow({ onGround: true, onRoof: true, jumpHeld: true, moveLen: 1 }), true);
+  assert.equal(canMantleNow({ onGround: false, lockT: 1, moveLen: 1 }), false, 'cooldown blocks');
+  assert.equal(canMantleNow({ onGround: false, moveLen: 0 }), false, 'needs movement');
+  assert.equal(canMantleNow(), false);
 });
 test('master limiter settings keep peaks in check', () => {
   assert.ok(LIMITER_SETTINGS.threshold < 0, 'limits below full scale');
