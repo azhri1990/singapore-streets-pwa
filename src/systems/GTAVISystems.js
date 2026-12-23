@@ -18,6 +18,7 @@ import { applyContrast, nextContrast } from '../ui/Contrast.js'; // high-contras
 import { HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from './HoopShot.js'; // basketball court
 import { ATTRIBUTES, ATTRIBUTE_LABELS } from './AttributeSystem.js'; // Yakuza-style attributes
 import { BOWLING_FRAMES, BOWLING_METER_SECONDS, aimFrom, bowlingPrize, bowlingScore, pinsFor, powerFrom } from './Bowling.js'; // bowling
+import { judgeNote, karaokeNotes, karaokePrize } from './Karaoke.js'; // karaoke
 import { nextStunt, stuntProgress } from './StuntSystem.js'; // SA stunt jumps
 import { RACE_COURSES, raceCoursePoints, raceThresholds, rivalStepSpeed, speedtrapBonus } from './RaceCourses.js'; // multi-course races
 
@@ -2609,6 +2610,7 @@ export class GTAVISystems {
             <div style="margin-bottom:10px"><b>👁️ Colorblind-safe markers</b> - ${colorblindOn ? 'ON' : 'off'} <button data-colorblind="1">Toggle</button><br><span style="color:#9fb2c8">Snaps marker colors to the Okabe-Ito palette.</span></div>
             <div style="margin-bottom:10px"><b>🏀 Basketball court</b> <button data-hoop="1">Play</button> <span style="color:#9fb2c8">- time the meter to the ring</span></div>
             <div style="margin-bottom:10px"><b>🎳 Bowling</b> <button data-bowl="1">Play</button> <span style="color:#9fb2c8">- aim, then power</span></div>
+            <div style="margin-bottom:10px"><b>🎤 Karaoke</b> <button data-karaoke="1">Play</button> <span style="color:#9fb2c8">- tap on the beat</span></div>
             <div style="margin-bottom:10px"><b>🎖️ Attribute stocks</b> - ${attrs ? attrs.stocks : 0} to spend<br>${attrs ? ATTRIBUTES.map((a) => `<button data-attr="${a}">${ATTRIBUTE_LABELS[a]}</button> (${attrs.ranks[a]})`).join(' · ') : ''}</div>
             <div style="margin-bottom:10px"><b>🎒 Vehicle boot</b> - ${inVehicle ? (bootStash ? (bootStash.length ? bootStash.map((e) => `<button data-boot-take="${e.name}">Take ${e.name} (${e.ammo})</button>`).join(' ') : 'empty') : 'no boot data') : 'get in a vehicle first'}<br><button data-boot-store="1">Store current weapon</button> <span style="color:#9fb2c8">- bikes have no boot; vans hold 4</span></div>
             <div style="margin-bottom:10px"><b>🕵️ Disguises</b> <button data-disguise="1">Open</button> · <b>💻 Hacking</b> <button data-hacking="1">Open</button></div>
@@ -2667,6 +2669,7 @@ export class GTAVISystems {
         });
         bind('[data-hoop]', () => this._renderCourt());
         bind('[data-bowl]', () => this._renderBowling());
+        bind('[data-karaoke]', () => this._renderKaraoke());
         bind('[data-attr]', (el) => {
             const ok = this.game.attributeSystem?.assign?.(el.dataset.attr);
             this._renderActivities(ok ? `Spent a stock on ${el.dataset.attr}.` : 'No stocks to spend - finish missions to earn them.');
@@ -2791,6 +2794,41 @@ export class GTAVISystems {
                 this._renderBowling(`Final: ${tot} pins · SGD ${prize}. Tap to play again.`);
             } else {
                 this._renderBowling(pins === 10 ? '🎳 STRIKE!' : `${pins} pin${pins === 1 ? '' : 's'}`);
+            }
+        });
+    }
+
+    /* ---------------- karaoke ---------------- */
+
+    _renderKaraoke(msg = '') {
+        const now = (this._simNowMs || 0) / 1000;
+        if (!this._karaoke) this._karaoke = { notes: karaokeNotes(16), i: 0, startedAt: now, total: 0 };
+        const k = this._karaoke;
+        const next = k.notes[k.i];
+        const remain = next ? Math.round((next.at - (now - k.startedAt)) * 10) / 10 : 0;
+        const body = `<div style="margin-bottom:8px">🎤 Note ${Math.min(k.i + 1, k.notes.length)}/${k.notes.length} · score ${k.total} · ${next ? (remain >= 0 ? `next in ${remain}s` : `late by ${-remain}s`) : 'done'}</div>
+            <button data-karaoke-sing="1">🎤 Sing</button>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🎤 Karaoke', body);
+        bind('[data-karaoke-sing]', () => {
+            const now2 = (this._simNowMs || 0) / 1000;
+            const note = k.notes[k.i];
+            if (!note) { this._karaoke = null; this._renderKaraoke('Song over - tap Sing to start again.'); return; }
+            const j = judgeNote(now2 - k.startedAt - note.at);
+            const total = k.total + j.points;
+            const i = k.i + 1;
+            if (i >= k.notes.length) {
+                const prize = karaokePrize(total);
+                const p = this.player;
+                if (p) p.money = (p.money || 0) + prize;
+                this._notify('🎤 KARAOKE', `${total} points - SGD ${prize}.`);
+                this._save();
+                this._karaoke = null;
+                this._renderKaraoke(`Final: ${total} points · SGD ${prize}. Tap Sing to run it back.`);
+            } else {
+                k.total = total;
+                k.i = i;
+                this._renderKaraoke(`${j.grade} +${j.points}`);
             }
         });
     }

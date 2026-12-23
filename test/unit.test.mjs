@@ -39,6 +39,7 @@ import { CONTRAST_MODES, contrastCss, nextContrast } from '../src/ui/Contrast.js
 import { CB_SAFE_COLORS, hueOf, hueDistance, markerColor } from '../src/ui/MarkerPalette.js';
 import { HOOP_CYCLE_SECONDS, HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from '../src/systems/HoopShot.js';
 import { BOWLING_FRAMES, aimFrom, bowlingPrize, bowlingScore, pinsFor, powerFrom } from '../src/systems/Bowling.js';
+import { KARAOKE_BEAT_SECONDS, KARAOKE_GOOD_WINDOW, KARAOKE_PERFECT_WINDOW, judgeNote, karaokeNotes, karaokePrize, karaokeTotal } from '../src/systems/Karaoke.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
@@ -4830,6 +4831,25 @@ test('bowling: linear aim, sawtooth power, pocket pins', () => {
   assert.equal(bowlingPrize(50), 600);
   assert.equal(bowlingPrize(0), 0);
   assert.equal(BOWLING_FRAMES, 5);
+});
+test('karaoke: deterministic notes, timing windows and prize', () => {
+  const notes = karaokeNotes(16);
+  assert.equal(notes.length, 16);
+  assert.deepEqual(karaokeNotes(16), notes, 'deterministic');
+  for (let i = 1; i < notes.length; i++) assert.ok(notes[i].at > notes[i - 1].at, 'notes advance in time');
+  assert.ok(notes[0].at > 0.5);
+  assert.deepEqual(judgeNote(0), { grade: 'PERFECT', points: 100 });
+  assert.deepEqual(judgeNote(-0.15), { grade: 'PERFECT', points: 100 });
+  assert.deepEqual(judgeNote(0.2), { grade: 'GOOD', points: 50 });
+  assert.deepEqual(judgeNote(0.31), { grade: 'MISS', points: 0 });
+  assert.deepEqual(judgeNote(NaN), { grade: 'PERFECT', points: 100 }, 'NaN is treated as zero');
+  assert.equal(karaokeTotal([{ points: 100 }, { points: 50 }, {}]), 150);
+  assert.equal(karaokeTotal(), 0);
+  assert.equal(karaokePrize(1600), 160);
+  assert.equal(karaokePrize(0), 0);
+  assert.equal(KARAOKE_BEAT_SECONDS, 0.8);
+  assert.equal(KARAOKE_PERFECT_WINDOW, 0.15);
+  assert.equal(KARAOKE_GOOD_WINDOW, 0.3);
 });
 test('drift scoring builds a combo from slip and banks it after grace', () => {
   assert.equal(driftIntensity(5, 3), 0, 'too slow');
