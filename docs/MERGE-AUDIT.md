@@ -35,8 +35,7 @@ merged; "covered" means the build already had it when mined.
 | Checkpoints, retry, weapon/radio wheels, classic lighting | SA:DE | merged | fc50c26 + wheels + classic lighting |
 
 ## Open items, ranked
-1. Shootdodge dive (Max Payne) - animation-dependent.
-2. Dedicated climb/descend animation for the mantle and roof hold.
+1. Dedicated animation clips for mantle, roof hold, drop and dive (all states are functional; poses are procedural).
 
 ## Notes
 - Bullet time appears in four titles (NFS, Max Payne, Matrix, plus Focus in our combat) and is one system here: `Focus`.

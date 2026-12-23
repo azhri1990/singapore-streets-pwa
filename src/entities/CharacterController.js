@@ -99,6 +99,19 @@ export function diveImpulse(dirX, dirZ, facingY = 0) {
     return { x: x * DIVE_SPEED, z: z * DIVE_SPEED, y: DIVE_LIFT };
 }
 
+export const CLIMB_POSE_SECONDS = 0.4;
+
+/** Arm reach-up pose over a mantle window t in 0..1 (radians on the shoulder). */
+export function climbArmPose(t = 0) {
+    const tt = Math.max(0, Math.min(1, Number(t) || 0));
+    return -Math.sin(tt * Math.PI) * 1.1;
+}
+
+/** May the player deliberately drop off the roof hold? */
+export function canDrop({ onRoof = false } = {}) {
+    return !!onRoof;
+}
+
 /** May the player mantle right now? Airborne always may; from a roof only while
  *  jump is held (chained multi-ledge ascent); a cooldown blocks re-mantling. */
 export function canMantleNow({ onGround = false, onRoof = false, jumpHeld = false, lockT = 0, moveLen = 0 } = {}) {
@@ -345,6 +358,7 @@ export class CharacterController {
             }
             if (e.code === remapKey(this.keyRemap, 'sprint', 'ShiftLeft')) this.isRunning = true;
             if (e.code === remapKey(this.keyRemap, 'dodge', 'KeyC')) this.dive();
+            if (e.code === remapKey(this.keyRemap, 'drop', 'KeyX')) this.dropDown();
         };
         
         this.boundKeyUp = (e) => {
@@ -471,6 +485,16 @@ export class CharacterController {
         return true;
     }
 
+    // Deliberate drop from the roof hold (X): release the hold and fall.
+    dropDown() {
+        if (!canDrop({ onRoof: this._climbGroundY != null })) return false;
+        this._climbGroundY = null;
+        this._roofBox = null;
+        this.velocity.y = -2;
+        this._dropT = 0.3;
+        return true;
+    }
+
     // Mantle onto a low roof found by the streamed world's ledge query. The
     // roof hold stands in for a platform until the player leaves its footprint
     // or jumps off (getGroundHeight honours _climbGroundY). Returns true when
@@ -490,6 +514,7 @@ export class CharacterController {
             this.position.z += fz * 0.9;
             this.velocity.y = 0;
             this.onGround = true;
+            this._climbPoseT = CLIMB_POSE_SECONDS;
             return true;
         } catch (e) { return false; }
     }
@@ -678,6 +703,15 @@ export class CharacterController {
             this._armR.rotation.x = -sway;
         } else {
             this._idlePhase = 0;
+        }
+        // Climb/drop pose: arms reach up briefly after a mantle, tuck while
+        // dropping off a roof (procedural, no dedicated clip).
+        this._climbPoseT = Math.max(0, (this._climbPoseT || 0) - delta);
+        this._dropT = Math.max(0, (this._dropT || 0) - delta);
+        if ((this._climbPoseT > 0 || this._dropT > 0) && this._armL && this._armR) {
+            const pose = this._climbPoseT > 0 ? climbArmPose(1 - this._climbPoseT / CLIMB_POSE_SECONDS) : -0.6;
+            this._armL.rotation.x = pose;
+            this._armR.rotation.x = pose;
         }
         // v4.378: landing squash - legs bend briefly on a hard touchdown
         const wasOnGround = this._wasOnGround;

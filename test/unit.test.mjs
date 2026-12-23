@@ -80,7 +80,7 @@ import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 import { DesktopControls } from '../src/controls/DesktopControls.js';
-import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor, walkerTimeScale, walkerWalkPaused, canMantleNow, canDive, diveImpulse, DIVE_SPEED, DIVE_LIFT } from '../src/entities/CharacterController.js';
+import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor, walkerTimeScale, walkerWalkPaused, canMantleNow, canDive, diveImpulse, DIVE_SPEED, DIVE_LIFT, canDrop, climbArmPose, CLIMB_POSE_SECONDS } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: explicit 30Hz sequences + GTA7 60Hz default (v4.202)', () => {
   const s = { _simAcc: 0 };
@@ -4482,6 +4482,16 @@ test('dive: gated by ground and cooldown, impulse normalizes or falls back to fa
   assert.ok(Math.abs(face.z - DIVE_SPEED) < 1e-9, 'facing -Z rotated by PI points +Z');
   const right = diveImpulse(3, 0);
   assert.ok(right.x > 0 && Math.abs(right.z) < 1e-9);
+  // Climb pose and deliberate drop
+  assert.equal(canDrop({ onRoof: true }), true);
+  assert.equal(canDrop({ onRoof: false }), false);
+  assert.equal(canDrop(), false);
+  assert.ok(Math.abs(climbArmPose(0)) < 1e-9);
+  assert.ok(climbArmPose(0.5) < -1, 'arms reach up mid-climb');
+  assert.ok(Math.abs(climbArmPose(1)) < 1e-9, 'settles at the end');
+  assert.ok(Math.abs(climbArmPose(-1)) < 1e-9);
+  assert.ok(Math.abs(climbArmPose(5)) < 1e-9);
+  assert.equal(CLIMB_POSE_SECONDS, 0.4);
 });
 test('master limiter settings keep peaks in check', () => {
   assert.ok(LIMITER_SETTINGS.threshold < 0, 'limits below full scale');
