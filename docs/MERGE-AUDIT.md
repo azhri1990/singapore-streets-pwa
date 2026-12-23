@@ -27,7 +27,7 @@ merged; "covered" means the build already had it when mined.
 | Speedtrap race scoring | Need for Speed | merged | d84adb3 |
 | Speedbreaker bullet-time | Need for Speed | covered | Focus (same 0.35x slow-mo) |
 | Bullet Time resource | Max Payne | covered | Focus meter + HUD |
-| Shootdodge dive | Max Payne | open | needs dive animation |
+| Shootdodge dive | Max Payne | rewired | functional evasive dive with i-frames and cooldown (C key); no dedicated dive clip |
 | Painkillers (delayed heal) | Max Payne | partial | medkit/bandage kits |
 | Graphic-novel storytelling | Max Payne | covered | chapter cast scenes |
 | Focus meter | Matrix | covered | Focus |

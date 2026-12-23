@@ -73,6 +73,32 @@ export function walkerWalkPaused(speed) {
     return (Number(speed) || 0) < 0.3;
 }
 
+export const DIVE_SPEED = 12;
+export const DIVE_LIFT = 3.2;
+export const DIVE_SECONDS = 0.35;
+export const DIVE_COOLDOWN = 0.9;
+
+/** May the player dive right now? */
+export function canDive({ onGround = false, swimming = false, cooldown = 0 } = {}) {
+    return !!onGround && !swimming && !(Number(cooldown) > 0);
+}
+
+/** Velocity impulse for a dive in a (possibly zero) direction, falling back to facing. */
+export function diveImpulse(dirX, dirZ, facingY = 0) {
+    let x = Number(dirX) || 0;
+    let z = Number(dirZ) || 0;
+    const len = Math.hypot(x, z);
+    if (len < 0.01) {
+        const yaw = Number(facingY) || 0;
+        x = -Math.sin(yaw);
+        z = -Math.cos(yaw);
+    } else {
+        x /= len;
+        z /= len;
+    }
+    return { x: x * DIVE_SPEED, z: z * DIVE_SPEED, y: DIVE_LIFT };
+}
+
 /** May the player mantle right now? Airborne always may; from a roof only while
  *  jump is held (chained multi-ledge ascent); a cooldown blocks re-mantling. */
 export function canMantleNow({ onGround = false, onRoof = false, jumpHeld = false, lockT = 0, moveLen = 0 } = {}) {
@@ -318,6 +344,7 @@ export class CharacterController {
                 if (this.onGround && !this.isSwimming) this.jump();
             }
             if (e.code === remapKey(this.keyRemap, 'sprint', 'ShiftLeft')) this.isRunning = true;
+            if (e.code === remapKey(this.keyRemap, 'dodge', 'KeyC')) this.dive();
         };
         
         this.boundKeyUp = (e) => {
@@ -424,6 +451,26 @@ export class CharacterController {
         }
     }
 
+    // Evasive dive (Max Payne shootdodge, without the dive clip): a burst of
+    // speed with brief invulnerability, on a cooldown.
+    dive() {
+        if (!canDive({ onGround: this.onGround, swimming: this.isSwimming, cooldown: this._diveCd })) return false;
+        const k = this.keys || {};
+        const fwd = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
+        const strafe = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0);
+        const yaw = this.rotation?.y || 0;
+        const dx = -Math.sin(yaw) * fwd + Math.cos(yaw) * strafe;
+        const dz = -Math.cos(yaw) * fwd - Math.sin(yaw) * strafe;
+        const imp = diveImpulse(dx, dz, yaw);
+        this.velocity.x = imp.x;
+        this.velocity.z = imp.z;
+        this.velocity.y = Math.max(this.velocity.y, imp.y);
+        this.onGround = false;
+        this._diveT = DIVE_SECONDS;
+        this._diveCd = DIVE_COOLDOWN;
+        return true;
+    }
+
     // Mantle onto a low roof found by the streamed world's ledge query. The
     // roof hold stands in for a platform until the player leaves its footprint
     // or jumps off (getGroundHeight honours _climbGroundY). Returns true when
@@ -470,6 +517,8 @@ export class CharacterController {
             try { this._walker.mixer.update(delta); } catch (e) { /* ignore */ }
         }
         this._prevVy = this.velocity.y; // v4.378: fall speed before the physics step (for landing squash)
+        this._diveT = Math.max(0, (this._diveT || 0) - delta);
+        this._diveCd = Math.max(0, (this._diveCd || 0) - delta);
 
         if (this.inputLocked) {
             this.velocity.set(0, 0, 0);
@@ -716,6 +765,7 @@ export class CharacterController {
     }
     
     takeDamage(amount) {
+        if ((this._diveT || 0) > 0) return; // dive i-frames
         if (this.armor > 0) {
             const armorDamage = Math.min(this.armor, amount);
             this.armor -= armorDamage;
