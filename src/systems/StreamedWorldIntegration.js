@@ -462,6 +462,11 @@ export class StreamedWorldIntegration {
         return this.streamedWorld.ledgeBoxAt(x, z, radius, fromY, maxRise);
     }
 
+    /** Any wall collider near a circle (height-agnostic), or null. */
+    wallAt(x, z, radius) {
+        return this.streamedWorld.wallAt(x, z, radius);
+    }
+
     /** Get count of loaded chunks for debugging. */
     loadedChunkCount() {
         return this.streamedWorld.loadedCount();

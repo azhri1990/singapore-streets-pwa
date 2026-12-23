@@ -412,6 +412,13 @@ export class StreamedWorld {
         return bestLedge(hits, x, z, r, fromY, maxRise, minRise)?.box ?? null;
     }
 
+    /** Any wall collider near a circle (height-agnostic), or null. */
+    wallAt(x, z, r) {
+        let hit = null;
+        this.grid.query(x, z, r, (box) => { if (!hit) hit = box; });
+        return hit;
+    }
+
     /** Live building colliders across loaded chunks. */
     get colliders() {
         const cols = [];

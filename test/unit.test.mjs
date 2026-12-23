@@ -80,7 +80,7 @@ import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 import { DesktopControls } from '../src/controls/DesktopControls.js';
-import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor, walkerTimeScale, walkerWalkPaused, canMantleNow, canDive, diveImpulse, DIVE_SPEED, DIVE_LIFT, canDrop, climbArmPose, CLIMB_POSE_SECONDS, diveArmPose, canHang, hangY, ledgeTangent } from '../src/entities/CharacterController.js';
+import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor, walkerTimeScale, walkerWalkPaused, canMantleNow, canDive, diveImpulse, DIVE_SPEED, DIVE_LIFT, canDrop, climbArmPose, CLIMB_POSE_SECONDS, diveArmPose, canHang, hangY, ledgeTangent, canWallRun, wallRunTangent, WALLRUN_SECONDS, WALLRUN_SPEED } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: explicit 30Hz sequences + GTA7 60Hz default (v4.202)', () => {
   const s = { _simAcc: 0 };
@@ -4508,6 +4508,20 @@ test('dive: gated by ground and cooldown, impulse normalizes or falls back to fa
   assert.deepEqual(ledgeTangent(5, 1.9, box), { x: 1, z: 0 }, 'nearest edge runs along x');
   assert.deepEqual(ledgeTangent(0.1, 1, box), { x: 0, z: 1 }, 'nearest edge runs along z');
   assert.deepEqual(ledgeTangent(0, 0, null), { x: 0, z: 1 });
+  // Wall-run: airborne + jump held + wall + movement only.
+  const wallBox = { minX: 10, maxX: 12, minZ: -5, maxZ: 5 };
+  assert.equal(canWallRun({ airborne: true, jumpHeld: true, wall: true, moveLen: 1 }), true);
+  assert.equal(canWallRun({ airborne: false, jumpHeld: true, wall: true, moveLen: 1 }), false);
+  assert.equal(canWallRun({ airborne: true, jumpHeld: false, wall: true, moveLen: 1 }), false);
+  assert.equal(canWallRun({ airborne: true, jumpHeld: true, wall: false, moveLen: 1 }), false);
+  assert.equal(canWallRun({ airborne: true, jumpHeld: true, wall: true, moveLen: 0 }), false);
+  assert.equal(canWallRun({ airborne: true, jumpHeld: true, wall: true, moveLen: 1, hanging: true }), false);
+  assert.deepEqual(wallRunTangent(5, 0, wallBox, 0, 1), { x: 0, z: 1 });
+  const back = wallRunTangent(5, 0, wallBox, 0, -1);
+  assert.ok(Math.abs(back.x) < 1e-9);
+  assert.equal(back.z, -1);
+  assert.equal(WALLRUN_SECONDS, 0.6);
+  assert.equal(WALLRUN_SPEED, 9);
 });
 test('master limiter settings keep peaks in check', () => {
   assert.ok(LIMITER_SETTINGS.threshold < 0, 'limits below full scale');

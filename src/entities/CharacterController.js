@@ -143,6 +143,22 @@ export function ledgeTangent(px, pz, box) {
     return i < 2 ? { x: 0, z: 1 } : { x: 1, z: 0 };
 }
 
+export const WALLRUN_SECONDS = 0.6;
+export const WALLRUN_SPEED = 9;
+
+/** May a wall-run start right now? (Matrix-style, while airborne and holding jump) */
+export function canWallRun({ airborne = false, jumpHeld = false, swimming = false, hanging = false, wall = false, moveLen = 0 } = {}) {
+    return !!airborne && !!jumpHeld && !swimming && !hanging && !!wall && Number(moveLen) > 0.01;
+}
+
+/** Run direction along the wall: the tangent edge, signed by the player's input. */
+export function wallRunTangent(px, pz, box, dirX, dirZ) {
+    const tan = ledgeTangent(px, pz, box);
+    const along = tan.x ? Number(dirX) || 0 : Number(dirZ) || 0;
+    const sign = along >= 0 ? 1 : -1;
+    return { x: tan.x * sign, z: tan.z * sign };
+}
+
 /** May the player mantle right now? Airborne always may; from a roof only while
  *  jump is held (chained multi-ledge ascent); a cooldown blocks re-mantling. */
 export function canMantleNow({ onGround = false, onRoof = false, jumpHeld = false, lockT = 0, moveLen = 0 } = {}) {
@@ -584,6 +600,7 @@ export class CharacterController {
             return true;
         }
         if (this.onGround || this.isSwimming || this.velocity.y > 0) return false;
+        if (this.jumpHeld) return false; // holding jump wall-runs instead of grabbing
         const len = moveDir?.length?.() || 0;
         if (len <= 0.01) return false; // grab deliberately, by moving into the wall
         const fx = moveDir.x / len, fz = moveDir.z / len;
@@ -596,6 +613,30 @@ export class CharacterController {
             this.velocity.set(0, 0, 0);
             return true;
         } catch (e) { return false; }
+    }
+
+    // Wall-run: while airborne and holding jump beside a wall, run along it
+    // briefly with reduced gravity (Matrix-style). Pure gates are exported.
+    _updateWallRun(delta, moveDir) {
+        const dt = Math.max(0, Number(delta) || 0);
+        if ((this._wallRunT || 0) > 0) {
+            this._wallRunT = Math.max(0, this._wallRunT - dt);
+            const tan = this._wallRunTan || { x: 1, z: 0 };
+            this.velocity.x = tan.x * WALLRUN_SPEED;
+            this.velocity.z = tan.z * WALLRUN_SPEED;
+            this.velocity.y = Math.max(this.velocity.y, -0.5);
+            if (!this.jumpHeld) this._wallRunT = 0;
+            return true;
+        }
+        const len = moveDir?.length?.() || 0;
+        if (this.onGround || this.isSwimming || this._hang || !this.jumpHeld || len <= 0.01) return false;
+        const fx = moveDir.x / len, fz = moveDir.z / len;
+        let box = null;
+        try { box = this.game.streamedWorld?.wallAt?.(this.position.x + fx * 0.9, this.position.z + fz * 0.9, 0.5) || null; } catch (e) { box = null; }
+        if (!canWallRun({ airborne: !this.onGround, jumpHeld: this.jumpHeld, swimming: this.isSwimming, hanging: !!this._hang, wall: !!box, moveLen: len })) return false;
+        this._wallRunTan = wallRunTangent(this.position.x, this.position.z, box, fx, fz);
+        this._wallRunT = WALLRUN_SECONDS;
+        return true;
     }
     
     setMoveInput(x, z, running = false) {
@@ -728,6 +769,7 @@ export class CharacterController {
             const off = !b || this.position.x < b.minX - 0.6 || this.position.x > b.maxX + 0.6 || this.position.z < b.minZ - 0.6 || this.position.z > b.maxZ + 0.6;
             if (off || this.velocity.y > 0.5) { this._climbGroundY = null; this._roofBox = null; }
         }
+        this._updateWallRun(delta, moveDir);
         this._updateHang(delta, moveDir);
 
         // Swimming check (water zones injected by GTAExpansionSystem)
