@@ -40,7 +40,7 @@ import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../sr
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
-import { bestLedgeTop } from '../src/systems/Collision.js';
+import { bestLedgeTop, bestLedge } from '../src/systems/Collision.js';
 import { RACE_COURSES, RACE_ISLAND_GOLD_MS, RACE_ISLAND_SILVER_MS, raceCoursePoints, raceCourseDistance, raceThresholds, rivalStepSpeed, speedtrapBonus } from '../src/systems/RaceCourses.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
@@ -4512,6 +4512,9 @@ test('bestLedgeTop picks the highest reachable roof the circle touches', () => {
   assert.equal(bestLedgeTop(boxes, 0, 0, 1, 1.1), null, 'nothing within reach');
   assert.equal(bestLedgeTop([], 0, 0, 1, 0), null);
   assert.equal(bestLedgeTop(null, 0, 0, 1, 0), null);
+  const ledge = bestLedge(boxes, 0, 0, 1, 0);
+  assert.equal(ledge.top, 1.2);
+  assert.equal(ledge.box, boxes[0], 'reports which collider is mantleable');
 });
 test('spatial grid visits each nearby box once', () => {
   const boxes = [

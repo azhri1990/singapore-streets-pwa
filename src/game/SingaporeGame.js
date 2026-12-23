@@ -300,6 +300,7 @@ export class SingaporeGame {
         
         // Add character controller (replaces simple player)
         this.player = new CharacterController(this.scene, this.camera);
+        this.player.game = this; // player-side systems (mantle, car push-out) read game
         this._setLoadingProgress(65);
         
         // Add GTA systems

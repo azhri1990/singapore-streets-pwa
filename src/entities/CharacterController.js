@@ -414,6 +414,29 @@ export class CharacterController {
             this.onGround = false;
         }
     }
+
+    // Mantle onto a low roof found by the streamed world's ledge query. The
+    // roof hold stands in for a platform until the player leaves its footprint
+    // or jumps off (getGroundHeight honours _climbGroundY). Returns true when
+    // the player was pulled up.
+    _tryMantle(moveDir) {
+        const len = moveDir?.length?.() || 0;
+        if (!(len > 0.01)) return false;
+        const fx = moveDir.x / len, fz = moveDir.z / len;
+        try {
+            const box = this.game.streamedWorld?.ledgeBoxAt?.(this.position.x + fx * 1.1, this.position.z + fz * 1.1, 0.5, this.position.y, 6);
+            if (!box) return false;
+            this._roofBox = box;
+            this._climbGroundY = box.maxY;
+            this._mantleLockT = 2; // no instant re-mantle while falling past it
+            this.position.y = box.maxY;
+            this.position.x += fx * 0.9;
+            this.position.z += fz * 0.9;
+            this.velocity.y = 0;
+            this.onGround = true;
+            return true;
+        } catch (e) { return false; }
+    }
     
     setMoveInput(x, z, running = false) {
         this.externalMoveInput.set(x, 0, z);
@@ -529,6 +552,18 @@ export class CharacterController {
             this.onGround = true;
         } else {
             this.onGround = false;
+        }
+
+        // Mantle: airborne and moving toward a low roof -> pull up onto it.
+        this._mantleLockT = Math.max(0, (this._mantleLockT || 0) - delta);
+        if (!this.onGround && !this.isSwimming && this._mantleLockT <= 0 && moveDir.lengthSq() > 0.01) {
+            this._tryMantle(moveDir);
+        }
+        // Drop the roof hold when off the roof or jumping off it.
+        if (this._climbGroundY != null) {
+            const b = this._roofBox;
+            const off = !b || this.position.x < b.minX - 0.6 || this.position.x > b.maxX + 0.6 || this.position.z < b.minZ - 0.6 || this.position.z > b.maxZ + 0.6;
+            if (off || this.velocity.y > 0.5) { this._climbGroundY = null; this._roofBox = null; }
         }
 
         // Swimming check (water zones injected by GTAExpansionSystem)

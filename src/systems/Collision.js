@@ -83,9 +83,9 @@ export function circleIntersectsAabb(cx, cz, radius, box) {
  * @returns {boolean}
  */
 /** Highest mantle ledge among boxes the circle touches, within [minRise, maxRise]
- *  above fromY; null when nothing is mantleable. Boxes without a top height are
+ *  above fromY. Returns { top, box } or null. Boxes without a top height are
  *  ignored (legacy 2D colliders). */
-export function bestLedgeTop(boxes, x, z, radius, fromY, maxRise = 2.2, minRise = 0.3) {
+export function bestLedge(boxes, x, z, radius, fromY, maxRise = 2.2, minRise = 0.3) {
     let best = null;
     const feet = Number(fromY) || 0;
     for (const b of boxes || []) {
@@ -94,9 +94,16 @@ export function bestLedgeTop(boxes, x, z, radius, fromY, maxRise = 2.2, minRise 
         const rise = top - feet;
         if (rise < minRise || rise > maxRise) continue;
         if (!circleIntersectsAabb(x, z, radius, b)) continue;
-        if (best === null || top > best) best = top;
+        if (!best || top > best.top) best = { top, box: b };
     }
     return best;
+}
+
+/** Highest mantle ledge among boxes the circle touches, within [minRise, maxRise]
+ *  above fromY; null when nothing is mantleable. Boxes without a top height are
+ *  ignored (legacy 2D colliders). */
+export function bestLedgeTop(boxes, x, z, radius, fromY, maxRise = 2.2, minRise = 0.3) {
+    return bestLedge(boxes, x, z, radius, fromY, maxRise, minRise)?.top ?? null;
 }
 
 export function aabbIntersectsAabb(a, b) {

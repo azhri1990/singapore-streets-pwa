@@ -457,6 +457,11 @@ export class StreamedWorldIntegration {
         return this.streamedWorld.ledgeTopAt(x, z, radius, fromY, maxRise);
     }
 
+    /** Mantleable collider box near a circle at feet height fromY, or null. */
+    ledgeBoxAt(x, z, radius, fromY, maxRise = 2.2) {
+        return this.streamedWorld.ledgeBoxAt(x, z, radius, fromY, maxRise);
+    }
+
     /** Get count of loaded chunks for debugging. */
     loadedChunkCount() {
         return this.streamedWorld.loadedCount();

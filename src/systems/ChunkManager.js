@@ -1,4 +1,4 @@
-import { bestLedgeTop, resolveCircleAabb } from './Collision.js';
+import { bestLedge, bestLedgeTop, resolveCircleAabb } from './Collision.js';
 
 /**
  * ChunkManager - Area-of-interest chunk streaming (gta7 pattern)
@@ -402,9 +402,14 @@ export class StreamedWorld {
 
     /** Roof height of a mantleable ledge near a circle, or null. */
     ledgeTopAt(x, z, r, fromY, maxRise = 2.2) {
+        return this.ledgeBoxAt(x, z, r, fromY, maxRise)?.maxY ?? null;
+    }
+
+    /** Collider box of the highest mantleable ledge near a circle, or null. */
+    ledgeBoxAt(x, z, r, fromY, maxRise = 2.2, minRise = 0.3) {
         const hits = [];
         this.grid.query(x, z, r, (box) => hits.push(box));
-        return bestLedgeTop(hits, x, z, r, fromY, maxRise);
+        return bestLedge(hits, x, z, r, fromY, maxRise, minRise)?.box ?? null;
     }
 
     /** Live building colliders across loaded chunks. */
