@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { interrogationOutcome } from '../systems/Interrogation.js';
+import { nearestHazard } from '../systems/EnvironmentFinishers.js';
 /**
  * GTA-Style Combat System
  * Punching, shooting, weapons
@@ -221,6 +222,7 @@ export class CombatSystem {
                         }
                     } catch (e) { /* ignore */ }
                     try { this._interrogate(obj, hpBefore, weapon.damage); } catch (e) { /* ignore */ }
+                    try { this._environmentalFinisher(obj); } catch (e) { /* ignore */ }
                 }
             }
         });
@@ -246,6 +248,22 @@ export class CombatSystem {
         if (out.heatDrop > 0) this.game.wantedSystem?.setWanted?.(Math.max(0, wanted - out.heatDrop));
         this.game.showNotification?.('🔎 INTERROGATION', `Suspect talked: +SGD ${out.cash}${out.heatDrop ? `, heat -${out.heatDrop}` : ''}.`);
         return out;
+    }
+
+    // Sleeping Dogs-style environmental finisher: a downed target near a
+    // vehicle is slammed into it, once, for a cash bonus.
+    _environmentalFinisher(target) {
+        this._envFinished = this._envFinished || new WeakSet();
+        if (this._envFinished.has(target)) return null;
+        if ((Number(target?.userData?.health) || 0) > 0) return null; // only downed targets
+        const pos = target?.position || {};
+        const hit = nearestHazard(pos.x, pos.z, this.game.aiTrafficSystem?.vehicles || []);
+        if (!hit) return null;
+        this._envFinished.add(target);
+        const p = this.game.player;
+        if (p) p.money = (p.money || 0) + hit.bonus;
+        this.game.showNotification?.('💥 ENVIRONMENTAL FINISHER', `Slammed into a vehicle: +SGD ${hit.bonus}.`);
+        return hit;
     }
     
     rangedAttack(weapon) {

@@ -46,6 +46,7 @@ import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
 import { bestLedgeTop, bestLedge } from '../src/systems/Collision.js';
 import { RACE_COURSES, RACE_ISLAND_GOLD_MS, RACE_ISLAND_SILVER_MS, raceCoursePoints, raceCourseDistance, raceThresholds, rivalStepSpeed, speedtrapBonus } from '../src/systems/RaceCourses.js';
 import { interrogationOutcome, INTERROGATION_MIN_DAMAGE } from '../src/systems/Interrogation.js';
+import { nearestHazard, ENV_FINISH_BONUS } from '../src/systems/EnvironmentFinishers.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4673,6 +4674,20 @@ test('interrogation rewards only a downed suspect', () => {
   assert.equal(capped.heatDrop, 0);
   assert.equal(interrogationOutcome({}), null);
   assert.equal(INTERROGATION_MIN_DAMAGE, 20);
+});
+test('environmental finisher finds the nearest vehicle hazard', () => {
+  assert.equal(nearestHazard(0, 0, []), null);
+  const a = { mesh: { position: { x: 10, z: 0 } } };
+  const b = { mesh: { position: { x: 2, z: 0 } } };
+  const far = { mesh: { position: { x: 50, z: 0 } } };
+  const hit = nearestHazard(0, 0, [a, b, far]);
+  assert.equal(hit.vehicle, b, 'nearest wins');
+  assert.equal(hit.bonus, ENV_FINISH_BONUS);
+  assert.ok(Math.abs(hit.distance - 2) < 1e-9);
+  const mixed = nearestHazard(0, 0, [{ mesh: {} }, { position: { x: 1, z: 1 } }]);
+  assert.equal(mixed.vehicle.position.x, 1, 'skips positionless, accepts a plain position');
+  assert.equal(nearestHazard(0, 0, [far], 4), null, 'outside the radius');
+  assert.equal(nearestHazard(NaN, NaN, [b]).vehicle, b, 'bad target coordinates fall back to 0');
 });
 test('hoop shot meter scores by proximity to the ring', () => {
   assert.equal(hoopPhase(0), 0);

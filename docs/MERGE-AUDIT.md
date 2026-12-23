@@ -15,7 +15,7 @@ merged; "covered" means the build already had it when mined.
 | HEAT gauge -> specials | Yakuza | covered | flow meter + combo (CombatStylesSystem) |
 | Face meter (temp combat buffs) | Sleeping Dogs | rewired | flow meter now fed by live melee (registerHit); special-move spend still unwired |
 | Counter-centric melee | Sleeping Dogs | covered | CombatStylesSystem attack types |
-| Environmental finishers | Sleeping Dogs | partial | gore/combat hooks |
+| Environmental finishers | Sleeping Dogs | rewired | a downed target near a vehicle is slammed into it for a cash bonus, once (CombatSystem._environmentalFinisher) |
 | Death ages you | Sifu | open | - |
 | Shrine upgrades | Sifu | partial | gym training (Activities) |
 | Climbing / traversal verbs | Tomb Raider, Uncharted | partial | authored climb wall + stair towers + platforms; roof mantle from the ground and chained roof-to-roof ascent (jump held); no dedicated climb animation |
@@ -36,8 +36,7 @@ merged; "covered" means the build already had it when mined.
 
 ## Open items, ranked
 1. Shootdodge dive (Max Payne) - animation-dependent.
-2. Environmental finishers (Sleeping Dogs) - combat internals.
-3. Dedicated climb/descend animation for the mantle and roof hold.
+2. Dedicated climb/descend animation for the mantle and roof hold.
 
 ## Notes
 - Bullet time appears in four titles (NFS, Max Payne, Matrix, plus Focus in our combat) and is one system here: `Focus`.
