@@ -2,18 +2,18 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.444 local build.
+Singapore Streets figures are from the v4.445 local build.
 Mined 2026-12-23: SA:DE on mobile is capped at 30 fps with no antialiasing and heavy GPU use even on flagship phones (a Galaxy S21 reports ~99% GPU); community-optimal settings are ~75% resolution, 30 fps cap, ~30% draw distance and low shadows. Singapore Streets targets 30 fps low/mid and 60 fps flagship, with quality presets doing the same job automatically.
 
-Release hashes: v4.444 APK `1d3fa3f8cca47f33ce39cfe60f873fb13733b51e7a9a72357286fc572f119bf8`
-(46,609,748 B) · AAB `e5528b9ca0e57d872cb06a2d3d43a8e0068460a9ab28f8199955d14089116cfe`
-(46,073,478 B).
+Release hashes: v4.445 APK `ef93cd592e25535d87f9e245085713a12d94c5b0a5e9cd875d31afa7ebcddfff`
+(46,609,744 B) · AAB `40e562789c48294a629ac4d1ec45912dec227206d1970a57e32ce172f0f77fa3`
+(46,073,830 B).
 
 ## Size & code bytes
 
 | Metric | Singapore Streets v4.361 | GTA SA Mobile (Original 2.11.277) | GTA SA Definitive (standalone, ex-Netflix Dec 2025) | GTA VI |
 |---|---|---|---|---|
-| Install size | 46609748 B APK (325 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
+| Install size | 46609744 B APK (325 entries) | 2,646,568,938 B APK (1,294 entries) | 216,691,176 B base + 763 MB split (760,098,000 B bundle) | ~212 GB download (PS5, reported) |
 | Native/analytics code | JS bundle in dist 56,070,508 B total incl. media/models (JS chunks ~2.7 MB uncompressed) | `libGame.so` 8,863,264 B; dynsym 22,259 | `libUE4.so` 172.14 MiB; dynsym **282,359** | RAGE native (no public binary) |
 | Java/Kotlin dex | 1 dex (WebView wrapper, ~10 KB) | 3 dex = 13.45 MB (7,692,064 + 5,477,616 + 284,388) | 3 dex ≈ 22 MB (8.4 + 7.1 + 6.5 MB) | n/a |
 | Textures shipped | Procedural canvas textures at runtime + textures embedded in 262 shipped GLB models + bundled KTX2 transcoder assets | ~1.0 GB texdb (ETC+DXT+PVR triple-stored; `gta3.img` 283.5 MB alone) | ASTC in pak chunks (612 MB main pak) | n/a |
