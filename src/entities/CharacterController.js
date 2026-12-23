@@ -118,6 +118,31 @@ export function diveArmPose(t = 0) {
     return -1.4 * Math.sin(tt * Math.PI);
 }
 
+export const HANG_OFFSET = 1.2;
+export const HANG_SHIMMY_SPEED = 3;
+
+/** Hang height below a ledge top. */
+export function hangY(ledgeTop) {
+    return Math.max(0.5, (Number(ledgeTop) || 0) - HANG_OFFSET);
+}
+
+/** Can a falling player grab this ledge (top relative to the feet)? */
+export function canHang({ ledgeTop = null, feetY = 0, falling = true } = {}) {
+    if (ledgeTop === null || ledgeTop === undefined || !falling) return false;
+    const rise = (Number(ledgeTop) || 0) - (Number(feetY) || 0);
+    return rise > 2.2 && rise <= 6; // too high to pull up, close enough to grab
+}
+
+/** Tangent along the box edge nearest to a point (for shimmying). */
+export function ledgeTangent(px, pz, box) {
+    if (!box) return { x: 0, z: 1 };
+    const x = Number(px) || 0;
+    const z = Number(pz) || 0;
+    const d = [x - box.minX, box.maxX - x, z - box.minZ, box.maxZ - z];
+    const i = d.indexOf(Math.min(...d));
+    return i < 2 ? { x: 0, z: 1 } : { x: 1, z: 0 };
+}
+
 /** May the player mantle right now? Airborne always may; from a roof only while
  *  jump is held (chained multi-ledge ascent); a cooldown blocks re-mantling. */
 export function canMantleNow({ onGround = false, onRoof = false, jumpHeld = false, lockT = 0, moveLen = 0 } = {}) {
@@ -491,8 +516,9 @@ export class CharacterController {
         return true;
     }
 
-    // Deliberate drop from the roof hold (X): release the hold and fall.
+    // Deliberate drop from the roof hold or a ledge hang (X): release and fall.
     dropDown() {
+        if (this._hang) { this._hang = null; this.velocity.y = -2; this._dropT = 0.3; return true; }
         if (!canDrop({ onRoof: this._climbGroundY != null })) return false;
         this._climbGroundY = null;
         this._roofBox = null;
@@ -505,12 +531,12 @@ export class CharacterController {
     // roof hold stands in for a platform until the player leaves its footprint
     // or jumps off (getGroundHeight honours _climbGroundY). Returns true when
     // the player was pulled up.
-    _tryMantle(moveDir) {
+    _tryMantle(moveDir, maxRise = 6) {
         const len = moveDir?.length?.() || 0;
         if (!(len > 0.01)) return false;
         const fx = moveDir.x / len, fz = moveDir.z / len;
         try {
-            const box = this.game.streamedWorld?.ledgeBoxAt?.(this.position.x + fx * 1.1, this.position.z + fz * 1.1, 0.5, this.position.y, 6);
+            const box = this.game.streamedWorld?.ledgeBoxAt?.(this.position.x + fx * 1.1, this.position.z + fz * 1.1, 0.5, this.position.y, maxRise);
             if (!box) return false;
             this._roofBox = box;
             this._climbGroundY = box.maxY;
@@ -521,6 +547,53 @@ export class CharacterController {
             this.velocity.y = 0;
             this.onGround = true;
             this._climbPoseT = CLIMB_POSE_SECONDS;
+            return true;
+        } catch (e) { return false; }
+    }
+
+    // Ledge hang: grab a ledge too high to pull up while falling, shimmy along
+    // it, climb with jump or drop with X.
+    _updateHang(delta, moveDir) {
+        const dt = Math.max(0, Number(delta) || 0);
+        if (this._hang) {
+            const h = this._hang;
+            if (this.jumpHeld) { // pull up
+                this._climbGroundY = h.top;
+                this._roofBox = h.box;
+                this.position.y = h.top;
+                this._climbPoseT = CLIMB_POSE_SECONDS;
+                this._hang = null;
+                this.velocity.set(0, 0, 0);
+                this.onGround = true;
+                return true;
+            }
+            const k = this.keys || {};
+            const tan = ledgeTangent(this.position.x, this.position.z, h.box);
+            const along = tan.z
+                ? (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0)
+                : (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0);
+            if (along) {
+                this.position.x += tan.x * along * HANG_SHIMMY_SPEED * dt;
+                this.position.z += tan.z * along * HANG_SHIMMY_SPEED * dt;
+            }
+            const b = h.box;
+            const off = this.position.x < b.minX - 0.6 || this.position.x > b.maxX + 0.6 || this.position.z < b.minZ - 0.6 || this.position.z > b.maxZ + 0.6;
+            if (off) { this._hang = null; return false; }
+            this.position.y = hangY(h.top);
+            this.velocity.set(0, 0, 0);
+            return true;
+        }
+        if (this.onGround || this.isSwimming || this.velocity.y > 0) return false;
+        const len = moveDir?.length?.() || 0;
+        if (len <= 0.01) return false; // grab deliberately, by moving into the wall
+        const fx = moveDir.x / len, fz = moveDir.z / len;
+        try {
+            const box = this.game.streamedWorld?.ledgeBoxAt?.(this.position.x + fx * 1.1, this.position.z + fz * 1.1, 0.5, this.position.y, 6);
+            if (!box) return false;
+            if (!canHang({ ledgeTop: box.maxY, feetY: this.position.y, falling: true })) return false;
+            this._hang = { box, top: box.maxY };
+            this.position.y = hangY(box.maxY);
+            this.velocity.set(0, 0, 0);
             return true;
         } catch (e) { return false; }
     }
@@ -612,9 +685,10 @@ export class CharacterController {
         // Apply movement
         this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, targetVel.x, 0.2);
         this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, targetVel.z, 0.2);
+        if (this._hang) { this.velocity.x = 0; this.velocity.z = 0; } // hanging holds the wall
         
-        // Gravity
-        this.velocity.y += this.gravity * delta;
+        // Gravity (a ledge hang holds its height until climbed or dropped)
+        if (!this._hang) this.velocity.y += this.gravity * delta;
         
         // Update position
         this.position.x += this.velocity.x * delta;
@@ -646,7 +720,7 @@ export class CharacterController {
         // Mantle: airborne, or chained from a roof while holding jump.
         this._mantleLockT = Math.max(0, (this._mantleLockT || 0) - delta);
         if (!this.isSwimming && canMantleNow({ onGround: this.onGround, onRoof: this._climbGroundY != null, jumpHeld: this.jumpHeld, lockT: this._mantleLockT, moveLen: moveDir.length() })) {
-            this._tryMantle(moveDir);
+            this._tryMantle(moveDir, this._climbGroundY != null ? 6 : 2.2);
         }
         // Drop the roof hold when off the roof or jumping off it.
         if (this._climbGroundY != null) {
@@ -654,6 +728,7 @@ export class CharacterController {
             const off = !b || this.position.x < b.minX - 0.6 || this.position.x > b.maxX + 0.6 || this.position.z < b.minZ - 0.6 || this.position.z > b.maxZ + 0.6;
             if (off || this.velocity.y > 0.5) { this._climbGroundY = null; this._roofBox = null; }
         }
+        this._updateHang(delta, moveDir);
 
         // Swimming check (water zones injected by GTAExpansionSystem)
         const inWater = typeof this.isInWater === 'function' && this.isInWater(this.position);
@@ -714,8 +789,10 @@ export class CharacterController {
         // dropping off a roof (procedural, no dedicated clip).
         this._climbPoseT = Math.max(0, (this._climbPoseT || 0) - delta);
         this._dropT = Math.max(0, (this._dropT || 0) - delta);
-        if ((this._climbPoseT > 0 || this._dropT > 0 || (this._diveT || 0) > 0) && this._armL && this._armR) {
-            const pose = this._climbPoseT > 0
+        if ((this._hang || this._climbPoseT > 0 || this._dropT > 0 || (this._diveT || 0) > 0) && this._armL && this._armR) {
+            const pose = this._hang
+                ? climbArmPose(0.5)
+                : this._climbPoseT > 0
                 ? climbArmPose(1 - this._climbPoseT / CLIMB_POSE_SECONDS)
                 : (this._diveT || 0) > 0
                     ? diveArmPose(1 - this._diveT / DIVE_SECONDS)

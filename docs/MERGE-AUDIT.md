@@ -18,7 +18,7 @@ merged; "covered" means the build already had it when mined.
 | Environmental finishers | Sleeping Dogs | rewired | a downed target near a vehicle is slammed into it for a cash bonus, once (CombatSystem._environmentalFinisher) |
 | Death ages you | Sifu | open | - |
 | Shrine upgrades | Sifu | partial | gym training (Activities) |
-| Climbing / traversal verbs | Tomb Raider, Uncharted | partial | authored climb wall + stair towers + platforms; roof mantle from the ground and chained roof-to-roof ascent (jump held); no dedicated climb animation |
+| Climbing / traversal verbs | Tomb Raider, Uncharted | partial | authored climb wall + stair towers + platforms; roof mantle from the ground, chained roof-to-roof ascent (jump held), and a ledge hang with shimmy (climb with jump, drop with X); no dedicated climb animation |
 | Interrogations | Punisher | rewired | a downed melee suspect talks once for cash + heat drop (CombatSystem._interrogate) |
 | Tiered stealth executions | Manhunt | partial | combat attack types (takedown/submission) |
 | Police pursuit heat | Need for Speed | covered | EnhancedWantedSystem heat |
