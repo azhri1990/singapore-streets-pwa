@@ -118,6 +118,33 @@ export function diveArmPose(t = 0) {
     return -1.4 * Math.sin(tt * Math.PI);
 }
 
+/** Arms during a wall-run: leading arm reaches along the wall, trailing balances. */
+export function wallRunArmPose(t = 0) {
+    const tt = Math.max(0, Math.min(1, Number(t) || 0));
+    const k = Math.sin(tt * Math.PI);
+    return { lead: -1.2 * k, trail: 0.8 * k };
+}
+
+/** Composite procedural pose for the movement states (arms + legs); the
+ *  strongest active state wins. Null when no state is active. */
+export function movementPose({ hang = false, wallRunT = 0, climbPoseT = 0, dropT = 0, diveT = 0, climbSeconds = CLIMB_POSE_SECONDS, diveSeconds = DIVE_SECONDS, wallRunSeconds = WALLRUN_SECONDS } = {}) {
+    if (hang) return { armL: climbArmPose(0.5), armR: climbArmPose(0.5), legL: 0.3, legR: 0.3 };
+    if (Number(wallRunT) > 0) {
+        const wr = wallRunArmPose(1 - Number(wallRunT) / wallRunSeconds);
+        return { armL: wr.lead, armR: wr.trail, legL: -0.2, legR: 0.2 };
+    }
+    if (Number(climbPoseT) > 0) {
+        const a = climbArmPose(1 - Number(climbPoseT) / climbSeconds);
+        return { armL: a, armR: a, legL: -0.25, legR: 0.25 };
+    }
+    if (Number(diveT) > 0) {
+        const a = diveArmPose(1 - Number(diveT) / diveSeconds);
+        return { armL: a, armR: a, legL: -0.15, legR: -0.15 };
+    }
+    if (Number(dropT) > 0) return { armL: -0.6, armR: -0.6, legL: 0.2, legR: 0.2 };
+    return null;
+}
+
 export const HANG_OFFSET = 1.2;
 export const HANG_SHIMMY_SPEED = 3;
 
@@ -827,20 +854,20 @@ export class CharacterController {
         } else {
             this._idlePhase = 0;
         }
-        // Climb/drop pose: arms reach up briefly after a mantle, tuck while
-        // dropping off a roof (procedural, no dedicated clip).
+        // Procedural movement poses (hang, wall-run, mantle, dive, drop) - pure
+        // table in movementPose, applied after the walk/idle limb code.
         this._climbPoseT = Math.max(0, (this._climbPoseT || 0) - delta);
         this._dropT = Math.max(0, (this._dropT || 0) - delta);
-        if ((this._hang || this._climbPoseT > 0 || this._dropT > 0 || (this._diveT || 0) > 0) && this._armL && this._armR) {
-            const pose = this._hang
-                ? climbArmPose(0.5)
-                : this._climbPoseT > 0
-                ? climbArmPose(1 - this._climbPoseT / CLIMB_POSE_SECONDS)
-                : (this._diveT || 0) > 0
-                    ? diveArmPose(1 - this._diveT / DIVE_SECONDS)
-                    : -0.6;
-            this._armL.rotation.x = pose;
-            this._armR.rotation.x = pose;
+        if (this._armL && this._armR) {
+            const pose = movementPose({ hang: !!this._hang, wallRunT: this._wallRunT, climbPoseT: this._climbPoseT, dropT: this._dropT, diveT: this._diveT });
+            if (pose) {
+                this._armL.rotation.x = pose.armL;
+                this._armR.rotation.x = pose.armR;
+                if (this._legL && this._legR) {
+                    this._legL.rotation.x = pose.legL;
+                    this._legR.rotation.x = pose.legR;
+                }
+            }
         }
         // v4.378: landing squash - legs bend briefly on a hard touchdown
         const wasOnGround = this._wasOnGround;

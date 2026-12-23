@@ -80,7 +80,7 @@ import { AIChatUI } from '../src/improvements/AIChatUI.js';
 import { EnhancedVehiclePhysics } from '../src/improvements/EnhancedVehiclePhysics.js';
 import { ThirdPersonCamera } from '../src/world/SingaporeMap.js';
 import { DesktopControls } from '../src/controls/DesktopControls.js';
-import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor, walkerTimeScale, walkerWalkPaused, canMantleNow, canDive, diveImpulse, DIVE_SPEED, DIVE_LIFT, canDrop, climbArmPose, CLIMB_POSE_SECONDS, diveArmPose, canHang, hangY, ledgeTangent, canWallRun, wallRunTangent, WALLRUN_SECONDS, WALLRUN_SPEED } from '../src/entities/CharacterController.js';
+import { CharacterController, cutsceneCameraPose, resolveActorFromCars, aimArmPitchFor, landingSquashFor, idleSwayFor, bodyLeanFor, walkerTimeScale, walkerWalkPaused, canMantleNow, canDive, diveImpulse, DIVE_SPEED, DIVE_LIFT, DIVE_SECONDS, canDrop, climbArmPose, CLIMB_POSE_SECONDS, diveArmPose, canHang, hangY, ledgeTangent, canWallRun, wallRunTangent, WALLRUN_SECONDS, WALLRUN_SPEED, movementPose, wallRunArmPose } from '../src/entities/CharacterController.js';
 
 test('fixed-step accumulator: explicit 30Hz sequences + GTA7 60Hz default (v4.202)', () => {
   const s = { _simAcc: 0 };
@@ -4522,6 +4522,22 @@ test('dive: gated by ground and cooldown, impulse normalizes or falls back to fa
   assert.equal(back.z, -1);
   assert.equal(WALLRUN_SECONDS, 0.6);
   assert.equal(WALLRUN_SPEED, 9);
+  // Composite pose table: strongest state wins, legs included.
+  assert.equal(movementPose({}), null);
+  const hangPose = movementPose({ hang: true, diveT: 0.3 });
+  assert.equal(hangPose.armL, climbArmPose(0.5), 'hang wins over dive');
+  assert.equal(hangPose.legL, 0.3);
+  const wrPose = movementPose({ wallRunT: WALLRUN_SECONDS / 2 });
+  assert.ok(wrPose.armL < -1 && wrPose.armR > 0.7, 'wall-run poses lead/trail arms');
+  assert.equal(wrPose.legL, -0.2);
+  const climbPose = movementPose({ climbPoseT: CLIMB_POSE_SECONDS / 2 });
+  assert.ok(climbPose.armL < -1, 'mantle arms up');
+  const divePose = movementPose({ diveT: DIVE_SECONDS / 2 });
+  assert.ok(divePose.armL < -1, 'dive arms out');
+  assert.equal(divePose.legL, -0.15);
+  assert.equal(movementPose({ dropT: 0.2 }).armL, -0.6);
+  const wr = wallRunArmPose(0.5);
+  assert.ok(Math.abs(wr.lead + 1.2) < 1e-9 && Math.abs(wr.trail - 0.8) < 1e-9);
 });
 test('master limiter settings keep peaks in check', () => {
   assert.ok(LIMITER_SETTINGS.threshold < 0, 'limits below full scale');
