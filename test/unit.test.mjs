@@ -43,6 +43,7 @@ import { KARAOKE_BEAT_SECONDS, KARAOKE_GOOD_WINDOW, KARAOKE_PERFECT_WINDOW, judg
 import { POOL_SHOTS, POOL_TABLE, allStopped, createPoolBalls, poolPrize, simulateShot, stepPool } from '../src/systems/Pool.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
 import { MOBILE_ACTIONS, MobileRebuildSystem, focusStep, heatFor, salvageTier, salvageValue, scoreFor, sightFactor, strikeMultiplier, structureHit, structureStep } from '../src/systems/MobileRebuildSystem.js';
+import { NPCLivingWorldSystem } from '../src/systems/NPCLivingWorldSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { AGE_START, AgeSystem, ageEffects, yearsForDeath } from '../src/systems/AgeSystem.js';
@@ -4988,6 +4989,15 @@ test('mobile rebuild merges the mined genres into one action bar', () => {
   assert.equal(restored.score, sys.score);
   assert.equal(restored.restore(null), false);
   sys.destroy();
+});
+test('npc living world update does not throw on the missing updateEvents hook (v4.447 device regression)', () => {
+  const src = readFileSync(new URL('../src/systems/NPCLivingWorldSystem.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('this.updateEvents?.(delta)'), 'updateEvents call is guarded');
+  assert.ok(!src.includes('    this.updateEvents(delta);'), 'no bare unguarded call remains');
+  const living = new NPCLivingWorldSystem({ player: { position: { x: 0, z: 0 } } });
+  living.npcSpawning = false;
+  living.update(1 / 60);
+  living.update(1 / 60);
 });
 test('bike school missions exist beside the other schools', () => {
   const ms = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');

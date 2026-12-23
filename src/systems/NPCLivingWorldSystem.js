@@ -383,7 +383,7 @@ export class NPCLivingWorldSystem {
       this.updateFactionInfluence(npc);
     }
 
-    this.updateEvents(delta);
+    this.updateEvents?.(delta); // v4.447: no such method on this system — guard (was throwing every frame on device)
   }
 
   updateNPC(npc, delta) {
