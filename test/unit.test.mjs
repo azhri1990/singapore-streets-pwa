@@ -4954,6 +4954,13 @@ test('aging costs years per death and trades health for damage', () => {
   assert.equal(sys2b.restore(snap), true);
   assert.equal(sys2b.age, 40);
   assert.equal(sys2b.restore(null), false);
+  // Aging refreshes the gym-composed health ceiling instead of leaving it stale.
+  let refreshes = 0;
+  const aged = new AgeSystem({ player: { maxHealth: 100 }, gymSystem: { applyEffects: () => { refreshes++; } } });
+  aged.registerDeath();
+  assert.equal(refreshes, 1);
+  aged.restore({ age: 50, deaths: 9 });
+  assert.equal(refreshes, 2);
 });
 test('attribute stocks trade for soul/body/technique/essence', () => {
   assert.deepEqual(ATTRIBUTES, ['soul', 'body', 'technique', 'essence']);

@@ -54,6 +54,9 @@ export class AgeSystem {
         const p = this.game?.player;
         if (!p) return;
         p.ageDamageMul = ageEffects(this.age).damageMultiplier;
+        // The max-health ceiling is composed by the gym (base + muscle, x age),
+        // so refresh it whenever the age changes instead of leaving it stale.
+        try { this.game?.gymSystem?.applyEffects?.(); } catch (e) { /* ignore */ }
     }
 
     serialize() { return { age: this.age, deaths: this.deaths }; }
