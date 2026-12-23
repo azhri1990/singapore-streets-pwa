@@ -112,6 +112,12 @@ export function canDrop({ onRoof = false } = {}) {
     return !!onRoof;
 }
 
+/** Arm extension over a dive window t in 0..1 (reach out, then settle). */
+export function diveArmPose(t = 0) {
+    const tt = Math.max(0, Math.min(1, Number(t) || 0));
+    return -1.4 * Math.sin(tt * Math.PI);
+}
+
 /** May the player mantle right now? Airborne always may; from a roof only while
  *  jump is held (chained multi-ledge ascent); a cooldown blocks re-mantling. */
 export function canMantleNow({ onGround = false, onRoof = false, jumpHeld = false, lockT = 0, moveLen = 0 } = {}) {
@@ -708,8 +714,12 @@ export class CharacterController {
         // dropping off a roof (procedural, no dedicated clip).
         this._climbPoseT = Math.max(0, (this._climbPoseT || 0) - delta);
         this._dropT = Math.max(0, (this._dropT || 0) - delta);
-        if ((this._climbPoseT > 0 || this._dropT > 0) && this._armL && this._armR) {
-            const pose = this._climbPoseT > 0 ? climbArmPose(1 - this._climbPoseT / CLIMB_POSE_SECONDS) : -0.6;
+        if ((this._climbPoseT > 0 || this._dropT > 0 || (this._diveT || 0) > 0) && this._armL && this._armR) {
+            const pose = this._climbPoseT > 0
+                ? climbArmPose(1 - this._climbPoseT / CLIMB_POSE_SECONDS)
+                : (this._diveT || 0) > 0
+                    ? diveArmPose(1 - this._diveT / DIVE_SECONDS)
+                    : -0.6;
             this._armL.rotation.x = pose;
             this._armR.rotation.x = pose;
         }
