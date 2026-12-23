@@ -232,6 +232,7 @@ export class SingaporeGame {
         if (!this._lazySystems.npcLivingWorld) {
             const { NPCLivingWorldSystem } = await import('../systems/NPCLivingWorldSystem.js');
             this._lazySystems.npcLivingWorld = new NPCLivingWorldSystem(this);
+            this._lazySystems.npcLivingWorld.maxNPCs = 8; // measured cap: keep the mobile frame budget
         }
         return this._lazySystems.npcLivingWorld;
     }
@@ -2094,6 +2095,10 @@ export class SingaporeGame {
         if (this.liveWeatherSystem) {
             this.liveWeatherSystem.update(cappedDelta);
         }
+
+        if (this.npcLivingWorld) {
+            this.npcLivingWorld.update(cappedDelta);
+        }
         
         if (this.govComms) {
             this.govComms.update(cappedDelta);
@@ -2250,7 +2255,7 @@ export class SingaporeGame {
         if (!this.debugBreakdown || this._instrumented) return;
         this._instrumented = true;
         this._phaseSamples = this._phaseSamples || {};
-        const names = ['vehicleFuelSystem', 'sideJobsSystem', 'impoundSystem', 'missionSystem', 'wantedSystem', 'foodSystem', 'combatSystem', 'jobsSystem', 'gangSystem', 'goreSystem', 'aiTrafficSystem', 'phoneSystem', 'chunkManager', 'npcLivingWorldSystem', 'streamedWorldIntegration', 'vehicleManager'];
+        const names = ['vehicleFuelSystem', 'sideJobsSystem', 'impoundSystem', 'missionSystem', 'wantedSystem', 'foodSystem', 'combatSystem', 'jobsSystem', 'gangSystem', 'goreSystem', 'aiTrafficSystem', 'phoneSystem', 'chunkManager', 'npcLivingWorld', 'streamedWorldIntegration', 'vehicleManager'];
         for (const name of names) {
             const sys = this[name];
             if (!sys || typeof sys.update !== 'function') continue;

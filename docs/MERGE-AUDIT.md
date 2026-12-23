@@ -40,7 +40,7 @@ merged; "covered" means the build already had it when mined.
 3. Shootdodge dive (Max Payne) - animation-dependent.
 4. Interrogations (Punisher) - combat flavour, medium.
 5. Environmental finishers + full execution tiers - combat internals.
-6. Rewire the remaining lazy systems (disguise, smart-nation hacking, NPC living world) or delete them - they are never instantiated in the shipped game.
+6. Rewire the remaining lazy systems (disguise, smart-nation hacking, NPC living world) or delete them - they are never instantiated in the shipped game. The living-world loader resolves when awaited from the console but not from the frame path (unresolved), so it is wired into the loop with an 8-NPC cap ready for when it loads.
 
 ## Notes
 - Bullet time appears in four titles (NFS, Max Payne, Matrix, plus Focus in our combat) and is one system here: `Focus`.
