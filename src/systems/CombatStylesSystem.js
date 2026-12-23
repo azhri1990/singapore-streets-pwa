@@ -359,6 +359,21 @@ export function finisherFor(style) {
     return STYLE_FINISHERS[String(style)] || DEFAULT_FINISHER;
 }
 
+// Manhunt-style execution tiers: the longer the combo streak, the harder the
+// finisher lands (and the grislier its name).
+export const EXECUTION_TIERS = {
+    1: { label: 'Swift', mult: 1 },
+    2: { label: 'Brutal', mult: 1.4 },
+    3: { label: 'Merciless', mult: 1.8 },
+};
+
+export function executionTier(comboCount) {
+    const c = Math.max(0, Number(comboCount) || 0);
+    if (c >= 8) return 3;
+    if (c >= 4) return 2;
+    return 1;
+}
+
 export class CombatStylesSystem {
   constructor(game) {
     this.game = game;
@@ -680,10 +695,11 @@ export class CombatStylesSystem {
     const ok = this.spendFlow(cost, 'finisher');
     if (!ok) return false;
     const fin = finisherFor(this.currentStyle);
+    const tier = EXECUTION_TIERS[executionTier(this.comboCount)];
     try {
-      target?.takeDamage?.(fin.damage);
+      target?.takeDamage?.(Math.round(fin.damage * tier.mult));
       if (fin.refund) this.generateFlow?.(fin.refund);
-      this.game?.showNotification?.(`⚡ ${fin.label.toUpperCase()}`, `${String(this.currentStyle || 'style').replace('_', ' ')} finisher lands for ${fin.damage}!`);
+      this.game?.showNotification?.(`⚡ ${tier.label.toUpperCase()} ${fin.label.toUpperCase()}`, `${String(this.currentStyle || 'style').replace('_', ' ')} finisher lands for ${Math.round(fin.damage * tier.mult)}!`);
     } catch (e) { /* never break the hit */ }
     return true;
   }

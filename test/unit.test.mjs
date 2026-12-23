@@ -67,7 +67,7 @@ import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats, pedIdleArmFor } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor, CHAPTER_SCENES, bounceScoreFor, bounceStreakMultiplier } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem, missionPayoutMultiplier, storyChapterUnlocked, requiredVehicleLabel, missionRating, missionUnlocked } from '../src/systems/MissionSystem.js';
-import { CombatStylesSystem, CombatStyles, comboTimingTier, STYLE_FINISHERS, DEFAULT_FINISHER, finisherFor } from '../src/systems/CombatStylesSystem.js';
+import { CombatStylesSystem, CombatStyles, comboTimingTier, STYLE_FINISHERS, DEFAULT_FINISHER, finisherFor, EXECUTION_TIERS, executionTier } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { SingaporeFoodSystem } from '../src/systems/SingaporeFoodSystem.js';
 import { DisguiseStealthSystem } from '../src/systems/DisguiseStealthSystem.js';
@@ -4646,6 +4646,17 @@ test('a charged flow meter spends on a finisher', () => {
   assert.ok(new Set(Object.values(STYLE_FINISHERS).map((f) => f.damage)).size > 1, 'styles differ');
   assert.equal(finisherFor('muay_thai').label, 'Knee Storm');
   assert.equal(finisherFor('nope'), DEFAULT_FINISHER);
+  // Execution tiers scale the finisher with the combo streak.
+  assert.equal(executionTier(0), 1);
+  assert.equal(executionTier(3), 1);
+  assert.equal(executionTier(4), 2);
+  assert.equal(executionTier(8), 3);
+  assert.equal(EXECUTION_TIERS[3].mult, 1.8);
+  cs.comboCount = 10;
+  cs.flowMeter = 100;
+  let big = 0;
+  cs.trySpecialAttack({ takeDamage: (d) => { big = d; } });
+  assert.equal(big, 72, 'merciless boxing finisher is 40 x 1.8');
 });
 test('interrogation rewards only a downed suspect', () => {
   assert.equal(interrogationOutcome({ healthBefore: 100, damage: 30, wanted: 3 }), null, 'still standing');
