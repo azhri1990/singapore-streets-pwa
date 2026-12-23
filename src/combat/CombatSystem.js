@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { interrogationOutcome } from '../systems/Interrogation.js';
 import { nearestHazard } from '../systems/EnvironmentFinishers.js';
+import { canStash, stashHas, stashLimitFor } from '../systems/WeaponStash.js';
 /**
  * GTA-Style Combat System
  * Punching, shooting, weapons
@@ -66,6 +67,45 @@ export class CombatSystem {
             }
         }
         if (data.currentWeapon && this.weapons[data.currentWeapon]) this.currentWeapon = data.currentWeapon;
+    }
+
+    // GTA VI-style weapon storage: the driven vehicle's boot holds spare guns.
+    vehicleStash() {
+        const v = this.game.player?.currentVehicle;
+        const stash = v?.userData?.drive?.stash;
+        return Array.isArray(stash) ? stash : null;
+    }
+
+    stashCurrentWeapon() {
+        const v = this.game.player?.currentVehicle;
+        if (!v) { this.game.showNotification?.('🎒 BOOT', 'Get in a vehicle first.'); return false; }
+        const name = this.currentWeapon;
+        const w = this.weapons[name];
+        if (!w || !Number.isFinite(w.ammo) || w.ammo <= 0) { this.game.showNotification?.('🎒 BOOT', 'Only guns with ammo can be stored.'); return false; }
+        v.userData.drive = v.userData.drive || { speed: 0, steering: 0, condition: 100, distance: 0 };
+        const stash = v.userData.drive.stash || (v.userData.drive.stash = []);
+        const limit = stashLimitFor(v.userData.type);
+        if (limit <= 0) { this.game.showNotification?.('🎒 BOOT', 'This ride has no boot.'); return false; }
+        if (!canStash(stash, limit)) { this.game.showNotification?.('🎒 BOOT', `The boot is full (${limit}).`); return false; }
+        if (stashHas(stash, name)) { this.game.showNotification?.('🎒 BOOT', 'That gun is already in the boot.'); return false; }
+        stash.push({ name, ammo: w.ammo });
+        w.ammo = 0;
+        this.currentWeapon = 'fists';
+        this.game.showNotification?.('🎒 BOOT', `Stored the ${name} in the boot.`);
+        return true;
+    }
+
+    withdrawWeapon(name) {
+        const stash = this.vehicleStash();
+        if (!stash) return false;
+        const i = stash.findIndex((e) => e && e.name === String(name));
+        if (i < 0) return false;
+        const [entry] = stash.splice(i, 1);
+        const w = this.weapons[entry.name];
+        if (w) w.ammo = (Number.isFinite(w.ammo) ? w.ammo : 0) + (Number(entry.ammo) || 0);
+        this.currentWeapon = entry.name;
+        this.game.showNotification?.('🎒 BOOT', `Took the ${entry.name} back (${entry.ammo} rounds).`);
+        return true;
     }
 
     setupControls() {

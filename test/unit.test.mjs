@@ -43,6 +43,7 @@ import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, live
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { AGE_START, AgeSystem, ageEffects, yearsForDeath } from '../src/systems/AgeSystem.js';
 import { ATTRIBUTES, ATTRIBUTE_LABELS, AttributeSystem, attributeEffects } from '../src/systems/AttributeSystem.js';
+import { canStash, stashHas, stashLimitFor } from '../src/systems/WeaponStash.js';
 import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
 import { bestLedgeTop, bestLedge } from '../src/systems/Collision.js';
 import { disguiseDecayMultiplier } from '../src/systems/DisguiseStealthSystem.js';
@@ -4961,6 +4962,43 @@ test('attribute stocks trade for soul/body/technique/essence', () => {
   assert.equal(sys2.ranks.technique, 1);
   assert.equal(sys2.stocks, 1);
   assert.equal(sys2.restore(null), false);
+});
+test('weapon boot storage respects vehicle limits', () => {
+  assert.equal(stashLimitFor('sportsCar'), 2);
+  assert.equal(stashLimitFor('van'), 4);
+  assert.equal(stashLimitFor('bmx'), 0);
+  assert.equal(stashLimitFor('sportsBike'), 0);
+  assert.equal(stashLimitFor(undefined), 2);
+  assert.equal(canStash([], 2), true);
+  assert.equal(canStash([{ name: 'pistol' }, { name: 'shotgun' }], 2), false);
+  assert.equal(canStash(null, 2), true);
+  assert.equal(canStash([], 0), false);
+  assert.equal(stashHas([{ name: 'pistol', ammo: 5 }], 'pistol'), true);
+  assert.equal(stashHas([{ name: 'pistol', ammo: 5 }], 'rifle'), false);
+  assert.equal(stashHas(null, 'pistol'), false);
+});
+test('stashing a gun moves it to the boot and back', () => {
+  const vehicle = { userData: { type: 'sportsCar', drive: {} } };
+  const notes = [];
+  const cs = Object.create(CombatSystem.prototype);
+  cs.game = { player: { currentVehicle: vehicle }, showNotification: (t, b) => notes.push(b) };
+  cs.weapons = { fists: { ammo: Infinity }, pistol: { ammo: 12 } };
+  cs.currentWeapon = 'pistol';
+  assert.equal(cs.stashCurrentWeapon(), true);
+  assert.equal(cs.weapons.pistol.ammo, 0);
+  assert.equal(cs.currentWeapon, 'fists');
+  assert.deepEqual(vehicle.userData.drive.stash, [{ name: 'pistol', ammo: 12 }]);
+  assert.equal(cs.vehicleStash().length, 1);
+  assert.equal(cs.withdrawWeapon('pistol'), true);
+  assert.equal(cs.weapons.pistol.ammo, 12);
+  assert.equal(cs.currentWeapon, 'pistol');
+  assert.equal(cs.vehicleStash().length, 0);
+  assert.equal(cs.withdrawWeapon('pistol'), false);
+  cs.currentWeapon = 'fists';
+  assert.equal(cs.stashCurrentWeapon(), false, 'fists never stash');
+  cs.game.player.currentVehicle = null;
+  assert.equal(cs.stashCurrentWeapon(), false);
+  assert.equal(notes.length > 0, true);
 });
 test('disguise panel opens, renders and closes', () => {
   const ds = Object.create(DisguiseStealthSystem.prototype);
