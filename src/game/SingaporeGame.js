@@ -1687,6 +1687,21 @@ export class SingaporeGame {
             this.debugBreakdown = perfBreakdownEnabled(typeof location !== 'undefined' ? location.search : '', stored);
         }
         if (this.debugBreakdown && !this._instrumented) this.setPerfBreakdown(true);
+        // Lazy systems load from an interaction task: initiating the dynamic
+        // import inside the rAF callback hangs (observed), outside it resolves.
+        if (!this._npcWorldRequested) {
+            this._npcWorldRequested = true;
+            const kick = () => {
+                if (this._npcWorldPromise) return;
+                this._npcWorldPromise = this.loadNPCLivingWorld?.().catch?.((e) => {
+                    this._npcWorldError = String((e && e.message) || e);
+                });
+            };
+            if (typeof document !== 'undefined') {
+                document.addEventListener('pointerdown', kick, { once: true, passive: true });
+                document.addEventListener('keydown', kick, { once: true });
+            }
+        }
         if (this.destroyed) return;
         this.animationFrameId = requestAnimationFrame(this._boundAnimate);
         if (this._paused) { this.lastFrameTime = performance.now(); return; }
