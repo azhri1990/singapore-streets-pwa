@@ -2274,7 +2274,7 @@ export class SingaporeGame {
         if (!this.debugBreakdown || this._instrumented) return;
         this._instrumented = true;
         this._phaseSamples = this._phaseSamples || {};
-        const names = ['vehicleFuelSystem', 'sideJobsSystem', 'impoundSystem', 'missionSystem', 'wantedSystem', 'foodSystem', 'combatSystem', 'jobsSystem', 'gangSystem', 'goreSystem', 'aiTrafficSystem', 'phoneSystem', 'chunkManager', 'npcLivingWorld', 'streamedWorldIntegration', 'vehicleManager'];
+        const names = ['player', 'vehicleFuelSystem', 'sideJobsSystem', 'impoundSystem', 'missionSystem', 'wantedSystem', 'foodSystem', 'combatSystem', 'jobsSystem', 'gangSystem', 'goreSystem', 'aiTrafficSystem', 'phoneSystem', 'chunkManager', 'npcLivingWorld', 'streamedWorldIntegration', 'vehicleManager', 'graphicsUpgrade', 'realisticGraphics', 'particleEffects', 'weatherSystem', 'policeSystem', 'trafficSystem', 'atmosphere'];
         for (const name of names) {
             const sys = this[name];
             if (!sys || typeof sys.update !== 'function') continue;
