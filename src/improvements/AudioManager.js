@@ -192,8 +192,10 @@ export function engineConfigFor(vehicleType) {
 }
 
 // Master limiter settings: with horns, crashes, radio and engine all summed,
-// peaks clip at the destination; a compressor keeps them in check.
-export const LIMITER_SETTINGS = { threshold: -6, knee: 6, ratio: 12, attack: 0.003, release: 0.25 };
+// peaks clip at the destination; a compressor keeps them in check. Values
+// follow common game-audio limiter practice (threshold -6, ratio 20, 3 ms
+// attack, 250 ms release).
+export const LIMITER_SETTINGS = { threshold: -6, knee: 6, ratio: 20, attack: 0.003, release: 0.25 };
 
 export class AudioManager {
     constructor() {
