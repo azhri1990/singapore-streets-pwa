@@ -39,6 +39,7 @@ import { HOOP_CYCLE_SECONDS, HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotSc
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
+import { AGE_START, AgeSystem, ageEffects, yearsForDeath } from '../src/systems/AgeSystem.js';
 import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
 import { bestLedgeTop, bestLedge } from '../src/systems/Collision.js';
 import { RACE_COURSES, RACE_ISLAND_GOLD_MS, RACE_ISLAND_SILVER_MS, raceCoursePoints, raceCourseDistance, raceThresholds, rivalStepSpeed, speedtrapBonus } from '../src/systems/RaceCourses.js';
@@ -4717,6 +4718,29 @@ test('stunt jumps launch, qualify on landing and persist', () => {
   assert.equal(sys2.restore({ done: [jump.id, 'bogus'] }), true);
   assert.deepEqual([...sys2.done], [jump.id]);
   assert.equal(stuntProgress(sys2.done).done, 1);
+  assert.equal(sys2.restore(null), false);
+});
+test('aging costs years per death and trades health for damage', () => {
+  assert.equal(yearsForDeath(1), 1);
+  assert.equal(yearsForDeath(3), 3);
+  assert.equal(yearsForDeath(99), 5);
+  assert.equal(yearsForDeath(0), 1);
+  assert.deepEqual(ageEffects(AGE_START), { healthMultiplier: 1, damageMultiplier: 1 });
+  assert.deepEqual(ageEffects(30), { healthMultiplier: 0.9, damageMultiplier: 1.15 });
+  assert.equal(ageEffects(200).healthMultiplier, 0.5, 'floored');
+  const player = { maxHealth: 100 };
+  const sys = new AgeSystem({ player, showNotification() {}, saveSystem: { save() {} } });
+  assert.equal(sys.registerDeath(), 21);
+  assert.equal(player.ageDamageMul, 1);
+  assert.equal(sys.registerDeath(), 23);
+  assert.equal(sys.deaths, 2);
+  sys.age = 40;
+  sys.applyToPlayer();
+  assert.equal(Math.round(player.ageDamageMul * 100) / 100, 1.3);
+  const snap = sys.serialize();
+  const sys2 = new AgeSystem({ player: {} });
+  assert.equal(sys2.restore(snap), true);
+  assert.equal(sys2.age, 40);
   assert.equal(sys2.restore(null), false);
 });
 test('phase averages drop empty phases and survive non-finite samples', () => {

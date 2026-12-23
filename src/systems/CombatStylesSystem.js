@@ -553,7 +553,8 @@ export class CombatStylesSystem {
       flowGain += 10;
     }
 
-    // Apply damage
+    // Apply damage (aged fighters hit harder - Sifu-style aging)
+    damage *= this.game?.player?.ageDamageMul ?? 1;
     target.takeDamage(damage);
 
     // Update flow meter

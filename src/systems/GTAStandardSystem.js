@@ -400,6 +400,7 @@ export class GTAStandardSystem {
         this._clearWanted();
         this._showOverlay('wasted');
         try { this.game.missionSystem?.fail?.('WASTED'); } catch (e) { /* never block respawn */ }
+        try { this.game.ageSystem?.registerDeath?.(); } catch (e) { /* never block respawn */ }
         this._notify('🏥 HOSPITAL', `You were rushed to hospital. Bill: SGD ${bill}`);
     }
 

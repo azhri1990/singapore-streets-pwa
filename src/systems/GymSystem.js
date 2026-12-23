@@ -97,7 +97,7 @@ export class GymSystem {
         if (!this._baseMaxHealth) this._baseMaxHealth = Number(player.maxHealth) || 100;
         const fx = this.effects();
         player.runSpeed = this._baseRunSpeed * fx.runMultiplier;
-        player.maxHealth = this._baseMaxHealth + fx.maxHealthBonus;
+        player.maxHealth = (this._baseMaxHealth + fx.maxHealthBonus) * (this.game?.ageSystem?.healthMultiplier?.() ?? 1); // aging shrinks the ceiling
         this._applied = fx;
     }
 
