@@ -81,6 +81,7 @@ import { PhotoModeSystem } from '../systems/PhotoModeSystem.js';
 import { WakeLockSystem } from '../systems/WakeLockSystem.js';
 import { DriftSystem } from '../systems/DriftSystem.js';
 import { AgeSystem } from '../systems/AgeSystem.js';
+import { AttributeSystem } from '../systems/AttributeSystem.js';
 import { LiveWeatherSystem, liveWeatherEnabled } from '../systems/LiveWeather.js';
 import { StuntSystem } from '../systems/StuntSystem.js';
 import { applyHudScale } from '../ui/HudScale.js';
@@ -354,6 +355,7 @@ export class SingaporeGame {
         this.wakeLockSystem.request();
         this.driftSystem = new DriftSystem(this); // drift combo scoring
         this.ageSystem = new AgeSystem(this); // Sifu-style aging on death
+        this.attributeSystem = new AttributeSystem(this); // Yakuza-style attribute stocks
         let liveWeatherStored = null;
         try { liveWeatherStored = typeof localStorage !== 'undefined' ? localStorage.getItem('sg-live-weather') : null; } catch (e) { /* ignore */ }
         this.liveWeatherSystem = new LiveWeatherSystem(this, { enabled: liveWeatherEnabled(typeof location !== 'undefined' ? location.search : '', liveWeatherStored) });

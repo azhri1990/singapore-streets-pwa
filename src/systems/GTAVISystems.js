@@ -16,6 +16,7 @@ import { CHEATS } from './CheatsSystem.js'; // SA cheat list
 import { applyHudScale, nextHudScale } from '../ui/HudScale.js'; // HUD size setting
 import { applyContrast, nextContrast } from '../ui/Contrast.js'; // high-contrast HUD
 import { HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from './HoopShot.js'; // basketball court
+import { ATTRIBUTES, ATTRIBUTE_LABELS } from './AttributeSystem.js'; // Yakuza-style attributes
 import { nextStunt, stuntProgress } from './StuntSystem.js'; // SA stunt jumps
 import { RACE_COURSES, raceCoursePoints, raceThresholds, rivalStepSpeed, speedtrapBonus } from './RaceCourses.js'; // multi-course races
 
@@ -2575,6 +2576,7 @@ export class GTAVISystems {
         let hudScale = 'normal';
         try { hudScale = (typeof localStorage !== 'undefined' && localStorage.getItem('sg-hud-scale')) || 'normal'; } catch (e) { /* ignore */ }
         const saveSlot = this.game.saveSystem?.saveSlot || 1;
+        const attrs = this.game.attributeSystem;
         let contrastMode = 'normal';
         try { contrastMode = (typeof localStorage !== 'undefined' && localStorage.getItem('sg-contrast')) || 'normal'; } catch (e) { /* ignore */ }
         let colorblindOn = false;
@@ -2603,6 +2605,7 @@ export class GTAVISystems {
             <div style="margin-bottom:10px"><b>◐ High contrast</b> - ${contrastMode} <button data-contrast="1">Toggle</button><br><span style="color:#9fb2c8">Solid black panels, white text and borders.</span></div>
             <div style="margin-bottom:10px"><b>👁️ Colorblind-safe markers</b> - ${colorblindOn ? 'ON' : 'off'} <button data-colorblind="1">Toggle</button><br><span style="color:#9fb2c8">Snaps marker colors to the Okabe-Ito palette.</span></div>
             <div style="margin-bottom:10px"><b>🏀 Basketball court</b> <button data-hoop="1">Play</button> <span style="color:#9fb2c8">- time the meter to the ring</span></div>
+            <div style="margin-bottom:10px"><b>🎖️ Attribute stocks</b> - ${attrs ? attrs.stocks : 0} to spend<br>${attrs ? ATTRIBUTES.map((a) => `<button data-attr="${a}">${ATTRIBUTE_LABELS[a]}</button> (${attrs.ranks[a]})`).join(' · ') : ''}</div>
             <div style="margin-bottom:10px"><b>🕵️ Disguises</b> <button data-disguise="1">Open</button> · <b>💻 Hacking</b> <button data-hacking="1">Open</button></div>
             <div style="margin-bottom:10px"><b>🏇 Turf Club SG</b> - bet on six runners<br><b>🏠 HDB Unit</b> - night burglary (noise meter)<br><b>💘 Dates</b> - three girlfriends, tiered rewards</div>
             <div style="margin-bottom:10px"><b>🚀 Jetpack</b> - beside the helipad; hold jump to fly<br><b>🔩 Hydraulics</b> - lowriders: press H or the pad button<br><b>🚔 Impound</b> - busted while driving? Your ride waits at the police lot.</div>
@@ -2658,6 +2661,10 @@ export class GTAVISystems {
             this._renderActivities(`Colorblind-safe markers: ${on ? 'off' : 'ON'} (markers re-color as they respawn)`);
         });
         bind('[data-hoop]', () => this._renderCourt());
+        bind('[data-attr]', (el) => {
+            const ok = this.game.attributeSystem?.assign?.(el.dataset.attr);
+            this._renderActivities(ok ? `Spent a stock on ${el.dataset.attr}.` : 'No stocks to spend - finish missions to earn them.');
+        });
         bind('[data-disguise]', () => {
             this.game._lazyPending = this.game.loadDisguiseSystem?.()
                 .then?.((s) => s.openMenu?.())

@@ -252,6 +252,7 @@ export class MissionSystem {
         this.reputation += repGain; this.completed += 1; this.activeMission = null; this.removeMarker(); this.renderHUD();
         this.showScoreCard(mission, { ...score, payout, repGain, mult, rank }, !prior || seconds < prior.seconds);
         try { this.game.drivingSettings?.vibrate?.([15, 60, 25]); } catch (e) { /* haptics are best-effort */ }
+        this.game.attributeSystem?.grantStock?.(1); // one attribute stock per mission (Yakuza-style)
         this.game.saveSystem?.save();
     }
 

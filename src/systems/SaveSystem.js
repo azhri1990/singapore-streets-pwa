@@ -145,6 +145,7 @@ export class SaveSystem {
                 drift: this.game.driftSystem?.serialize?.() || null,
                 stunt: this.game.stuntSystem?.serialize?.() || null,
                 age: this.game.ageSystem?.serialize?.() || null,
+                attributes: this.game.attributeSystem?.serialize?.() || null,
                 classicLighting: this.game.graphicsUpgrade?.classicLighting ?? null,
             },
             settings: {
@@ -217,6 +218,7 @@ export class SaveSystem {
                 if (saveData.systems?.drift) this.game.driftSystem?.restore?.(saveData.systems.drift);
                 if (saveData.systems?.stunt) this.game.stuntSystem?.restore?.(saveData.systems.stunt);
                 if (saveData.systems?.age) this.game.ageSystem?.restore?.(saveData.systems.age);
+                if (saveData.systems?.attributes) this.game.attributeSystem?.restore?.(saveData.systems.attributes);
             } catch (e) { console.warn('Slice-2 restore failed:', e); }
 
             // Restore extended systems (profile/bank/weapons/graphics mode)

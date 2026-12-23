@@ -42,6 +42,7 @@ import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../sr
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { AGE_START, AgeSystem, ageEffects, yearsForDeath } from '../src/systems/AgeSystem.js';
+import { ATTRIBUTES, ATTRIBUTE_LABELS, AttributeSystem, attributeEffects } from '../src/systems/AttributeSystem.js';
 import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
 import { bestLedgeTop, bestLedge } from '../src/systems/Collision.js';
 import { RACE_COURSES, RACE_ISLAND_GOLD_MS, RACE_ISLAND_SILVER_MS, raceCoursePoints, raceCourseDistance, raceThresholds, rivalStepSpeed, speedtrapBonus } from '../src/systems/RaceCourses.js';
@@ -4929,6 +4930,36 @@ test('aging costs years per death and trades health for damage', () => {
   assert.equal(sys2b.restore(snap), true);
   assert.equal(sys2b.age, 40);
   assert.equal(sys2b.restore(null), false);
+});
+test('attribute stocks trade for soul/body/technique/essence', () => {
+  assert.deepEqual(ATTRIBUTES, ['soul', 'body', 'technique', 'essence']);
+  assert.equal(Object.keys(ATTRIBUTE_LABELS).length, 4);
+  assert.deepEqual(attributeEffects({}), { flowGainMul: 1, armorBonus: 0, meleeDamageMul: 1, finisherRefund: 0 });
+  const fx = attributeEffects({ soul: 2, body: 1, technique: 5, essence: 3 });
+  assert.equal(Math.round(fx.flowGainMul * 100) / 100, 1.1);
+  assert.equal(fx.armorBonus, 10);
+  assert.equal(Math.round(fx.meleeDamageMul * 100) / 100, 1.2);
+  assert.equal(fx.finisherRefund, 6);
+  assert.deepEqual(attributeEffects({ soul: -3 }), attributeEffects({}), 'negative ranks clamp');
+  const player = { maxArmor: 0 };
+  const sys = new AttributeSystem({ player, saveSystem: { save() {} } });
+  assert.equal(sys.assign('soul'), false, 'no stocks yet');
+  sys.grantStock(3);
+  assert.equal(sys.stocks, 3);
+  assert.equal(sys.assign('technique'), true);
+  assert.equal(sys.stocks, 2);
+  assert.equal(sys.ranks.technique, 1);
+  assert.equal(Math.round(player.attrMeleeMul * 100) / 100, 1.04);
+  assert.equal(player.maxArmor, 100);
+  assert.equal(sys.assign('nope'), false);
+  assert.equal(sys.assign('body'), true);
+  assert.equal(player.maxArmor, 110);
+  const snap = sys.serialize();
+  const sys2 = new AttributeSystem({ player: {} });
+  assert.equal(sys2.restore(snap), true);
+  assert.equal(sys2.ranks.technique, 1);
+  assert.equal(sys2.stocks, 1);
+  assert.equal(sys2.restore(null), false);
 });
 test('disguise panel opens, renders and closes', () => {
   const ds = Object.create(DisguiseStealthSystem.prototype);

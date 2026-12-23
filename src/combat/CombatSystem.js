@@ -212,7 +212,7 @@ export class CombatSystem {
                 const dist = playerPos.distanceTo(obj.position);
                 if (dist < range) {
                     const hpBefore = Number(obj.userData.health) || 0;
-                    this.damageTarget(obj, weapon.damage);
+                    this.damageTarget(obj, weapon.damage * (this.game.player?.attrMeleeMul || 1)); // technique attribute
                     try {
                         if (this.game.combatStyles) {
                             this.game.combatStyles.registerHit(obj, weapon.damage);

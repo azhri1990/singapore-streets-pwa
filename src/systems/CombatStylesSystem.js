@@ -662,7 +662,7 @@ export class CombatStylesSystem {
 
   // Generate flow meter
   generateFlow(amount) {
-    this.flowMeter = Math.min(this.maxFlow, this.flowMeter + amount);
+    this.flowMeter = Math.min(this.maxFlow, this.flowMeter + amount * (this.game?.player?.attrFlowMul || 1)); // soul attribute
     this.flowMeterEasing = amount;
     this.updateFlowUI();
   }
@@ -704,7 +704,7 @@ export class CombatStylesSystem {
     const tier = EXECUTION_TIERS[executionTier(this.comboCount)];
     const ok = this.spendFlow(cost, fin.move || 'finisher', target, tier.mult);
     if (!ok) return false;
-    if (fin.refund) { try { this.generateFlow?.(fin.refund); } catch (e) { /* ignore */ } }
+    if (fin.refund || this.game?.player?.finisherRefund) { try { this.generateFlow?.((fin.refund || 0) + (this.game?.player?.finisherRefund || 0)); } catch (e) { /* ignore */ } }
     return true;
   }
 
