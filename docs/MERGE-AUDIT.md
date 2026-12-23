@@ -19,7 +19,7 @@ merged; "covered" means the build already had it when mined.
 | Death ages you | Sifu | open | - |
 | Shrine upgrades | Sifu | partial | gym training (Activities) |
 | Climbing / traversal verbs | Tomb Raider, Uncharted | partial | authored climb wall + stair towers + platforms; roof mantle from the ground and chained roof-to-roof ascent (jump held); no dedicated climb animation |
-| Interrogations | Punisher | open | - |
+| Interrogations | Punisher | rewired | a downed melee suspect talks once for cash + heat drop (CombatSystem._interrogate) |
 | Tiered stealth executions | Manhunt | partial | combat attack types (takedown/submission) |
 | Police pursuit heat | Need for Speed | covered | EnhancedWantedSystem heat |
 | Nitrous | Need for Speed | covered | nitroCharges |
@@ -37,9 +37,8 @@ merged; "covered" means the build already had it when mined.
 ## Open items, ranked
 1. Per-style move table (`performSpecialMove`) remains stubs; style finishers now differ by damage, flow refund and label.
 2. Shootdodge dive (Max Payne) - animation-dependent.
-3. Interrogations (Punisher) - combat flavour, medium.
-4. Environmental finishers + full execution tiers - combat internals.
-5. Dedicated climb/descend animation for the mantle and roof hold.
+3. Environmental finishers + full execution tiers - combat internals.
+4. Dedicated climb/descend animation for the mantle and roof hold.
 
 ## Notes
 - Bullet time appears in four titles (NFS, Max Payne, Matrix, plus Focus in our combat) and is one system here: `Focus`.

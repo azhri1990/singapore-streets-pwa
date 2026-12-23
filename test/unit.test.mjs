@@ -45,6 +45,7 @@ import { AGE_START, AgeSystem, ageEffects, yearsForDeath } from '../src/systems/
 import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
 import { bestLedgeTop, bestLedge } from '../src/systems/Collision.js';
 import { RACE_COURSES, RACE_ISLAND_GOLD_MS, RACE_ISLAND_SILVER_MS, raceCoursePoints, raceCourseDistance, raceThresholds, rivalStepSpeed, speedtrapBonus } from '../src/systems/RaceCourses.js';
+import { interrogationOutcome, INTERROGATION_MIN_DAMAGE } from '../src/systems/Interrogation.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
 import { GTAStandardSystem, COLLECTIBLE_SETS } from '../src/systems/GTAStandardSystem.js';
@@ -4645,6 +4646,16 @@ test('a charged flow meter spends on a finisher', () => {
   assert.ok(new Set(Object.values(STYLE_FINISHERS).map((f) => f.damage)).size > 1, 'styles differ');
   assert.equal(finisherFor('muay_thai').label, 'Knee Storm');
   assert.equal(finisherFor('nope'), DEFAULT_FINISHER);
+});
+test('interrogation rewards only a downed suspect', () => {
+  assert.equal(interrogationOutcome({ healthBefore: 100, damage: 30, wanted: 3 }), null, 'still standing');
+  assert.equal(interrogationOutcome({ healthBefore: 10, damage: 5, wanted: 3 }), null, 'too weak a hit');
+  assert.deepEqual(interrogationOutcome({ healthBefore: 10, damage: 30, wanted: 3 }), { cash: 200, heatDrop: 2 });
+  const capped = interrogationOutcome({ healthBefore: 0, damage: 50, wanted: 0 });
+  assert.equal(capped.cash, 300, 'cash caps');
+  assert.equal(capped.heatDrop, 0);
+  assert.equal(interrogationOutcome({}), null);
+  assert.equal(INTERROGATION_MIN_DAMAGE, 20);
 });
 test('hoop shot meter scores by proximity to the ring', () => {
   assert.equal(hoopPhase(0), 0);

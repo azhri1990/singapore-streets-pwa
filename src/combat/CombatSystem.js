@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { interrogationOutcome } from '../systems/Interrogation.js';
 /**
  * GTA-Style Combat System
  * Punching, shooting, weapons
@@ -209,6 +210,7 @@ export class CombatSystem {
             if (obj.userData && obj.userData.health && obj !== this.game.player.mesh) {
                 const dist = playerPos.distanceTo(obj.position);
                 if (dist < range) {
+                    const hpBefore = Number(obj.userData.health) || 0;
                     this.damageTarget(obj, weapon.damage);
                     try {
                         if (this.game.combatStyles) {
@@ -218,6 +220,7 @@ export class CombatSystem {
                             this.game.loadCombatStyles?.().catch?.(() => {}); // first hit loads the styles system
                         }
                     } catch (e) { /* ignore */ }
+                    try { this._interrogate(obj, hpBefore, weapon.damage); } catch (e) { /* ignore */ }
                 }
             }
         });
@@ -227,6 +230,22 @@ export class CombatSystem {
             this.game.camera?.getWorldDirection?.(dir);
             this.game.gtaVI?.punchGib?.(playerPos.x, playerPos.z, dir.x, dir.z);
         } catch (e) { /* ignore */ }
+    }
+
+    // Punisher-style interrogation: a suspect downed by a melee hit talks once
+    // for cash and a wanted-level reduction.
+    _interrogate(target, healthBefore, damage) {
+        this._interrogated = this._interrogated || new WeakSet();
+        if (this._interrogated.has(target)) return null;
+        const wanted = this.game.wantedSystem?.wantedLevel || 0;
+        const out = interrogationOutcome({ healthBefore, damage, wanted });
+        if (!out) return null;
+        this._interrogated.add(target);
+        const p = this.game.player;
+        if (p) p.money = (p.money || 0) + out.cash;
+        if (out.heatDrop > 0) this.game.wantedSystem?.setWanted?.(Math.max(0, wanted - out.heatDrop));
+        this.game.showNotification?.('🔎 INTERROGATION', `Suspect talked: +SGD ${out.cash}${out.heatDrop ? `, heat -${out.heatDrop}` : ''}.`);
+        return out;
     }
     
     rangedAttack(weapon) {
