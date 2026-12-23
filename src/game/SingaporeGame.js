@@ -1278,6 +1278,8 @@ export class SingaporeGame {
     showNotification(title, message) {
         const notif = document.createElement('div');
         notif.className = 'ss-panel ss-notif';
+        notif.setAttribute('role', 'status'); // announce to screen readers
+        notif.setAttribute('aria-live', 'polite');
         notif.style.cssText = `
             position: fixed;
             top: 80px;
