@@ -221,8 +221,9 @@ export class CombatSystem {
                             this.game.loadCombatStyles?.().catch?.(() => {}); // first hit loads the styles system
                         }
                     } catch (e) { /* ignore */ }
-                    try { this._interrogate(obj, hpBefore, weapon.damage); } catch (e) { /* ignore */ }
-                    try { this._environmentalFinisher(obj); } catch (e) { /* ignore */ }
+                    // One finisher per downed target: a nearby vehicle slam wins
+                    // over questioning (they are the same takedown moment).
+                    try { if (!this._environmentalFinisher(obj)) this._interrogate(obj, hpBefore, weapon.damage); } catch (e) { /* ignore */ }
                 }
             }
         });
