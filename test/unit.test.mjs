@@ -15,7 +15,7 @@ import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseF
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor, snapToShadowTexel } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount, prefetchCdnPacks, registerCdnBlobUrl, cdnBlobCount } from '../src/improvements/GltfHeroVehicles.js';
-import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
+import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, policeSightRadius, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
@@ -5084,6 +5084,14 @@ test('disguise panel opens, renders and closes', () => {
   assert.equal(rendered, 1);
   ds.closeMenu();
   assert.equal(ds.ui.style.display, 'none');
+});
+test('police sight shrinks at night and with a disguise', () => {
+  assert.equal(policeSightRadius(60), 60);
+  assert.equal(policeSightRadius(60, { nighttime: true }), 42);
+  assert.equal(policeSightRadius(60, { disguised: true }), 51);
+  assert.equal(policeSightRadius(60, { nighttime: true, disguised: true }), 35.7);
+  assert.equal(policeSightRadius(0), 0, 'a zero base stays zero');
+  assert.equal(policeSightRadius(NaN, { nighttime: true }), 42);
 });
 test('a disguise cools police heat faster', () => {
   assert.equal(disguiseDecayMultiplier(), 1);

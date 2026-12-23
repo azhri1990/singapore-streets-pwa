@@ -68,6 +68,16 @@ export function heatDecayFor(seenNow, unseenSec, delta) {
     return unseenSec > 4 ? 11 * (delta || 0) : 0;
 }
 
+/** How far the police can see you: darkness and a disguise both shrink it
+ *  (Manhunt-style concealment). */
+export function policeSightRadius(base = 60, { nighttime = false, disguised = false } = {}) {
+    const n = Number(base);
+    let r = Number.isFinite(n) ? Math.max(0, n) : 60;
+    if (nighttime) r *= 0.7;
+    if (disguised) r *= 0.85;
+    return Math.round(r * 10) / 10;
+}
+
 // v4.196: pure sight/cooling helpers. lastSeen is sim-ms; 0 = never seen.
 export function isSeenRecently(nowMs, lastSeenMs, windowSec = 2) {
     return (lastSeenMs || 0) > 0 && ((nowMs - lastSeenMs) / 1000) < windowSec;
@@ -535,7 +545,7 @@ export class EnhancedWantedSystem {
         let seenNow = false;
         try {
             const tp = this.game.player?.currentVehicle?.position || this.game.player?.position;
-            if (tp && anyPoliceSees(this.policeUnits, tp.x, tp.z, 60)) { this.lastSeen = now; seenNow = true; }
+            if (tp && anyPoliceSees(this.policeUnits, tp.x, tp.z, this._sightRadius())) { this.lastSeen = now; seenNow = true; }
         } catch (e) { /* ignore */ }
         const unseenFor = seenNow ? 0 : (now - Math.max(this.lastSeen || 0, this.lastCrime || 0)) / 1000;
         const decay = heatDecayFor(seenNow, unseenFor, delta) * this._decayMultiplier();
@@ -548,6 +558,14 @@ export class EnhancedWantedSystem {
     _decayMultiplier() {
         const d = this.game?.disguiseSystem;
         return disguiseDecayMultiplier({ hasDisguise: !!d?.currentDisguise, blending: !!d?.isBlending });
+    }
+
+    // Mined from Manhunt: darkness and a disguise shrink how far police see you.
+    _sightRadius() {
+        const hour = Number(this.game?.graphicsUpgrade?._timeOfDayHour);
+        const h = Number.isFinite(hour) ? hour : new Date().getHours();
+        const nighttime = h >= 19 || h < 7;
+        return policeSightRadius(60, { nighttime, disguised: !!this.game?.disguiseSystem?.currentDisguise });
     }
     
     getStars() {
