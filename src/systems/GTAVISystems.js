@@ -19,6 +19,7 @@ import { HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from './Hoo
 import { ATTRIBUTES, ATTRIBUTE_LABELS } from './AttributeSystem.js'; // Yakuza-style attributes
 import { BOWLING_FRAMES, BOWLING_METER_SECONDS, aimFrom, bowlingPrize, bowlingScore, pinsFor, powerFrom } from './Bowling.js'; // bowling
 import { judgeNote, karaokeNotes, karaokePrize } from './Karaoke.js'; // karaoke
+import { POOL_SHOTS, POOL_TABLE, createPoolBalls, poolPrize, simulateShot } from './Pool.js'; // pool
 import { nextStunt, stuntProgress } from './StuntSystem.js'; // SA stunt jumps
 import { RACE_COURSES, raceCoursePoints, raceThresholds, rivalStepSpeed, speedtrapBonus } from './RaceCourses.js'; // multi-course races
 
@@ -2611,6 +2612,7 @@ export class GTAVISystems {
             <div style="margin-bottom:10px"><b>🏀 Basketball court</b> <button data-hoop="1">Play</button> <span style="color:#9fb2c8">- time the meter to the ring</span></div>
             <div style="margin-bottom:10px"><b>🎳 Bowling</b> <button data-bowl="1">Play</button> <span style="color:#9fb2c8">- aim, then power</span></div>
             <div style="margin-bottom:10px"><b>🎤 Karaoke</b> <button data-karaoke="1">Play</button> <span style="color:#9fb2c8">- tap on the beat</span></div>
+            <div style="margin-bottom:10px"><b>🎱 Pool</b> <button data-pool="1">Play</button> <span style="color:#9fb2c8">- aim, power, break</span></div>
             <div style="margin-bottom:10px"><b>🎖️ Attribute stocks</b> - ${attrs ? attrs.stocks : 0} to spend<br>${attrs ? ATTRIBUTES.map((a) => `<button data-attr="${a}">${ATTRIBUTE_LABELS[a]}</button> (${attrs.ranks[a]})`).join(' · ') : ''}</div>
             <div style="margin-bottom:10px"><b>🎒 Vehicle boot</b> - ${inVehicle ? (bootStash ? (bootStash.length ? bootStash.map((e) => `<button data-boot-take="${e.name}">Take ${e.name} (${e.ammo})</button>`).join(' ') : 'empty') : 'no boot data') : 'get in a vehicle first'}<br><button data-boot-store="1">Store current weapon</button> <span style="color:#9fb2c8">- bikes have no boot; vans hold 4</span></div>
             <div style="margin-bottom:10px"><b>🕵️ Disguises</b> <button data-disguise="1">Open</button> · <b>💻 Hacking</b> <button data-hacking="1">Open</button></div>
@@ -2670,6 +2672,7 @@ export class GTAVISystems {
         bind('[data-hoop]', () => this._renderCourt());
         bind('[data-bowl]', () => this._renderBowling());
         bind('[data-karaoke]', () => this._renderKaraoke());
+        bind('[data-pool]', () => this._renderPool());
         bind('[data-attr]', (el) => {
             const ok = this.game.attributeSystem?.assign?.(el.dataset.attr);
             this._renderActivities(ok ? `Spent a stock on ${el.dataset.attr}.` : 'No stocks to spend - finish missions to earn them.');
@@ -2829,6 +2832,58 @@ export class GTAVISystems {
                 k.total = total;
                 k.i = i;
                 this._renderKaraoke(`${j.grade} +${j.points}`);
+            }
+        });
+    }
+
+    /* ---------------- pool hall ---------------- */
+
+    _renderPool(msg = '') {
+        const now = (this._simNowMs || 0) / 1000;
+        if (!this._pool) this._pool = { balls: createPoolBalls(), startedAt: now, stage: 'aim', angle: 0, shots: 0, potted: 0 };
+        const p = this._pool;
+        const phase = ((now - p.startedAt) / 1.2) % 1;
+        const angle = p.stage === 'aim' ? phase * Math.PI * 2 : p.angle;
+        const power = p.stage === 'power' ? phase : 0;
+        const dots = p.balls.filter((b) => !b.potted).map((b) => `<div style="position:absolute;left:${Math.round(b.x)}px;top:${Math.round(b.z)}px;width:10px;height:10px;border-radius:50%;background:${b.id === 0 ? '#f8fafc' : '#f59e0b'};transform:translate(-50%,-50%);box-shadow:0 0 2px #000"></div>`).join('');
+        const cue = p.balls[0];
+        const aimLine = cue && !cue.potted ? `<div style="position:absolute;left:${Math.round(cue.x)}px;top:${Math.round(cue.z)}px;width:26px;height:1px;background:#8fd0ff;transform-origin:0 50%;transform:rotate(${Math.round((angle * 180) / Math.PI)}deg)"></div>` : '';
+        const body = `<div style="margin-bottom:8px">🎱 Shot ${p.shots + 1}/${POOL_SHOTS} · potted ${p.potted} · ${p.stage === 'aim' ? `aim ${Math.round((angle * 180) / Math.PI)}°` : `power ${Math.round(power * 100)}%`}</div>
+            <div style="position:relative;width:${POOL_TABLE.w}px;height:${POOL_TABLE.h}px;max-width:100%;background:rgba(16,88,52,.65);border:2px solid #6b4f2a;border-radius:12px;overflow:hidden">${dots}${aimLine}</div>
+            <div style="margin-top:8px"><button data-pool-action="1">${p.stage === 'aim' ? '🎯 Lock aim' : '🎱 Break'}</button></div>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🎱 Pool Hall', body);
+        bind('[data-pool-action]', () => {
+            const now2 = (this._simNowMs || 0) / 1000;
+            const ph = ((now2 - p.startedAt) / 1.2) % 1;
+            if (p.stage === 'aim') {
+                p.angle = ph * Math.PI * 2;
+                p.stage = 'power';
+                p.startedAt = now2;
+                this._renderPool('Aim locked - set the power.');
+                return;
+            }
+            const pw = Math.max(0.1, ph);
+            const cueBall = p.balls[0];
+            if (cueBall && !cueBall.potted) {
+                cueBall.vx = Math.cos(p.angle) * pw * 260;
+                cueBall.vz = Math.sin(p.angle) * pw * 260;
+            }
+            const hit = simulateShot(p.balls);
+            p.potted += hit.filter((id) => id !== 0).length;
+            p.shots++;
+            p.stage = 'aim';
+            p.startedAt = now2;
+            if (p.shots >= POOL_SHOTS) {
+                const prize = poolPrize(p.potted);
+                const pl = this.player;
+                if (pl) pl.money = (pl.money || 0) + prize;
+                this._notify('🎱 POOL OVER', `${p.potted} balls potted - SGD ${prize}.`);
+                this._save();
+                this._pool = null;
+                this._renderPool(`Final: ${p.potted} potted · SGD ${prize}. Tap to rack again.`);
+            } else {
+                this._renderPool(hit.length ? `Potted ${hit.join(', ')}!` : 'No pot - line it up again.');
             }
         });
     }

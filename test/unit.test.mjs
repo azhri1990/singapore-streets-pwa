@@ -40,6 +40,7 @@ import { CB_SAFE_COLORS, hueOf, hueDistance, markerColor } from '../src/ui/Marke
 import { HOOP_CYCLE_SECONDS, HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from '../src/systems/HoopShot.js';
 import { BOWLING_FRAMES, aimFrom, bowlingPrize, bowlingScore, pinsFor, powerFrom } from '../src/systems/Bowling.js';
 import { KARAOKE_BEAT_SECONDS, KARAOKE_GOOD_WINDOW, KARAOKE_PERFECT_WINDOW, judgeNote, karaokeNotes, karaokePrize, karaokeTotal } from '../src/systems/Karaoke.js';
+import { POOL_SHOTS, POOL_TABLE, allStopped, createPoolBalls, poolPrize, simulateShot, stepPool } from '../src/systems/Pool.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
@@ -4850,6 +4851,38 @@ test('karaoke: deterministic notes, timing windows and prize', () => {
   assert.equal(KARAOKE_BEAT_SECONDS, 0.8);
   assert.equal(KARAOKE_PERFECT_WINDOW, 0.15);
   assert.equal(KARAOKE_GOOD_WINDOW, 0.3);
+});
+test('pool: friction stops, collisions transfer and pockets catch', () => {
+  const t = POOL_TABLE;
+  const balls = createPoolBalls();
+  assert.equal(balls.length, 9);
+  assert.equal(balls.filter((b) => b.id === 0).length, 1);
+  // Friction brings a lone ball to rest after it has travelled.
+  const lone = [{ id: 1, x: 100, z: 80, vx: 200, vz: 0, potted: false }];
+  for (let i = 0; i < 600 && !allStopped(lone); i++) stepPool(lone);
+  assert.equal(Math.abs(lone[0].vx) + Math.abs(lone[0].vz), 0);
+  assert.ok(lone[0].x > 100, 'moved forward');
+  // A collision transfers momentum.
+  const pair = [{ id: 0, x: 100, z: 80, vx: 200, vz: 0, potted: false }, { id: 1, x: 110, z: 80, vx: 0, vz: 0, potted: false }];
+  for (let i = 0; i < 30; i++) stepPool(pair);
+  assert.ok(pair[1].vx > 0, 'front ball pushed');
+  // Walls keep the ball on the table.
+  const wall = [{ id: 2, x: 10, z: 80, vx: -300, vz: 0, potted: false }];
+  for (let i = 0; i < 10; i++) stepPool(wall);
+  assert.ok(wall[0].x >= t.ballR - 0.001);
+  // A ball at a corner is pocketed.
+  const nearCorner = [{ id: 3, x: 3, z: 3, vx: 0, vz: 0, potted: false }];
+  stepPool(nearCorner);
+  assert.equal(nearCorner[0].potted, true);
+  assert.equal(allStopped(nearCorner), true);
+  // A full shot reports potted ids and the prize scales.
+  const rack = createPoolBalls();
+  rack[0].vx = 260;
+  const potted = simulateShot(rack);
+  assert.ok(Array.isArray(potted));
+  assert.equal(poolPrize(4), 100);
+  assert.equal(poolPrize(0), 0);
+  assert.equal(POOL_SHOTS, 5);
 });
 test('drift scoring builds a combo from slip and banks it after grace', () => {
   assert.equal(driftIntensity(5, 3), 0, 'too slow');
