@@ -4780,10 +4780,22 @@ test('aging costs years per death and trades health for damage', () => {
   sys.applyToPlayer();
   assert.equal(Math.round(player.ageDamageMul * 100) / 100, 1.3);
   const snap = sys.serialize();
-  const sys2 = new AgeSystem({ player: {} });
-  assert.equal(sys2.restore(snap), true);
-  assert.equal(sys2.age, 40);
-  assert.equal(sys2.restore(null), false);
+  const sys2b = new AgeSystem({ player: {} });
+  assert.equal(sys2b.restore(snap), true);
+  assert.equal(sys2b.age, 40);
+  assert.equal(sys2b.restore(null), false);
+});
+test('disguise panel opens, renders and closes', () => {
+  const ds = Object.create(DisguiseStealthSystem.prototype);
+  ds.ui = { style: { display: 'none' }, innerHTML: '' };
+  let rendered = 0;
+  ds.updateUI = () => { rendered++; };
+  assert.equal(ds.ui.style.display, 'none');
+  ds.openMenu();
+  assert.equal(ds.ui.style.display, 'block');
+  assert.equal(rendered, 1);
+  ds.closeMenu();
+  assert.equal(ds.ui.style.display, 'none');
 });
 test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });

@@ -427,6 +427,16 @@ export class DisguiseStealthSystem {
     document.body.appendChild(this.indicator);
   }
 
+  // Entry points for the in-game Activities app (the panel was unreachable).
+  openMenu() {
+    if (this.ui) this.ui.style.display = 'block';
+    this.updateUI();
+  }
+
+  closeMenu() {
+    if (this.ui) this.ui.style.display = 'none';
+  }
+
   // Wear a disguise
   wearDisguise(disguiseId, quality = 'standard') {
     const disguise = SingaporeDisguises[disguiseId];

@@ -6,10 +6,10 @@ merged; "covered" means the build already had it when mined.
 | Mined mechanic | Source | Status | Where / commit |
 |---|---|---|---|
 | Open-world core loop (missions, jobs, wanted, radio, property) | GTA | merged | whole game |
-| Disguise social stealth | Hitman | unwired | DisguiseStealthSystem exists but is never instantiated (loadDisguise has no callers) |
+| Disguise social stealth | Hitman | rewired | opened from the Activities app (loaded on click); panel renders |
 | Mission letter rating (S-D) | Hitman | merged | 4492ad9 |
 | Escalations (layered reruns) | Hitman | merged | 008eacb |
-| Hacking as core verb | Watch Dogs | unwired | SmartNationHackingSystem exists but is never instantiated |
+| Hacking as core verb | Watch Dogs | rewired | opened from the Activities app (loaded on click) |
 | Substories / side stories | Yakuza | merged | city jobs 8bf7070 |
 | Minigames with progression | Yakuza | merged | lowrider bounce, basketball aa275e8 |
 | HEAT gauge -> specials | Yakuza | covered | flow meter + combo (CombatStylesSystem) |
@@ -40,7 +40,7 @@ merged; "covered" means the build already had it when mined.
 3. Shootdodge dive (Max Payne) - animation-dependent.
 4. Interrogations (Punisher) - combat flavour, medium.
 5. Environmental finishers + full execution tiers - combat internals.
-6. Rewire the remaining lazy systems (disguise, smart-nation hacking) or delete them - they are never instantiated. The NPC living world is rewired: it loads from the first interaction task (initiating the dynamic import inside the rAF callback hangs; outside it resolves), is capped at 8 NPCs, and updates in the loop.
+6. Flow-meter special-move spend (`spendFlow`) has no caller - trigger the style specials from a combat input.
 
 ## Notes
 - Bullet time appears in four titles (NFS, Max Payne, Matrix, plus Focus in our combat) and is one system here: `Focus`.
