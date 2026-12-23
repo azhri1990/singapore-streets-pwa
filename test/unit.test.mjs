@@ -4472,8 +4472,7 @@ test('mantling: airborne always, roof only while jump is held', () => {
   assert.equal(canMantleNow({ onGround: false, moveLen: 0 }), false, 'needs movement');
   assert.equal(canMantleNow(), false);
 });
-test('dive: gated by ground and cooldown, impulse normalizes or falls back to facing', () => {
-  assert.equal(canDive({ onGround: true }), true);
+test('dive: gated by ground and cooldown, impulse normalizes or falls back to facing', () => {  assert.equal(canDive({ onGround: true }), true);
   assert.equal(canDive({ onGround: false }), false);
   assert.equal(canDive({ onGround: true, swimming: true }), false);
   assert.equal(canDive({ onGround: true, cooldown: 0.2 }), false);
@@ -4548,6 +4547,25 @@ test('dive: gated by ground and cooldown, impulse normalizes or falls back to fa
   const maxIn = (lo, hi) => { let m = 0; for (let t = lo; t <= hi; t += 0.005) m = Math.max(m, Math.abs(cameraShake(t))); return m; };
   assert.ok(maxIn(0, 0.035) < maxIn(0.24, 0.35), 'shake decays');
   assert.ok(maxIn(0.24, 0.35) <= 0.15, 'bounded');
+});
+test('taking a hit shakes the camera, zero damage and i-frames do not', () => {
+  const cc = Object.create(CharacterController.prototype);
+  cc.armor = 0;
+  cc.health = 100;
+  cc.maxHealth = 100;
+  cc.die = () => { cc.dead = true; };
+  const shakes = [];
+  cc.addShake = (s) => shakes.push(s);
+  cc.takeDamage(20);
+  assert.equal(cc.health, 80);
+  assert.equal(shakes.length, 1);
+  assert.ok(shakes[0] > 0.2 && shakes[0] <= 0.35);
+  cc.takeDamage(0);
+  assert.equal(shakes.length, 1, 'zero damage does not shake');
+  cc._diveT = 0.2;
+  cc.takeDamage(50);
+  assert.equal(cc.health, 80, 'i-frames still block');
+  assert.equal(shakes.length, 1);
 });
 test('master limiter settings keep peaks in check', () => {
   assert.ok(LIMITER_SETTINGS.threshold < 0, 'limits below full scale');

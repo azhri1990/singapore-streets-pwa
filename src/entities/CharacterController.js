@@ -981,6 +981,9 @@ export class CharacterController {
     
     takeDamage(amount) {
         if ((this._diveT || 0) > 0) return; // dive i-frames
+        const dmg = Math.max(0, Number(amount) || 0);
+        if (dmg <= 0) return;
+        this.addShake(Math.min(0.35, 0.1 + dmg * 0.01)); // impact feel on every real hit
         if (this.armor > 0) {
             const armorDamage = Math.min(this.armor, amount);
             this.armor -= armorDamage;
