@@ -27,6 +27,20 @@ export function requiredVehicleLabel(required) {
     return labels[key] || key.replace(/([A-Z])/g, ' $1').toLowerCase().trim() || 'vehicle';
 }
 
+// Mined from Hitman (Silent Assassin rating): a mission gets a letter rank from
+// time, heat and vehicle condition, shown on the scorecard next to the stars.
+export function missionRating({ seconds = 0, wanted = 0, condition = 100 } = {}) {
+    const t = Math.max(1, Number(seconds) || 0);
+    const w = Math.max(0, Number(wanted) || 0);
+    const c = Math.max(0, Math.min(100, Number(condition) || 0));
+    const score = 100 - Math.max(0, t - 60) * 0.5 - w * 15 - (100 - c) * 0.2;
+    if (score >= 90) return 'S';
+    if (score >= 75) return 'A';
+    if (score >= 55) return 'B';
+    if (score >= 35) return 'C';
+    return 'D';
+}
+
 export class MissionSystem {
     constructor(game) {
         this.game = game;
@@ -215,6 +229,7 @@ export class MissionSystem {
         const prior = this.bestScores[mission.id];
         const stars = seconds <= 60 ? 3 : seconds <= 120 ? 2 : 1;
         const score = { seconds, stars };
+        const rank = missionRating({ seconds, wanted: this.game.wantedSystem?.wantedLevel || 0, condition: this.game.player?.currentVehicle?.userData?.drive?.condition ?? 100 });
         if (!prior || seconds < prior.seconds) this.bestScores[mission.id] = score;
         // v4.387: consequences pay off - karma/citizen standing scale the reward
         const mult = missionPayoutMultiplier(this.game.consequenceSystem);
@@ -222,7 +237,7 @@ export class MissionSystem {
         const repGain = Math.round(mission.reputation * mult);
         this.game.player.money = (this.game.player.money || 0) + payout;
         this.reputation += repGain; this.completed += 1; this.activeMission = null; this.removeMarker(); this.renderHUD();
-        this.showScoreCard(mission, { ...score, payout, repGain, mult }, !prior || seconds < prior.seconds);
+        this.showScoreCard(mission, { ...score, payout, repGain, mult, rank }, !prior || seconds < prior.seconds);
         try { this.game.drivingSettings?.vibrate?.([15, 60, 25]); } catch (e) { /* haptics are best-effort */ }
         this.game.saveSystem?.save();
     }
@@ -232,7 +247,7 @@ export class MissionSystem {
         const card = document.createElement('div');
         this._scoreCard = card;
         card.style.cssText = 'position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,6,12,.62);font-family:Arial,Helvetica,sans-serif;';
-        card.innerHTML = `<section style="width:min(360px,100%);padding:24px;border:1px solid rgba(255,255,255,.18);border-top:3px solid #f2c94c;border-radius:12px;background:linear-gradient(180deg,#0d1826,#060d16);color:#eef4fb;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)"><h2 style="margin:0;color:#eef4fb;font-size:22px;letter-spacing:.02em">Mission Complete</h2><h3 style="margin:8px 0 4px;color:#9fb2c8;font-weight:600">${mission.title}</h3><div style="font-size:30px;color:#f2c94c;letter-spacing:.08em">${'★'.repeat(score.stars)}${'☆'.repeat(3 - score.stars)}</div><p>Time: ${score.seconds}s${isBest ? ' · New best!' : ''}</p><p style="color:#9fe8b1;font-variant-numeric:tabular-nums">+SGD ${score.payout ?? mission.reward}${score.mult && score.mult !== 1 ? ` (x${score.mult.toFixed(2)} standing)` : ''} · +${score.repGain ?? mission.reputation} reputation</p><button style="padding:11px 22px;border:1px solid rgba(255,255,255,.22);border-radius:8px;background:#e8eef6;color:#06121f;font-weight:800;cursor:pointer">Continue</button></section>`;
+        card.innerHTML = `<section style="width:min(360px,100%);padding:24px;border:1px solid rgba(255,255,255,.18);border-top:3px solid #f2c94c;border-radius:12px;background:linear-gradient(180deg,#0d1826,#060d16);color:#eef4fb;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)"><h2 style="margin:0;color:#eef4fb;font-size:22px;letter-spacing:.02em">Mission Complete</h2><h3 style="margin:8px 0 4px;color:#9fb2c8;font-weight:600">${mission.title}</h3><div style="font-size:30px;color:#f2c94c;letter-spacing:.08em">${'★'.repeat(score.stars)}${'☆'.repeat(3 - score.stars)}</div>${score.rank ? `<div style="font-size:18px;color:#8fd0ff;font-weight:800;letter-spacing:.1em">RANK ${score.rank}</div>` : ''}<p>Time: ${score.seconds}s${isBest ? ' · New best!' : ''}</p><p style="color:#9fe8b1;font-variant-numeric:tabular-nums">+SGD ${score.payout ?? mission.reward}${score.mult && score.mult !== 1 ? ` (x${score.mult.toFixed(2)} standing)` : ''} · +${score.repGain ?? mission.reputation} reputation</p><button style="padding:11px 22px;border:1px solid rgba(255,255,255,.22);border-radius:8px;background:#e8eef6;color:#06121f;font-weight:800;cursor:pointer">Continue</button></section>`;
         card.querySelector('button').addEventListener('click', () => { if (this._scoreCard === card) this._scoreCard = null; card.remove(); }); document.body.appendChild(card); // v4.186
     }
 

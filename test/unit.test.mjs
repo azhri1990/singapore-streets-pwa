@@ -61,7 +61,7 @@ import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTraff
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats, pedIdleArmFor } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor, CHAPTER_SCENES, bounceScoreFor, bounceStreakMultiplier } from '../src/systems/GTAExpansionSystem.js';
-import { MissionSystem, missionPayoutMultiplier, storyChapterUnlocked, requiredVehicleLabel } from '../src/systems/MissionSystem.js';
+import { MissionSystem, missionPayoutMultiplier, storyChapterUnlocked, requiredVehicleLabel, missionRating } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles, comboTimingTier } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { SingaporeFoodSystem } from '../src/systems/SingaporeFoodSystem.js';
@@ -4759,6 +4759,15 @@ test('mission retry resumes at the checkpoint and teleports the player', () => {
   assert.equal(ms.retry(true), true, 'retry after failure');
   assert.equal(ms.activeMission.checkpointIndex, 1);
   assert.equal(pos.x, 50);
+});
+test('mission rank falls with time, heat and damage', () => {
+  assert.equal(missionRating({ seconds: 30, wanted: 0, condition: 100 }), 'S');
+  assert.equal(missionRating({ seconds: 90, wanted: 0, condition: 100 }), 'A');
+  assert.equal(missionRating({ seconds: 90, wanted: 3, condition: 100 }), 'C');
+  assert.equal(missionRating({ seconds: 120, wanted: 1, condition: 60 }), 'C');
+  assert.equal(missionRating({ seconds: 300, wanted: 0, condition: 20 }), 'D');
+  assert.equal(missionRating({}), 'S');
+  assert.equal(missionRating({ seconds: 60, wanted: -5, condition: 150 }), 'S', 'inputs clamp');
 });
 
 test('Side job loop: enter taxi, run a fare, fail on exit, cooldown (v4.366)', () => {
