@@ -112,6 +112,15 @@ export function canDrop({ onRoof = false } = {}) {
     return !!onRoof;
 }
 
+/** Decaying camera shake offset for remaining shake time t (seconds). */
+export function cameraShake(t = 0, duration = 0.35) {
+    const d = Math.max(0.01, Number(duration) || 0.35);
+    const remaining = Math.max(0, Math.min(d, Number(t) || 0));
+    if (remaining <= 0) return 0;
+    const p = 1 - remaining / d; // 0 at the start, 1 at the end
+    return Math.sin(p * Math.PI * 6) * (1 - p) * 0.15;
+}
+
 /** Arm extension over a dive window t in 0..1 (reach out, then settle). */
 export function diveArmPose(t = 0) {
     const tt = Math.max(0, Math.min(1, Number(t) || 0));
@@ -539,6 +548,11 @@ export class CharacterController {
         }
     }
 
+    /** Kick the camera for an impact (crashes, hard landings). */
+    addShake(seconds = 0.35) {
+        this._shakeT = Math.max(this._shakeT || 0, Math.max(0, Number(seconds) || 0));
+    }
+
     // Evasive dive (Max Payne shootdodge, without the dive clip): a burst of
     // speed with brief invulnerability, on a cooldown.
     dive() {
@@ -691,6 +705,7 @@ export class CharacterController {
         this._prevVy = this.velocity.y; // v4.378: fall speed before the physics step (for landing squash)
         this._diveT = Math.max(0, (this._diveT || 0) - delta);
         this._diveCd = Math.max(0, (this._diveCd || 0) - delta);
+        this._shakeT = Math.max(0, (this._shakeT || 0) - delta);
 
         if (this.inputLocked) {
             this.velocity.set(0, 0, 0);
@@ -952,6 +967,16 @@ export class CharacterController {
         this.thirdPersonCamera.pitch = this.rotation.x;
         
         this.thirdPersonCamera.update(1/60);
+        // Impact camera shake (skipped for reduced-motion players).
+        if ((this._shakeT || 0) > 0) {
+            let reduced = false;
+            try { reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* ignore */ }
+            if (!reduced && this.camera) {
+                const off = cameraShake(this._shakeT);
+                this.camera.position.x += off;
+                this.camera.position.y += off * 0.6;
+            }
+        }
     }
     
     takeDamage(amount) {

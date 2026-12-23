@@ -347,6 +347,7 @@ export class ArcadeVehicleController {
                     state.condition = Math.max(0, (state.condition ?? 100) - dmg);
                     try { this.game.drivingSettings?.vibrate?.([20, 35, 20]); } catch (e) { /* ignore */ }
                     try { this.game.particleEffects?.triggerDust?.(vehicle.position, 3); } catch (e) { /* ignore */ }
+                    try { this.game.player?.addShake?.(0.35); } catch (e) { /* ignore */ }
                 }
             } else {
                 _drive.airborne = true;
