@@ -45,6 +45,7 @@ import { AGE_START, AgeSystem, ageEffects, yearsForDeath } from '../src/systems/
 import { ATTRIBUTES, ATTRIBUTE_LABELS, AttributeSystem, attributeEffects } from '../src/systems/AttributeSystem.js';
 import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
 import { bestLedgeTop, bestLedge } from '../src/systems/Collision.js';
+import { disguiseDecayMultiplier } from '../src/systems/DisguiseStealthSystem.js';
 import { RACE_COURSES, RACE_ISLAND_GOLD_MS, RACE_ISLAND_SILVER_MS, raceCoursePoints, raceCourseDistance, raceThresholds, rivalStepSpeed, speedtrapBonus } from '../src/systems/RaceCourses.js';
 import { interrogationOutcome, INTERROGATION_MIN_DAMAGE } from '../src/systems/Interrogation.js';
 import { nearestHazard, ENV_FINISH_BONUS } from '../src/systems/EnvironmentFinishers.js';
@@ -4972,6 +4973,12 @@ test('disguise panel opens, renders and closes', () => {
   assert.equal(rendered, 1);
   ds.closeMenu();
   assert.equal(ds.ui.style.display, 'none');
+});
+test('a disguise cools police heat faster', () => {
+  assert.equal(disguiseDecayMultiplier(), 1);
+  assert.equal(disguiseDecayMultiplier({ hasDisguise: false, blending: true }), 1, 'blending needs a disguise');
+  assert.equal(disguiseDecayMultiplier({ hasDisguise: true }), 1.5);
+  assert.equal(disguiseDecayMultiplier({ hasDisguise: true, blending: true }), 2);
 });
 test('phase averages drop empty phases and survive non-finite samples', () => {
   assert.deepEqual(phaseAverages({ a: [2, 4, NaN], b: [], c: 'x', d: [5] }), { a: 2, d: 5 });

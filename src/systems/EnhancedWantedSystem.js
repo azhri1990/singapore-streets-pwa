@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disguiseDecayMultiplier } from './DisguiseStealthSystem.js';
 import { disposeOwnedVehicle } from '../improvements/SingaporeVehicles.js'; // v4.107
 /**
  * Enhanced Wanted System - Based on neon-mayhem
@@ -537,10 +538,16 @@ export class EnhancedWantedSystem {
             if (tp && anyPoliceSees(this.policeUnits, tp.x, tp.z, 60)) { this.lastSeen = now; seenNow = true; }
         } catch (e) { /* ignore */ }
         const unseenFor = seenNow ? 0 : (now - Math.max(this.lastSeen || 0, this.lastCrime || 0)) / 1000;
-        const decay = heatDecayFor(seenNow, unseenFor, delta);
+        const decay = heatDecayFor(seenNow, unseenFor, delta) * this._decayMultiplier();
         if (decay > 0) this.heat = Math.max(0, this.heat - decay);
         this.updateUI();
         if (this.heat <= 0) this.clearWanted();
+    }
+
+    // A convincing disguise helps the heat cool faster (social stealth).
+    _decayMultiplier() {
+        const d = this.game?.disguiseSystem;
+        return disguiseDecayMultiplier({ hasDisguise: !!d?.currentDisguise, blending: !!d?.isBlending });
     }
     
     getStars() {

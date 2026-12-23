@@ -356,6 +356,12 @@ export const SocialStealthZones = {
   }
 };
 
+/** Heat cools faster while disguised, faster still while blending (social stealth). */
+export function disguiseDecayMultiplier({ hasDisguise = false, blending = false } = {}) {
+    if (!hasDisguise) return 1;
+    return blending ? 2 : 1.5;
+}
+
 export class DisguiseStealthSystem {
   constructor(game) {
     this.game = game;
