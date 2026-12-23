@@ -61,7 +61,7 @@ import { trafficPhaseAt, shouldStopAtLight } from '../src/systems/SingaporeTraff
 import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats, pedIdleArmFor } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor, CHAPTER_SCENES, bounceScoreFor, bounceStreakMultiplier } from '../src/systems/GTAExpansionSystem.js';
-import { MissionSystem, missionPayoutMultiplier, storyChapterUnlocked, requiredVehicleLabel, missionRating } from '../src/systems/MissionSystem.js';
+import { MissionSystem, missionPayoutMultiplier, storyChapterUnlocked, requiredVehicleLabel, missionRating, missionUnlocked } from '../src/systems/MissionSystem.js';
 import { CombatStylesSystem, CombatStyles, comboTimingTier } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { SingaporeFoodSystem } from '../src/systems/SingaporeFoodSystem.js';
@@ -4774,6 +4774,16 @@ test('mission rank falls with time, heat and damage', () => {
   assert.equal(missionRating({ seconds: 300, wanted: 0, condition: 20 }), 'D');
   assert.equal(missionRating({}), 'S');
   assert.equal(missionRating({ seconds: 60, wanted: -5, condition: 150 }), 'S', 'inputs clamp');
+});
+test('escalations unlock behind their base mission', () => {
+  assert.equal(missionUnlocked({ requires: 'a' }, []), false);
+  assert.equal(missionUnlocked({ requires: 'a' }, ['a']), true);
+  assert.equal(missionUnlocked({ chapter: 2, story: true }, ['story-01-x']), true);
+  assert.equal(missionUnlocked({ chapter: 2, story: true }, []), false);
+  assert.equal(missionUnlocked({}, []), true);
+  const ms = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');
+  assert.equal((ms.match(/id: 'esc-/g) || []).length, 3, 'three escalations');
+  assert.ok(ms.includes("requires: 'city-bugis-night'"));
 });
 
 test('Side job loop: enter taxi, run a fare, fail on exit, cooldown (v4.366)', () => {

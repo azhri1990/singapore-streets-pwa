@@ -19,6 +19,13 @@ export function storyChapterUnlocked(mission, completedIds) {
     return [...(completedIds || [])].some((id) => String(id).startsWith(prev));
 }
 
+// Mined from Hitman's escalations: a harder rerun unlocks once its base
+// mission is completed (plus the normal story gating).
+export function missionUnlocked(mission, completedIds) {
+    if (mission?.requires && ![...(completedIds || [])].includes(mission.requires)) return false;
+    return storyChapterUnlocked(mission, completedIds);
+}
+
 // v4.401: human label for a mission's required vehicle. The hint used to say
 // "taxi" even for helicopter/plane missions.
 export function requiredVehicleLabel(required) {
@@ -102,6 +109,10 @@ export class MissionSystem {
             { id: 'city-punggol-waterway', title: 'Punggol Waterway Walk', type: 'Tourism', description: 'Follow the waterway from Punggol to the coast, then down to the old town.', start: new THREE.Vector3(165, 0, -150), checkpoints: [new THREE.Vector3(178, 0, -168), new THREE.Vector3(140, 0, -100), new THREE.Vector3(100, 0, -60)], reward: 50, reputation: 5 },
             { id: 'city-woodlands-run', title: 'Woodlands Border Run', type: 'Drive', description: 'A quiet favour at the border: taxi to the checkpoint strip and back into the city.', start: new THREE.Vector3(-100, 0, -200), checkpoints: [new THREE.Vector3(-80, 0, -180), new THREE.Vector3(-60, 0, -75), new THREE.Vector3(0, 0, 0)], reward: 65, reputation: 6, requiredVehicle: 'singaporeTaxi' },
             { id: 'city-bugis-night', title: 'Bugis Night Market', type: 'Tourism', description: 'Collect the night-market orders around Bugis and drop them by the bay.', start: new THREE.Vector3(50, 0, 25), checkpoints: [new THREE.Vector3(30, 0, 40), new THREE.Vector3(0, 0, 50), new THREE.Vector3(10, 0, 20)], reward: 45, reputation: 4 },
+            // --- escalations (mined from Hitman): harder reruns unlocked by a base mission ---
+            { id: 'esc-bugis-2', title: 'Escalation: Bugis After Dark', type: 'Escalation', requires: 'city-bugis-night', description: 'The market wants it done again, tighter: three checkpoints, no dawdling.', start: new THREE.Vector3(50, 0, 25), checkpoints: [new THREE.Vector3(30, 0, 40), new THREE.Vector3(0, 0, 50), new THREE.Vector3(-20, 0, 30)], reward: 80, reputation: 8 },
+            { id: 'esc-changi-2', title: 'Escalation: Changi Double Load', type: 'Escalation', requires: 'city-changi-cargo', description: 'Two loads, one van, same shift.', start: new THREE.Vector3(150, 0, -50), checkpoints: [new THREE.Vector3(180, 0, -40), new THREE.Vector3(150, 0, 0), new THREE.Vector3(120, 0, 10), new THREE.Vector3(70, 0, 20)], reward: 95, reputation: 9, requiredVehicle: 'van' },
+            { id: 'esc-marina-2', title: 'Escalation: Marina Midnight', type: 'Escalation', requires: 'marina-photo', description: 'The photo walk again, but the city is asleep and the route is longer.', start: new THREE.Vector3(0, 0, 50), checkpoints: [new THREE.Vector3(0, 0, 120), new THREE.Vector3(0, 0, 200), new THREE.Vector3(150, 0, -50)], reward: 100, reputation: 10 },
         ];
         this.createHUD();
     }
@@ -129,7 +140,7 @@ export class MissionSystem {
             ? `<strong style="color:#eef4fb">${mission.title}</strong><br><span style="color:#c4d4e6">${mission.description}</span><br><span style="color:#f2c94c">Checkpoint ${mission.checkpointIndex + 1}/${mission.checkpoints.length}: ${this.distanceToTarget()} m</span>${vehicleHint}`
             : '<strong style="color:#eef4fb">City Campaign</strong><br><span style="color:#c4d4e6">Visit a glowing start point or choose a mission below.</span>';
         const actions = mission ? '<button data-action="retry">⟳ Retry checkpoint</button><button data-action="cancel">Cancel mission</button>'
-            : `<button data-action="toggle-missions">${this._missionsOpen ? '▾' : '▸'} Missions (${this.missions.length})</button>` + (this._missionsOpen ? this.missions.map((item) => { const locked = !storyChapterUnlocked(item, Object.keys(this.bestScores)); return `<button data-mission="${item.id}"${locked ? ' data-locked="1" style="opacity:.55"' : ''}>${locked ? '🔒 ' : ''}${item.type}: ${item.title}${this.bestScores[item.id] ? ` · ★ ${this.bestScores[item.id].stars}` : ''}</button>`; }).join('') : '');
+            : `<button data-action="toggle-missions">${this._missionsOpen ? '▾' : '▸'} Missions (${this.missions.length})</button>` + (this._missionsOpen ? this.missions.map((item) => { const locked = !missionUnlocked(item, Object.keys(this.bestScores)); return `<button data-mission="${item.id}"${locked ? ' data-locked="1" style="opacity:.55"' : ''}>${locked ? '🔒 ' : ''}${item.type}: ${item.title}${this.bestScores[item.id] ? ` · ★ ${this.bestScores[item.id].stars}` : ''}</button>`; }).join('') : '');
         this.hud.innerHTML = `${status}<div style="margin:10px 0;padding:8px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:#cfe0ef;font-variant-numeric:tabular-nums">Cash: SGD ${cash} · Reputation: ${this.reputation} · Completed: ${this.completed}</div><div style="display:grid;gap:6px">${actions}</div>`;
         this.hud.querySelectorAll('[data-mission]').forEach((button) => { button.style.cssText = this.buttonStyle(); button.addEventListener('click', () => this.start(button.dataset.mission)); }); // v4.186
         const cancel = this.hud.querySelector('[data-action="cancel"]');
@@ -146,8 +157,9 @@ export class MissionSystem {
         const template = this.missions.find((mission) => mission.id === id);
         if (!template || this.activeMission) return false;
         this._lastFailure = null;
-        if (!storyChapterUnlocked(template, Object.keys(this.bestScores))) {
-            this.game.showNotification?.('🔒 CHAPTER LOCKED', `Finish Chapter ${template.chapter - 1} first.`);
+        if (!missionUnlocked(template, Object.keys(this.bestScores))) {
+            if (template.requires) this.game.showNotification?.('🔒 ESCALATION LOCKED', `Finish ${template.requires} first.`);
+            else this.game.showNotification?.('🔒 CHAPTER LOCKED', `Finish Chapter ${template.chapter - 1} first.`);
             return false;
         }
         this.activeMission = { ...template, checkpointIndex: 0, startedAt: this._simMs || 0 }; // v4.173 sim-time
