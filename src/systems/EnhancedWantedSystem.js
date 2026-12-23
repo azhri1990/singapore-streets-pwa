@@ -78,6 +78,13 @@ export function policeSightRadius(base = 60, { nighttime = false, disguised = fa
     return Math.round(r * 10) / 10;
 }
 
+/** Heat lost by ramming a police unit at an impact damage (NFS pursuit breaker). */
+export function pursuitBreakerHeat(damage = 0) {
+    const d = Math.max(0, Number(damage) || 0);
+    if (d <= 0) return 0;
+    return Math.min(25, Math.max(5, Math.round(d)));
+}
+
 // v4.196: pure sight/cooling helpers. lastSeen is sim-ms; 0 = never seen.
 export function isSeenRecently(nowMs, lastSeenMs, windowSec = 2) {
     return (lastSeenMs || 0) > 0 && ((nowMs - lastSeenMs) / 1000) < windowSec;
@@ -566,6 +573,14 @@ export class EnhancedWantedSystem {
         const h = Number.isFinite(hour) ? hour : new Date().getHours();
         const nighttime = h >= 19 || h < 7;
         return policeSightRadius(60, { nighttime, disguised: !!this.game?.disguiseSystem?.currentDisguise });
+    }
+
+    /** Drop heat directly (pursuit breakers); clears the wanted level at zero. */
+    coolHeat(amount = 0) {
+        const before = this.heat || 0;
+        this.heat = Math.max(0, before - Math.max(0, Number(amount) || 0));
+        if (this.heat <= 0) this.clearWanted();
+        return before - this.heat;
     }
     
     getStars() {

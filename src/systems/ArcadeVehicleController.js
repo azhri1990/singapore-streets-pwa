@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pursuitBreakerHeat } from './EnhancedWantedSystem.js';
 import { spinGltfWheels, upgradeVehicleToLOD0 } from '../improvements/GltfHeroVehicles.js';
 
 const _UP = new THREE.Vector3(0, 1, 0); // v4.113: shared axis (was allocated per 120Hz substep)
@@ -572,6 +573,15 @@ export class ArcadeVehicleController {
                 if (dmg > 0) {
                     this._applyConditionDamage(vehicle, state, dmg, Math.min(14, Math.round(dmg)));
                     try { this.game.drivingSettings?.vibrate([25, 45, 25]); } catch (e) { /* ignore */ }
+                    // NFS pursuit breaker: ramming a police unit cools the heat.
+                    try {
+                        const isCop = /police/i.test(String(tm.userData?.type || ''));
+                        const wanted = this.game.wantedSystem;
+                        if (isCop && wanted && (wanted.wantedLevel || 0) > 0) {
+                            const cooled = wanted.coolHeat?.(pursuitBreakerHeat(dmg));
+                            if (cooled) this.game.showNotification?.('🚔 PURSUIT BREAKER', `Rammed a police unit: heat -${cooled}.`);
+                        }
+                    } catch (e) { /* ignore */ }
                     // traffic damage + wreck/recycle (GTA7 damage->wreck path)
                     try {
                         const tu = tm.userData;

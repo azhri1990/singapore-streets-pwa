@@ -15,7 +15,7 @@ import { ArcadeVehicleController, crashDamage, carCarOverlap, resolveCarImpulseF
 import { QualityManager, parseBrightness } from '../src/systems/QualityManager.js';
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor, snapToShadowTexel } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount, prefetchCdnPacks, registerCdnBlobUrl, cdnBlobCount } from '../src/improvements/GltfHeroVehicles.js';
-import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, policeSightRadius, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
+import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, policeSightRadius, pursuitBreakerHeat, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
@@ -5092,6 +5092,20 @@ test('police sight shrinks at night and with a disguise', () => {
   assert.equal(policeSightRadius(60, { nighttime: true, disguised: true }), 35.7);
   assert.equal(policeSightRadius(0), 0, 'a zero base stays zero');
   assert.equal(policeSightRadius(NaN, { nighttime: true }), 42);
+});
+test('pursuit breakers cool heat from a police ram', () => {
+  assert.equal(pursuitBreakerHeat(0), 0);
+  assert.equal(pursuitBreakerHeat(1), 5);
+  assert.equal(pursuitBreakerHeat(10), 10);
+  assert.equal(pursuitBreakerHeat(100), 25);
+  const w = Object.create(EnhancedWantedSystem.prototype);
+  w.heat = 40;
+  w.clearWanted = () => { w.cleared = (w.cleared || 0) + 1; };
+  assert.equal(w.coolHeat(15), 15);
+  assert.equal(w.heat, 25);
+  assert.equal(w.coolHeat(100), 25);
+  assert.equal(w.heat, 0);
+  assert.equal(w.cleared, 1);
 });
 test('a disguise cools police heat faster', () => {
   assert.equal(disguiseDecayMultiplier(), 1);
