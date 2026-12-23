@@ -5,7 +5,10 @@
  * action bar driving the existing systems: Hitman/Manhunt stealth takedowns,
  * Watch Dogs grid hacks, Punisher interrogations, Sleeping Dogs/Yakuza
  * brawler combos, Sifu structure/aging, Tomb Raider/Uncharted salvage,
- * NFS drift banking, Matrix/Max Payne bullet-time focus.
+ * NFS drift banking, Matrix/Max Payne bullet-time focus. Live wiring:
+ * bullet time drives game._focusActive (0.35x slow-mo), takedowns kick the
+ * camera via player.addShake, hacks delegate to
+ * SmartNationHackingSystem.attemptHack when that lazy system is loaded.
  *
  * Pure helpers are exported for headless unit tests; the class only touches
  * the game through guarded optional calls, and every timer runs on sim dt
@@ -82,6 +85,11 @@ export function salvageCellKey(x, z) {
 export function salvageValue(x, z, alreadyCollected) {
     const full = SALVAGE_TIERS[salvageTier(x, z)];
     return alreadyCollected ? Math.max(1, Math.round(full * 0.1)) : full;
+}
+
+/** Sim slow-mo factor while bullet time is on (mirrors SingaporeGame's focus factor). */
+export function slowmoFactor(bulletTime) {
+    return bulletTime ? 0.35 : 1;
 }
 
 /** One sim step of the focus meter (Matrix/Max Payne bullet time). */
@@ -162,6 +170,11 @@ export class MobileRebuildSystem {
         return result;
     }
 
+    /** Mirror bullet time onto the game's focus slow-mo (cappedDelta 0.35x). */
+    _setFocusActive() {
+        try { if (this.game) this.game._focusActive = this.bulletTime; } catch (e) { /* ignore */ }
+    }
+
     /** Toggle bullet time; needs a minimum focus charge to enter. */
     toggleBulletTime() {
         if (!this.bulletTime && this.focus < FOCUS_START_COST) {
@@ -169,6 +182,7 @@ export class MobileRebuildSystem {
             return false;
         }
         this.bulletTime = !this.bulletTime;
+        this._setFocusActive();
         this._notify(this.bulletTime ? '⏱ BULLET TIME' : '⏱ FOCUS OFF', this.bulletTime ? 'Matrix/Max Payne focus' : '');
         return true;
     }
@@ -207,8 +221,23 @@ export class MobileRebuildSystem {
             this._notify('🧘 RECOVERED', `Structure ${Math.round(this.structure)}`);
         } else {
             heat = heatFor(actionId, ctx);
-            points = this._bank(def.genre, scoreFor(actionId, ctx));
-            if (actionId === 'takedown') this.takedowns++;
+            let earned = scoreFor(actionId, ctx);
+            if (actionId === 'hack') {
+                // Live delegation: start the SmartNation hacking minigame when
+                // that lazy system is loaded; its refusal (wrong location,
+                // skill, cooldown) already notified why, so no points then.
+                try {
+                    const hackSys = this.game?.smartNationHacking;
+                    if (hackSys && typeof hackSys.attemptHack === 'function') {
+                        if (!hackSys.attemptHack('MRT_Signaling', 'delay_trains')) earned = 0;
+                    }
+                } catch (e) { /* ignore */ }
+            }
+            points = this._bank(def.genre, earned);
+            if (actionId === 'takedown') {
+                this.takedowns++;
+                try { this.game?.player?.addShake?.(0.3); } catch (e) { /* ignore */ } // impact camera kick
+            }
             if (actionId === 'hack') this.hacks++;
             const silent = actionId === 'takedown' && !(Number(ctx.witnesses) > 0);
             this._notify(silent ? '🎯 SILENT TAKEDOWN' : `${def.label} +${points}`, `+${points} (${def.genre})${heat ? ` · heat +${heat}` : ''}`);
@@ -225,6 +254,7 @@ export class MobileRebuildSystem {
         this.focus = focusStep(this.focus, this.bulletTime, d);
         if (this.bulletTime && this.focus <= 0) {
             this.bulletTime = false;
+            this._setFocusActive();
             this._notify('⏱ FOCUS SPENT', 'Bullet time ended');
         }
         this.structure = structureStep(this.structure, d, this.simNow - this.lastHitAt);
@@ -300,6 +330,10 @@ export class MobileRebuildSystem {
     }
 
     destroy() {
+        if (this.bulletTime) {
+            this.bulletTime = false;
+            this._setFocusActive();
+        }
         if (this.bar) {
             if (this._onPointerDown) this.bar.removeEventListener('pointerdown', this._onPointerDown);
             this.bar.remove();

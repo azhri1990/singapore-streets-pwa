@@ -42,7 +42,7 @@ import { BOWLING_FRAMES, aimFrom, bowlingPrize, bowlingScore, pinsFor, powerFrom
 import { KARAOKE_BEAT_SECONDS, KARAOKE_GOOD_WINDOW, KARAOKE_PERFECT_WINDOW, judgeNote, karaokeNotes, karaokePrize, karaokeTotal } from '../src/systems/Karaoke.js';
 import { POOL_SHOTS, POOL_TABLE, allStopped, createPoolBalls, poolPrize, simulateShot, stepPool } from '../src/systems/Pool.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
-import { MOBILE_ACTIONS, MobileRebuildSystem, focusStep, heatFor, salvageTier, salvageValue, scoreFor, sightFactor, strikeMultiplier, structureHit, structureStep } from '../src/systems/MobileRebuildSystem.js';
+import { MOBILE_ACTIONS, MobileRebuildSystem, focusStep, heatFor, salvageTier, salvageValue, scoreFor, sightFactor, slowmoFactor, strikeMultiplier, structureHit, structureStep } from '../src/systems/MobileRebuildSystem.js';
 import { NPCLivingWorldSystem } from '../src/systems/NPCLivingWorldSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
@@ -4989,6 +4989,40 @@ test('mobile rebuild merges the mined genres into one action bar', () => {
   assert.equal(restored.score, sys.score);
   assert.equal(restored.restore(null), false);
   sys.destroy();
+});
+test('mobile rebuild live wiring: bullet time slow-mo, takedown kick, hack delegation', () => {
+  assert.equal(slowmoFactor(true), 0.35, 'matches SingaporeGame focus factor');
+  assert.equal(slowmoFactor(false), 1);
+  const shakes = [];
+  const game = {
+    _focusActive: false,
+    showNotification() {},
+    player: { addShake: (s) => shakes.push(s) },
+    smartNationHacking: { attemptHack: () => true },
+  };
+  const sys = new MobileRebuildSystem(game);
+  // Bullet time drives the game's focus slow-mo and releases it when spent.
+  assert.equal(sys.perform('bulletTime').ok, true);
+  assert.equal(game._focusActive, true, 'focus slow-mo engaged');
+  for (let i = 0; i < 30 * 10; i++) sys.update(1 / 30);
+  assert.equal(sys.bulletTime, false);
+  assert.equal(game._focusActive, false, 'focus slow-mo released when spent');
+  // Takedown kicks the camera.
+  assert.equal(sys.perform('takedown', { witnesses: 0 }).points, 200);
+  assert.deepEqual(shakes, [0.3], 'camera kick via player.addShake');
+  // Hack delegates to the SmartNation minigame; a refusal pays nothing.
+  assert.equal(sys.perform('hack', {}).points, 120, 'started minigame pays');
+  for (let i = 0; i < 200; i++) sys.update(1 / 30); // clear the 5 s hack cooldown
+  game.smartNationHacking = { attemptHack: () => false };
+  const refused = sys.perform('hack', { traced: true });
+  assert.equal(refused.points, 0, 'refused hack pays nothing');
+  assert.equal(refused.heat, 1, 'traced attempt still draws heat');
+  // Destroy mid-bullet-time must not leave the sim slowed.
+  for (let i = 0; i < 200; i++) sys.update(1 / 30);
+  assert.equal(sys.perform('bulletTime').ok, true);
+  assert.equal(game._focusActive, true);
+  sys.destroy();
+  assert.equal(game._focusActive, false, 'destroy releases slow-mo');
 });
 test('npc living world update does not throw on the missing updateEvents hook (v4.447 device regression)', () => {
   const src = readFileSync(new URL('../src/systems/NPCLivingWorldSystem.js', import.meta.url), 'utf8');
