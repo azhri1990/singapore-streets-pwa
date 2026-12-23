@@ -7,6 +7,14 @@
 // a step to migrateSave. Old saves (no schema field) are treated as v1.
 export const SAVE_SCHEMA = 2;
 
+export const SAVE_SLOTS = 3;
+
+/** localStorage key for a slot (slot 1 keeps the original key). */
+export function saveKeyFor(slot) {
+    const n = Math.max(1, Math.min(SAVE_SLOTS, Math.floor(Number(slot) || 1)));
+    return n === 1 ? 'singapore-streets-save' : `singapore-streets-save-${n}`;
+}
+
 /** Pure: upgrade an old save payload to the current schema.
  *  Never throws on odd input; unknown/newer schemas pass through untouched
  *  (a newer save opened by an older build must not lose data). */
@@ -28,7 +36,9 @@ export function migrateSave(data) {
 export class SaveSystem {
     constructor(game) {
         this.game = game;
-        this.saveKey = 'singapore-streets-save';
+        this.saveSlot = 1;
+        try { this.saveSlot = Math.max(1, Math.min(SAVE_SLOTS, Number(globalThis.localStorage?.getItem('sg-save-slot')) || 1)); } catch (e) { /* ignore */ }
+        this.saveKey = saveKeyFor(this.saveSlot);
         this.autoSaveInterval = 60000; // 1 minute
         
         this.setupAutoSave();
@@ -65,9 +75,17 @@ export class SaveSystem {
         } catch (e) { /* ignore */ }
     }
     
+    /** Switch the active save slot (the game reloads to apply it). */
+    switchSlot(slot) {
+        const next = Math.max(1, Math.min(SAVE_SLOTS, Math.floor(Number(slot) || 1)));
+        this.saveSlot = next;
+        this.saveKey = saveKeyFor(next);
+        try { globalThis.localStorage?.setItem('sg-save-slot', String(next)); } catch (e) { /* ignore */ }
+        return next;
+    }
+
     /** Portable save: the stored payload as a plain object (null when empty). */
-    exportPayload() {
-        try {
+    exportPayload() {        try {
             const raw = globalThis.localStorage?.getItem(this.saveKey);
             return raw ? JSON.parse(raw) : null;
         } catch (e) { return null; }

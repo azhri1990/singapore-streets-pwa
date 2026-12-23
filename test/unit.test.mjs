@@ -25,7 +25,7 @@ import { SingaporeVehicleFactory, SingaporeVehicleTypes, disposeOwnedVehicle } f
 import { ParticleEffectsSystem, SkidMarks } from '../src/improvements/ParticleEffects.js';
 import { SettingsOverlay } from '../src/ui/SettingsOverlay.js';
 import { AudioManager } from '../src/improvements/AudioManager.js';
-import { SaveSystem, migrateSave, SAVE_SCHEMA } from '../src/systems/SaveSystem.js';
+import { SaveSystem, migrateSave, SAVE_SCHEMA, SAVE_SLOTS, saveKeyFor } from '../src/systems/SaveSystem.js';
 import { SIDE_JOBS, jobForVehicleType, sideJobLegSeconds, sideJobPay, sideJobPointAt, SideJobsSystem, SIDE_JOB_COMPLETION_BONUS } from '../src/systems/SideJobsSystem.js';
 import { GYM_EXERCISES, GYM_DEFAULT_STATS, bodyStatEffects, clampBodyStat, trainingGain, GymSystem } from '../src/systems/GymSystem.js';
 import { CAR_EXPORT_LIST, CAR_EXPORT_BONUS, CarExportSystem, exportPoint, exportProgress, normalizeVehicleType, wantedItem, nextWanted } from '../src/systems/CarExportSystem.js';
@@ -4956,6 +4956,37 @@ test('save export/import round-trips through localStorage', () => {
     assert.equal(ss.importPayload({ nope: 1 }), false);
     assert.equal(ss.importPayload({ player: { position: [1, 2, 3] } }), true, 'old saves migrate');
     assert.equal(ss.exportPayload().schema, SAVE_SCHEMA);
+  } finally {
+    if (had) globalThis.localStorage = saved;
+    else delete globalThis.localStorage;
+  }
+});
+test('save slots keep separate profiles', () => {
+  assert.equal(SAVE_SLOTS, 3);
+  assert.equal(saveKeyFor(1), 'singapore-streets-save');
+  assert.equal(saveKeyFor(2), 'singapore-streets-save-2');
+  assert.equal(saveKeyFor(99), 'singapore-streets-save-3', 'clamped');
+  assert.equal(saveKeyFor(0), 'singapore-streets-save');
+  const had = 'localStorage' in globalThis;
+  const saved = globalThis.localStorage;
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+  try {
+    const ss = Object.create(SaveSystem.prototype);
+    ss.saveSlot = 1;
+    ss.saveKey = saveKeyFor(1);
+    assert.equal(ss.importPayload({ player: { position: [0, 1, 0], money: 1 } }), true);
+    assert.equal(ss.switchSlot(2), 2);
+    assert.equal(ss.saveKey, 'singapore-streets-save-2');
+    assert.equal(store.get('sg-save-slot'), '2', 'slot choice persists');
+    assert.equal(ss.exportPayload(), null, 'new slot starts empty');
+    assert.equal(ss.importPayload({ player: { position: [1, 1, 1], money: 2 } }), true);
+    assert.equal(ss.exportPayload().player.money, 2);
+    assert.equal(ss.switchSlot(1), 1);
+    assert.equal(ss.exportPayload().player.money, 1, 'slot 1 kept its own profile');
   } finally {
     if (had) globalThis.localStorage = saved;
     else delete globalThis.localStorage;

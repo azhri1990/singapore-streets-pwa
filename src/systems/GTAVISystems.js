@@ -2574,6 +2574,7 @@ export class GTAVISystems {
         try { liveWeatherOn = typeof localStorage !== 'undefined' && localStorage.getItem('sg-live-weather') === '1'; } catch (e) { /* ignore */ }
         let hudScale = 'normal';
         try { hudScale = (typeof localStorage !== 'undefined' && localStorage.getItem('sg-hud-scale')) || 'normal'; } catch (e) { /* ignore */ }
+        const saveSlot = this.game.saveSystem?.saveSlot || 1;
         let contrastMode = 'normal';
         try { contrastMode = (typeof localStorage !== 'undefined' && localStorage.getItem('sg-contrast')) || 'normal'; } catch (e) { /* ignore */ }
         let colorblindOn = false;
@@ -2594,6 +2595,7 @@ export class GTAVISystems {
                 <button data-save-export="1">⬇ Export</button>
                 <label style="display:inline-block;padding:6px 10px;border:1px solid rgba(255,255,255,.25);border-radius:8px;cursor:pointer">⬆ Import<input type="file" data-save-import="1" accept="application/json,.json" style="display:none"></label>
             </div>
+            <div style="margin-bottom:10px"><b>🗂️ Save slot</b> - ${[1, 2, 3].map((n) => `<button data-saveslot="${n}"${n === saveSlot ? ' disabled' : ''}>${n}</button>`).join(' ')} <span style="color:#9fb2c8">(slot ${saveSlot} active; reload to apply a switch)</span></div>
             <div style="margin-bottom:10px"><b>🎮 Cheats</b> - classic codes:<br>${cheatRows}</div>
             <div style="margin-bottom:10px"><b>⚡ Perf breakdown</b> - ${breakdownOn ? 'ON' : 'off'} <button data-perfbreakdown="1">${breakdownOn ? 'Turn off' : 'Turn on'}</button><br><span style="color:#9fb2c8">?perfbreakdown=1 also works. The device report gains per-subsystem timings; reload to apply.</span></div>
             <div style="margin-bottom:10px"><b>🌦️ Live Singapore weather</b> - ${liveWeatherOn ? 'ON' : 'off'} <button data-liveweather="1">${liveWeatherOn ? 'Turn off' : 'Turn on'}</button><br><span style="color:#9fb2c8">Real rain + haze from data.gov.sg; reload to apply.</span></div>
@@ -2665,6 +2667,10 @@ export class GTAVISystems {
             this.game._lazyPending = this.game.loadSmartNationHacking?.()
                 .then?.((s) => s.openHackingMenu?.())
                 .catch?.(() => {});
+        });
+        bind('[data-saveslot]', (el) => {
+            const n = this.game.saveSystem?.switchSlot?.(el.dataset.saveslot);
+            this._renderActivities(`Save slot ${n} selected - reload the game to apply.`);
         });
         bind('[data-save-export]', () => {
             const data = this.game.saveSystem?.exportPayload?.();
