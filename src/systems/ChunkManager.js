@@ -1,4 +1,4 @@
-import { resolveCircleAabb } from './Collision.js';
+import { bestLedgeTop, resolveCircleAabb } from './Collision.js';
 
 /**
  * ChunkManager - Area-of-interest chunk streaming (gta7 pattern)
@@ -222,6 +222,32 @@ export class SpatialGrid {
         return { x, z };
     }
 
+    /** Visit each unique box near a circle once (read-only queries). */
+    query(cx, cz, radius, visit) {
+        if (typeof visit !== 'function') return 0;
+        const gen = ++this.gen;
+        let seen = 0;
+        const ix0 = Math.floor((cx - radius) * this.inv);
+        const ix1 = Math.floor((cx + radius) * this.inv);
+        const iz0 = Math.floor((cz - radius) * this.inv);
+        const iz1 = Math.floor((cz + radius) * this.inv);
+        for (let ix = ix0; ix <= ix1; ix++) {
+            for (let iz = iz0; iz <= iz1; iz++) {
+                const cell = this.cells.get(key(ix, iz));
+                if (!cell) continue;
+                for (const bi of cell) {
+                    if (this.stamp[bi] === gen) continue;
+                    this.stamp[bi] = gen;
+                    const box = this.boxes[bi];
+                    if (!box) continue;
+                    seen++;
+                    visit(box);
+                }
+            }
+        }
+        return seen;
+    }
+
     forEachCell(box, fn) {
         const ix0 = Math.floor(box.minX * this.inv);
         const ix1 = Math.floor(box.maxX * this.inv);
@@ -374,6 +400,13 @@ export class StreamedWorld {
         return this.grid.resolve(x, z, r);
     }
 
+    /** Roof height of a mantleable ledge near a circle, or null. */
+    ledgeTopAt(x, z, r, fromY, maxRise = 2.2) {
+        const hits = [];
+        this.grid.query(x, z, r, (box) => hits.push(box));
+        return bestLedgeTop(hits, x, z, r, fromY, maxRise);
+    }
+
     /** Live building colliders across loaded chunks. */
     get colliders() {
         const cols = [];
@@ -460,6 +493,7 @@ export class StreamedWorld {
                         maxX: building.x + buildingWidth / 2,
                         minZ: building.z - buildingDepth / 2,
                         maxZ: building.z + buildingDepth / 2,
+                        maxY: buildingHeight, // roof height for mantle/ledge queries
                     };
 
                     buildings.push({ mesh: null, aabb }); // mesh created by render hook

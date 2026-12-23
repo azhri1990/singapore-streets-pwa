@@ -17,7 +17,7 @@ import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftO
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount, prefetchCdnPacks, registerCdnBlobUrl, cdnBlobCount } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
-import { ChunkManager, StreamedWorld, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
+import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
 import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/RealisticGraphics.js';
 import { getSharedAudioContext } from '../src/core/SharedAudio.js';
@@ -40,6 +40,7 @@ import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../sr
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { LIMITER_SETTINGS } from '../src/improvements/AudioManager.js';
+import { bestLedgeTop } from '../src/systems/Collision.js';
 import { RACE_COURSES, RACE_ISLAND_GOLD_MS, RACE_ISLAND_SILVER_MS, raceCoursePoints, raceCourseDistance, raceThresholds, rivalStepSpeed, speedtrapBonus } from '../src/systems/RaceCourses.js';
 import { ImpoundSystem, pushImpounded, impoundFee, factoryTypeOf, IMPOUND_SLOTS, IMPOUND_FEE } from '../src/systems/ImpoundSystem.js';
 import { TURF_RUNNERS, raceOrder, betPayout, placePayout } from '../src/systems/TurfClub.js';
@@ -4497,6 +4498,33 @@ test('race courses: island unchanged, shorter courses scale their par', () => {
   assert.equal(speedtrapBonus(25), 75);
   assert.equal(speedtrapBonus(35), 150);
   assert.equal(speedtrapBonus(NaN), 0);
+});
+test('bestLedgeTop picks the highest reachable roof the circle touches', () => {
+  const boxes = [
+    { minX: -2, maxX: 2, minZ: -2, maxZ: 2, maxY: 1.2 },
+    { minX: 1, maxX: 4, minZ: -1, maxZ: 1, maxY: 0.9 },
+    { minX: 1.5, maxX: 3, minZ: -1, maxZ: 1, maxY: 5.0 },
+    { minX: -6, maxX: -5, minZ: -6, maxZ: -5, maxY: 1.0 },
+    { minX: -1, maxX: 1, minZ: -1, maxZ: 1 },
+  ];
+  assert.equal(bestLedgeTop(boxes, 0, 0, 1, 0), 1.2);
+  assert.equal(bestLedgeTop(boxes, 0, 0, 1, 0.5), 1.2);
+  assert.equal(bestLedgeTop(boxes, 0, 0, 1, 1.1), null, 'nothing within reach');
+  assert.equal(bestLedgeTop([], 0, 0, 1, 0), null);
+  assert.equal(bestLedgeTop(null, 0, 0, 1, 0), null);
+});
+test('spatial grid visits each nearby box once', () => {
+  const boxes = [
+    { minX: -30, maxX: 30, minZ: -1, maxZ: 1, maxY: 2 },
+    { minX: 1, maxX: 2, minZ: 1, maxZ: 2, maxY: 1 },
+    { minX: 100, maxX: 101, minZ: 100, maxZ: 101, maxY: 1 },
+  ];
+  const grid = new SpatialGrid(boxes, 16);
+  const seen = [];
+  const n = grid.query(0, 0, 4, (b) => seen.push(b));
+  assert.equal(n, 2);
+  assert.equal(new Set(seen).size, 2, 'no duplicates across cells');
+  assert.ok(!seen.includes(boxes[2]), 'far boxes are not visited');
 });
 test('mission checkpoint pings haptics when available', () => {
   const buzz = [];
