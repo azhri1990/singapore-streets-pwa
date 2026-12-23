@@ -18,7 +18,7 @@ merged; "covered" means the build already had it when mined.
 | Environmental finishers | Sleeping Dogs | partial | gore/combat hooks |
 | Death ages you | Sifu | open | - |
 | Shrine upgrades | Sifu | partial | gym training (Activities) |
-| Climbing / traversal verbs | Tomb Raider, Uncharted | open | - |
+| Climbing / traversal verbs | Tomb Raider, Uncharted | partial | authored climb wall + stair towers + standable platforms (GTAExpansionSystem); general building climbing open; collider heights + ledge query as foundation (2227c20) |
 | Interrogations | Punisher | open | - |
 | Tiered stealth executions | Manhunt | partial | combat attack types (takedown/submission) |
 | Police pursuit heat | Need for Speed | covered | EnhancedWantedSystem heat |
@@ -35,7 +35,7 @@ merged; "covered" means the build already had it when mined.
 | Checkpoints, retry, weapon/radio wheels, classic lighting | SA:DE | merged | fc50c26 + wheels + classic lighting |
 
 ## Open items, ranked
-1. Climbing / traversal verbs (Tomb Raider + Uncharted) - largest shared gap.
+1. General building climbing (multi-ledge ascent) - needs a dynamic platform/roof system on top of the ledge query.
 2. Opt-in aging on death (Sifu) - needs coordination with gym max-health effects.
 3. Shootdodge dive (Max Payne) - animation-dependent.
 4. Interrogations (Punisher) - combat flavour, medium.
