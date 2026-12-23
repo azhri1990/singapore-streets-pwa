@@ -8,7 +8,9 @@
  * NFS drift banking, Matrix/Max Payne bullet-time focus. Live wiring:
  * bullet time drives game._focusActive (0.35x slow-mo), takedowns kick the
  * camera via player.addShake, hacks delegate to
- * SmartNationHackingSystem.attemptHack when that lazy system is loaded.
+ * SmartNationHackingSystem.attemptHack when that lazy system is loaded,
+ * strikes swing through CombatSystem, interrogations question the nearest
+ * downed suspect via CombatSystem._interrogate.
  *
  * Pure helpers are exported for headless unit tests; the class only touches
  * the game through guarded optional calls, and every timer runs on sim dt
@@ -149,6 +151,57 @@ export class MobileRebuildSystem {
         if (heat > 0) { try { this.game?.wantedSystem?.addHeat?.(heat); } catch (e) { /* ignore */ } }
     }
 
+    /** Nearest downed suspect (health spent) within interrogation range, or null. */
+    _nearestDownedTarget() {
+        try {
+            const scene = this.game?.scene;
+            const p = this.game?.player;
+            const pp = p?.position;
+            if (!scene || !pp || typeof scene.traverse !== 'function') return null;
+            let best = null;
+            let bestD = Infinity;
+            scene.traverse((obj) => {
+                const h = obj?.userData?.health;
+                if (h === undefined || h > 0 || obj === p.mesh || !obj.position) return;
+                const d = typeof pp.distanceTo === 'function'
+                    ? pp.distanceTo(obj.position)
+                    : Math.hypot((obj.position.x || 0) - (pp.x || 0), (obj.position.z || 0) - (pp.z || 0));
+                if (d < bestD) { bestD = d; best = obj; }
+            });
+            return bestD <= 4 ? best : null;
+        } catch (e) { return null; }
+    }
+
+    /** Strike delegation: swing through CombatSystem (melee even with a gun out). */
+    _delegateStrike() {
+        try {
+            const cs = this.game?.combatSystem;
+            if (!cs) return false;
+            if (cs.currentWeapon === 'fists' || cs.currentWeapon === 'bat') {
+                if (typeof cs.attack !== 'function') return false;
+                cs.attack();
+            } else {
+                if (typeof cs.meleeAttack !== 'function') return false;
+                try { this.game?.player?.playAttackAnim?.(); } catch (e) { /* ignore */ }
+                cs.meleeAttack({ damage: 10, range: 1.5 }); // fists stats
+            }
+            return true;
+        } catch (e) { return false; }
+    }
+
+    /** Interrogate delegation: question the nearest downed suspect once. */
+    _delegateInterrogate() {
+        try {
+            const cs = this.game?.combatSystem;
+            if (!cs || typeof cs._interrogate !== 'function') return null;
+            const target = this._nearestDownedTarget();
+            if (!target) return null;
+            // The bar assumes your last strike downed them: a 25-damage hit on
+            // 25 pre-hit health satisfies interrogationOutcome's downing rule.
+            return cs._interrogate(target, 25, 25) || null;
+        } catch (e) { return null; }
+    }
+
     _bank(genre, points) {
         if (points > 0) {
             this.score += points;
@@ -195,6 +248,7 @@ export class MobileRebuildSystem {
         }
         let points = 0;
         let heat = 0;
+        let delegated = false;
         if (actionId === 'bulletTime') {
             if (!this.toggleBulletTime()) return { ok: false, reason: 'focus' };
         } else if (actionId === 'bankDrift') {
@@ -216,6 +270,7 @@ export class MobileRebuildSystem {
             this.combo++;
             this.comboTtl = COMBO_WINDOW;
             this.bestCombo = Math.max(this.bestCombo, this.combo);
+            delegated = this._delegateStrike();
         } else if (actionId === 'recover') {
             this.structure = Math.min(STRUCTURE_MAX, this.structure + 30);
             this._notify('🧘 RECOVERED', `Structure ${Math.round(this.structure)}`);
@@ -233,6 +288,10 @@ export class MobileRebuildSystem {
                     }
                 } catch (e) { /* ignore */ }
             }
+            if (actionId === 'interrogate') {
+                const out = this._delegateInterrogate();
+                if (out) { delegated = true; earned += Number(out.cash) || 0; }
+            }
             points = this._bank(def.genre, earned);
             if (actionId === 'takedown') {
                 this.takedowns++;
@@ -245,7 +304,7 @@ export class MobileRebuildSystem {
         this._addWanted(heat);
         this.readyAt[actionId] = this.simNow + def.cooldown;
         this._renderBar();
-        return { ok: true, action: actionId, points, heat };
+        return { ok: true, action: actionId, points, heat, delegated };
     }
 
     update(dt) {

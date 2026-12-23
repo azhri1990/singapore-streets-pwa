@@ -5024,6 +5024,60 @@ test('mobile rebuild live wiring: bullet time slow-mo, takedown kick, hack deleg
   sys.destroy();
   assert.equal(game._focusActive, false, 'destroy releases slow-mo');
 });
+test('mobile rebuild delegation: strike swings through combat, interrogate questions the downed', () => {
+  const downed = { userData: { health: 0 }, position: { x: 1, z: 0 } };
+  const far = { userData: { health: 0 }, position: { x: 99, z: 0 } };
+  const mkGame = (cs, targets) => ({
+    showNotification() {},
+    combatSystem: cs,
+    player: { mesh: {}, position: { x: 0, z: 0, distanceTo: (p) => Math.hypot(p.x, p.z) } },
+    scene: { traverse: (fn) => targets.forEach(fn) },
+  });
+  // Fists out: strike goes through CombatSystem.attack().
+  const calls = [];
+  let sys = new MobileRebuildSystem(mkGame({
+    currentWeapon: 'fists',
+    attack: () => calls.push('attack'),
+    meleeAttack: () => calls.push('melee'),
+  }, []));
+  const s1 = sys.perform('strike');
+  assert.equal(s1.delegated, true);
+  assert.deepEqual(calls, ['attack'], 'fists strike delegates to attack()');
+  assert.equal(sys.combo, 1);
+  // Gun out: strike still melees with fists stats, never fires.
+  const calls2 = [];
+  sys = new MobileRebuildSystem(mkGame({
+    currentWeapon: 'pistol',
+    attack: () => calls2.push('attack'),
+    meleeAttack: (w) => calls2.push(['melee', w.damage, w.range]),
+  }, []));
+  sys.game.player.playAttackAnim = () => calls2.push('anim');
+  const s2 = sys.perform('strike');
+  assert.equal(s2.delegated, true);
+  assert.deepEqual(calls2, ['anim', ['melee', 10, 1.5]], 'gun-out strike animates then melees with fists stats');
+  // Interrogate a nearby downed suspect: bar points include the talked cash.
+  const seen = [];
+  sys = new MobileRebuildSystem(mkGame({
+    _interrogate: (target, before, dmg) => { seen.push([target === downed, before, dmg]); return { cash: 175, heatDrop: 1 }; },
+  }, [far, downed]));
+  const q1 = sys.perform('interrogate', {});
+  assert.equal(q1.delegated, true);
+  assert.equal(q1.points, 80 + 175, 'base score plus interrogation cash');
+  assert.deepEqual(seen, [[true, 25, 25]], 'nearest downed target questioned');
+  // No downed suspect in range: plain fallback, no delegation.
+  let interrogated = false;
+  sys = new MobileRebuildSystem(mkGame({
+    _interrogate: () => { interrogated = true; return { cash: 175, heatDrop: 0 }; },
+  }, [far]));
+  const q2 = sys.perform('interrogate', {});
+  assert.equal(q2.delegated, false);
+  assert.equal(q2.points, 80);
+  assert.equal(interrogated, false, 'far target is not questioned');
+  // No combat system at all: both actions still work standalone.
+  sys = new MobileRebuildSystem({ showNotification() {} });
+  assert.equal(sys.perform('strike').delegated, false);
+  assert.equal(sys.perform('interrogate', {}).points, 80);
+});
 test('npc living world update does not throw on the missing updateEvents hook (v4.447 device regression)', () => {
   const src = readFileSync(new URL('../src/systems/NPCLivingWorldSystem.js', import.meta.url), 'utf8');
   assert.ok(src.includes('this.updateEvents?.(delta)'), 'updateEvents call is guarded');
