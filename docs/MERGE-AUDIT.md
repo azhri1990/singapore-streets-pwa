@@ -6,14 +6,14 @@ merged; "covered" means the build already had it when mined.
 | Mined mechanic | Source | Status | Where / commit |
 |---|---|---|---|
 | Open-world core loop (missions, jobs, wanted, radio, property) | GTA | merged | whole game |
-| Disguise social stealth | Hitman | covered | DisguiseStealthSystem |
+| Disguise social stealth | Hitman | unwired | DisguiseStealthSystem exists but is never instantiated (loadDisguise has no callers) |
 | Mission letter rating (S-D) | Hitman | merged | 4492ad9 |
 | Escalations (layered reruns) | Hitman | merged | 008eacb |
-| Hacking as core verb | Watch Dogs | covered | SmartNationHackingSystem |
+| Hacking as core verb | Watch Dogs | unwired | SmartNationHackingSystem exists but is never instantiated |
 | Substories / side stories | Yakuza | merged | city jobs 8bf7070 |
 | Minigames with progression | Yakuza | merged | lowrider bounce, basketball aa275e8 |
 | HEAT gauge -> specials | Yakuza | covered | flow meter + combo (CombatStylesSystem) |
-| Face meter (temp combat buffs) | Sleeping Dogs | covered | flow meter |
+| Face meter (temp combat buffs) | Sleeping Dogs | rewired | flow meter now fed by live melee (registerHit); special-move spend still unwired |
 | Counter-centric melee | Sleeping Dogs | covered | CombatStylesSystem attack types |
 | Environmental finishers | Sleeping Dogs | partial | gore/combat hooks |
 | Death ages you | Sifu | open | - |
@@ -40,6 +40,7 @@ merged; "covered" means the build already had it when mined.
 3. Shootdodge dive (Max Payne) - animation-dependent.
 4. Interrogations (Punisher) - combat flavour, medium.
 5. Environmental finishers + full execution tiers - combat internals.
+6. Rewire the remaining lazy systems (disguise, smart-nation hacking, NPC living world) or delete them - they are never instantiated in the shipped game.
 
 ## Notes
 - Bullet time appears in four titles (NFS, Max Payne, Matrix, plus Focus in our combat) and is one system here: `Focus`.

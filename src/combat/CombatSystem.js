@@ -210,6 +210,10 @@ export class CombatSystem {
                 const dist = playerPos.distanceTo(obj.position);
                 if (dist < range) {
                     this.damageTarget(obj, weapon.damage);
+                    try {
+                        if (this.game.combatStyles) this.game.combatStyles.registerHit(obj, weapon.damage);
+                        else this.game.loadCombatStyles?.().catch?.(() => {}); // first hit loads the styles system
+                    } catch (e) { /* ignore */ }
                 }
             }
         });

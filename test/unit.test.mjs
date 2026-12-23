@@ -4598,6 +4598,23 @@ test('colorblind-safe markers snap to the Okabe-Ito palette', () => {
   assert.ok(Math.abs(hueOf(0x00ff00) - 120) < 1e-9);
   assert.equal(hueDistance(10, 350), 20);
 });
+test('live melee hits feed the style flow meter', () => {
+  const calls = [];
+  const cs = Object.create(CombatStylesSystem.prototype);
+  cs.currentStyle = 'wing_chun';
+  cs.generateFlow = (n) => calls.push(['flow', n]);
+  cs.updateCombo = () => calls.push(['combo']);
+  cs.gainXP = (s, n) => calls.push(['xp', s, n]);
+  cs.registerHit({}, 20);
+  assert.deepEqual(calls[0], ['flow', 10]);
+  assert.deepEqual(calls[1], ['combo']);
+  assert.deepEqual(calls[2], ['xp', 'wing_chun', 0.2]);
+  calls.length = 0;
+  cs.registerHit({}, 0); // minimum flow, never throws
+  assert.equal(calls[0][1], 3);
+  cs.generateFlow = () => { throw new Error('boom'); };
+  assert.doesNotThrow(() => cs.registerHit({}, 10), 'a broken meter cannot break the hit');
+});
 test('hoop shot meter scores by proximity to the ring', () => {
   assert.equal(hoopPhase(0), 0);
   assert.equal(hoopPhase(HOOP_CYCLE_SECONDS / 2), 0.5);

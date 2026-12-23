@@ -579,6 +579,18 @@ export class CombatStylesSystem {
     };
   }
 
+  // Live-combat hook: CombatSystem.meleeAttack already applied the damage, so
+  // only the meter/combo/XP side runs here (performAttack stays for scripted
+  // style moves). Never throws into the hit path.
+  registerHit(target, damage = 0) {
+    try {
+      const dmg = Math.max(0, Number(damage) || 0);
+      this.generateFlow(Math.max(3, Math.min(20, dmg * 0.5)));
+      this.updateCombo();
+      this.gainXP(this.currentStyle, dmg / 100);
+    } catch (e) { /* never break the hit */ }
+  }
+
   // Generate flow meter
   generateFlow(amount) {
     this.flowMeter = Math.min(this.maxFlow, this.flowMeter + amount);
