@@ -35,10 +35,9 @@ merged; "covered" means the build already had it when mined.
 | Checkpoints, retry, weapon/radio wheels, classic lighting | SA:DE | merged | fc50c26 + wheels + classic lighting |
 
 ## Open items, ranked
-1. Per-style move table (`performSpecialMove`) remains stubs; style finishers now differ by damage, flow refund and label.
-2. Shootdodge dive (Max Payne) - animation-dependent.
-3. Environmental finishers (Sleeping Dogs) - combat internals.
-4. Dedicated climb/descend animation for the mantle and roof hold.
+1. Shootdodge dive (Max Payne) - animation-dependent.
+2. Environmental finishers (Sleeping Dogs) - combat internals.
+3. Dedicated climb/descend animation for the mantle and roof hold.
 
 ## Notes
 - Bullet time appears in four titles (NFS, Max Payne, Matrix, plus Focus in our combat) and is one system here: `Focus`.

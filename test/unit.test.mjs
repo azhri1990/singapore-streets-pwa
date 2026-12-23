@@ -67,7 +67,7 @@ import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats, pedIdleArmFor } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor, CHAPTER_SCENES, bounceScoreFor, bounceStreakMultiplier } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem, missionPayoutMultiplier, storyChapterUnlocked, requiredVehicleLabel, missionRating, missionUnlocked } from '../src/systems/MissionSystem.js';
-import { CombatStylesSystem, CombatStyles, comboTimingTier, STYLE_FINISHERS, DEFAULT_FINISHER, finisherFor, EXECUTION_TIERS, executionTier } from '../src/systems/CombatStylesSystem.js';
+import { CombatStylesSystem, CombatStyles, comboTimingTier, STYLE_FINISHERS, DEFAULT_FINISHER, finisherFor, EXECUTION_TIERS, executionTier, STYLE_MOVES, specialMoveFor } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { SingaporeFoodSystem } from '../src/systems/SingaporeFoodSystem.js';
 import { DisguiseStealthSystem } from '../src/systems/DisguiseStealthSystem.js';
@@ -4637,8 +4637,7 @@ test('a charged flow meter spends on a finisher', () => {
   let refund = 0;
   cs.generateFlow = (n) => { refund = n; };
   assert.equal(cs.trySpecialAttack({ takeDamage: (d) => { dmg = d; } }), true);
-  assert.deepEqual(spent, [90, 'finisher']);
-  assert.equal(dmg, 40);
+  assert.deepEqual(spent, [90, 'uppercut_finish'], 'the style finisher move is spent');
   assert.equal(refund, 8, 'boxing refunds flow');
   cs.flowMeter = 10;
   assert.equal(cs.trySpecialAttack({ takeDamage: () => {} }), false, 'needs a charged meter');
@@ -4652,11 +4651,18 @@ test('a charged flow meter spends on a finisher', () => {
   assert.equal(executionTier(4), 2);
   assert.equal(executionTier(8), 3);
   assert.equal(EXECUTION_TIERS[3].mult, 1.8);
-  cs.comboCount = 10;
-  cs.flowMeter = 100;
+  // The move table drives damage, scaled by the execution tier.
+  cs.currentStyle = 'boxing';
   let big = 0;
-  cs.trySpecialAttack({ takeDamage: (d) => { big = d; } });
+  const move = cs.performSpecialMove('uppercut_finish', { takeDamage: (d) => { big = d; } }, 1.8);
+  assert.equal(move.label, 'Uppercut Finish');
   assert.equal(big, 72, 'merciless boxing finisher is 40 x 1.8');
+  assert.equal(specialMoveFor('nope', 'x'), null);
+  assert.equal(Object.keys(STYLE_MOVES).length, 6);
+  for (const moves of Object.values(STYLE_MOVES)) {
+    assert.equal(Object.keys(moves).length, 3);
+    for (const m of Object.values(moves)) assert.ok(m.damage > 0 && m.label);
+  }
 });
 test('interrogation rewards only a downed suspect', () => {
   assert.equal(interrogationOutcome({ healthBefore: 100, damage: 30, wanted: 3 }), null, 'still standing');

@@ -346,17 +346,55 @@ export function comboTimingTier(gapMs, comboWindow = 2000) {
 // Per-style finisher identity, spent by the charged flow meter. Damage and a
 // small flow refund differentiate the styles; the move table stays stubs.
 export const STYLE_FINISHERS = {
-    wing_chun: { damage: 35, refund: 10, label: 'Chain Finisher' },
-    muay_thai: { damage: 45, refund: 5, label: 'Knee Storm' },
-    bjj: { damage: 50, refund: 0, label: 'Submission Lock' },
-    boxing: { damage: 40, refund: 8, label: 'Counter KO' },
-    krav_maga: { damage: 42, refund: 5, label: 'Pressure Point' },
-    silat: { damage: 38, refund: 12, label: 'Deceptive Strike' },
+    wing_chun: { damage: 35, refund: 10, label: 'Chain Finisher', move: 'centerline_strike' },
+    muay_thai: { damage: 45, refund: 5, label: 'Knee Storm', move: 'knee_storm' },
+    bjj: { damage: 50, refund: 0, label: 'Submission Lock', move: 'submission_rain' },
+    boxing: { damage: 40, refund: 8, label: 'Counter KO', move: 'uppercut_finish' },
+    krav_maga: { damage: 42, refund: 5, label: 'Pressure Point', move: 'pressure_point' },
+    silat: { damage: 38, refund: 12, label: 'Deceptive Strike', move: 'deceptive_feint' },
 };
-export const DEFAULT_FINISHER = { damage: 40, refund: 0, label: 'Finisher' };
+export const DEFAULT_FINISHER = { damage: 40, refund: 0, label: 'Finisher', move: null };
 
 export function finisherFor(style) {
     return STYLE_FINISHERS[String(style)] || DEFAULT_FINISHER;
+}
+
+// Per-style special moves: the named effects behind the move table.
+export const STYLE_MOVES = {
+    wing_chun: {
+        chain_punch_combo: { damage: 18, flow: 6, label: 'Chain Punch Combo' },
+        trapping_hands: { damage: 10, flow: 10, label: 'Trapping Hands' },
+        centerline_strike: { damage: 35, flow: 4, label: 'Centerline Strike' },
+    },
+    muay_thai: {
+        elbow_flurry: { damage: 20, flow: 5, label: 'Elbow Flurry' },
+        knee_storm: { damage: 45, flow: 3, label: 'Knee Storm' },
+        low_kick_spam: { damage: 14, flow: 4, label: 'Low Kick Spam' },
+    },
+    bjj: {
+        takedown_chain: { damage: 16, flow: 6, label: 'Takedown Chain' },
+        submission_rain: { damage: 50, flow: 2, label: 'Submission Rain' },
+        sweep_counter: { damage: 22, flow: 8, label: 'Sweep Counter' },
+    },
+    boxing: {
+        counter_combo: { damage: 24, flow: 6, label: 'Counter Combo' },
+        footwork_flurry: { damage: 15, flow: 8, label: 'Footwork Flurry' },
+        uppercut_finish: { damage: 40, flow: 0, label: 'Uppercut Finish' },
+    },
+    krav_maga: {
+        pressure_point: { damage: 42, flow: 3, label: 'Pressure Point' },
+        weapon_integration: { damage: 20, flow: 5, label: 'Weapon Integration' },
+        multiple_attackers: { damage: 12, flow: 12, label: 'Multiple Attackers' },
+    },
+    silat: {
+        deceptive_feint: { damage: 38, flow: 5, label: 'Deceptive Feint' },
+        weapon_disarm: { damage: 10, flow: 8, label: 'Weapon Disarm' },
+        low_stance_evade: { damage: 6, flow: 14, label: 'Low Stance Evade' },
+    },
+};
+
+export function specialMoveFor(style, moveName) {
+    return STYLE_MOVES[String(style)]?.[String(moveName)] || null;
 }
 
 // Manhunt-style execution tiers: the longer the combo streak, the harder the
@@ -630,10 +668,10 @@ export class CombatStylesSystem {
   }
 
   // Spend flow for special move
-  spendFlow(amount, moveName) {
+  spendFlow(amount, moveName, target = null, mult = 1) {
     if (this.flowMeter >= amount) {
       this.flowMeter -= amount;
-      this.performSpecialMove(moveName);
+      this.performSpecialMove(moveName, target, mult);
       this.updateFlowUI();
       return true;
     }
@@ -641,50 +679,20 @@ export class CombatStylesSystem {
   }
 
   // Special moves
-  performSpecialMove(moveName) {
+  performSpecialMove(moveName, target = null, mult = 1) {
     const style = CombatStyles[this.currentStyle];
     
-    const moves = {
-      'wing_chun': {
-        'chain_punch_combo': () => { /* Rapid chain punches */ },
-        'trapping_hands': () => { /* Disrupt enemy combo */ },
-        'centerline_strike': () => { /* Bypass blocks */ }
-      },
-      'muay_thai': {
-        'elbow_flurry': () => { /* Rapid elbows */ },
-        'knee_storm': () => { /* Knee strikes in clinch */ },
-        'low_kick_spam': () => { /* Cripple legs */ }
-      },
-      'bjj': {
-        'takedown_chain': () => { /* Multiple takedown attempts */ },
-        'submission_rain': () => { /* Rapid submissions */ },
-        'sweep_counter': () => { /* Counter takedowns */ }
-      },
-      'boxing': {
-        'counter_combo': () => { /* Perfect counter */ },
-        'footwork_flurry': () => { /* Dynamic angles */ },
-        'uppercut_finish': () => { /* Finisher */ }
-      },
-      'krav_maga': {
-        'pressure_point': () => { /* Target weak points */ },
-        'weapon_integration': () => { /* Use env weapons */ },
-        'multiple_attackers': () => { /* Defend against group */ }
-      },
-      'silat': {
-        'deceptive_feint': () => { /* Feint then strike */ },
-        'weapon_disarm': () => { /* Disarm opponent */ },
-        'low_stance_evade': () => { /* Low profile */ }
-      }
-    };
+    // Named move effects live in STYLE_MOVES (module scope).
 
-    const styleMoves = moves[this.currentStyle];
-    if (styleMoves && styleMoves[moveName]) {
-      styleMoves[moveName]();
-      
-      if (this.game.showNotification) {
-        this.game.showNotification('⚡ SPECIAL MOVE', moveName.replace('_', ' ').toUpperCase());
-      }
-    }
+    const move = specialMoveFor(this.currentStyle, moveName);
+    if (!move) return null;
+    try {
+      const dmg = Math.round(move.damage * Math.max(1, Number(mult) || 1));
+      target?.takeDamage?.(dmg);
+      if (move.flow) this.generateFlow?.(move.flow);
+      this.game?.showNotification?.(`⚡ ${move.label.toUpperCase()}`, `Special move lands for ${dmg}!`);
+    } catch (e) { /* never break the hit */ }
+    return move;
   }
 
   // Spend a charged flow meter on a style finisher: extra damage on the target
@@ -692,15 +700,11 @@ export class CombatStylesSystem {
   trySpecialAttack(target) {
     const cost = Math.round((this.maxFlow || 100) * 0.9);
     if ((this.flowMeter || 0) < cost) return false;
-    const ok = this.spendFlow(cost, 'finisher');
-    if (!ok) return false;
     const fin = finisherFor(this.currentStyle);
     const tier = EXECUTION_TIERS[executionTier(this.comboCount)];
-    try {
-      target?.takeDamage?.(Math.round(fin.damage * tier.mult));
-      if (fin.refund) this.generateFlow?.(fin.refund);
-      this.game?.showNotification?.(`⚡ ${tier.label.toUpperCase()} ${fin.label.toUpperCase()}`, `${String(this.currentStyle || 'style').replace('_', ' ')} finisher lands for ${Math.round(fin.damage * tier.mult)}!`);
-    } catch (e) { /* never break the hit */ }
+    const ok = this.spendFlow(cost, fin.move || 'finisher', target, tier.mult);
+    if (!ok) return false;
+    if (fin.refund) { try { this.generateFlow?.(fin.refund); } catch (e) { /* ignore */ } }
     return true;
   }
 
