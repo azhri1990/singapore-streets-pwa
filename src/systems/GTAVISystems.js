@@ -17,6 +17,7 @@ import { applyHudScale, nextHudScale } from '../ui/HudScale.js'; // HUD size set
 import { applyContrast, nextContrast } from '../ui/Contrast.js'; // high-contrast HUD
 import { HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from './HoopShot.js'; // basketball court
 import { ATTRIBUTES, ATTRIBUTE_LABELS } from './AttributeSystem.js'; // Yakuza-style attributes
+import { BOWLING_FRAMES, BOWLING_METER_SECONDS, aimFrom, bowlingPrize, bowlingScore, pinsFor, powerFrom } from './Bowling.js'; // bowling
 import { nextStunt, stuntProgress } from './StuntSystem.js'; // SA stunt jumps
 import { RACE_COURSES, raceCoursePoints, raceThresholds, rivalStepSpeed, speedtrapBonus } from './RaceCourses.js'; // multi-course races
 
@@ -2607,6 +2608,7 @@ export class GTAVISystems {
             <div style="margin-bottom:10px"><b>◐ High contrast</b> - ${contrastMode} <button data-contrast="1">Toggle</button><br><span style="color:#9fb2c8">Solid black panels, white text and borders.</span></div>
             <div style="margin-bottom:10px"><b>👁️ Colorblind-safe markers</b> - ${colorblindOn ? 'ON' : 'off'} <button data-colorblind="1">Toggle</button><br><span style="color:#9fb2c8">Snaps marker colors to the Okabe-Ito palette.</span></div>
             <div style="margin-bottom:10px"><b>🏀 Basketball court</b> <button data-hoop="1">Play</button> <span style="color:#9fb2c8">- time the meter to the ring</span></div>
+            <div style="margin-bottom:10px"><b>🎳 Bowling</b> <button data-bowl="1">Play</button> <span style="color:#9fb2c8">- aim, then power</span></div>
             <div style="margin-bottom:10px"><b>🎖️ Attribute stocks</b> - ${attrs ? attrs.stocks : 0} to spend<br>${attrs ? ATTRIBUTES.map((a) => `<button data-attr="${a}">${ATTRIBUTE_LABELS[a]}</button> (${attrs.ranks[a]})`).join(' · ') : ''}</div>
             <div style="margin-bottom:10px"><b>🎒 Vehicle boot</b> - ${inVehicle ? (bootStash ? (bootStash.length ? bootStash.map((e) => `<button data-boot-take="${e.name}">Take ${e.name} (${e.ammo})</button>`).join(' ') : 'empty') : 'no boot data') : 'get in a vehicle first'}<br><button data-boot-store="1">Store current weapon</button> <span style="color:#9fb2c8">- bikes have no boot; vans hold 4</span></div>
             <div style="margin-bottom:10px"><b>🕵️ Disguises</b> <button data-disguise="1">Open</button> · <b>💻 Hacking</b> <button data-hacking="1">Open</button></div>
@@ -2664,6 +2666,7 @@ export class GTAVISystems {
             this._renderActivities(`Colorblind-safe markers: ${on ? 'off' : 'ON'} (markers re-color as they respawn)`);
         });
         bind('[data-hoop]', () => this._renderCourt());
+        bind('[data-bowl]', () => this._renderBowling());
         bind('[data-attr]', (el) => {
             const ok = this.game.attributeSystem?.assign?.(el.dataset.attr);
             this._renderActivities(ok ? `Spent a stock on ${el.dataset.attr}.` : 'No stocks to spend - finish missions to earn them.');
@@ -2742,6 +2745,52 @@ export class GTAVISystems {
                 this._renderCourt(`Final: ${grade} · ${finalScore} pts · SGD ${prize}. Tap Shoot to run it back.`);
             } else {
                 this._renderCourt(`${pts === 3 ? '🏀 SWISH' : pts === 2 ? '✓ clean' : pts === 1 ? '● rim in' : '✗ brick'} +${pts} at ${(ph * 100).toFixed(0)}%`);
+            }
+        });
+    }
+
+    /* ---------------- bowling ---------------- */
+
+    _renderBowling(msg = '') {
+        const now = (this._simNowMs || 0) / 1000;
+        if (!this._bowl || this._bowl.frames.length >= BOWLING_FRAMES) this._bowl = { startedAt: now, stage: 'aim', aim: null, frames: [] };
+        const b = this._bowl;
+        const phase = ((now - b.startedAt) / BOWLING_METER_SECONDS) % 1;
+        const value = b.stage === 'aim' ? aimFrom(phase) : powerFrom(phase);
+        const pct = (b.stage === 'aim' ? (value + 1) / 2 : value) * 100;
+        const body = `<div style="margin-bottom:8px">🎳 Frame ${b.frames.length + 1}/${BOWLING_FRAMES} · total ${bowlingScore(b.frames)} · ${b.stage === 'aim' ? `aim ${(value * 100).toFixed(0)}%` : `power ${(value * 100).toFixed(0)}%`}${b.aim !== null ? ` · aim locked ${(b.aim * 100).toFixed(0)}%` : ''}</div>
+            <div style="position:relative;height:16px;border:1px solid rgba(255,255,255,.2);border-radius:8px;overflow:hidden;margin-bottom:8px;background:rgba(255,255,255,.05)">
+                <div style="position:absolute;left:calc(${pct.toFixed(1)}% - 3px);top:0;bottom:0;width:6px;background:#f2c94c"></div>
+            </div>
+            <button data-bowl-action="1">${b.stage === 'aim' ? '🎯 Set aim' : '🎳 Roll'}</button>
+            <div style="color:#fde68a;margin-top:6px">${msg}</div>`;
+        const bind = this._panel('🎳 Bowling', body);
+        bind('[data-bowl-action]', () => {
+            const now2 = (this._simNowMs || 0) / 1000;
+            const ph = ((now2 - b.startedAt) / BOWLING_METER_SECONDS) % 1;
+            if (b.stage === 'aim') {
+                b.aim = aimFrom(ph);
+                b.stage = 'power';
+                b.startedAt = now2;
+                this._renderBowling('Aim locked - now time the power.');
+                return;
+            }
+            const pins = pinsFor(b.aim ?? 0, powerFrom(ph));
+            b.frames.push(pins);
+            b.stage = 'aim';
+            b.aim = null;
+            b.startedAt = now2;
+            if (b.frames.length >= BOWLING_FRAMES) {
+                const tot = bowlingScore(b.frames);
+                const prize = bowlingPrize(tot);
+                const p = this.player;
+                if (p) p.money = (p.money || 0) + prize;
+                this._notify('🎳 BOWLING OVER', `${tot} pins - SGD ${prize}.`);
+                this._save();
+                this._bowl = null;
+                this._renderBowling(`Final: ${tot} pins · SGD ${prize}. Tap to play again.`);
+            } else {
+                this._renderBowling(pins === 10 ? '🎳 STRIKE!' : `${pins} pin${pins === 1 ? '' : 's'}`);
             }
         });
     }

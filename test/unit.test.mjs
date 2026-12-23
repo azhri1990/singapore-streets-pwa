@@ -38,6 +38,7 @@ import { HUD_SCALES, HUD_SCALE_FACTORS, hudScaleCss, nextHudScale } from '../src
 import { CONTRAST_MODES, contrastCss, nextContrast } from '../src/ui/Contrast.js';
 import { CB_SAFE_COLORS, hueOf, hueDistance, markerColor } from '../src/ui/MarkerPalette.js';
 import { HOOP_CYCLE_SECONDS, HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from '../src/systems/HoopShot.js';
+import { BOWLING_FRAMES, aimFrom, bowlingPrize, bowlingScore, pinsFor, powerFrom } from '../src/systems/Bowling.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
@@ -4784,6 +4785,27 @@ test('hoop shot meter scores by proximity to the ring', () => {
   assert.equal(hoopGrade(8), 'Street');
   assert.equal(hoopGrade(0), 'Rookie');
   assert.equal(HOOP_SHOTS, 10);
+});
+test('bowling: linear aim, sawtooth power, pocket pins', () => {
+  assert.equal(aimFrom(0), -1);
+  assert.equal(aimFrom(0.25), -0.5);
+  assert.equal(aimFrom(0.5), 0);
+  assert.equal(aimFrom(0.75), 0.5);
+  assert.equal(aimFrom(1), -1, 'phase wraps');
+  assert.equal(powerFrom(0), 0);
+  assert.equal(powerFrom(0.5), 0.5);
+  assert.equal(powerFrom(0.72), 0.72);
+  assert.equal(pinsFor(0, 0.72), 10, 'pocket strike');
+  assert.equal(pinsFor(0, 0.1), 0, 'gutter');
+  assert.equal(pinsFor(1, 0.72), 0, 'full edge misses');
+  assert.equal(pinsFor(0.5, 0.72), 4);
+  assert.equal(pinsFor(0, 1), 5, 'overpowered');
+  assert.equal(bowlingScore([10, 3, 7]), 20);
+  assert.equal(bowlingScore([]), 0);
+  assert.equal(bowlingScore([10, 10, 10, 10, 10]), 50);
+  assert.equal(bowlingPrize(50), 600);
+  assert.equal(bowlingPrize(0), 0);
+  assert.equal(BOWLING_FRAMES, 5);
 });
 test('drift scoring builds a combo from slip and banks it after grace', () => {
   assert.equal(driftIntensity(5, 3), 0, 'too slow');
