@@ -1,0 +1,311 @@
+/**
+ * MobileRebuildSystem - unified cross-genre layer for the mobile rebuild.
+ *
+ * Merges the mined reference games (MINING-LOG.md) into one touch-first
+ * action bar driving the existing systems: Hitman/Manhunt stealth takedowns,
+ * Watch Dogs grid hacks, Punisher interrogations, Sleeping Dogs/Yakuza
+ * brawler combos, Sifu structure/aging, Tomb Raider/Uncharted salvage,
+ * NFS drift banking, Matrix/Max Payne bullet-time focus.
+ *
+ * Pure helpers are exported for headless unit tests; the class only touches
+ * the game through guarded optional calls, and every timer runs on sim dt
+ * (accumulated in update), never the wall clock.
+ */
+
+export const MOBILE_ACTIONS = {
+    takedown:    { label: '🎯 Takedown',   genre: 'Hitman/Manhunt',      cooldown: 2,   score: 150 },
+    hack:        { label: '📡 Hack',       genre: 'Watch Dogs',          cooldown: 5,   score: 120 },
+    interrogate: { label: '❓ Interrogate', genre: 'Punisher',           cooldown: 3,   score: 80 },
+    strike:      { label: '👊 Strike',     genre: 'Sleeping Dogs/Yakuza', cooldown: 0.35, score: 40 },
+    salvage:     { label: '💎 Salvage',    genre: 'Tomb Raider/Uncharted', cooldown: 1,  score: 0 },
+    bankDrift:   { label: '💨 Bank Drift', genre: 'Need for Speed',      cooldown: 1,   score: 0 },
+    bulletTime:  { label: '⏱ Focus',      genre: 'Matrix/Max Payne',    cooldown: 0.5, score: 0 },
+    recover:     { label: '🧘 Recover',    genre: 'Sifu',                cooldown: 8,   score: 0 },
+};
+export const TOUCH_ACTIONS = Object.keys(MOBILE_ACTIONS);
+
+export const FOCUS_MAX = 100;
+export const FOCUS_DRAIN = 25; // per second in bullet time
+export const FOCUS_REGEN = 8;  // per second out of bullet time
+export const FOCUS_START_COST = 20;
+export const STRUCTURE_MAX = 100;
+export const STRUCTURE_REGEN = 4; // per second after the calm window
+export const STRUCTURE_CALM = 3;  // seconds since last hit before regen
+export const COMBO_WINDOW = 2.5;  // seconds to keep a strike chain alive
+export const SALVAGE_TIERS = [25, 60, 120, 250];
+
+/** Police sight multiplier: night shrinks vision, a disguise shrinks it more. */
+export function sightFactor(ctx = {}) {
+    const night = ctx.night ? 0.7 : 1;
+    const disguised = ctx.disguised ? 0.85 : 1;
+    return night * disguised;
+}
+
+/** Wanted heat for an action. Stealth only stays heat-free when unseen. */
+export function heatFor(actionId, ctx = {}) {
+    const seen = Math.max(0, Number(ctx.witnesses) || 0) > 0;
+    switch (actionId) {
+        case 'takedown': return seen ? Math.round(2 * sightFactor(ctx)) || 1 : 0;
+        case 'hack': return ctx.traced ? 1 : 0;
+        case 'interrogate': return seen ? 1 : 0;
+        case 'strike': return seen && ctx.combo >= 5 ? 1 : 0;
+        default: return 0;
+    }
+}
+
+/** Brawler chain multiplier: +1x per 4 chained strikes, capped at 5x. */
+export function strikeMultiplier(chain) {
+    return Math.min(5, 1 + Math.floor(Math.max(0, Number(chain) || 0) / 4));
+}
+
+/** Points for an action; salvage/bankDrift score comes from their own state. */
+export function scoreFor(actionId, ctx = {}) {
+    const def = MOBILE_ACTIONS[actionId];
+    if (!def) return 0;
+    if (actionId === 'strike') return def.score * strikeMultiplier(ctx.combo || 0);
+    if (actionId === 'takedown' && !(Number(ctx.witnesses) > 0)) return def.score + 50; // silent bonus
+    return def.score;
+}
+
+/** Deterministic salvage tier (0-3) for a world cell, from a position hash. */
+export function salvageTier(x, z) {
+    let h = (Math.floor(Number(x) || 0) * 374761393 + Math.floor(Number(z) || 0) * 668265263) >>> 0;
+    h = ((h ^ (h >> 13)) * 1274126177) >>> 0;
+    return ((h ^ (h >> 16)) >>> 0) % SALVAGE_TIERS.length;
+}
+
+export function salvageCellKey(x, z) {
+    return `${Math.floor((Number(x) || 0) / 5)},${Math.floor((Number(z) || 0) / 5)}`;
+}
+
+/** Salvage payout: full first dig in a cell, 10% when scavenged again. */
+export function salvageValue(x, z, alreadyCollected) {
+    const full = SALVAGE_TIERS[salvageTier(x, z)];
+    return alreadyCollected ? Math.max(1, Math.round(full * 0.1)) : full;
+}
+
+/** One sim step of the focus meter (Matrix/Max Payne bullet time). */
+export function focusStep(focus, bulletTime, dt) {
+    const d = Math.max(0, Number(dt) || 0);
+    const next = (Number(focus) || 0) + (bulletTime ? -FOCUS_DRAIN * d : FOCUS_REGEN * d);
+    return Math.max(0, Math.min(FOCUS_MAX, next));
+}
+
+/** One sim step of Sifu structure; regen only after the calm window. */
+export function structureStep(structure, dt, secondsSinceHit) {
+    const base = Math.max(0, Math.min(STRUCTURE_MAX, Number(structure) || 0));
+    if ((Number(secondsSinceHit) || 0) < STRUCTURE_CALM) return base;
+    return Math.min(STRUCTURE_MAX, base + STRUCTURE_REGEN * Math.max(0, Number(dt) || 0));
+}
+
+/** Apply damage to structure; a break ages the fighter and resets the meter. */
+export function structureHit(structure, damage) {
+    const next = (Number(structure) || 0) - Math.max(0, Number(damage) || 0);
+    if (next <= 0) return { structure: STRUCTURE_MAX, broke: true };
+    return { structure: next, broke: false };
+}
+
+export class MobileRebuildSystem {
+    constructor(game) {
+        this.game = game;
+        this.simNow = 0;
+        this.focus = FOCUS_MAX;
+        this.bulletTime = false;
+        this.structure = STRUCTURE_MAX;
+        this.lastHitAt = -Infinity;
+        this.combo = 0;
+        this.comboTtl = 0;
+        this.bestCombo = 0;
+        this.score = 0;
+        this.genreScore = {};
+        this.takedowns = 0;
+        this.hacks = 0;
+        this.ageBreaks = 0;
+        this.readyAt = {};
+        this.collected = {};
+        this.bar = null;
+        this._status = null;
+        this._onPointerDown = null;
+        this._buildBar();
+    }
+
+    _cooling(actionId) {
+        return this.simNow < (this.readyAt[actionId] || 0);
+    }
+
+    _notify(title, body) {
+        try { this.game?.showNotification?.(title, body); } catch (e) { /* ignore */ }
+    }
+
+    _addWanted(heat) {
+        if (heat > 0) { try { this.game?.wantedSystem?.addHeat?.(heat); } catch (e) { /* ignore */ } }
+    }
+
+    _bank(genre, points) {
+        if (points > 0) {
+            this.score += points;
+            this.genreScore[genre] = (this.genreScore[genre] || 0) + points;
+        }
+        return points;
+    }
+
+    /** Sifu damage intake: a structure break ages the fighter. */
+    takeHit(damage) {
+        const result = structureHit(this.structure, damage);
+        this.structure = result.structure;
+        this.lastHitAt = this.simNow;
+        if (result.broke) {
+            this.ageBreaks++;
+            try { this.game?.ageSystem?.addYears?.(1); } catch (e) { /* ignore */ }
+            this._notify('🧘 STRUCTURE BROKEN', 'Age +1 — Sifu rules');
+        }
+        return result;
+    }
+
+    /** Toggle bullet time; needs a minimum focus charge to enter. */
+    toggleBulletTime() {
+        if (!this.bulletTime && this.focus < FOCUS_START_COST) {
+            this._notify('⏱ FOCUS TOO LOW', `Need ${FOCUS_START_COST} focus`);
+            return false;
+        }
+        this.bulletTime = !this.bulletTime;
+        this._notify(this.bulletTime ? '⏱ BULLET TIME' : '⏱ FOCUS OFF', this.bulletTime ? 'Matrix/Max Payne focus' : '');
+        return true;
+    }
+
+    perform(actionId, ctx = {}) {
+        const def = MOBILE_ACTIONS[actionId];
+        if (!def) return { ok: false, reason: 'unknown-action' };
+        if (this._cooling(actionId)) {
+            return { ok: false, reason: 'cooldown', remaining: Math.round(((this.readyAt[actionId] || 0) - this.simNow) * 10) / 10 };
+        }
+        let points = 0;
+        let heat = 0;
+        if (actionId === 'bulletTime') {
+            if (!this.toggleBulletTime()) return { ok: false, reason: 'focus' };
+        } else if (actionId === 'bankDrift') {
+            let banked = 0;
+            try { banked = Number(this.game?.driftSystem?.bank?.()) || 0; } catch (e) { /* ignore */ }
+            points = this._bank(def.genre, banked);
+            if (!banked) this._notify('💨 NO DRIFT', 'Nothing to bank — slide first');
+        } else if (actionId === 'salvage') {
+            const x = Number(ctx.x) || 0;
+            const z = Number(ctx.z) || 0;
+            const key = salvageCellKey(x, z);
+            const again = !!this.collected[key];
+            this.collected[key] = true;
+            points = this._bank(def.genre, salvageValue(x, z, again));
+            this._notify(again ? '💎 SCAVENGED' : '💎 SALVAGE', `+${points} (Tomb Raider/Uncharted)`);
+        } else if (actionId === 'strike') {
+            heat = heatFor(actionId, { ...ctx, combo: this.combo });
+            points = this._bank(def.genre, scoreFor(actionId, { combo: this.combo }));
+            this.combo++;
+            this.comboTtl = COMBO_WINDOW;
+            this.bestCombo = Math.max(this.bestCombo, this.combo);
+        } else if (actionId === 'recover') {
+            this.structure = Math.min(STRUCTURE_MAX, this.structure + 30);
+            this._notify('🧘 RECOVERED', `Structure ${Math.round(this.structure)}`);
+        } else {
+            heat = heatFor(actionId, ctx);
+            points = this._bank(def.genre, scoreFor(actionId, ctx));
+            if (actionId === 'takedown') this.takedowns++;
+            if (actionId === 'hack') this.hacks++;
+            const silent = actionId === 'takedown' && !(Number(ctx.witnesses) > 0);
+            this._notify(silent ? '🎯 SILENT TAKEDOWN' : `${def.label} +${points}`, `+${points} (${def.genre})${heat ? ` · heat +${heat}` : ''}`);
+        }
+        this._addWanted(heat);
+        this.readyAt[actionId] = this.simNow + def.cooldown;
+        this._renderBar();
+        return { ok: true, action: actionId, points, heat };
+    }
+
+    update(dt) {
+        const d = Math.max(0, Number(dt) || 0);
+        this.simNow += d;
+        this.focus = focusStep(this.focus, this.bulletTime, d);
+        if (this.bulletTime && this.focus <= 0) {
+            this.bulletTime = false;
+            this._notify('⏱ FOCUS SPENT', 'Bullet time ended');
+        }
+        this.structure = structureStep(this.structure, d, this.simNow - this.lastHitAt);
+        if (this.combo > 0) {
+            this.comboTtl -= d;
+            if (this.comboTtl <= 0) this.combo = 0;
+        }
+        this._renderBar();
+    }
+
+    serialize() {
+        return {
+            score: this.score,
+            genreScore: { ...this.genreScore },
+            focus: Math.round(this.focus),
+            structure: Math.round(this.structure),
+            takedowns: this.takedowns,
+            hacks: this.hacks,
+            ageBreaks: this.ageBreaks,
+            bestCombo: this.bestCombo,
+        };
+    }
+
+    restore(data) {
+        if (!data || typeof data !== 'object') return false;
+        this.score = Math.max(0, Number(data.score) || 0);
+        this.genreScore = (data.genreScore && typeof data.genreScore === 'object') ? { ...data.genreScore } : {};
+        this.focus = Math.max(0, Math.min(FOCUS_MAX, Number(data.focus) || 0));
+        this.structure = Math.max(0, Math.min(STRUCTURE_MAX, Number(data.structure) || 0));
+        this.takedowns = Math.max(0, Number(data.takedowns) || 0);
+        this.hacks = Math.max(0, Number(data.hacks) || 0);
+        this.ageBreaks = Math.max(0, Number(data.ageBreaks) || 0);
+        this.bestCombo = Math.max(0, Number(data.bestCombo) || 0);
+        return true;
+    }
+
+    _buildBar() {
+        if (typeof document === 'undefined' || !document.body) return;
+        try {
+            const bar = document.createElement('div');
+            bar.id = 'mobile-rebuild-bar';
+            bar.style.cssText = 'position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:1002;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 8px;pointer-events:none;';
+            const status = document.createElement('div');
+            status.style.cssText = 'width:100%;text-align:center;color:#eef4fb;font:700 12px Arial,Helvetica,sans-serif;text-shadow:0 1px 3px #000;';
+            bar.appendChild(status);
+            for (const id of TOUCH_ACTIONS) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.action = id;
+                btn.textContent = MOBILE_ACTIONS[id].label;
+                btn.style.cssText = 'pointer-events:auto;padding:10px 12px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(8,14,24,.85);color:#eef4fb;font:700 13px Arial,Helvetica,sans-serif;';
+                bar.appendChild(btn);
+            }
+            // One delegated listener dispatching on data-action (Pointer Events only).
+            this._onPointerDown = (e) => {
+                const btn = e.target?.closest?.('[data-action]');
+                if (!btn) return;
+                const pos = this.game?.player?.position || {};
+                this.perform(btn.dataset.action, { x: pos.x, z: pos.z });
+            };
+            bar.addEventListener('pointerdown', this._onPointerDown);
+            document.body.appendChild(bar);
+            this.bar = bar;
+            this._status = status;
+        } catch (e) { /* headless or blocked DOM: the pure layer still works */ }
+    }
+
+    _renderBar() {
+        if (!this._status) return;
+        const cool = TOUCH_ACTIONS.filter((id) => this._cooling(id)).length;
+        const text = `⚡ ${this.score} pts · ⏱ ${Math.round(this.focus)}${this.bulletTime ? ' BULLET' : ''} · 🧘 ${Math.round(this.structure)} · 👊 x${this.combo}${cool ? ` · ${cool} cooling` : ''}`;
+        if (this._status.textContent !== text) this._status.textContent = text;
+    }
+
+    destroy() {
+        if (this.bar) {
+            if (this._onPointerDown) this.bar.removeEventListener('pointerdown', this._onPointerDown);
+            this.bar.remove();
+            this.bar = null;
+            this._status = null;
+            this._onPointerDown = null;
+        }
+    }
+}

@@ -80,6 +80,7 @@ import { CheatsSystem } from '../systems/CheatsSystem.js';
 import { PhotoModeSystem } from '../systems/PhotoModeSystem.js';
 import { WakeLockSystem } from '../systems/WakeLockSystem.js';
 import { DriftSystem } from '../systems/DriftSystem.js';
+import { MobileRebuildSystem } from '../systems/MobileRebuildSystem.js'; // cross-genre mobile rebuild (MINING-LOG)
 import { AgeSystem } from '../systems/AgeSystem.js';
 import { AttributeSystem } from '../systems/AttributeSystem.js';
 import { LiveWeatherSystem, liveWeatherEnabled } from '../systems/LiveWeather.js';
@@ -354,6 +355,7 @@ export class SingaporeGame {
         this.wakeLockSystem = new WakeLockSystem(this); // keep the screen on while playing
         this.wakeLockSystem.request();
         this.driftSystem = new DriftSystem(this); // drift combo scoring
+        this.mobileRebuild = new MobileRebuildSystem(this); // unified mobile action bar (all mined genres)
         this.ageSystem = new AgeSystem(this); // Sifu-style aging on death
         this.attributeSystem = new AttributeSystem(this); // Yakuza-style attribute stocks
         let liveWeatherStored = null;
@@ -1994,6 +1996,9 @@ export class SingaporeGame {
         if (this.stuntSystem) {
             this.stuntSystem.update(cappedDelta);
         }
+        if (this.mobileRebuild) {
+            this.mobileRebuild.update(cappedDelta);
+        }
         if (this.enhancedVehiclePhysics) {
             this.enhancedVehiclePhysics.update(cappedDelta);
         }
@@ -2400,7 +2405,7 @@ export class SingaporeGame {
             'npcLivingWorld', 'trafficSystem', 'policeSystem', 'jobsSystem', 'gangSystem',
             'dialogueSystem', 'relationshipSystem', 'factionSystem', 'economySystem',
             'weatherSystem', 'timeSystem', 'hackingSystem', 'vehicleSystem',
-            'wantedSystem', 'combatSystem', 'vehicleTheft', 'govComms', 'spotify',
+            'wantedSystem', 'combatSystem', 'vehicleTheft', 'govComms', 'spotify', 'mobileRebuild',
             'aiTrafficSystem', 'aiMissionDirector', 'aiGameMaster', 'aiChatUI',
             'sexualContent', 'singaporeRealism', 'singaporeCrimes', 'gangAI', 'hawkerFood',
             'singaporeCulture', 'drugEffects', 'ragdoll', 'singaporeTraffic', 'singaporeNightlife',

@@ -42,6 +42,7 @@ import { BOWLING_FRAMES, aimFrom, bowlingPrize, bowlingScore, pinsFor, powerFrom
 import { KARAOKE_BEAT_SECONDS, KARAOKE_GOOD_WINDOW, KARAOKE_PERFECT_WINDOW, judgeNote, karaokeNotes, karaokePrize, karaokeTotal } from '../src/systems/Karaoke.js';
 import { POOL_SHOTS, POOL_TABLE, allStopped, createPoolBalls, poolPrize, simulateShot, stepPool } from '../src/systems/Pool.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
+import { MOBILE_ACTIONS, MobileRebuildSystem, focusStep, heatFor, salvageTier, salvageValue, scoreFor, sightFactor, strikeMultiplier, structureHit, structureStep } from '../src/systems/MobileRebuildSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
 import { AGE_START, AgeSystem, ageEffects, yearsForDeath } from '../src/systems/AgeSystem.js';
@@ -4915,6 +4916,78 @@ test('drift scoring builds a combo from slip and banks it after grace', () => {
   for (let i = 0; i < 30; i++) sys3.update(1 / 60, { lateral: 5, speed: 20 });
   for (let i = 0; i < 200; i++) sys3.update(1 / 60, { lateral: 0, speed: 20 });
   assert.equal(saves.length, 1, 'a non-best drift does not hitch the save');
+});
+test('mobile rebuild merges the mined genres into one action bar', () => {
+  // Every mined title maps to a touch action.
+  const genres = Object.values(MOBILE_ACTIONS).map((a) => a.genre).join(' ');
+  for (const g of ['Hitman/Manhunt', 'Watch Dogs', 'Punisher', 'Sleeping Dogs/Yakuza', 'Tomb Raider/Uncharted', 'Need for Speed', 'Matrix/Max Payne', 'Sifu']) {
+    assert.ok(genres.includes(g), `genre mapped: ${g}`);
+  }
+  // Stealth: unseen takedown is heat-free and pays the silent bonus; seen draws heat scaled by sight.
+  assert.equal(sightFactor({}), 1);
+  assert.equal(sightFactor({ night: true }), 0.7);
+  assert.equal(sightFactor({ disguised: true }), 0.85);
+  assert.equal(heatFor('takedown', { witnesses: 0 }), 0);
+  assert.equal(heatFor('takedown', { witnesses: 2 }), 2);
+  assert.equal(heatFor('hack', { traced: true }), 1);
+  assert.equal(scoreFor('takedown', { witnesses: 0 }), 200, 'silent bonus');
+  assert.equal(scoreFor('takedown', { witnesses: 1 }), 150);
+  // Brawler chain multiplier caps at 5x.
+  assert.equal(strikeMultiplier(0), 1);
+  assert.equal(strikeMultiplier(4), 2);
+  assert.equal(strikeMultiplier(100), 5);
+  // Sifu structure: hits drain, calm regens, a break resets and ages.
+  assert.equal(structureHit(100, 30).structure, 70);
+  assert.deepEqual(structureHit(20, 30), { structure: 100, broke: true });
+  assert.equal(structureStep(50, 1, 1), 50, 'no regen inside the calm window');
+  assert.equal(structureStep(50, 1, 5), 54);
+  // Bullet-time focus drains fast, regens slow, clamps.
+  assert.equal(focusStep(100, true, 1), 75);
+  assert.equal(focusStep(0, false, 1), 8);
+  assert.equal(focusStep(99, false, 10), 100);
+  // Salvage is deterministic per cell and pays less when re-scavenged.
+  assert.equal(salvageTier(120, -40), salvageTier(120, -40));
+  assert.ok(salvageTier(1, 1) >= 0 && salvageTier(1, 1) <= 3);
+  const full = salvageValue(120, -40, false);
+  assert.equal(salvageValue(120, -40, true), Math.max(1, Math.round(full * 0.1)));
+  // The wired system: cooldowns run on sim time, heat routes to the wanted
+  // system, drift banking delegates, and state round-trips through save data.
+  const notes = [];
+  const heat = [];
+  const sys = new MobileRebuildSystem({
+    showNotification: (t) => notes.push(t),
+    wantedSystem: { addHeat: (h) => heat.push(h) },
+    driftSystem: { bank: () => 250 },
+    ageSystem: { addYears: (n) => notes.push(`age+${n}`) },
+  });
+  const silent = sys.perform('takedown', { witnesses: 0 });
+  assert.equal(silent.ok, true);
+  assert.equal(silent.points, 200);
+  assert.equal(sys.perform('takedown', { witnesses: 0 }).reason, 'cooldown', 'sim-time cooldown blocks a spam takedown');
+  assert.equal(sys.perform('bogus').reason, 'unknown-action');
+  for (let i = 0; i < 150; i++) sys.update(1 / 30); // 5 s: cooldown clears
+  assert.equal(sys.perform('takedown', { witnesses: 1 }).heat, 2);
+  assert.deepEqual(heat, [2], 'seen takedown adds wanted heat');
+  assert.equal(sys.perform('bankDrift').points, 250, 'NFS drift bank delegates to DriftSystem');
+  const dig = sys.perform('salvage', { x: 120, z: -40 });
+  assert.ok(dig.points > 0);
+  const again = sys.perform('salvage', { x: 120, z: -40 });
+  assert.equal(again.reason, 'cooldown');
+  for (let i = 0; i < 40; i++) sys.update(1 / 30);
+  assert.ok(sys.perform('salvage', { x: 120, z: -40 }).points < dig.points, 're-scavenge pays less');
+  assert.equal(sys.perform('bulletTime').ok, true);
+  assert.equal(sys.bulletTime, true);
+  for (let i = 0; i < 30 * 10; i++) sys.update(1 / 30);
+  assert.equal(sys.bulletTime, false, 'focus empties and bullet time ends');
+  assert.equal(sys.takeHit(150).broke, true);
+  assert.equal(sys.ageBreaks, 1);
+  assert.ok(notes.includes('age+1'), 'structure break ages via AgeSystem');
+  const data = sys.serialize();
+  const restored = new MobileRebuildSystem({});
+  assert.equal(restored.restore(data), true);
+  assert.equal(restored.score, sys.score);
+  assert.equal(restored.restore(null), false);
+  sys.destroy();
 });
 test('bike school missions exist beside the other schools', () => {
   const ms = readFileSync(new URL('../src/systems/MissionSystem.js', import.meta.url), 'utf8');
