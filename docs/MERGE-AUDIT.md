@@ -40,7 +40,7 @@ merged; "covered" means the build already had it when mined.
 3. Shootdodge dive (Max Payne) - animation-dependent.
 4. Interrogations (Punisher) - combat flavour, medium.
 5. Environmental finishers + full execution tiers - combat internals.
-6. Flow-meter special-move spend (`spendFlow`) has no caller - trigger the style specials from a combat input.
+6. Style special-move effects are stubs (`performSpecialMove`); the charged-meter finisher is now wired from live melee, but per-style unique effects remain.
 
 ## Notes
 - Bullet time appears in four titles (NFS, Max Payne, Matrix, plus Focus in our combat) and is one system here: `Focus`.

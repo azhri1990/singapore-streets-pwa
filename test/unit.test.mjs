@@ -4615,6 +4615,21 @@ test('live melee hits feed the style flow meter', () => {
   cs.generateFlow = () => { throw new Error('boom'); };
   assert.doesNotThrow(() => cs.registerHit({}, 10), 'a broken meter cannot break the hit');
 });
+test('a charged flow meter spends on a finisher', () => {
+  const cs = Object.create(CombatStylesSystem.prototype);
+  cs.flowMeter = 95;
+  cs.maxFlow = 100;
+  cs.currentStyle = 'boxing';
+  let spent = null;
+  cs.spendFlow = (n, m) => { spent = [n, m]; return true; };
+  cs.game = { showNotification() {} };
+  let dmg = 0;
+  assert.equal(cs.trySpecialAttack({ takeDamage: (d) => { dmg = d; } }), true);
+  assert.deepEqual(spent, [90, 'finisher']);
+  assert.equal(dmg, 40);
+  cs.flowMeter = 10;
+  assert.equal(cs.trySpecialAttack({ takeDamage: () => {} }), false, 'needs a charged meter');
+});
 test('hoop shot meter scores by proximity to the ring', () => {
   assert.equal(hoopPhase(0), 0);
   assert.equal(hoopPhase(HOOP_CYCLE_SECONDS / 2), 0.5);

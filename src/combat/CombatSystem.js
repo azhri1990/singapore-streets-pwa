@@ -211,8 +211,12 @@ export class CombatSystem {
                 if (dist < range) {
                     this.damageTarget(obj, weapon.damage);
                     try {
-                        if (this.game.combatStyles) this.game.combatStyles.registerHit(obj, weapon.damage);
-                        else this.game.loadCombatStyles?.().catch?.(() => {}); // first hit loads the styles system
+                        if (this.game.combatStyles) {
+                            this.game.combatStyles.registerHit(obj, weapon.damage);
+                            this.game.combatStyles.trySpecialAttack(obj); // charged flow lands a finisher
+                        } else {
+                            this.game.loadCombatStyles?.().catch?.(() => {}); // first hit loads the styles system
+                        }
                     } catch (e) { /* ignore */ }
                 }
             }

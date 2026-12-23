@@ -656,6 +656,20 @@ export class CombatStylesSystem {
     }
   }
 
+  // Spend a charged flow meter on a style finisher: extra damage on the target
+  // that the live melee hit just struck. Called from the real melee path.
+  trySpecialAttack(target) {
+    const cost = Math.round((this.maxFlow || 100) * 0.9);
+    if ((this.flowMeter || 0) < cost) return false;
+    const ok = this.spendFlow(cost, 'finisher');
+    if (!ok) return false;
+    try {
+      target?.takeDamage?.(40);
+      this.game?.showNotification?.('⚡ STYLE FINISHER', `${String(this.currentStyle || 'style').replace('_', ' ')} finisher lands for 40!`);
+    } catch (e) { /* never break the hit */ }
+    return true;
+  }
+
   // Update combo
   updateCombo() {
     const now = (this._simNowMs || 0);
