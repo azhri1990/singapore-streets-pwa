@@ -343,6 +343,22 @@ export function comboTimingTier(gapMs, comboWindow = 2000) {
     return { tier: 'late', flowMult: 0.8 };
 }
 
+// Per-style finisher identity, spent by the charged flow meter. Damage and a
+// small flow refund differentiate the styles; the move table stays stubs.
+export const STYLE_FINISHERS = {
+    wing_chun: { damage: 35, refund: 10, label: 'Chain Finisher' },
+    muay_thai: { damage: 45, refund: 5, label: 'Knee Storm' },
+    bjj: { damage: 50, refund: 0, label: 'Submission Lock' },
+    boxing: { damage: 40, refund: 8, label: 'Counter KO' },
+    krav_maga: { damage: 42, refund: 5, label: 'Pressure Point' },
+    silat: { damage: 38, refund: 12, label: 'Deceptive Strike' },
+};
+export const DEFAULT_FINISHER = { damage: 40, refund: 0, label: 'Finisher' };
+
+export function finisherFor(style) {
+    return STYLE_FINISHERS[String(style)] || DEFAULT_FINISHER;
+}
+
 export class CombatStylesSystem {
   constructor(game) {
     this.game = game;
@@ -663,9 +679,11 @@ export class CombatStylesSystem {
     if ((this.flowMeter || 0) < cost) return false;
     const ok = this.spendFlow(cost, 'finisher');
     if (!ok) return false;
+    const fin = finisherFor(this.currentStyle);
     try {
-      target?.takeDamage?.(40);
-      this.game?.showNotification?.('⚡ STYLE FINISHER', `${String(this.currentStyle || 'style').replace('_', ' ')} finisher lands for 40!`);
+      target?.takeDamage?.(fin.damage);
+      if (fin.refund) this.generateFlow?.(fin.refund);
+      this.game?.showNotification?.(`⚡ ${fin.label.toUpperCase()}`, `${String(this.currentStyle || 'style').replace('_', ' ')} finisher lands for ${fin.damage}!`);
     } catch (e) { /* never break the hit */ }
     return true;
   }

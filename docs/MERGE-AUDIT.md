@@ -35,7 +35,7 @@ merged; "covered" means the build already had it when mined.
 | Checkpoints, retry, weapon/radio wheels, classic lighting | SA:DE | merged | fc50c26 + wheels + classic lighting |
 
 ## Open items, ranked
-1. Per-style special effects (`performSpecialMove` move table is stubs; the charged-meter finisher is generic).
+1. Per-style move table (`performSpecialMove`) remains stubs; style finishers now differ by damage, flow refund and label.
 2. Shootdodge dive (Max Payne) - animation-dependent.
 3. Interrogations (Punisher) - combat flavour, medium.
 4. Environmental finishers + full execution tiers - combat internals.

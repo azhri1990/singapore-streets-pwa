@@ -66,7 +66,7 @@ import { DrivingHUD } from '../src/systems/DrivingHUD.js';
 import { GTAVISystems, pedFleeDir, tumbleFor, debrisStep, encodeModCode, decodeModCode, studioRewardFor, postBenchStats, pedIdleArmFor } from '../src/systems/GTAVISystems.js';
 import { GTAExpansionSystem, jetpackLiftFor, JETPACK_MAX_RISE, JETPACK_FALL_CLAMP, hydraulicTiltFor, CHAPTER_SCENES, bounceScoreFor, bounceStreakMultiplier } from '../src/systems/GTAExpansionSystem.js';
 import { MissionSystem, missionPayoutMultiplier, storyChapterUnlocked, requiredVehicleLabel, missionRating, missionUnlocked } from '../src/systems/MissionSystem.js';
-import { CombatStylesSystem, CombatStyles, comboTimingTier } from '../src/systems/CombatStylesSystem.js';
+import { CombatStylesSystem, CombatStyles, comboTimingTier, STYLE_FINISHERS, DEFAULT_FINISHER, finisherFor } from '../src/systems/CombatStylesSystem.js';
 import { DrugEffectsSystem } from '../src/systems/DrugEffectsSystem.js';
 import { SingaporeFoodSystem } from '../src/systems/SingaporeFoodSystem.js';
 import { DisguiseStealthSystem } from '../src/systems/DisguiseStealthSystem.js';
@@ -4633,11 +4633,18 @@ test('a charged flow meter spends on a finisher', () => {
   cs.spendFlow = (n, m) => { spent = [n, m]; return true; };
   cs.game = { showNotification() {} };
   let dmg = 0;
+  let refund = 0;
+  cs.generateFlow = (n) => { refund = n; };
   assert.equal(cs.trySpecialAttack({ takeDamage: (d) => { dmg = d; } }), true);
   assert.deepEqual(spent, [90, 'finisher']);
   assert.equal(dmg, 40);
+  assert.equal(refund, 8, 'boxing refunds flow');
   cs.flowMeter = 10;
   assert.equal(cs.trySpecialAttack({ takeDamage: () => {} }), false, 'needs a charged meter');
+  // Each style has its own finisher identity; unknown styles fall back.
+  assert.ok(new Set(Object.values(STYLE_FINISHERS).map((f) => f.damage)).size > 1, 'styles differ');
+  assert.equal(finisherFor('muay_thai').label, 'Knee Storm');
+  assert.equal(finisherFor('nope'), DEFAULT_FINISHER);
 });
 test('hoop shot meter scores by proximity to the ring', () => {
   assert.equal(hoopPhase(0), 0);
