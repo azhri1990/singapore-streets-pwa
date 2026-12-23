@@ -14,6 +14,7 @@ import { exportProgress, nextWanted } from './CarExportSystem.js'; // SA import/
 import { STADIUM_EVENTS } from './StadiumSystem.js'; // SA stadium events
 import { CHEATS } from './CheatsSystem.js'; // SA cheat list
 import { applyHudScale, nextHudScale } from '../ui/HudScale.js'; // HUD size setting
+import { applyContrast, nextContrast } from '../ui/Contrast.js'; // high-contrast HUD
 import { HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from './HoopShot.js'; // basketball court
 import { nextStunt, stuntProgress } from './StuntSystem.js'; // SA stunt jumps
 import { RACE_COURSES, raceCoursePoints, raceThresholds, rivalStepSpeed, speedtrapBonus } from './RaceCourses.js'; // multi-course races
@@ -2573,6 +2574,8 @@ export class GTAVISystems {
         try { liveWeatherOn = typeof localStorage !== 'undefined' && localStorage.getItem('sg-live-weather') === '1'; } catch (e) { /* ignore */ }
         let hudScale = 'normal';
         try { hudScale = (typeof localStorage !== 'undefined' && localStorage.getItem('sg-hud-scale')) || 'normal'; } catch (e) { /* ignore */ }
+        let contrastMode = 'normal';
+        try { contrastMode = (typeof localStorage !== 'undefined' && localStorage.getItem('sg-contrast')) || 'normal'; } catch (e) { /* ignore */ }
         const stunts = this.game.stuntSystem;
         const stuntProg = stunts ? stuntProgress(stunts.done) : null;
         const stuntNext = stunts ? nextStunt(stunts.done) : null;
@@ -2593,6 +2596,7 @@ export class GTAVISystems {
             <div style="margin-bottom:10px"><b>⚡ Perf breakdown</b> - ${breakdownOn ? 'ON' : 'off'} <button data-perfbreakdown="1">${breakdownOn ? 'Turn off' : 'Turn on'}</button><br><span style="color:#9fb2c8">?perfbreakdown=1 also works. The device report gains per-subsystem timings; reload to apply.</span></div>
             <div style="margin-bottom:10px"><b>🌦️ Live Singapore weather</b> - ${liveWeatherOn ? 'ON' : 'off'} <button data-liveweather="1">${liveWeatherOn ? 'Turn off' : 'Turn on'}</button><br><span style="color:#9fb2c8">Real rain + haze from data.gov.sg; reload to apply.</span></div>
             <div style="margin-bottom:10px"><b>🔠 HUD size</b> - ${hudScale} <button data-hudscale="1">Cycle (normal → large → huge)</button><br><span style="color:#9fb2c8">Scales every panel for readability.</span></div>
+            <div style="margin-bottom:10px"><b>◐ High contrast</b> - ${contrastMode} <button data-contrast="1">Toggle</button><br><span style="color:#9fb2c8">Solid black panels, white text and borders.</span></div>
             <div style="margin-bottom:10px"><b>🏀 Basketball court</b> <button data-hoop="1">Play</button> <span style="color:#9fb2c8">- time the meter to the ring</span></div>
             <div style="margin-bottom:10px"><b>🏇 Turf Club SG</b> - bet on six runners<br><b>🏠 HDB Unit</b> - night burglary (noise meter)<br><b>💘 Dates</b> - three girlfriends, tiered rewards</div>
             <div style="margin-bottom:10px"><b>🚀 Jetpack</b> - beside the helipad; hold jump to fly<br><b>🔩 Hydraulics</b> - lowriders: press H or the pad button<br><b>🚔 Impound</b> - busted while driving? Your ride waits at the police lot.</div>
@@ -2634,6 +2638,13 @@ export class GTAVISystems {
             const nx = nextHudScale(cur);
             try { localStorage.setItem('sg-hud-scale', nx); applyHudScale(nx); } catch (e) { /* ignore */ }
             this._renderActivities(`HUD size: ${nx}`);
+        });
+        bind('[data-contrast]', () => {
+            let cur = 'normal';
+            try { cur = localStorage.getItem('sg-contrast') || 'normal'; } catch (e) { /* ignore */ }
+            const nx = nextContrast(cur);
+            try { localStorage.setItem('sg-contrast', nx); applyContrast(nx); } catch (e) { /* ignore */ }
+            this._renderActivities(`High contrast: ${nx}`);
         });
         bind('[data-hoop]', () => this._renderCourt());
         bind('[data-save-export]', () => {

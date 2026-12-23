@@ -35,6 +35,7 @@ import { PhotoModeSystem, clampPhotoPitch, clampPhotoDistance, photoCameraPositi
 import { trafficBehaviorKey, buildVehicleGrid, nearestLeaderInGrid } from '../src/improvements/AIFeatures.js';
 import { WakeLockSystem, wakeLockSupported } from '../src/systems/WakeLockSystem.js';
 import { HUD_SCALES, HUD_SCALE_FACTORS, hudScaleCss, nextHudScale } from '../src/ui/HudScale.js';
+import { CONTRAST_MODES, contrastCss, nextContrast } from '../src/ui/Contrast.js';
 import { HOOP_CYCLE_SECONDS, HOOP_SHOTS, hoopGrade, hoopPhase, hoopPrize, shotScoreFor } from '../src/systems/HoopShot.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
@@ -4572,6 +4573,17 @@ test('hud size cycles and only non-normal scales emit CSS', () => {
   assert.ok(hudScaleCss('huge').includes('zoom: 1.3'));
   assert.equal(hudScaleCss('nope'), '');
   assert.ok(HUD_SCALE_FACTORS.large < HUD_SCALE_FACTORS.huge);
+});
+test('high contrast only emits overrides for the high mode', () => {
+  assert.deepEqual(CONTRAST_MODES, ['normal', 'high']);
+  assert.equal(nextContrast('normal'), 'high');
+  assert.equal(nextContrast('high'), 'normal');
+  assert.equal(nextContrast('bogus'), 'high');
+  assert.equal(contrastCss('normal'), '');
+  assert.equal(contrastCss('bogus'), '');
+  const css = contrastCss('high');
+  assert.ok(css.includes('background: #000 !important'));
+  assert.ok(css.includes('.ss-panel button'));
 });
 test('hoop shot meter scores by proximity to the ring', () => {
   assert.equal(hoopPhase(0), 0);
