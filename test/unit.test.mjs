@@ -42,7 +42,7 @@ import { BOWLING_FRAMES, aimFrom, bowlingPrize, bowlingScore, pinsFor, powerFrom
 import { KARAOKE_BEAT_SECONDS, KARAOKE_GOOD_WINDOW, KARAOKE_PERFECT_WINDOW, judgeNote, karaokeNotes, karaokePrize, karaokeTotal } from '../src/systems/Karaoke.js';
 import { POOL_SHOTS, POOL_TABLE, allStopped, createPoolBalls, poolPrize, simulateShot, stepPool } from '../src/systems/Pool.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
-import { MOBILE_ACTIONS, MobileRebuildSystem, focusStep, heatFor, salvageTier, salvageValue, scoreFor, sightFactor, slowmoFactor, strikeMultiplier, structureHit, structureStep } from '../src/systems/MobileRebuildSystem.js';
+import { BAR_Z_INDEX, MOBILE_ACTIONS, MobileRebuildSystem, TOUCH_TARGET_MIN_PX, focusStep, heatFor, salvageTier, salvageValue, scoreFor, sightFactor, slowmoFactor, strikeMultiplier, structureHit, structureStep } from '../src/systems/MobileRebuildSystem.js';
 import { NPCLivingWorldSystem } from '../src/systems/NPCLivingWorldSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
@@ -5191,6 +5191,16 @@ test('mobile rebuild salvage chain: attraction visit, EZ-Link pickup, save persi
   const saveSrc = readFileSync(new URL('../src/systems/SaveSystem.js', import.meta.url), 'utf8');
   assert.ok(saveSrc.includes('mobileRebuild: this.game.mobileRebuild?.serialize?.()'), 'save writes mobileRebuild');
   assert.ok(saveSrc.includes('this.game.mobileRebuild?.restore?.(saveData.systems.mobileRebuild)'), 'load restores mobileRebuild');
+});
+test('mobile rebuild bar polish: 44px targets, single-row strip above dialogue layer (v4.451)', () => {
+  assert.equal(TOUCH_TARGET_MIN_PX, 44, 'platform minimum touch target');
+  assert.ok(BAR_Z_INDEX > 10070, 'bar sits above the cutscene/dialogue layer');
+  const src = readFileSync(new URL('../src/systems/MobileRebuildSystem.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('flex-wrap:nowrap'), 'strip never wraps to a second row');
+  assert.ok(src.includes('overflow-x:auto'), 'overflowing buttons scroll instead of stacking');
+  assert.ok(src.includes('min-height:${TOUCH_TARGET_MIN_PX}px'), 'buttons enforce the 44px target');
+  assert.ok(src.includes('min-width:${TOUCH_TARGET_MIN_PX}px'), 'button width floor matches');
+  assert.ok(!src.includes('flex-wrap:wrap;gap:6px;justify-content:center'), 'old wrapping layout is gone');
 });
 test('npc living world update does not throw on the missing updateEvents hook (v4.447 device regression)', () => {
   const src = readFileSync(new URL('../src/systems/NPCLivingWorldSystem.js', import.meta.url), 'utf8');

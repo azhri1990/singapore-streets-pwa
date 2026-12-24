@@ -49,6 +49,8 @@ export const SALVAGE_ATTRACTION_RADIUS = 8;
 export const SALVAGE_MRT_RADIUS = 8;
 export const EZLINK_PICKUP_BALANCE = 10; // SGD credited to the found card
 export const EZLINK_PICKUP_POINTS = 30;
+export const BAR_Z_INDEX = 10080; // above the cutscene/dialogue layer (10070)
+export const TOUCH_TARGET_MIN_PX = 44; // platform minimum touch target
 
 /** Police sight multiplier: night shrinks vision, a disguise shrinks it more. */
 export function sightFactor(ctx = {}) {
@@ -476,19 +478,26 @@ export class MobileRebuildSystem {
     _buildBar() {
         if (typeof document === 'undefined' || !document.body) return;
         try {
+            // v4.451 polish: single-row scrollable strip (never wraps taller
+            // on narrow screens), 44px touch targets, z-index above the
+            // cutscene/dialogue layer so buttons stay tappable mid-dialogue.
+            // The container stays pointer-events:none; only buttons take taps.
             const bar = document.createElement('div');
             bar.id = 'mobile-rebuild-bar';
-            bar.style.cssText = 'position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:1002;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 8px;pointer-events:none;';
+            bar.style.cssText = `position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 4px);z-index:${BAR_Z_INDEX};display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;`;
             const status = document.createElement('div');
-            status.style.cssText = 'width:100%;text-align:center;color:#eef4fb;font:700 12px Arial,Helvetica,sans-serif;text-shadow:0 1px 3px #000;';
+            status.style.cssText = 'color:#eef4fb;font:700 11px Arial,Helvetica,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap;';
             bar.appendChild(status);
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;max-width:100vw;padding:2px 8px;box-sizing:border-box;pointer-events:none;scrollbar-width:none;';
+            bar.appendChild(row);
             for (const id of TOUCH_ACTIONS) {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.dataset.action = id;
                 btn.textContent = MOBILE_ACTIONS[id].label;
-                btn.style.cssText = 'pointer-events:auto;padding:10px 12px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(8,14,24,.85);color:#eef4fb;font:700 13px Arial,Helvetica,sans-serif;';
-                bar.appendChild(btn);
+                btn.style.cssText = `pointer-events:auto;flex:0 0 auto;min-width:${TOUCH_TARGET_MIN_PX}px;min-height:${TOUCH_TARGET_MIN_PX}px;padding:10px 14px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(8,14,24,.85);color:#eef4fb;font:700 13px Arial,Helvetica,sans-serif;`;
+                row.appendChild(btn);
             }
             // One delegated listener dispatching on data-action (Pointer Events only).
             this._onPointerDown = (e) => {
