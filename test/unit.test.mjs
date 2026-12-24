@@ -42,7 +42,7 @@ import { BOWLING_FRAMES, aimFrom, bowlingPrize, bowlingScore, pinsFor, powerFrom
 import { KARAOKE_BEAT_SECONDS, KARAOKE_GOOD_WINDOW, KARAOKE_PERFECT_WINDOW, judgeNote, karaokeNotes, karaokePrize, karaokeTotal } from '../src/systems/Karaoke.js';
 import { POOL_SHOTS, POOL_TABLE, allStopped, createPoolBalls, poolPrize, simulateShot, stepPool } from '../src/systems/Pool.js';
 import { DriftSystem, comboMultiplier, driftIntensity, driftPoints } from '../src/systems/DriftSystem.js';
-import { BAR_Z_INDEX, MOBILE_ACTIONS, MobileRebuildSystem, TOUCH_TARGET_MIN_PX, focusStep, heatFor, salvageTier, salvageValue, scoreFor, sightFactor, slowmoFactor, strikeMultiplier, structureHit, structureStep } from '../src/systems/MobileRebuildSystem.js';
+import { BAR_Z_INDEX, MOBILE_ACTIONS, MobileRebuildSystem, TOUCH_TARGET_MIN_PX, focusStep, hapticFor, heatFor, salvageTier, salvageValue, scoreFor, sightFactor, slowmoFactor, strikeMultiplier, structureHit, structureStep } from '../src/systems/MobileRebuildSystem.js';
 import { NPCLivingWorldSystem } from '../src/systems/NPCLivingWorldSystem.js';
 import { LiveWeatherSystem, islandRainLevel, rainFromForecast, hazeFromPsi, liveWeatherEnabled, densityFromTaxiCount } from '../src/systems/LiveWeather.js';
 import { STUNT_JUMPS, STUNT_PAY, StuntSystem, launchVelocity, stuntProgress, stuntQualifies } from '../src/systems/StuntSystem.js';
@@ -5077,6 +5077,44 @@ test('mobile rebuild delegation: strike swings through combat, interrogate quest
   sys = new MobileRebuildSystem({ showNotification() {} });
   assert.equal(sys.perform('strike').delegated, false);
   assert.equal(sys.perform('interrogate', {}).points, 80);
+});
+test('mobile rebuild haptics: pattern by outcome, silent when blocked', () => {
+  assert.deepEqual(hapticFor('strike', { ok: true, points: 40 }), [14]);
+  assert.deepEqual(hapticFor('takedown', { ok: true, points: 150, delegated: true }), [25, 60, 25]);
+  assert.deepEqual(hapticFor('takedown', { ok: true, points: 150, heat: 2 }), [20, 40, 20]);
+  assert.deepEqual(hapticFor('salvage', { ok: true, points: 0 }), [14], 'salvage buzzes from its own state');
+  assert.deepEqual(hapticFor('bankDrift', { ok: true, points: 0 }), [14]);
+  assert.deepEqual(hapticFor('recover', { ok: true, points: 0 }), [8], 'quiet tick for recover');
+  assert.deepEqual(hapticFor('bulletTime', { ok: true, switchedOn: true }), [18]);
+  assert.deepEqual(hapticFor('bulletTime', { ok: true, switchedOn: false }), [10]);
+  assert.equal(hapticFor('strike', { ok: false, reason: 'cooldown' }), null, 'a blocked action stays silent');
+  assert.equal(hapticFor('strike', { ok: false, reason: 'focus' }), null);
+  assert.equal(hapticFor('strike', { ok: false, reason: 'unknown-action' }), null);
+});
+test('mobile rebuild perform drives the device vibration API by outcome', () => {
+  const patterns = [];
+  const hadNavigator = Object.prototype.hasOwnProperty.call(globalThis, 'navigator');
+  const prevNav = globalThis.navigator;
+  Object.defineProperty(globalThis, 'navigator', { value: { vibrate: (p) => patterns.push(p) }, configurable: true, writable: true });
+  try {
+    const sys = new MobileRebuildSystem({ showNotification() {}, wantedSystem: { addHeat() {} }, driftSystem: { bank: () => 300 } });
+    sys.perform('strike');
+    assert.deepEqual(patterns.at(-1), [14], 'a scored strike ticks');
+    sys.perform('strike'); // cooldown
+    assert.equal(patterns.length, 1, 'a blocked cooldown is silent');
+    for (let i = 0; i < 150; i++) sys.update(1 / 30);
+    assert.equal(sys.perform('takedown', { witnesses: 1 }).heat, 2);
+    assert.deepEqual(patterns.at(-1), [20, 40, 20], 'a heat-carrying takedown buzzes');
+    for (let i = 0; i < 150; i++) sys.update(1 / 30);
+    sys.perform('recover');
+    assert.deepEqual(patterns.at(-1), [8], 'recover is a quiet tick');
+    for (let i = 0; i < 150; i++) sys.update(1 / 30);
+    assert.equal(sys.perform('bankDrift').points, 300);
+    assert.deepEqual(patterns.at(-1), [14], 'drift bank buzzes');
+    sys.destroy();
+  } finally {
+    if (hadNavigator) globalThis.navigator = prevNav; else delete globalThis.navigator;
+  }
 });
 test('mobile rebuild delegation: salvage magnet-claims live collectibles, recover heals', () => {
   const orchid = { visible: true, position: { x: 3, z: 0 }, userData: { collectibleSet: 'orchid', collectibleIndex: 3 } };

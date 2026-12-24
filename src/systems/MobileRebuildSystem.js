@@ -107,6 +107,20 @@ export function slowmoFactor(bulletTime) {
     return bulletTime ? 0.35 : 1;
 }
 
+/** Vibration pattern for an action outcome (pure: pattern or null).
+ *  Rewards carry a tick; heat carried by an action buzzes so the player
+ *  feels the escalation; a delegated melee takedown gets a heavier double
+ *  tick; salvage/drift pay from their own state, so they buzz at 0 points. */
+export function hapticFor(actionId, outcome = {}) {
+    if (!outcome.ok) return null;
+    if (actionId === 'bulletTime') return outcome.switchedOn ? [18] : [10];
+    if (actionId === 'takedown' && outcome.delegated) return [25, 60, 25];
+    if (outcome.points > 0 || actionId === 'salvage' || actionId === 'bankDrift') {
+        return outcome.heat > 0 ? [20, 40, 20] : [14];
+    }
+    return [8]; // recover / focus tick: quiet heartbeat
+}
+
 /** One sim step of the focus meter (Matrix/Max Payne bullet time). */
 export function focusStep(focus, bulletTime, dt) {
     const d = Math.max(0, Number(dt) || 0);
@@ -163,6 +177,17 @@ export class MobileRebuildSystem {
 
     _addWanted(heat) {
         if (heat > 0) { try { this.game?.wantedSystem?.addHeat?.(heat); } catch (e) { /* ignore */ } }
+    }
+
+    /** Best-effort device vibration: a game-provided hook when present, else
+     *  the web Vibration API (Android Chrome, which the PWA targets). A
+     *  missing API or a throw never affects the action itself. */
+    _haptic(pattern) {
+        if (!Array.isArray(pattern) || pattern.length === 0) return;
+        try {
+            if (typeof this.game?.haptic === 'function') { this.game.haptic(pattern); return; }
+            if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(pattern);
+        } catch (e) { /* ignore: haptics are best-effort */ }
     }
 
     /** Nearest downed suspect (health spent) within interrogation range, or null. */
@@ -360,8 +385,10 @@ export class MobileRebuildSystem {
         let points = 0;
         let heat = 0;
         let delegated = false;
+        let switchedOn = false;
         if (actionId === 'bulletTime') {
-            if (!this.toggleBulletTime()) return { ok: false, reason: 'focus' };
+            switchedOn = this.toggleBulletTime();
+            if (!switchedOn) return { ok: false, reason: 'focus' };
         } else if (actionId === 'bankDrift') {
             let banked = 0;
             try { banked = Number(this.game?.driftSystem?.bank?.()) || 0; } catch (e) { /* ignore */ }
@@ -421,9 +448,10 @@ export class MobileRebuildSystem {
             this._notify(silent ? '🎯 SILENT TAKEDOWN' : `${def.label} +${points}`, `+${points} (${def.genre})${heat ? ` · heat +${heat}` : ''}`);
         }
         this._addWanted(heat);
+        this._haptic(hapticFor(actionId, { ok: true, points, heat, delegated, switchedOn }));
         this.readyAt[actionId] = this.simNow + def.cooldown;
         this._renderBar();
-        return { ok: true, action: actionId, points, heat, delegated };
+        return { ok: true, action: actionId, points, heat, delegated, switchedOn };
     }
 
     update(dt) {
