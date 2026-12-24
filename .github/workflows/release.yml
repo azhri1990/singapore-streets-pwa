@@ -12,7 +12,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip release]')
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -43,29 +43,11 @@ jobs:
       - name: Determine version
         id: version
         run: |
-          # Use conventional commits to auto-increment version
-          npx --yes -p conventional-commits-parser@5.0.0 \
-            -- node -e "
-            const { execSync } = require('child_process');
-            const log = execSync('git log --pretty=format:\"%s\" origin/main..HEAD').toString().trim();
-            const commits = log.split('\n').filter(Boolean);
-            let major = 0, minor = 0, patch = 0;
-            for (const c of commits) {
-              const m = c.match(/^(\w+)(?:\(.+\))?!?: (.+)/);
-              if (!m) continue;
-              const type = m[1].toLowerCase();
-              const desc = m[2];
-              if (type === 'feat' && desc.includes('!')) major++;
-              else if (type === 'feat') minor++;
-              else if (type === 'fix') patch++;
-              else if (type === 'breaking') major++;
-            }
-            const v = [major, minor, patch].map(n => n === 0 ? 0 : n).join('.');
-            const version = v === '0.0.0' ? '1.0.0' : v;
-            console.log('VERSION=' + version);
-          " > /tmp/version.txt
-          cat /tmp/version.txt
-          source /tmp/version.txt
+          # Single source of truth: package.json (bumped in the release commit).
+          # The old conventional-commit counter yielded 1.0.0 for this repo's
+          # v4.x versions and created a bogus v1.0.0 release on 2026-12-24.
+          VERSION=$(node -p "const v = require('./package.json').version; process.stdout.write(v.split('.').slice(0, 2).join('.'))")
+          echo "Using package.json version $VERSION"
           echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Generate changelog

@@ -2,14 +2,16 @@
 
 Measured 2026-12-11. Sources: on-device RE of both SA builds in this repo
 (`REVERSE_ENGINEERING_REPORT.md`), public GTA VI reporting (Digital Foundry).
-Singapore Streets figures are from the v4.452 local build.
+Singapore Streets figures are from the v4.453 local build.
 Mined 2026-12-23: SA:DE on mobile is capped at 30 fps with no antialiasing and heavy GPU use even on flagship phones (a Galaxy S21 reports ~99% GPU); community-optimal settings are ~75% resolution, 30 fps cap, ~30% draw distance and low shadows. Singapore Streets targets 30 fps low/mid and 60 fps flagship, with quality presets doing the same job automatically.
 
 Release hashes: v4.451 APK `26d0829155e9e2f41885c9df8bf19aec17c49425881221f49fda02c7c7582b5b`
 (46,613,844 B) · AAB `8648b0c079f73abaa1fd77d10b3681338bd803d52c109c11da00b57e43866f58`
 (46,078,871 B); v4.452 APK `e4b9008df6f46d94d6219186a9734a8c71f48018d7e28fe9a29e846155f1991c`
 (46,613,844 B) · AAB `6bbc2d8e0e3d7e303e68bb31a0181e580255fe9183cda69bee3b427543ceb2b2`
-(46,078,878 B).
+(46,078,878 B); v4.453 APK `dc9ef6b2c95993a7b64f495716278622f4a810fd6c5d187439d0407cea742980`
+(46,617,939 B) · AAB `6756371e7b650bdb6d84879fc83f56fe460f469ac56af3925aae234d4483c193`
+(46,079,046 B).
 
 ## Size & code bytes
 
