@@ -143,11 +143,11 @@ there that must survive into the store declarations:
 - `npm run test:unit` 204/204 (includes the strict live-data suite), `npm test` integration PASS, `npm run build` OK.
 - APK/AAB signer MD5 unchanged; `aapt2 dump badging` shows code/name/min/target
   as intended; SHA-256 recorded in this file (COMPARISON.md covers older builds).
-  Re-verified 2026-12-24 for the 4.450 release: APK 46,613,841 B,
-  SHA-256 `d4720b0d142ea0153401b65d37f5c879c674ed5e083a67e4e84e16c9f4be0588`,
-  versionCode 750 / versionName 4.450, minSdk 24 / targetSdk 35, signer cert
-  SHA-256 `fa2a9b2a…e0de` (unchanged from 4.413); AAB `base.aab` 46,078,756 B,
-  SHA-256 `7abbfe31a91c4331afbf1ed641847f23d966a707980e76ab21c068b8462f53a4`
+  Re-verified 2026-12-24 for the 4.451 release: APK 46,613,844 B,
+  SHA-256 `26d0829155e9e2f41885c9df8bf19aec17c49425881221f49fda02c7c7582b5b`,
+  versionCode 751 / versionName 4.451, minSdk 24 / targetSdk 35, signer cert
+  SHA-256 `fa2a9b2a…e0de` (unchanged from 4.413); AAB `base.aab` 46,078,871 B,
+  SHA-256 `8648b0c079f73abaa1fd77d10b3681338bd803d52c109c11da00b57e43866f58`
   (unsigned bundle, Play App Signing signs at upload; supersedes the 4.446
   APK/AAB hashes recorded in COMPARISON.md history).
 - Console probe CLEAN (`tools/console-probe.mjs --strict`, re-run 2026-12-17:
