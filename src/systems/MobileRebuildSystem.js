@@ -1,3 +1,5 @@
+import { COLLECTIBLE_SETS } from './GTAStandardSystem.js';
+
 /**
  * MobileRebuildSystem - unified cross-genre layer for the mobile rebuild.
  *
@@ -10,7 +12,9 @@
  * camera via player.addShake, hacks delegate to
  * SmartNationHackingSystem.attemptHack when that lazy system is loaded,
  * strikes swing through CombatSystem, interrogations question the nearest
- * downed suspect via CombatSystem._interrogate.
+ * downed suspect via CombatSystem._interrogate, salvage magnet-claims the
+ * nearest live collectible (GTAStandardSystem sets), recover heals the
+ * player and restores stamina.
  *
  * Pure helpers are exported for headless unit tests; the class only touches
  * the game through guarded optional calls, and every timer runs on sim dt
@@ -38,6 +42,7 @@ export const STRUCTURE_REGEN = 4; // per second after the calm window
 export const STRUCTURE_CALM = 3;  // seconds since last hit before regen
 export const COMBO_WINDOW = 2.5;  // seconds to keep a strike chain alive
 export const SALVAGE_TIERS = [25, 60, 120, 250];
+export const SALVAGE_RADIUS = 6; // metres: salvage-magnet claim radius (walk-over is 2.2)
 
 /** Police sight multiplier: night shrinks vision, a disguise shrinks it more. */
 export function sightFactor(ctx = {}) {
@@ -202,6 +207,62 @@ export class MobileRebuildSystem {
         } catch (e) { return null; }
     }
 
+    /** Salvage delegation: magnet-claim the nearest visible live collectible. */
+    _delegateSalvage(ctx = {}) {
+        try {
+            const gs = this.game?.gtaStandard;
+            if (!gs?.collectibles) return null;
+            const pp = this.game?.player?.position;
+            const px = Number(ctx.x ?? pp?.x) || 0;
+            const pz = Number(ctx.z ?? pp?.z) || 0;
+            let best = null;
+            let bestD = Infinity;
+            for (const list of Object.values(gs.collectibles)) {
+                for (const m of list || []) {
+                    if (!m?.visible || !m.position) continue;
+                    const d = Math.hypot((m.position.x || 0) - px, (m.position.z || 0) - pz);
+                    if (d < bestD) { bestD = d; best = m; }
+                }
+            }
+            if (!best || bestD > SALVAGE_RADIUS) return null;
+            const setId = best.userData?.collectibleSet;
+            const set = COLLECTIBLE_SETS.find((s) => s.id === setId);
+            if (!set) return null;
+            // Mirror GTAStandardSystem._updateCollectibles' claim effects
+            // (hide, record, pay, reputation, save) at magnet radius.
+            best.visible = false;
+            const got = gs.collected?.[setId];
+            got?.add(best.userData.collectibleIndex);
+            gs.stats = gs.stats || {};
+            gs.stats[setId === 'orchid' ? 'orchids' : setId] = got ? got.size : 0;
+            try { gs._addMoney?.(set.reward); } catch (e) { /* ignore */ }
+            try {
+                const ms = this.game?.missionSystem;
+                if (ms) ms.reputation = (ms.reputation || 0) + 1;
+            } catch (e) { /* ignore */ }
+            this._notify(`${set.icon} ${set.label.toUpperCase()}`, `+SGD ${set.reward} · salvage magnet`);
+            try { this.game?.saveSystem?.save?.(); } catch (e) { /* ignore */ }
+            return { cash: set.reward, set: setId };
+        } catch (e) { return null; }
+    }
+
+    /** Recover delegation: heal +25 HP and restore stamina (live stat bars). */
+    _delegateRecover() {
+        let delegated = false;
+        try {
+            const p = this.game?.player;
+            if (p && typeof p.heal === 'function') { p.heal(25); delegated = true; }
+        } catch (e) { /* ignore */ }
+        try {
+            const gs = this.game?.gtaStandard;
+            if (gs && typeof gs.stamina === 'number') {
+                gs.stamina = Math.min(100, gs.stamina + 50);
+                delegated = true;
+            }
+        } catch (e) { /* ignore */ }
+        return delegated;
+    }
+
     _bank(genre, points) {
         if (points > 0) {
             this.score += points;
@@ -257,13 +318,19 @@ export class MobileRebuildSystem {
             points = this._bank(def.genre, banked);
             if (!banked) this._notify('💨 NO DRIFT', 'Nothing to bank — slide first');
         } else if (actionId === 'salvage') {
-            const x = Number(ctx.x) || 0;
-            const z = Number(ctx.z) || 0;
-            const key = salvageCellKey(x, z);
-            const again = !!this.collected[key];
-            this.collected[key] = true;
-            points = this._bank(def.genre, salvageValue(x, z, again));
-            this._notify(again ? '💎 SCAVENGED' : '💎 SALVAGE', `+${points} (Tomb Raider/Uncharted)`);
+            const found = this._delegateSalvage(ctx);
+            if (found) {
+                delegated = true;
+                points = this._bank(def.genre, found.cash);
+            } else {
+                const x = Number(ctx.x) || 0;
+                const z = Number(ctx.z) || 0;
+                const key = salvageCellKey(x, z);
+                const again = !!this.collected[key];
+                this.collected[key] = true;
+                points = this._bank(def.genre, salvageValue(x, z, again));
+                this._notify(again ? '💎 SCAVENGED' : '💎 SALVAGE', `+${points} (Tomb Raider/Uncharted)`);
+            }
         } else if (actionId === 'strike') {
             heat = heatFor(actionId, { ...ctx, combo: this.combo });
             points = this._bank(def.genre, scoreFor(actionId, { combo: this.combo }));
@@ -273,7 +340,9 @@ export class MobileRebuildSystem {
             delegated = this._delegateStrike();
         } else if (actionId === 'recover') {
             this.structure = Math.min(STRUCTURE_MAX, this.structure + 30);
-            this._notify('🧘 RECOVERED', `Structure ${Math.round(this.structure)}`);
+            delegated = this._delegateRecover();
+            const hp = this.game?.player?.health;
+            this._notify('🧘 RECOVERED', `Structure ${Math.round(this.structure)}${hp !== undefined ? ` · HP ${Math.round(hp)}` : ''}`);
         } else {
             heat = heatFor(actionId, ctx);
             let earned = scoreFor(actionId, ctx);

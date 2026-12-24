@@ -5078,6 +5078,62 @@ test('mobile rebuild delegation: strike swings through combat, interrogate quest
   assert.equal(sys.perform('strike').delegated, false);
   assert.equal(sys.perform('interrogate', {}).points, 80);
 });
+test('mobile rebuild delegation: salvage magnet-claims live collectibles, recover heals', () => {
+  const orchid = { visible: true, position: { x: 3, z: 0 }, userData: { collectibleSet: 'orchid', collectibleIndex: 3 } };
+  const far = { visible: true, position: { x: 99, z: 0 }, userData: { collectibleSet: 'oyster', collectibleIndex: 1 } };
+  const paid = [];
+  const mkSalvageGame = (lists) => ({
+    showNotification() {},
+    missionSystem: {},
+    saveSystem: { save() {} },
+    player: { position: { x: 0, z: 0 } },
+    gtaStandard: {
+      collectibles: lists,
+      collected: { orchid: new Set(), oyster: new Set() },
+      stats: {},
+      _addMoney: (n) => paid.push(n),
+    },
+  });
+  // Nearest visible collectible within magnet radius is claimed live.
+  let game = mkSalvageGame({ orchid: [orchid], oyster: [far] });
+  let sys = new MobileRebuildSystem(game);
+  const dig = sys.perform('salvage', { x: 0, z: 0 });
+  assert.equal(dig.delegated, true);
+  assert.equal(dig.points, 25, 'orchid reward');
+  assert.equal(orchid.visible, false, 'claimed pickup hides');
+  assert.ok(game.gtaStandard.collected.orchid.has(3), 'claim recorded in the live set');
+  assert.equal(game.gtaStandard.stats.orchids, 1);
+  assert.deepEqual(paid, [25], 'reward paid through _addMoney');
+  assert.equal(game.missionSystem.reputation, 1, 'reputation bumped like a walk-over claim');
+  assert.equal(far.visible, true, 'far pickup untouched');
+  // Nothing within radius: deterministic cell fallback, pickup stays live.
+  const farOnly = { visible: true, position: { x: 99, z: 0 }, userData: { collectibleSet: 'oyster', collectibleIndex: 1 } };
+  game = mkSalvageGame({ oyster: [farOnly] });
+  sys = new MobileRebuildSystem(game);
+  const miss = sys.perform('salvage', { x: 0, z: 0 });
+  assert.equal(miss.delegated, false);
+  assert.ok(miss.points > 0, 'cell-hash fallback still pays');
+  assert.equal(farOnly.visible, true);
+  // Recover heals the player and restores stamina on top of structure.
+  const hurt = {
+    showNotification() {},
+    player: {
+      health: 10, maxHealth: 100,
+      heal(a) { this.health = Math.min(this.maxHealth, this.health + a); },
+    },
+    gtaStandard: { stamina: 20 },
+  };
+  sys = new MobileRebuildSystem(hurt);
+  sys.structure = 40;
+  const rec = sys.perform('recover');
+  assert.equal(rec.delegated, true);
+  assert.equal(hurt.player.health, 35, '+25 HP through player.heal');
+  assert.equal(hurt.gtaStandard.stamina, 70, 'stamina restored');
+  assert.equal(sys.structure, 70, 'Sifu structure still restored');
+  // Bare game: recover stays local-only, no crash.
+  sys = new MobileRebuildSystem({ showNotification() {} });
+  assert.equal(sys.perform('recover').delegated, false);
+});
 test('npc living world update does not throw on the missing updateEvents hook (v4.447 device regression)', () => {
   const src = readFileSync(new URL('../src/systems/NPCLivingWorldSystem.js', import.meta.url), 'utf8');
   assert.ok(src.includes('this.updateEvents?.(delta)'), 'updateEvents call is guarded');
