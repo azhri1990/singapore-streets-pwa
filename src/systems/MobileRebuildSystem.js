@@ -1,4 +1,5 @@
 import { COLLECTIBLE_SETS } from './GTAStandardSystem.js';
+import { MRTStations } from './MRTTravelSystem.js';
 
 /**
  * MobileRebuildSystem - unified cross-genre layer for the mobile rebuild.
@@ -12,9 +13,10 @@ import { COLLECTIBLE_SETS } from './GTAStandardSystem.js';
  * camera via player.addShake, hacks delegate to
  * SmartNationHackingSystem.attemptHack when that lazy system is loaded,
  * strikes swing through CombatSystem, interrogations question the nearest
- * downed suspect via CombatSystem._interrogate, salvage magnet-claims the
- * nearest live collectible (GTAStandardSystem sets), recover heals the
- * player and restores stamina.
+ * downed suspect via CombatSystem._interrogate, salvage magnet-claims live
+ * pickups (collectibles, then attraction visits, then station EZ-Link
+ * cards), recover heals the player and restores stamina. Score, cells and
+ * station pickups persist through SaveSystem (systems.mobileRebuild).
  *
  * Pure helpers are exported for headless unit tests; the class only touches
  * the game through guarded optional calls, and every timer runs on sim dt
@@ -43,6 +45,10 @@ export const STRUCTURE_CALM = 3;  // seconds since last hit before regen
 export const COMBO_WINDOW = 2.5;  // seconds to keep a strike chain alive
 export const SALVAGE_TIERS = [25, 60, 120, 250];
 export const SALVAGE_RADIUS = 6; // metres: salvage-magnet claim radius (walk-over is 2.2)
+export const SALVAGE_ATTRACTION_RADIUS = 8;
+export const SALVAGE_MRT_RADIUS = 8;
+export const EZLINK_PICKUP_BALANCE = 10; // SGD credited to the found card
+export const EZLINK_PICKUP_POINTS = 30;
 
 /** Police sight multiplier: night shrinks vision, a disguise shrinks it more. */
 export function sightFactor(ctx = {}) {
@@ -138,6 +144,7 @@ export class MobileRebuildSystem {
         this.ageBreaks = 0;
         this.readyAt = {};
         this.collected = {};
+        this.stationPickups = {};
         this.bar = null;
         this._status = null;
         this._onPointerDown = null;
@@ -207,42 +214,83 @@ export class MobileRebuildSystem {
         } catch (e) { return null; }
     }
 
-    /** Salvage delegation: magnet-claim the nearest visible live collectible. */
+    /** Salvage delegation: nearest live pickup wins — collectible, then an
+     *  unvisited attraction, then an unclaimed station EZ-Link card. */
     _delegateSalvage(ctx = {}) {
         try {
-            const gs = this.game?.gtaStandard;
-            if (!gs?.collectibles) return null;
             const pp = this.game?.player?.position;
             const px = Number(ctx.x ?? pp?.x) || 0;
             const pz = Number(ctx.z ?? pp?.z) || 0;
-            let best = null;
-            let bestD = Infinity;
-            for (const list of Object.values(gs.collectibles)) {
-                for (const m of list || []) {
-                    if (!m?.visible || !m.position) continue;
-                    const d = Math.hypot((m.position.x || 0) - px, (m.position.z || 0) - pz);
-                    if (d < bestD) { bestD = d; best = m; }
+            const dist = (p) => Math.hypot((p?.x || 0) - px, (p?.z || 0) - pz);
+
+            // 1) Live collectible (GTAStandardSystem sets)
+            const gs = this.game?.gtaStandard;
+            if (gs?.collectibles) {
+                let best = null;
+                let bestD = Infinity;
+                for (const list of Object.values(gs.collectibles)) {
+                    for (const m of list || []) {
+                        if (!m?.visible || !m.position) continue;
+                        const d = dist(m.position);
+                        if (d < bestD) { bestD = d; best = m; }
+                    }
+                }
+                if (best && bestD <= SALVAGE_RADIUS) {
+                    const setId = best.userData?.collectibleSet;
+                    const set = COLLECTIBLE_SETS.find((s) => s.id === setId);
+                    if (set) {
+                        // Mirror _updateCollectibles' claim effects at magnet radius.
+                        best.visible = false;
+                        const got = gs.collected?.[setId];
+                        got?.add(best.userData.collectibleIndex);
+                        gs.stats = gs.stats || {};
+                        gs.stats[setId === 'orchid' ? 'orchids' : setId] = got ? got.size : 0;
+                        try { gs._addMoney?.(set.reward); } catch (e) { /* ignore */ }
+                        try {
+                            const ms = this.game?.missionSystem;
+                            if (ms) ms.reputation = (ms.reputation || 0) + 1;
+                        } catch (e) { /* ignore */ }
+                        this._notify(`${set.icon} ${set.label.toUpperCase()}`, `+SGD ${set.reward} · salvage magnet`);
+                        try { this.game?.saveSystem?.save?.(); } catch (e) { /* ignore */ }
+                        return { points: set.reward, kind: 'collectible' };
+                    }
                 }
             }
-            if (!best || bestD > SALVAGE_RADIUS) return null;
-            const setId = best.userData?.collectibleSet;
-            const set = COLLECTIBLE_SETS.find((s) => s.id === setId);
-            if (!set) return null;
-            // Mirror GTAStandardSystem._updateCollectibles' claim effects
-            // (hide, record, pay, reputation, save) at magnet radius.
-            best.visible = false;
-            const got = gs.collected?.[setId];
-            got?.add(best.userData.collectibleIndex);
-            gs.stats = gs.stats || {};
-            gs.stats[setId === 'orchid' ? 'orchids' : setId] = got ? got.size : 0;
-            try { gs._addMoney?.(set.reward); } catch (e) { /* ignore */ }
-            try {
-                const ms = this.game?.missionSystem;
-                if (ms) ms.reputation = (ms.reputation || 0) + 1;
-            } catch (e) { /* ignore */ }
-            this._notify(`${set.icon} ${set.label.toUpperCase()}`, `+SGD ${set.reward} · salvage magnet`);
-            try { this.game?.saveSystem?.save?.(); } catch (e) { /* ignore */ }
-            return { cash: set.reward, set: setId };
+
+            // 2) Unvisited attraction: walk in through the live visit path.
+            const attSys = this.game?.attractions;
+            if (attSys && Array.isArray(attSys.attractions) && typeof attSys.visitAttraction === 'function') {
+                let bestA = null;
+                let bestAD = Infinity;
+                for (const a of attSys.attractions) {
+                    if (!a || a.visited || !a.position) continue;
+                    const d = dist(a.position);
+                    if (d < bestAD) { bestAD = d; bestA = a; }
+                }
+                if (bestA && bestAD <= SALVAGE_ATTRACTION_RADIUS && attSys.visitAttraction(bestA)) {
+                    return { points: Math.max(20, (Number(bestA.entry) || 0) * 2), kind: 'attraction' };
+                }
+            }
+
+            // 3) Dropped EZ-Link card near a station (once per station).
+            const mrt = this.game?.mrtSystem;
+            if (mrt) {
+                let bestS = null;
+                let bestSD = Infinity;
+                for (const s of MRTStations) {
+                    if (this.stationPickups[s.name]) continue;
+                    const d = dist(s);
+                    if (d < bestSD) { bestSD = d; bestS = s; }
+                }
+                if (bestS && bestSD <= SALVAGE_MRT_RADIUS) {
+                    this.stationPickups[bestS.name] = true;
+                    mrt.ezLinkBalance = (Number(mrt.ezLinkBalance) || 0) + EZLINK_PICKUP_BALANCE;
+                    this._notify('💳 FOUND EZ-LINK', `+$${EZLINK_PICKUP_BALANCE} balance near ${bestS.name}`);
+                    try { this.game?.saveSystem?.save?.(); } catch (e) { /* ignore */ }
+                    return { points: EZLINK_PICKUP_POINTS, kind: 'mrt' };
+                }
+            }
+            return null;
         } catch (e) { return null; }
     }
 
@@ -321,7 +369,7 @@ export class MobileRebuildSystem {
             const found = this._delegateSalvage(ctx);
             if (found) {
                 delegated = true;
-                points = this._bank(def.genre, found.cash);
+                points = this._bank(def.genre, found.points);
             } else {
                 const x = Number(ctx.x) || 0;
                 const z = Number(ctx.z) || 0;
@@ -403,6 +451,8 @@ export class MobileRebuildSystem {
             hacks: this.hacks,
             ageBreaks: this.ageBreaks,
             bestCombo: this.bestCombo,
+            salvageCells: Object.keys(this.collected),
+            stationPickups: Object.keys(this.stationPickups),
         };
     }
 
@@ -416,6 +466,10 @@ export class MobileRebuildSystem {
         this.hacks = Math.max(0, Number(data.hacks) || 0);
         this.ageBreaks = Math.max(0, Number(data.ageBreaks) || 0);
         this.bestCombo = Math.max(0, Number(data.bestCombo) || 0);
+        this.collected = {};
+        for (const k of Array.isArray(data.salvageCells) ? data.salvageCells : []) this.collected[String(k)] = true;
+        this.stationPickups = {};
+        for (const k of Array.isArray(data.stationPickups) ? data.stationPickups : []) this.stationPickups[String(k)] = true;
         return true;
     }
 

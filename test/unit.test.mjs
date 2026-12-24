@@ -5134,6 +5134,64 @@ test('mobile rebuild delegation: salvage magnet-claims live collectibles, recove
   sys = new MobileRebuildSystem({ showNotification() {} });
   assert.equal(sys.perform('recover').delegated, false);
 });
+test('mobile rebuild salvage chain: attraction visit, EZ-Link pickup, save persistence', () => {
+  const base = () => ({
+    showNotification() {},
+    saveSystem: { save() {} },
+    player: { position: { x: 0, z: 0 } },
+    gtaStandard: { collectibles: {} },
+  });
+  // Unvisited attraction in range: walks in through the live visit path.
+  const mbs = { name: 'Marina Bay Sands', entry: 20, visited: false, position: { x: 3, z: 0 } };
+  const done = { name: 'Gardens by the Bay', entry: 0, visited: true, position: { x: 1, z: 0 } };
+  let game = base();
+  game.attractions = {
+    attractions: [done, mbs],
+    visitAttraction(a) { a.visited = true; return true; },
+  };
+  let sys = new MobileRebuildSystem(game);
+  const visit = sys.perform('salvage', { x: 0, z: 0 });
+  assert.equal(visit.delegated, true);
+  assert.equal(visit.points, 40, 'entry 20 x2 experience points');
+  assert.equal(mbs.visited, true, 'visited through the live attraction path');
+  // Already visited: no delegation, cell fallback pays instead.
+  game = base();
+  game.attractions = { attractions: [done], visitAttraction() { throw new Error('must not be called'); } };
+  sys = new MobileRebuildSystem(game);
+  assert.equal(sys.perform('salvage', { x: 3, z: 0 }).delegated, false);
+  // Station EZ-Link pickup: +10 balance once, then claimed for good.
+  game = base();
+  game.mrtSystem = { ezLinkBalance: 5 };
+  sys = new MobileRebuildSystem(game);
+  const card = sys.perform('salvage', { x: 0, z: 50 }); // Marina Bay station
+  assert.equal(card.delegated, true);
+  assert.equal(card.points, 30);
+  assert.equal(game.mrtSystem.ezLinkBalance, 15, 'found card credits the balance');
+  assert.equal(sys.stationPickups['Marina Bay'], true);
+  for (let i = 0; i < 40; i++) sys.update(1 / 30); // clear the 1 s salvage cooldown
+  const card2 = sys.perform('salvage', { x: 0, z: 50 });
+  assert.equal(card2.delegated, true, 'next nearest station drops its card');
+  assert.equal(game.mrtSystem.ezLinkBalance, 25);
+  assert.equal(sys.stationPickups['Bayfront'], true, 'Bayfront (5 m away) claimed second');
+  assert.equal(sys.stationPickups['Marina Bay'], true, 'first claim still recorded — no farming one station');
+  for (let i = 0; i < 40; i++) sys.update(1 / 30);
+  sys.perform('salvage', { x: 0, z: 50 }); // Prince Edward Road, last station in radius
+  for (let i = 0; i < 40; i++) sys.update(1 / 30);
+  assert.equal(sys.perform('salvage', { x: 0, z: 50 }).delegated, false, 'radius exhausted: cell fallback');
+  // Persistence: score, cells and station claims round-trip through serialize.
+  const data = sys.serialize();
+  assert.ok(data.score >= 30);
+  assert.ok(Array.isArray(data.salvageCells) && Array.isArray(data.stationPickups));
+  const restored = new MobileRebuildSystem({ showNotification() {} });
+  assert.equal(restored.restore(data), true);
+  assert.equal(restored.score, data.score);
+  assert.equal(restored.stationPickups['Marina Bay'], true, 'station claim survives a reload');
+  assert.equal(restored.serialize().stationPickups.length, 3, 'all claimed stations persist');
+  // SaveSystem actually carries the slice (serialize + restore pair).
+  const saveSrc = readFileSync(new URL('../src/systems/SaveSystem.js', import.meta.url), 'utf8');
+  assert.ok(saveSrc.includes('mobileRebuild: this.game.mobileRebuild?.serialize?.()'), 'save writes mobileRebuild');
+  assert.ok(saveSrc.includes('this.game.mobileRebuild?.restore?.(saveData.systems.mobileRebuild)'), 'load restores mobileRebuild');
+});
 test('npc living world update does not throw on the missing updateEvents hook (v4.447 device regression)', () => {
   const src = readFileSync(new URL('../src/systems/NPCLivingWorldSystem.js', import.meta.url), 'utf8');
   assert.ok(src.includes('this.updateEvents?.(delta)'), 'updateEvents call is guarded');
