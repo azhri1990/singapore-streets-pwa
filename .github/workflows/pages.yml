@@ -27,7 +27,7 @@ jobs:
         run: npm ci || npm install
       - name: Build
         run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
