@@ -5198,6 +5198,7 @@ test('mobile rebuild bar polish: 44px targets, single-row strip above dialogue l
   const src = readFileSync(new URL('../src/systems/MobileRebuildSystem.js', import.meta.url), 'utf8');
   assert.ok(src.includes('flex-wrap:nowrap'), 'strip never wraps to a second row');
   assert.ok(src.includes('overflow-x:auto'), 'overflowing buttons scroll instead of stacking');
+  assert.ok(src.includes('touch-action:pan-x'), 'touch drag scrolls the strip (canvas gestures do not steal it)');
   assert.ok(src.includes('min-height:${TOUCH_TARGET_MIN_PX}px'), 'buttons enforce the 44px target');
   assert.ok(src.includes('min-width:${TOUCH_TARGET_MIN_PX}px'), 'button width floor matches');
   assert.ok(!src.includes('flex-wrap:wrap;gap:6px;justify-content:center'), 'old wrapping layout is gone');

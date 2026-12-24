@@ -489,7 +489,7 @@ export class MobileRebuildSystem {
             status.style.cssText = 'color:#eef4fb;font:700 11px Arial,Helvetica,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap;';
             bar.appendChild(status);
             const row = document.createElement('div');
-            row.style.cssText = 'display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;max-width:100vw;padding:2px 8px;box-sizing:border-box;pointer-events:none;scrollbar-width:none;';
+            row.style.cssText = 'display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;max-width:100vw;padding:2px 8px;box-sizing:border-box;pointer-events:none;scrollbar-width:none;touch-action:pan-x;';
             bar.appendChild(row);
             for (const id of TOUCH_ACTIONS) {
                 const btn = document.createElement('button');
