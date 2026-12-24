@@ -7,7 +7,9 @@ Mined 2026-12-23: SA:DE on mobile is capped at 30 fps with no antialiasing and h
 
 Release hashes: v4.451 APK `26d0829155e9e2f41885c9df8bf19aec17c49425881221f49fda02c7c7582b5b`
 (46,613,844 B) · AAB `8648b0c079f73abaa1fd77d10b3681338bd803d52c109c11da00b57e43866f58`
-(46,078,871 B).
+(46,078,871 B); v4.452 APK `e4b9008df6f46d94d6219186a9734a8c71f48018d7e28fe9a29e846155f1991c`
+(46,613,844 B) · AAB `6bbc2d8e0e3d7e303e68bb31a0181e580255fe9183cda69bee3b427543ceb2b2`
+(46,078,878 B).
 
 ## Size & code bytes
 

@@ -150,6 +150,13 @@ there that must survive into the store declarations:
   SHA-256 `8648b0c079f73abaa1fd77d10b3681338bd803d52c109c11da00b57e43866f58`
   (unsigned bundle, Play App Signing signs at upload; supersedes the 4.446
   APK/AAB hashes recorded in COMPARISON.md history).
+  Re-verified 2026-12-24 for the 4.452 release: APK 46,613,844 B,
+  SHA-256 `e4b9008df6f46d94d6219186a9734a8c71f48018d7e28fe9a29e846155f1991c`,
+  versionCode 752 / versionName 4.452, minSdk 24 / targetSdk 35, signer cert
+  SHA-256 `fa2a9b2a…e0de` (unchanged from 4.413); AAB `base.aab` 46,078,878 B,
+  SHA-256 `6bbc2d8e0e3d7e303e68bb31a0181e580255fe9183cda69bee3b427543ceb2b2`
+  (unsigned bundle, Play App Signing signs at upload; supersedes the 4.451
+  APK/AAB hashes recorded above).
 - Console probe CLEAN (`tools/console-probe.mjs --strict`, re-run 2026-12-17:
   0 gating console/network findings).
 - PWA boots offline after one controlled load (`tools/offline-check.mjs` →
