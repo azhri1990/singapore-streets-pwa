@@ -755,8 +755,10 @@ export class RealisticGraphics {
         const camPos = camera.position;
         const lodSq = this.lodDistance * this.lodDistance;
         let changed = false;
+        const seen = new Set();
         scene.traverse((obj) => {
             if (!obj.isMesh) return;
+            seen.add(obj);
             if (!this._shadowCasterSnapshot.has(obj)) {
                 this._shadowCasterSnapshot.set(obj, obj.castShadow);
             }
@@ -774,6 +776,12 @@ export class RealisticGraphics {
                 changed = true;
             }
         });
+        // Prune stale snapshot entries for meshes removed from the scene
+        // (open-world streaming adds/removes meshes constantly — without this
+        // the snapshot Map grows without bound).
+        for (const obj of this._shadowCasterSnapshot.keys()) {
+            if (!seen.has(obj)) this._shadowCasterSnapshot.delete(obj);
+        }
         return changed;
     }
 

@@ -536,6 +536,57 @@ test('CSM: cascade lights replace the sun shadow map (v4.365 flag)', () => {
   g.csm.dispose();
 });
 
+test('cullShadowCasters: distance culling, matrixWorld world-space, snapshot prune (v4.456)', () => {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+  camera.position.set(0, 0, 0);
+  scene.updateMatrixWorld(true);
+
+  const mat = new THREE.MeshStandardMaterial();
+  // Near mesh (5m) — keeps casting
+  const near = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
+  near.position.set(5, 0, 0); near.castShadow = true; scene.add(near);
+  // Far mesh (150m, beyond lodDistance=100) — stops casting
+  const far = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
+  far.position.set(150, 0, 0); far.castShadow = true; scene.add(far);
+  // Originally non-casting near mesh — stays false (never forced to cast)
+  const never = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
+  never.position.set(10, 0, 0); never.castShadow = false; scene.add(never);
+  // Mesh under a transformed parent: parent at (200,0,0) local, child at
+  // (-100,0,0) local -> world position 100,0,0 (at the LOD boundary, keeps casting)
+  const parent = new THREE.Group();
+  parent.position.set(200, 0, 0);
+  const child = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
+  child.position.set(-100, 0, 0); child.castShadow = true;
+  parent.add(child); scene.add(parent);
+  scene.updateMatrixWorld(true);
+
+  const rg = Object.create(RealisticGraphics.prototype);
+  rg.game = { scene, qualityManager: { get: () => ({}) } };
+  rg.lodEnabled = true;
+  rg.lodDistance = 100;
+  rg._shadowCasterSnapshot = new Map();
+
+  const changed = rg.cullShadowCasters(camera);
+  assert.ok(changed, 'at least one castShadow changed (far mesh off)');
+  assert.equal(near.castShadow, true, 'near caster keeps casting');
+  assert.equal(far.castShadow, false, 'far caster beyond lodDistance stops casting');
+  assert.equal(never.castShadow, false, 'never-caster not forced to cast');
+  // child at world 100m (= lodDistance boundary, <= so keeps casting)
+  assert.equal(child.castShadow, true, 'child culled by matrixWorld world position (100m <= 100)');
+  assert.equal(rg._shadowCasterSnapshot.size, 4, 'snapshot holds all 4 meshes');
+
+  // Prune: remove far + never from scene, re-cull, snapshot should drop them
+  scene.remove(far); scene.remove(never);
+  scene.updateMatrixWorld(true);
+  rg.cullShadowCasters(camera);
+  assert.equal(rg._shadowCasterSnapshot.size, 2, 'stale entries pruned (near + child remain)');
+  assert.ok(!rg._shadowCasterSnapshot.has(far), 'far mesh pruned from snapshot');
+  assert.ok(!rg._shadowCasterSnapshot.has(never), 'never mesh pruned from snapshot');
+  assert.ok(rg._shadowCasterSnapshot.has(near), 'near mesh kept in snapshot');
+  assert.ok(rg._shadowCasterSnapshot.has(child), 'child kept in snapshot');
+});
+
 test('composer render target carries a DepthTexture (v4.67 depth passes)', () => {
   // Bare EffectComposer RTs have depthTexture=null, leaving the
   // contact-shadows and volumetric-fog passes sampling an empty texture.
