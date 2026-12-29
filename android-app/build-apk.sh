@@ -72,8 +72,8 @@ aapt2 compile --dir "$SCRIPT_DIR/res" -o "$BUILD/res.zip"
 aapt2 link -o "$BUILD/base.apk" -I "$ANDROID_JAR" \
   --manifest "$SCRIPT_DIR/AndroidManifest.xml" \
   -A "$BUILD/assets" \
-  --min-sdk-version 24 --target-sdk-version 35 \
-  --version-code 754 --version-name "4.454" \
+  --min-sdk-version 24 --target-sdk-version 36 \
+  --version-code 755 --version-name "4.455" \
   --auto-add-overlay "$BUILD/res.zip"
 
 echo "==> [4/7] Compiling Java wrapper"
@@ -122,8 +122,8 @@ if [ "$AAB" = "1" ]; then
   aapt2 link --proto-format -o "$BUILD/proto/base.zip" -I "$ANDROID_JAR" \
     --manifest "$SCRIPT_DIR/AndroidManifest.xml" \
     -A "$BUILD/assets" -R "$BUILD/res.zip" --auto-add-overlay \
-    --min-sdk-version 24 --target-sdk-version 35 \
-    --version-code 754 --version-name "4.454"
+    --min-sdk-version 24 --target-sdk-version 36 \
+    --version-code 755 --version-name "4.455"
   python3 - "$BUILD/proto/base.zip" "$BUILD/base-module.zip" "$BUILD/classes.dex" <<'PY'
 import sys, zipfile
 src, dst, dex = sys.argv[1], sys.argv[2], sys.argv[3]
