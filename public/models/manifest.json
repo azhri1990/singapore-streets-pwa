@@ -1068,6 +1068,11 @@
           "sha256": "0721bf7d0869159d2014742b8df077b2c096a36fec8dbea57b0ea6e01138c3cb"
         },
         {
+          "bytes": 57152,
+          "name": "police-heli-lod2.glb",
+          "sha256": "500848fc7b85c1c7aa4b25c7e78e145d5455b5d199bb68c1b42d3497f07b0652"
+        },
+        {
           "bytes": 218172,
           "name": "police-station-lod2.glb",
           "sha256": "eb1a9fadad2a53a4fbb8fb474777a808366ab485decf32954a9f9e5c8b39a0f4"

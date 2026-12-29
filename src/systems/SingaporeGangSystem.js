@@ -74,7 +74,7 @@ export class SingaporeGangSystem {
                 0,
                 location.z + (Math.random() - 0.5) * 10
             );
-            this.game.scene.add(member);
+            this.game?.scene?.add(member);
             this.gangMembers[gangName].push(member);
         }
     }
@@ -235,7 +235,7 @@ export class SingaporeGangSystem {
         const mesh = new THREE.Mesh(geometry, material);
         mesh.position.copy(position);
         mesh.position.y = 1;
-        this.game.scene.add(mesh);
+        this.game?.scene?.add(mesh);
         
         this.graffiti[position.x + '_' + position.z] = { gang: gangName, tag, mesh };
     }

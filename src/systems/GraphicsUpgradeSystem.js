@@ -917,7 +917,7 @@ export class GraphicsUpgradeSystem {
 
     _patchCSMMaterials() {
         const seen = new Set();
-        this.game.scene.traverse((obj) => {
+        this.game?.scene?.traverse?.((obj) => {
             if (!obj.isMesh || !obj.material) return;
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             for (const m of mats) {

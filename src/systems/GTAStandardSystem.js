@@ -42,7 +42,7 @@ export class GTAStandardSystem {
         this.maxStamina = 100;
         this._baseRunSpeed = this.player?.runSpeed || 9;
 
-        this.stats = { wasted: 0, busted: 0, sprayCount: 0, safehouseVisits: 0, orchids: 0, oysters: 0, horseshoes: 0, snapshots: 0 };
+        this.stats = { wasted: 0, busted: 0, sprayCount: 0, safehouseVisits: 0, orchids: 0, oysters: 0, horseshoes: 0, snapshots: 0, crimesDodged: 0, evades: 0 };
         this.collectedOrchids = new Set();
         this.insideSafehouse = false;
         this.storedVehicle = null;
@@ -327,10 +327,11 @@ export class GTAStandardSystem {
         try { return this.game.wantedSystem?.getStars?.() || 0; } catch { return 0; }
     }
 
-    _clearWanted() {
+    _clearWanted(opts = {}) {
         try {
             const w = this.game.wantedSystem;
-            if (w?.setWanted) w.setWanted(0);
+            if (w?.clearWanted) w.clearWanted(opts);
+            else if (w?.setWanted) w.setWanted(0, opts);
             else if (w) { w.heat = 0; w.updateUI?.(); }
         } catch { /* noop */ }
     }
@@ -397,10 +398,11 @@ export class GTAStandardSystem {
         this.stats.wasted++;
         const bill = Math.min(this.player.money || 0, 100);
         this._addMoney(-bill);
-        this._clearWanted();
+        this._clearWanted({ silent: true });
         this._showOverlay('wasted');
         try { this.game.missionSystem?.fail?.('WASTED'); } catch (e) { /* never block respawn */ }
         try { this.game.ageSystem?.registerDeath?.(); } catch (e) { /* never block respawn */ }
+        try { this.game.gtaSystems?.instantReplay?.markEvent?.('wasted', { bill }); } catch (e) { /* ignore */ }
         this._notify('🏥 HOSPITAL', `You were rushed to hospital. Bill: SGD ${bill}`);
     }
 
@@ -410,9 +412,10 @@ export class GTAStandardSystem {
         this.stats.busted++;
         const fine = Math.max(0, Math.floor((this.player.money || 0) * 0.1));
         this._addMoney(-fine);
-        this._clearWanted();
+        this._clearWanted({ silent: true });
         this._showOverlay('busted');
         try { this.game.missionSystem?.fail?.('BUSTED'); } catch (e) { /* never block respawn */ }
+        try { this.game.gtaSystems?.instantReplay?.markEvent?.('busted', { fine }); } catch (e) { /* ignore */ }
         this._notify('🚔 BUSTED', `Released after paying SGD ${fine} fine.`);
     }
 

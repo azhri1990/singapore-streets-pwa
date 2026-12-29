@@ -138,7 +138,7 @@ export class CarExportSystem {
             );
             marker.position.set(point.x, 0.2, point.z);
             marker.userData.carExportMarker = true;
-            this.game.scene.add(marker);
+            this.game?.scene?.add(marker);
             this.marker = marker;
         } catch (e) { /* headless */ }
     }

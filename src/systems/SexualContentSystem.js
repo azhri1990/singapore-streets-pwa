@@ -50,7 +50,7 @@ export class SexualContentSystem {
         venueMesh.position.copy(position);
         venueMesh.castShadow = true;
         venueMesh.receiveShadow = true;
-        this.game.scene.add(venueMesh);
+        this.game?.scene?.add(venueMesh);
         venue.mesh = venueMesh;
         
         // Add neon signs
@@ -76,7 +76,7 @@ export class SexualContentSystem {
         sign.position.copy(mesh.position);
         sign.position.y += 4;
         sign.position.z += 11;
-        this.game.scene.add(sign);
+        this.game?.scene?.add(sign);
     }
 
     spawnPerformers(venue) {
@@ -146,7 +146,7 @@ export class SexualContentSystem {
         // call leaked uniforms toward the 256-vector fragment limit).
         if (!this._ambientLight) {
             this._ambientLight = new THREE.PointLight(0xFF1493, 2, 10);
-            this.game.scene.add(this._ambientLight);
+            this.game?.scene?.add(this._ambientLight);
         }
         const light = this._ambientLight;
         light.position.copy(position);
@@ -173,7 +173,7 @@ export class SexualContentSystem {
             mesh.position.x += (Math.random() - 0.5) * 3;
             mesh.position.y += Math.random() * 2;
             mesh.position.z += (Math.random() - 0.5) * 3;
-            this.game.scene.add(mesh);
+            this.game?.scene?.add(mesh);
             
             const velocity = new THREE.Vector3(
                 (Math.random() - 0.5) * 2,
@@ -183,7 +183,7 @@ export class SexualContentSystem {
             
             // Auto-remove after 3 seconds
             setTimeout(() => {
-                this.game.scene.remove(mesh);
+                this.game?.scene?.remove(mesh);
             }, 3000);
         }
     }

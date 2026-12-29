@@ -727,7 +727,7 @@ export class RealisticGraphics {
         const size = Math.min(Math.max(this.game.qualityManager?.get()?.shadowMapSize || 2048, 1024), 4096);
 
         // Increase shadow quality
-        this.game.scene.traverse((obj) => {
+        this.game?.scene?.traverse?.((obj) => {
             if (obj.isLight && obj.castShadow) {
                 obj.shadow.mapSize.width = size;
                 obj.shadow.mapSize.height = size;

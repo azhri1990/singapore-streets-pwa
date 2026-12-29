@@ -225,7 +225,7 @@ export class CombatSystem {
             const mgc = this.game.mobileGTAControls;
             if (!mgc?.isMobile || mgc._settings?.autoAim === false) return false; // v4.350: default ON (undefined = on)
             const entries = [];
-            this.game.scene.traverse((obj) => {
+            this.game?.scene?.traverse?.((obj) => {
                 if (obj.userData?.health && obj !== this.game.player?.mesh && obj.position) {
                     entries.push({ x: obj.position.x, y: obj.position.y, z: obj.position.z, ref: obj });
                 }
@@ -247,7 +247,7 @@ export class CombatSystem {
         const playerPos = this.game.player.position;
         const range = weapon.range;
         
-        this.game.scene.traverse((obj) => {
+        this.game?.scene?.traverse?.((obj) => {
             if (obj.userData && obj.userData.health && obj !== this.game.player.mesh) {
                 const dist = playerPos.distanceTo(obj.position);
                 if (dist < range) {
@@ -316,7 +316,9 @@ export class CombatSystem {
         raycaster.set(this.game.camera.position, direction);
         
         let intersects = [];
-        try { intersects = raycaster.intersectObjects(this.game.scene.children, true); } catch (e) { intersects = []; }
+        if (this.game?.scene) {
+            try { intersects = raycaster.intersectObjects(this.game.scene.children, true); } catch (e) { intersects = []; }
+        }
 
         let tracerDone = false;
         for (const hit of intersects) {
@@ -401,7 +403,7 @@ export class CombatSystem {
     killTarget(target) {
         if (target.userData.type === 'pedestrian') {
             // Remove pedestrian
-            this.game.scene.remove(target);
+            this.game?.scene?.remove(target);
         }
     }
     

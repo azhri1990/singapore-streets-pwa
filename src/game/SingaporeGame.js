@@ -338,7 +338,10 @@ export class SingaporeGame {
         this.changiAirport = new ChangiAirportSystem(this);
         this.rides = new SingaporeRidesSystem(this);
         this.authorities = new SingaporeAuthoritiesSystem(this);
-        this.singaporeTraffic = new SingaporeTrafficSystem(this);
+        this.singaporeTraffic = new SingaporeTrafficSystem(this, {
+            onLaneViolation: (vehicle) => this.showNotification('Traffic', 'Keep left unless overtaking'),
+            onVehicleRecycled: (vehicle) => { /* traffic recycled near player */ },
+        });
         this.singaporeNightlife = new SingaporeNightlifeSystem(this);
         this.phoneSystem = new PhoneCallSystem(this);
         this.propertySystem = new PropertySystem(this);

@@ -48,7 +48,7 @@ export class SingaporeRidesSystem {
         mesh.position.y += data.height / 2;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        this.game.scene.add(mesh);
+        this.game?.scene?.add(mesh);
         ride.mesh = mesh;
 
         this.rides.push(ride);
@@ -108,7 +108,7 @@ export class SingaporeRidesSystem {
 
     destroy() {
         for (const ride of this.rides) {
-            if (ride.mesh) this.game.scene.remove(ride.mesh);
+            if (ride.mesh) this.game?.scene?.remove(ride.mesh);
         }
         this.rides = [];
     }

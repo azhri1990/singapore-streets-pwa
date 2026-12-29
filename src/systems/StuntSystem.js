@@ -146,7 +146,7 @@ export class StuntSystem {
                 );
                 marker.position.set(next.x, 0.15, next.z);
                 marker.userData.stuntMarker = true;
-                this.game.scene.add(marker);
+                this.game?.scene?.add(marker);
                 this.marker = marker;
             }
             this.marker.position.set(next.x, 0.15, next.z);

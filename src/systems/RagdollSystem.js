@@ -32,7 +32,7 @@ export class RagdollSystem {
             mesh.position.copy(position);
             mesh.castShadow = true;
             mesh.receiveShadow = true;
-            this.game.scene.add(mesh);
+            this.game?.scene?.add(mesh);
             ragdoll.parts.push({ name: part, mesh, velocity: force.clone() });
         }
 
@@ -74,7 +74,7 @@ export class RagdollSystem {
     destroy() {
         for (const ragdoll of this.ragdolls) {
             for (const part of ragdoll.parts) {
-                this.game.scene.remove(part.mesh);
+                this.game?.scene?.remove(part.mesh);
             }
         }
         this.ragdolls = [];

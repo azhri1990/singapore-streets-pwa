@@ -185,12 +185,12 @@ export class MissionSystem {
     opacity: 0.85
 }));
         marker.position.copy(position); marker.position.y = 0.2; marker.userData.missionMarker = true;
-        this.game.scene.add(marker); this.missionMarker = marker;
+        this.game?.scene?.add(marker); this.missionMarker = marker;
     }
 
     removeMarker() {
         if (!this.missionMarker) return;
-        this.game.scene.remove(this.missionMarker); this.missionMarker.geometry.dispose(); this.missionMarker.material.dispose(); this.missionMarker = null;
+        this.game?.scene?.remove(this.missionMarker); this.missionMarker.geometry.dispose(); this.missionMarker.material.dispose(); this.missionMarker = null;
     }
 
     distanceToTarget() {

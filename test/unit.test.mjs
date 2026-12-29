@@ -2745,7 +2745,7 @@ test('GTA7 police blend + ped flee/run-over (v4.199 rebuild)', () => {
   const behind = pedFleeDir(-10, 1, { x: 0, z: 0, vx: 20, vz: 0 });
   assert.equal(behind.scared, false, 'behind fast threat = calm');
   const ew = readFileSync(new URL('../src/systems/EnhancedWantedSystem.js', import.meta.url), 'utf8');
-  assert.ok(ew.includes('hit_ped: 16'), 'GTA7 CRIME_HEAT 16');
+  assert.ok(ew.includes('hit_ped: 144'), 'argon CRIME_HEAT 144 (×9 from 16)');
   assert.ok(ew.includes('gap > 150'), 'GTA7 leash 150m');
   const gv = readFileSync(new URL('../src/systems/GTAVISystems.js', import.meta.url), 'utf8');
   assert.ok(gv.includes("commitCrime?.('hit_ped'"), 'player run-over raises heat');
@@ -2758,9 +2758,9 @@ test('GTA7 heat model + graphics tiers + SA-Mobile settings (v4.198 rebuild)', (
   assert.equal(heatDecayFor(false, 5, 1), 11, 'decay 11/s after grace');
   assert.equal(heatDecayFor(false, 5, 0.5), 5.5, 'decay scales with dt');
   const ew = readFileSync(new URL('../src/systems/EnhancedWantedSystem.js', import.meta.url), 'utf8');
-  assert.ok(ew.includes('this.maxHeat = 100'), 'heat scale 0-100');
-  assert.ok(ew.includes('this.thresholds = [0, 1, 21, 41, 61, 81]'), 'stars = ceil(heat/20) thresholds');
-  assert.ok(ew.includes('this.maxStars = 5'), 'GTA7 five-star cap');
+  assert.ok(ew.includes('this.maxHeat = 900'), 'argon heat scale 0-900');
+  assert.ok(ew.includes('this.thresholds = [0, 100, 220, 360, 520, 700, 800]'), 'argon 6★ thresholds');
+  assert.ok(ew.includes('this.maxStars = 6'), 'argon six-star cap');
   const qm = readFileSync(new URL('../src/systems/QualityManager.js', import.meta.url), 'utf8');
   assert.ok(qm.includes("high: {\n      dpr: 2,"), 'GTA7 high tier DPR cap 2');
   assert.ok(qm.includes('Math.min(dprNow, 2)'), 'DPR lift capped at GTA7 high tier');
@@ -3985,7 +3985,7 @@ test('CDN pack manifest generator: deterministic, tier-split, oversized own-pack
     assert.equal(r.status, 0, 'cdn_pack_manifest exit 0: ' + (r.stderr || ''));
     return r.stdout;
   };
-  // Real tree: census at v4.361 (254 LOD2 fleet, 25 core = 8 lod0 + 8 lod1 + 9 other).
+  // Real tree: census at v4.453+ (255 LOD2 fleet, 25 core = 8 lod0 + 8 lod1 + 9 other).
   const out1 = mkdtempSync(join(tmpdir(), 'cdn-manifest-'));
   const out2 = mkdtempSync(join(tmpdir(), 'cdn-manifest-'));
   try {
@@ -3996,13 +3996,13 @@ test('CDN pack manifest generator: deterministic, tier-split, oversized own-pack
     assert.ok(b1.equals(b2), 'manifest byte-identical across runs (determinism)');
     const m = JSON.parse(b1.toString('utf8'));
     assert.equal(m.format, 1);
-    assert.equal(m.totals.files, 279);
-    assert.equal(m.totals.fleet_files, 254);
+    assert.equal(m.totals.files, 280);
+    assert.equal(m.totals.fleet_files, 255);
     assert.equal(m.totals.core_files, 25);
     assert.equal(m.totals.fleet_packs, 4);
     assert.ok(m.totals.fleet_bytes > m.totals.core_bytes, 'fleet payload dominates (chunking value)');
     const fleetNames = new Set(m.fleet_packs.flatMap(p => p.sha256.map(f => f.name)));
-    assert.equal(fleetNames.size, 254, 'every lod2 file in exactly one pack');
+    assert.equal(fleetNames.size, 255, 'every lod2 file in exactly one pack');
     assert.ok(m.fleet_packs.every(p => p.bytes <= m.pack_max_bytes), 'packs within pack_max');
     assert.ok(m.fleet_packs.every(p => p.id.startsWith('fleet-')), 'content-derived pack ids');
     const coreTiers = new Set(m.core.files.map(f => f.tier));

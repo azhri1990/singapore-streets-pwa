@@ -32,7 +32,7 @@ export class VehicleTheft {
         let nearest = null;
         let minDist = 4;
         
-        this.game.scene.traverse((obj) => {
+        this.game?.scene?.traverse?.((obj) => {
             if (obj.userData && obj.userData.type && 
                 (obj.userData.type.includes('Vehicle') || obj.userData.type.includes('car'))) {
                 const dist = player.position.distanceTo(obj.position);

@@ -100,7 +100,7 @@ export class SingaporeRealismSystem {
         mesh.position.y += 3;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        this.game.scene.add(mesh);
+        this.game?.scene?.add(mesh);
         gantry.mesh = mesh;
         
         const signGeo = new THREE.PlaneGeometry(4, 2);
@@ -116,7 +116,7 @@ export class SingaporeRealismSystem {
         sign.position.copy(position);
         sign.position.y += 5;
         sign.position.z += 2;
-        this.game.scene.add(sign);
+        this.game?.scene?.add(sign);
         
         this.erpGantries.push(gantry);
         return gantry;
@@ -174,7 +174,7 @@ export class SingaporeRealismSystem {
         sign.castShadow = true;
         group.add(sign);
         group.position.copy(position);
-        this.game.scene.add(group);
+        this.game?.scene?.add(group);
 
         const zoneObj = { position: position.clone(), zone, price: this.erpPrices[zone] || 2.0, active: true, lastCharge: 0, mesh: group, system: 'ERP2' };
         (this.erp2Zones = this.erp2Zones || []).push(zoneObj);
@@ -329,7 +329,7 @@ export class SingaporeRealismSystem {
         marker.position.copy(data.center);
         marker.position.y = 0.1;
         marker.rotation.x = -Math.PI / 2;
-        this.game.scene.add(marker);
+        this.game?.scene?.add(marker);
         territory.marker = marker;
         
         this.gangTerritories.push(territory);
@@ -355,7 +355,7 @@ export class SingaporeRealismSystem {
         building.position.y += 3;
         building.castShadow = true;
         building.receiveShadow = true;
-        this.game.scene.add(building);
+        this.game?.scene?.add(building);
         center.building = building;
         
         this.hawkerCenters.push(center);
@@ -382,7 +382,7 @@ export class SingaporeRealismSystem {
         building.position.y += 4;
         building.castShadow = true;
         building.receiveShadow = true;
-        this.game.scene.add(building);
+        this.game?.scene?.add(building);
         station.building = building;
         
         const entranceGeo = new THREE.CylinderGeometry(2, 2, 1, 8);
@@ -396,7 +396,7 @@ export class SingaporeRealismSystem {
         entrance.position.y += 0.5;
         entrance.castShadow = true;
         entrance.receiveShadow = true;
-        this.game.scene.add(entrance);
+        this.game?.scene?.add(entrance);
         
         this.mrtStations.push(station);
         return station;
@@ -434,7 +434,7 @@ export class SingaporeRealismSystem {
             table.rotation.z = Math.random() * 0.5;
             table.castShadow = true;
             table.receiveShadow = true;
-            this.game.scene.add(table);
+            this.game?.scene?.add(table);
         }
         
         for (let i = 0; i < 30; i++) {
@@ -449,7 +449,7 @@ export class SingaporeRealismSystem {
             food.position.x += (Math.random() - 0.5) * 8;
             food.position.y += Math.random() * 2;
             food.position.z += (Math.random() - 0.5) * 8;
-            this.game.scene.add(food);
+            this.game?.scene?.add(food);
         }
     }
 

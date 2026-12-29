@@ -44,7 +44,7 @@ export class SingaporeCultureSystem {
         mesh.position.y += 1.5;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        this.game.scene.add(mesh);
+        this.game?.scene?.add(mesh);
         voidDeck.mesh = mesh;
 
         // Add void deck pillars
@@ -62,7 +62,7 @@ export class SingaporeCultureSystem {
             pillar.position.y += 1.5;
             pillar.castShadow = true;
             pillar.receiveShadow = true;
-            this.game.scene.add(pillar);
+            this.game?.scene?.add(pillar);
         }
 
         this.voidDecks.push(voidDeck);
@@ -121,7 +121,7 @@ export class SingaporeCultureSystem {
         graffiti.rotation.y = Math.random() * Math.PI * 2;
         graffiti.castShadow = true;
         graffiti.receiveShadow = true;
-        this.game.scene.add(graffiti);
+        this.game?.scene?.add(graffiti);
 
         // Add "O$P$" text (simplified as red plane)
         return graffiti;
@@ -177,7 +177,7 @@ export class SingaporeCultureSystem {
         building.position.y += height / 2;
         building.castShadow = true;
         building.receiveShadow = true;
-        this.game.scene.add(building);
+        this.game?.scene?.add(building);
         block.building = building;
 
         // Create void deck

@@ -82,7 +82,7 @@ export class SingaporeCrimesSystem {
         mesh.position.y += 2;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        this.game.scene.add(mesh);
+        this.game?.scene?.add(mesh);
         den.mesh = mesh;
 
         return den;
@@ -168,7 +168,7 @@ export class SingaporeCrimesSystem {
         mesh.position.y += 2.5;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        this.game.scene.add(mesh);
+        this.game?.scene?.add(mesh);
         center.mesh = mesh;
 
         return center;

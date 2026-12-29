@@ -20,7 +20,7 @@ export class InteractionSystem {
         const now = performance.now();
         if (!this._vehCache || now - (this._vehCacheAt || 0) > 1000) {
             const list = [];
-            this.game.scene.traverse((object) => {
+            this.game?.scene?.traverse?.((object) => {
                 if (object.userData?.type?.includes('Vehicle')) list.push(object);
             });
             this._vehCache = list;

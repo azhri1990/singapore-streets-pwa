@@ -55,7 +55,7 @@ export class SingaporeAttractionsSystem {
         mesh.position.y += data.height / 2;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        this.game.scene.add(mesh);
+        this.game?.scene?.add(mesh);
         attraction.mesh = mesh;
 
         this.attractions.push(attraction);
@@ -136,7 +136,7 @@ export class SingaporeAttractionsSystem {
 
     destroy() {
         for (const attr of this.attractions) {
-            if (attr.mesh) this.game.scene.remove(attr.mesh);
+            if (attr.mesh) this.game?.scene?.remove(attr.mesh);
         }
         this.attractions = [];
     }

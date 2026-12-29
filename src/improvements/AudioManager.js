@@ -676,6 +676,37 @@ export class AudioManager {
         this.spatialAudio?.unregisterSound('hawker_ambience');
     }
 
+    // ============ STEREO PANNER (2D UI sounds, argon-towers pattern) ============
+
+    // Maps worldX in [-18, +18] to StereoPannerNode.pan in [-0.85, +0.85]
+    worldXToPan(worldX = 0) {
+        if (!Number.isFinite(worldX)) return 0;
+        const normalized = Math.max(-1, Math.min(1, worldX / 18));
+        return normalized * 0.85;
+    }
+
+    // Creates a positional StereoPannerNode connected to targetBus and executes
+    // builderFn(panner, ctx, now). Falls back to a plain gain if StereoPannerNode
+    // is unavailable. UI sounds route through this instead of connecting straight
+    // to this.sfxGain, giving 2D left/right placement.
+    playPanned(worldX = 0, builderFn = null, targetBus = 'sfx') {
+        if (!this.audioContext) return null;
+        const busNode = targetBus === 'music' ? this.musicGain : this.sfxGain;
+        let panner;
+        if (typeof this.audioContext.createStereoPanner === 'function') {
+            panner = this.audioContext.createStereoPanner();
+            panner.pan.setValueAtTime(this.worldXToPan(worldX), this.audioContext.currentTime);
+            panner.connect(busNode);
+        } else {
+            panner = this.audioContext.createGain();
+            panner.connect(busNode);
+        }
+        if (typeof builderFn === 'function') {
+            builderFn(panner, this.audioContext, this.audioContext.currentTime);
+        }
+        return panner;
+    }
+
     // ============ POLICE SIRENS ============
 
     playPoliceSiren(position = [0, 0, 0]) {
@@ -702,9 +733,9 @@ export class AudioManager {
         if (!source) return;
         this._sirenUntil = now + 2.0;
 
-        source.panner.positionX.setValueAtTime(position[0], this.audioContext.currentTime);
-        source.panner.positionY.setValueAtTime(position[1], this.audioContext.currentTime);
-        source.panner.positionZ.setValueAtTime(position[2], this.audioContext.currentTime);
+        source.panner.positionX.setTargetAtTime(position[0], now, 0.02);
+        source.panner.positionY.setTargetAtTime(position[1], now, 0.02);
+        source.panner.positionZ.setTargetAtTime(position[2], now, 0.02);
 
         const freq1 = 500;
         const freq2 = 1000;
@@ -749,9 +780,9 @@ export class AudioManager {
         if (!source) return;
 
         const now = this.audioContext.currentTime;
-        source.panner.positionX.setValueAtTime(position[0], now);
-        source.panner.positionY.setValueAtTime(position[1], now);
-        source.panner.positionZ.setValueAtTime(position[2], now);
+        source.panner.positionX.setTargetAtTime(position[0], now, 0.02);
+        source.panner.positionY.setTargetAtTime(position[1], now, 0.02);
+        source.panner.positionZ.setTargetAtTime(position[2], now, 0.02);
 
         const osc = this.audioContext.createOscillator();
         const gainNode = this.audioContext.createGain();
@@ -1564,21 +1595,21 @@ export class AudioManager {
     playSlotWin(intensity = 0.8) {
         if (!this.audioContext) return false;
         try {
-            const ctx = this.audioContext;
-            const now = ctx.currentTime;
-            const peak = slotWinGainFor(intensity);
-            SLOT_WIN_NOTES.forEach((freq, i) => {
-                const t = now + i * 0.09;
-                const osc = ctx.createOscillator();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(freq, t);
-                const g = ctx.createGain();
-                const p = peak * (1 - i * 0.12);
-                g.gain.setValueAtTime(0.001, t);
-                g.gain.exponentialRampToValueAtTime(p, t + 0.015);
-                g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-                osc.connect(g); g.connect(this.sfxGain);
-                osc.start(t); osc.stop(t + 0.26);
+            this.playPanned(0, (panner, c, n) => {
+                const peak = slotWinGainFor(intensity);
+                SLOT_WIN_NOTES.forEach((freq, i) => {
+                    const t = n + i * 0.09;
+                    const osc = c.createOscillator();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, t);
+                    const g = c.createGain();
+                    const p = peak * (1 - i * 0.12);
+                    g.gain.setValueAtTime(0.001, t);
+                    g.gain.exponentialRampToValueAtTime(p, t + 0.015);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+                    osc.connect(g); g.connect(panner);
+                    osc.start(t); osc.stop(t + 0.26);
+                });
             });
             return true;
         } catch (e) { return false; }
@@ -1587,19 +1618,19 @@ export class AudioManager {
     playSlotLose() {
         if (!this.audioContext) return false;
         try {
-            const ctx = this.audioContext;
-            const now = ctx.currentTime;
-            [220, 174.61].forEach((freq, i) => {
-                const t = now + i * 0.16;
-                const osc = ctx.createOscillator();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(freq, t);
-                const g = ctx.createGain();
-                g.gain.setValueAtTime(0.001, t);
-                g.gain.exponentialRampToValueAtTime(0.09, t + 0.02);
-                g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-                osc.connect(g); g.connect(this.sfxGain);
-                osc.start(t); osc.stop(t + 0.22);
+            this.playPanned(0, (panner, c, n) => {
+                [220, 174.61].forEach((freq, i) => {
+                    const t = n + i * 0.16;
+                    const osc = c.createOscillator();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, t);
+                    const g = c.createGain();
+                    g.gain.setValueAtTime(0.001, t);
+                    g.gain.exponentialRampToValueAtTime(0.09, t + 0.02);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+                    osc.connect(g); g.connect(panner);
+                    osc.start(t); osc.stop(t + 0.22);
+                });
             });
             return true;
         } catch (e) { return false; }
@@ -1610,21 +1641,21 @@ export class AudioManager {
     playCardSlide() {
         if (!this.audioContext) return false;
         try {
-            const ctx = this.audioContext;
-            const now = ctx.currentTime;
-            const src = ctx.createBufferSource();
-            src.buffer = this._noiseBuffer();
-            const f = ctx.createBiquadFilter();
-            f.type = 'bandpass';
-            f.Q.value = 1.1;
-            f.frequency.setValueAtTime(900, now);
-            f.frequency.exponentialRampToValueAtTime(2400, now + 0.09);
-            const g = ctx.createGain();
-            g.gain.setValueAtTime(0.001, now);
-            g.gain.exponentialRampToValueAtTime(0.12, now + 0.03);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-            src.connect(f); f.connect(g); g.connect(this.sfxGain);
-            src.start(now, Math.random() * 0.05, 0.16);
+            this.playPanned(0, (panner, c, n) => {
+                const src = c.createBufferSource();
+                src.buffer = this._noiseBuffer();
+                const f = c.createBiquadFilter();
+                f.type = 'bandpass';
+                f.Q.value = 1.1;
+                f.frequency.setValueAtTime(900, n);
+                f.frequency.exponentialRampToValueAtTime(2400, n + 0.09);
+                const g = c.createGain();
+                g.gain.setValueAtTime(0.001, n);
+                g.gain.exponentialRampToValueAtTime(0.12, n + 0.03);
+                g.gain.exponentialRampToValueAtTime(0.001, n + 0.14);
+                src.connect(f); f.connect(g); g.connect(panner);
+                src.start(n, Math.random() * 0.05, 0.16);
+            });
             return true;
         } catch (e) { return false; }
     }
@@ -1886,28 +1917,28 @@ export class AudioManager {
     playSplash() {
         if (!this.audioContext) return;
         try {
-            const ctx = this.audioContext;
-            const now = ctx.currentTime;
-            const src = ctx.createBufferSource();
-            src.buffer = this._noiseBuffer();
-            const f = ctx.createBiquadFilter();
-            f.type = 'lowpass';
-            f.frequency.setValueAtTime(1400, now);
-            f.frequency.exponentialRampToValueAtTime(500, now + 0.18);
-            const g = ctx.createGain();
-            g.gain.setValueAtTime(0.16, now);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-            src.connect(f); f.connect(g); g.connect(this.sfxGain);
-            src.start(now, Math.random() * 0.06, 0.25);
-            const osc = ctx.createOscillator();
-            const og = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(320, now);
-            osc.frequency.exponentialRampToValueAtTime(130, now + 0.14);
-            og.gain.setValueAtTime(0.08, now);
-            og.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-            osc.connect(og); og.connect(this.sfxGain);
-            osc.start(now); osc.stop(now + 0.18);
+            this.playPanned(0, (panner, c, n) => {
+                const src = c.createBufferSource();
+                src.buffer = this._noiseBuffer();
+                const f = c.createBiquadFilter();
+                f.type = 'lowpass';
+                f.frequency.setValueAtTime(1400, n);
+                f.frequency.exponentialRampToValueAtTime(500, n + 0.18);
+                const g = c.createGain();
+                g.gain.setValueAtTime(0.16, n);
+                g.gain.exponentialRampToValueAtTime(0.001, n + 0.22);
+                src.connect(f); f.connect(g); g.connect(panner);
+                src.start(n, Math.random() * 0.06, 0.25);
+                const osc = c.createOscillator();
+                const og = c.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(320, n);
+                osc.frequency.exponentialRampToValueAtTime(130, n + 0.14);
+                og.gain.setValueAtTime(0.08, n);
+                og.gain.exponentialRampToValueAtTime(0.001, n + 0.16);
+                osc.connect(og); og.connect(panner);
+                osc.start(n); osc.stop(n + 0.18);
+            });
         } catch (e) { /* ignore */ }
     }
 
@@ -1916,26 +1947,26 @@ export class AudioManager {
     playBoardClick() {
         if (!this.audioContext) return;
         try {
-            const ctx = this.audioContext;
-            const now = ctx.currentTime;
-            const osc = ctx.createOscillator();
-            const g = ctx.createGain();
-            osc.type = 'square';
-            osc.frequency.value = 290;
-            g.gain.setValueAtTime(0.13, now);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-            osc.connect(g); g.connect(this.sfxGain);
-            osc.start(now); osc.stop(now + 0.055);
-            const src = ctx.createBufferSource();
-            src.buffer = this._noiseBuffer();
-            const f = ctx.createBiquadFilter();
-            f.type = 'highpass';
-            f.frequency.value = 1800;
-            const ng = ctx.createGain();
-            ng.gain.setValueAtTime(0.07, now);
-            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
-            src.connect(f); f.connect(ng); ng.connect(this.sfxGain);
-            src.start(now, Math.random() * 0.05, 0.04);
+            this.playPanned(0, (panner, c, n) => {
+                const osc = c.createOscillator();
+                const g = c.createGain();
+                osc.type = 'square';
+                osc.frequency.value = 290;
+                g.gain.setValueAtTime(0.13, n);
+                g.gain.exponentialRampToValueAtTime(0.001, n + 0.045);
+                osc.connect(g); g.connect(panner);
+                osc.start(n); osc.stop(n + 0.055);
+                const src = c.createBufferSource();
+                src.buffer = this._noiseBuffer();
+                const f = c.createBiquadFilter();
+                f.type = 'highpass';
+                f.frequency.value = 1800;
+                const ng = c.createGain();
+                ng.gain.setValueAtTime(0.07, n);
+                ng.gain.exponentialRampToValueAtTime(0.001, n + 0.03);
+                src.connect(f); f.connect(ng); ng.connect(panner);
+                src.start(n, Math.random() * 0.05, 0.04);
+            });
         } catch (e) { /* ignore */ }
     }
 
@@ -1944,18 +1975,18 @@ export class AudioManager {
     playMissionComplete() {
         if (!this.audioContext) return;
         try {
-            const ctx = this.audioContext;
-            const now = ctx.currentTime;
-            [523, 659, 784].forEach((freq, i) => {
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.value = freq;
-                const at = now + i * 0.12;
-                g.gain.setValueAtTime(0.16, at);
-                g.gain.exponentialRampToValueAtTime(0.001, at + 0.3);
-                osc.connect(g); g.connect(this.sfxGain);
-                osc.start(at); osc.stop(at + 0.34);
+            this.playPanned(0, (panner, c, n) => {
+                [523, 659, 784].forEach((freq, i) => {
+                    const osc = c.createOscillator();
+                    const g = c.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.value = freq;
+                    const at = n + i * 0.12;
+                    g.gain.setValueAtTime(0.16, at);
+                    g.gain.exponentialRampToValueAtTime(0.001, at + 0.3);
+                    osc.connect(g); g.connect(panner);
+                    osc.start(at); osc.stop(at + 0.34);
+                });
             });
         } catch (e) { /* ignore */ }
     }
@@ -1965,18 +1996,18 @@ export class AudioManager {
     playCheckpoint() {
         if (!this.audioContext) return;
         try {
-            const ctx = this.audioContext;
-            const now = ctx.currentTime;
-            [990, 1320].forEach((freq, i) => {
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.value = freq;
-                const at = now + i * 0.07;
-                g.gain.setValueAtTime(0.13, at);
-                g.gain.exponentialRampToValueAtTime(0.001, at + 0.16);
-                osc.connect(g); g.connect(this.sfxGain);
-                osc.start(at); osc.stop(at + 0.19);
+            this.playPanned(0, (panner, c, n) => {
+                [990, 1320].forEach((freq, i) => {
+                    const osc = c.createOscillator();
+                    const g = c.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    const at = n + i * 0.07;
+                    g.gain.setValueAtTime(0.13, at);
+                    g.gain.exponentialRampToValueAtTime(0.001, at + 0.16);
+                    osc.connect(g); g.connect(panner);
+                    osc.start(at); osc.stop(at + 0.19);
+                });
             });
         } catch (e) { /* ignore */ }
     }
@@ -1986,17 +2017,17 @@ export class AudioManager {
     playFailBuzz() {
         if (!this.audioContext) return;
         try {
-            const ctx = this.audioContext;
-            const now = ctx.currentTime;
-            const osc = ctx.createOscillator();
-            const g = ctx.createGain();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(170, now);
-            osc.frequency.exponentialRampToValueAtTime(85, now + 0.28);
-            g.gain.setValueAtTime(0.13, now);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-            osc.connect(g); g.connect(this.sfxGain);
-            osc.start(now); osc.stop(now + 0.32);
+            this.playPanned(0, (panner, c, n) => {
+                const osc = c.createOscillator();
+                const g = c.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(170, n);
+                osc.frequency.exponentialRampToValueAtTime(85, n + 0.28);
+                g.gain.setValueAtTime(0.13, n);
+                g.gain.exponentialRampToValueAtTime(0.001, n + 0.3);
+                osc.connect(g); g.connect(panner);
+                osc.start(n); osc.stop(n + 0.32);
+            });
         } catch (e) { /* ignore */ }
     }
 
@@ -2005,18 +2036,18 @@ export class AudioManager {
     playCollect() {
         if (!this.audioContext) return;
         try {
-            const ctx = this.audioContext;
-            const now = ctx.currentTime;
-            [1319, 1568, 1760, 2093].forEach((freq, i) => {
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.value = freq;
-                const at = now + i * 0.05;
-                g.gain.setValueAtTime(0.1, at);
-                g.gain.exponentialRampToValueAtTime(0.001, at + 0.18);
-                osc.connect(g); g.connect(this.sfxGain);
-                osc.start(at); osc.stop(at + 0.2);
+            this.playPanned(0, (panner, c, n) => {
+                [1319, 1568, 1760, 2093].forEach((freq, i) => {
+                    const osc = c.createOscillator();
+                    const g = c.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    const at = n + i * 0.05;
+                    g.gain.setValueAtTime(0.1, at);
+                    g.gain.exponentialRampToValueAtTime(0.001, at + 0.18);
+                    osc.connect(g); g.connect(panner);
+                    osc.start(at); osc.stop(at + 0.2);
+                });
             });
         } catch (e) { /* ignore */ }
     }
@@ -2026,19 +2057,19 @@ export class AudioManager {
     playCameraShutter() {
         if (!this.audioContext) return;
         try {
-            const ctx = this.audioContext;
-            const now = ctx.currentTime;
-            [0, 0.07].forEach((off) => {
-                const src = ctx.createBufferSource();
-                src.buffer = this._noiseBuffer();
-                const f = ctx.createBiquadFilter();
-                f.type = 'highpass';
-                f.frequency.value = 2200;
-                const g = ctx.createGain();
-                g.gain.setValueAtTime(0.16, now + off);
-                g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.04);
-                src.connect(f); f.connect(g); g.connect(this.sfxGain);
-                src.start(now + off, Math.random() * 0.1, 0.06);
+            this.playPanned(0, (panner, c, n) => {
+                [0, 0.07].forEach((off) => {
+                    const src = c.createBufferSource();
+                    src.buffer = this._noiseBuffer();
+                    const f = c.createBiquadFilter();
+                    f.type = 'highpass';
+                    f.frequency.value = 2200;
+                    const g = c.createGain();
+                    g.gain.setValueAtTime(0.16, n + off);
+                    g.gain.exponentialRampToValueAtTime(0.001, n + off + 0.04);
+                    src.connect(f); f.connect(g); g.connect(panner);
+                    src.start(n + off, Math.random() * 0.1, 0.06);
+                });
             });
         } catch (e) { /* ignore */ }
     }
@@ -2058,9 +2089,9 @@ export class AudioManager {
         if (!source) return false;
 
         const now = this.audioContext.currentTime;
-        source.panner.positionX.setValueAtTime(position[0], now);
-        source.panner.positionY.setValueAtTime(position[1], now);
-        source.panner.positionZ.setValueAtTime(position[2], now);
+        source.panner.positionX.setTargetAtTime(position[0], now, 0.02);
+        source.panner.positionY.setTargetAtTime(position[1], now, 0.02);
+        source.panner.positionZ.setTargetAtTime(position[2], now, 0.02);
 
         const osc = this.audioContext.createOscillator();
         const gainNode = this.audioContext.createGain();

@@ -60,7 +60,7 @@ export class ChangiAirportSystem {
         mesh.position.y += data.size.h / 2;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        this.game.scene.add(mesh);
+        this.game?.scene?.add(mesh);
         terminal.mesh = mesh;
 
         this.terminals.push(terminal);
@@ -79,7 +79,7 @@ export class ChangiAirportSystem {
         runway.position.y += 0.25;
         runway.castShadow = true;
         runway.receiveShadow = true;
-        this.game.scene.add(runway);
+        this.game?.scene?.add(runway);
         return runway;
     }
 
@@ -116,7 +116,7 @@ export class ChangiAirportSystem {
         mesh.position.y += 2.5;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        this.game.scene.add(mesh);
+        this.game?.scene?.add(mesh);
         shop.mesh = mesh;
 
         this.shops.push(shop);
@@ -195,10 +195,10 @@ export class ChangiAirportSystem {
 
     destroy() {
         for (const t of this.terminals) {
-            if (t.mesh) this.game.scene.remove(t.mesh);
+            if (t.mesh) this.game?.scene?.remove(t.mesh);
         }
         for (const s of this.shops) {
-            if (s.mesh) this.game.scene.remove(s.mesh);
+            if (s.mesh) this.game?.scene?.remove(s.mesh);
         }
         this.terminals = [];
         this.shops = [];

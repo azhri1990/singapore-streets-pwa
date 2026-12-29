@@ -22,6 +22,8 @@ import { judgeNote, karaokeNotes, karaokePrize } from './Karaoke.js'; // karaoke
 import { POOL_SHOTS, POOL_TABLE, createPoolBalls, poolPrize, simulateShot } from './Pool.js'; // pool
 import { nextStunt, stuntProgress } from './StuntSystem.js'; // SA stunt jumps
 import { RACE_COURSES, raceCoursePoints, raceThresholds, rivalStepSpeed, speedtrapBonus } from './RaceCourses.js'; // multi-course races
+import { InstantReplaySystem } from './InstantReplaySystem.js'; // OpenCity-inspired rolling replay buffer
+import { DailyChallengesSystem } from './DailyChallengesSystem.js'; // deterministic daily objectives
 
 /**
  * CriminalProfile — GTA VI-style reputation: Professional -> Hardened -> Violent
@@ -358,6 +360,10 @@ export class GTAVISystems {
         // backs off exponentially after failures so a normal install pays
         // one refused fetch, then one attempt per 10 min at most.
         this._autoBenchAt = 20; // first attempt 20 s of sim time after boot
+        this.instantReplay = new InstantReplaySystem({ seconds: 20, hz: 10 }); // v4.453+ OpenCity-inspired replay buffer
+        this._replayTimer = 0;
+        this.dailyChallenges = new DailyChallengesSystem(); // v4.453+ daily objectives
+        this._dailyCashBaseline = null;
         this._autoBenchBackoff = 60;
         this._autoBenchOk = false;
         this._radioCtx = null;
@@ -3450,10 +3456,169 @@ export class GTAVISystems {
                     this._notify('⚡ FOCUS', 'Not enough Focus yet — earn it with profile actions.');
                 }
             }
+            if (e.code === 'F9' && !e.repeat) {
+                this.exportInstantReplay?.();
+                e.preventDefault();
+            }
+            if (e.code === 'F10' && !e.repeat) {
+                this.toggleReplayPlayback?.();
+                e.preventDefault();
+            }
+            if (this._replayPlayback?.active) {
+                if (e.code === 'ArrowLeft') { this._replayPlayback.index = Math.max(0, (this._replayPlayback.index|0) - 1); this._replayPlayback.playing = false; this._applyReplayFrame(); this._renderReplayPlayback(); e.preventDefault(); }
+                if (e.code === 'ArrowRight') { const max = Math.max(0, (this.instantReplay?.getLength?.() || 1) - 1); this._replayPlayback.index = Math.min(max, (this._replayPlayback.index|0) + 1); this._replayPlayback.playing = false; this._applyReplayFrame(); this._renderReplayPlayback(); e.preventDefault(); }
+                if (e.code === 'Space') { this._replayPlayback.playing = !this._replayPlayback.playing; this._renderReplayPlayback(); e.preventDefault(); }
+                if (e.code === 'KeyR') { this._replayPlayback.index = 0; this._replayPlayback.playing = true; this._applyReplayFrame(); this._renderReplayPlayback(); e.preventDefault(); }
+                if (e.code === 'KeyP') { this.exportReplayStill?.(); e.preventDefault(); }
+                if (e.code === 'Escape') { this.closeReplayPlayback?.(); e.preventDefault(); }
+            }
         };
         this._onKeyUp = (e) => this._keys.delete(e.code);
         window.addEventListener('keydown', this._onKeyDown);
         window.addEventListener('keyup', this._onKeyUp);
+    }
+
+    exportReplayStill() {
+        try {
+            const canvas = this.game?.renderer?.domElement;
+            if (!canvas?.toDataURL) { this._notify('🎥 REPLAY', 'No renderer canvas for screenshot.'); return false; }
+            const a = document.createElement('a');
+            a.href = canvas.toDataURL('image/png');
+            a.download = `singapore-streets-replay-still-${Date.now()}.png`;
+            document.body.appendChild(a); a.click(); a.remove();
+            this._notify('🎥 REPLAY', 'Replay still exported.');
+            return true;
+        } catch (e) { this._notify('🎥 REPLAY', 'Still export failed.'); return false; }
+    }
+
+    exportInstantReplay() {
+        try {
+            const replay = this.instantReplay;
+            if (!replay) { this._notify('🎥 REPLAY', 'Replay system unavailable.'); return null; }
+            const payload = replay.exportJSON();
+            try {
+                const wanted = this.game?.wantedSystem;
+                if (wanted) payload.meta = { ...(payload.meta || {}), wantedStars: wanted.getStars?.() ?? null, wantedPeak: wanted.peak ?? null, heat: Math.round(wanted.heat ?? 0) };
+                const dc = this.dailyChallenges?.summary?.();
+                if (dc) payload.meta = { ...(payload.meta || {}), daily: dc };
+            } catch (e) { /* ignore */ }
+            const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `singapore-streets-replay-${Date.now()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            try { replay.markEvent?.('replay_export', { frames: payload.frames.length }); } catch (e) { /* ignore */ }
+            this._notify('🎥 REPLAY', `Exported ${payload.frames.length} frames (${replay.getDurationSeconds().toFixed(1)}s).`);
+            return payload;
+        } catch (e) {
+            console.warn('Replay export failed', e);
+            this._notify('🎥 REPLAY', 'Replay export failed.');
+            return null;
+        }
+    }
+
+    toggleReplayPlayback() {
+        if (this._replayPlayback?.active) return this.closeReplayPlayback();
+        return this.openReplayPlayback();
+    }
+
+    openReplayPlayback() {
+        const buf = this.instantReplay?.getBuffer?.() || [];
+        if (buf.length < 2) { this._notify('🎥 REPLAY', 'Not enough replay frames yet.'); return false; }
+        const cam = this.game?.camera;
+        const camState = cam?.position ? { x: cam.position.x, y: cam.position.y, z: cam.position.z, qx: cam.quaternion?.x, qy: cam.quaternion?.y, qz: cam.quaternion?.z, qw: cam.quaternion?.w } : null;
+        this._replayPlayback = { active: true, index: buf.length - 1, playing: false, camState };
+        if (this.game) this.game._replayPlaybackActive = true; // OpenCity-inspired pause flag
+        if (this.instantReplay) this.instantReplay.playbackActive = true;
+        this._ensureReplayPlaybackUI();
+        this._renderReplayPlayback();
+        this._notify('🎥 REPLAY', 'Replay scrub mode (←/→ scrub, Space play/pause, R restart, P still, F10 exit).');
+        return true;
+    }
+
+    closeReplayPlayback() {
+        if (!this._replayPlayback) return false;
+        const camState = this._replayPlayback.camState;
+        const cam = this.game?.camera;
+        if (camState && cam?.position) {
+            cam.position.set(camState.x, camState.y, camState.z);
+            if (cam.quaternion && camState.qw !== undefined) cam.quaternion.set(camState.qx, camState.qy, camState.qz, camState.qw);
+            cam.updateMatrixWorld?.();
+        }
+        this._replayPlayback.active = false;
+        if (this.game) this.game._replayPlaybackActive = false;
+        if (this.instantReplay) this.instantReplay.playbackActive = false;
+        if (this._replayUI?.root) this._replayUI.root.style.display = 'none';
+        this._notify('🎥 REPLAY', 'Replay playback closed.');
+        return true;
+    }
+
+    _ensureReplayPlaybackUI() {
+        if (this._replayUI?.root) { this._replayUI.root.style.display = 'block'; return; }
+        const root = document.createElement('div');
+        root.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;background:rgba(0,0,0,.72);color:#fff;padding:10px 12px;border-radius:10px;font:12px/1.4 monospace;min-width:260px;max-width:90vw;';
+        root.innerHTML = '<div id="rp-title" style="font-weight:700;margin-bottom:6px;">Replay Scrub</div><div id="rp-meta"></div><input id="rp-range" type="range" min="0" max="0" value="0" style="width:100%;margin:8px 0;"><div style="opacity:.8">F10 close · ←/→ step · Space play/pause · R restart · P still</div>';
+        document.body.appendChild(root);
+        const range = root.querySelector('#rp-range');
+        range.addEventListener('input', () => {
+            if (!this._replayPlayback?.active) return;
+            this._replayPlayback.index = Number(range.value) || 0;
+            this._replayPlayback.playing = false;
+            this._applyReplayFrame();
+            this._renderReplayPlayback();
+        });
+        this._replayUI = { root, meta: root.querySelector('#rp-meta'), range };
+    }
+
+    _applyReplayFrame() {
+        const st = this._replayPlayback;
+        const buf = this.instantReplay?.getBuffer?.() || [];
+        if (!st?.active || !buf.length) return;
+        st.index = Math.max(0, Math.min(buf.length - 1, st.index | 0));
+        const frame = buf[st.index];
+        const cam = this.game?.camera;
+        if (frame?.camera && cam?.position) {
+            cam.position.set(frame.camera.x, frame.camera.y, frame.camera.z);
+            cam.updateMatrixWorld?.();
+        }
+        return frame;
+    }
+
+    _renderReplayPlayback() {
+        const st = this._replayPlayback;
+        const ui = this._replayUI;
+        const buf = this.instantReplay?.getBuffer?.() || [];
+        if (!st || !ui) return;
+        ui.range.max = String(Math.max(0, buf.length - 1));
+        ui.range.value = String(st.index | 0);
+        const frame = buf[st.index] || {};
+        const t = ((frame.t || 0) / 1000).toFixed(1);
+        const p = frame.player || {};
+        const ev = Array.isArray(frame.events) ? frame.events.map(e=>e?.name).filter(Boolean).slice(-2).join(',') : '';
+        const evTxt = ev ? ` · ev:${ev}` : '';
+        ui.meta.textContent = `frame ${st.index + 1}/${buf.length} · t=${t}s · player ${Math.round(p.x||0)},${Math.round(p.y||0)},${Math.round(p.z||0)}${evTxt} ${st.playing ? '▶' : '⏸'}`;
+    }
+
+    _updateReplayPlayback(dt) {
+        const st = this._replayPlayback;
+        if (!st?.active) return;
+        const buf = this.instantReplay?.getBuffer?.() || [];
+        if (!buf.length) return this.closeReplayPlayback();
+        if (st.playing) {
+            st._acc = (st._acc || 0) + (Number(dt) || 0);
+            const step = 1 / (this.instantReplay?.hz || 10);
+            while (st._acc >= step) {
+                st._acc -= step;
+                st.index++;
+                if (st.index >= buf.length - 1) { st.index = buf.length - 1; st.playing = false; break; }
+            }
+        }
+        this._applyReplayFrame();
+        this._renderReplayPlayback();
     }
 
     _updateChip() {
@@ -3525,6 +3690,97 @@ export class GTAVISystems {
         this._simNowMs = (this._simNowMs || 0) + Math.min((dt || 0) * 1000, 250); // v4.173 sim-time (pauses when hidden; was Date.now())
         this._autoBenchTick?.(dt); // v4.384: perf auto-report when a Termux listener is present
         if (!this.player) return;
+        // OpenCity-inspired rolling instant replay buffer (minimal, no UI dependency).
+        const replayPlaybackActive = !!this._replayPlayback?.active;
+        if (this.instantReplay && !replayPlaybackActive) {
+            const p = this.player?.position || this.player?.mesh?.position;
+            const cam = this.game?.camera?.position;
+            const veh = this.player?.isInVehicle ? this.player.currentVehicle : null;
+            const wanted = this.game?.wantedSystem;
+            this.instantReplay.record(dt, {
+                t: this._simNowMs,
+                player: p ? { x: p.x, y: p.y, z: p.z, vx: this.player?.velocity?.x || 0, vz: this.player?.velocity?.z || 0, inVehicle: !!this.player?.isInVehicle } : null,
+                camera: cam ? { x: cam.x, y: cam.y, z: cam.z } : null,
+                wanted: wanted ? { stars: wanted.getStars?.() ?? wanted.wantedLevel ?? 0, heat: wanted.heat ?? 0 } : null,
+                vehicles: veh?.position ? [{ id: 'playerVehicle', x: veh.position.x, y: veh.position.y, z: veh.position.z }] : [],
+            });
+        }
+        this._updateReplayPlayback?.(dt);
+        if (replayPlaybackActive) return; // pause progression while scrubbing replay (OpenCity-inspired)
+        // Daily challenges (deterministic, local-only).
+        if (this.dailyChallenges) {
+            try {
+                const pos = this.player?.position || this.player?.mesh?.position;
+                if (pos) {
+                    if (!this._dailyLastPos) this._dailyLastPos = { x: pos.x, z: pos.z };
+                    const d = Math.hypot((pos.x - this._dailyLastPos.x) || 0, (pos.z - this._dailyLastPos.z) || 0);
+                    if (d > 0.05 && d < 200) this._dailyDistAcc = (this._dailyDistAcc || 0) + d;
+                    this._dailyLastPos = { x: pos.x, z: pos.z };
+                }
+                // Best-effort progress sources for remaining challenge types.
+                const money = Number(this.player?.money || 0);
+                if (this._dailyMoneyLast == null) this._dailyMoneyLast = money;
+                const moneyDelta = money - this._dailyMoneyLast;
+                if (moneyDelta > 0) this._dailyCashAcc = (this._dailyCashAcc || 0) + moneyDelta;
+                this._dailyMoneyLast = money;
+                const jobsDone = (this.stats?.taxiFares || 0) + (this.stats?.fenceSales || 0) + (this.stats?.robberies || 0);
+                if (this._dailyJobsLast == null) this._dailyJobsLast = jobsDone;
+                const jobsDelta = jobsDone - this._dailyJobsLast;
+                if (jobsDelta > 0) this._dailyJobsAcc = (this._dailyJobsAcc || 0) + jobsDelta;
+                this._dailyJobsLast = jobsDone;
+                const vy = Number(this.player?.velocity?.y || 0);
+                if (!this.player?.onGround && Math.abs(vy) > 0.5) this._dailyAirAcc = (this._dailyAirAcc || 0) + dt;
+                // Near-miss (best-effort): close pass to AI traffic while moving fast.
+                try {
+                    const ppos = this.player?.position || this.player?.mesh?.position;
+                    const speed = Math.hypot(Number(this.player?.velocity?.x || 0), Number(this.player?.velocity?.z || 0));
+                    const traffic = this.game?.aiTrafficSystem?.vehicles || [];
+                    if (ppos && speed > 6 && traffic.length) {
+                        this._nearMissCd = this._nearMissCd || new Map();
+                        for (let i = 0; i < traffic.length; i++) {
+                            const v = traffic[i];
+                            const vp = v?.mesh?.position || v?.position;
+                            if (!vp) continue;
+                            const dx = ppos.x - vp.x, dz = (ppos.z ?? 0) - (vp.z ?? 0);
+                            const dist = Math.hypot(dx, dz);
+                            const key = v?.id ?? v?.mesh?.uuid ?? i;
+                            const cd = this._nearMissCd.get(key) || 0;
+                            if (dist < 3.2 && dist > 0.5 && cd <= 0) {
+                                this._nearMissCd.set(key, 3.0);
+                                this._dailyNearMissAcc = (this._dailyNearMissAcc || 0) + 1;
+                                try { this.instantReplay?.markEvent?.('near_miss', { dist: +dist.toFixed(2), speed: +speed.toFixed(2) }); } catch (e) { /* ignore */ }
+                            } else if (cd > 0) {
+                                this._nearMissCd.set(key, Math.max(0, cd - dt));
+                            }
+                        }
+                    }
+                } catch (e) { /* ignore */ }
+                this._dailyChallengeT = (this._dailyChallengeT || 0) + dt;
+                if (this._dailyChallengeT >= 5) {
+                    this._dailyChallengeT = 0;
+                    if ((this._dailyDistAcc || 0) > 0) { this.dailyChallenges.addProgress('distance', this._dailyDistAcc); this._dailyDistAcc = 0; }
+                    if ((this._dailyCashAcc || 0) > 0) { this.dailyChallenges.addProgress('cash_earned', this._dailyCashAcc); this._dailyCashAcc = 0; }
+                    if ((this._dailyJobsAcc || 0) > 0) { this.dailyChallenges.addProgress('jobs', this._dailyJobsAcc); this._dailyJobsAcc = 0; }
+                    if ((this._dailyAirAcc || 0) > 0) { this.dailyChallenges.addProgress('airtime', this._dailyAirAcc); this._dailyAirAcc = 0; }
+                    if ((this._dailyNearMissAcc || 0) > 0) { this.dailyChallenges.addProgress('near_miss', this._dailyNearMissAcc); this._dailyNearMissAcc = 0; }
+                        const wantedStars = this.game?.wantedSystem?.getStars?.() ?? this.game?.wantedSystem?.wantedLevel ?? 0;
+                        for (const c of this.dailyChallenges.getChallenges()) {
+                            if (c.type === 'wanted_stars' && !c.completed && wantedStars >= c.target) { c.progress = c.target; c.completed = true; this.dailyChallenges.save(); }
+                        }
+                        // Notify + auto-claim completed daily challenges.
+                        for (const c of this.dailyChallenges.getChallenges()) {
+                            if (c.completed && !c._notified) {
+                                c._notified = true;
+                                this._notify('📅 DAILY CHALLENGE', `${c.label} complete! +$${c.reward}`);
+                            }
+                        }
+                        const claimed = this.dailyChallenges.claimCompleted((amt) => {
+                            if (this.player) this.player.money = (this.player.money || 0) + (Number(amt) || 0);
+                        });
+                        if (claimed > 0) this._notify('💰 DAILY REWARD', `Claimed $${claimed} from daily challenges.`);
+                    }
+            } catch (e) { /* ignore */ }
+        }
         if (this.focusActive) {
             this.focus = Math.max(0, this.focus - dt * 30);
             if (this.game) this.game._focusActive = true;

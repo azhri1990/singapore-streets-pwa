@@ -245,7 +245,7 @@ export class SaveSystem {
     
     getVehicleStates() {
         const states = [];
-        this.game.scene.traverse((obj) => {
+        this.game?.scene?.traverse?.((obj) => {
             if (obj.userData && obj.userData.type && obj.userData.type.includes('Vehicle')) {
                 states.push({
                     type: obj.userData.type,

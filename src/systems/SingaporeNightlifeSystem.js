@@ -45,7 +45,7 @@ export class SingaporeNightlifeSystem {
         mesh.position.y += 4;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        this.game.scene.add(mesh);
+        this.game?.scene?.add(mesh);
         venue.mesh = mesh;
 
         // Add neon sign
@@ -65,7 +65,7 @@ export class SingaporeNightlifeSystem {
         sign.position.z += 13;
         sign.castShadow = true;
         sign.receiveShadow = true;
-        this.game.scene.add(sign);
+        this.game?.scene?.add(sign);
 
         this.venues.push(venue);
         return venue;

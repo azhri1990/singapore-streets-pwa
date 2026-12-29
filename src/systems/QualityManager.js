@@ -223,7 +223,7 @@ export class QualityManager {
     renderer.shadowMap.enabled = effectiveShadows;
     if (!effectiveShadows) {
       if (!this._shadowFlags) this._shadowFlags = new Map();
-      this.game.scene.traverse(obj => {
+      this.game?.scene?.traverse?.(obj => {
         if (obj.isMesh && (obj.castShadow || obj.receiveShadow) && !this._shadowFlags.has(obj)) {
           this._shadowFlags.set(obj, { cast: !!obj.castShadow, recv: !!obj.receiveShadow });
         }
@@ -250,7 +250,7 @@ export class QualityManager {
     // permanent one-way flattening of every standard material).
     if (!preset.pbr) {
       if (!this._pbrSnapshot) this._pbrSnapshot = new Map();
-      this.game.scene.traverse(obj => {
+      this.game?.scene?.traverse?.(obj => {
         if (obj.material && obj.material.isMeshStandardMaterial) {
           if (!this._pbrSnapshot.has(obj.material)) {
             this._pbrSnapshot.set(obj.material, { metalness: obj.material.metalness, roughness: obj.material.roughness });

@@ -78,14 +78,16 @@ export class SpatialAudioSystem {
             isPlaying: false
         };
 
-        // Configure panner
+        // Configure panner — HRTF spatialization with inverse distance (the-corridor pattern)
+        source.panner.panningModel = 'HRTF';
+        source.panner.distanceModel = 'inverse';
         source.panner.positionX.value = source.position[0];
         source.panner.positionY.value = source.position[1];
         source.panner.positionZ.value = source.position[2];
-        source.panner.distanceModel = source.distanceModel;
         source.panner.refDistance = source.refDistance;
         source.panner.maxDistance = source.maxDistance;
         source.panner.rolloffFactor = source.rolloffFactor;
+        source.distanceModel = 'inverse';
 
         // Connect chain: source -> panner -> gain -> compressor
         source.panner.connect(source.gain);
@@ -96,14 +98,15 @@ export class SpatialAudioSystem {
         return source;
     }
 
-    // Update position of a sound source
+    // Update position of a sound source (smoothed with setTargetAtTime, 0.02s time constant)
     updateSoundPosition(id, position) {
         const source = this.soundSources.get(id);
         if (!source) return;
         source.position = position;
-        source.panner.positionX.setValueAtTime(position[0], this.audioContext.currentTime);
-        source.panner.positionY.setValueAtTime(position[1], this.audioContext.currentTime);
-        source.panner.positionZ.setValueAtTime(position[2], this.audioContext.currentTime);
+        const now = this.audioContext.currentTime;
+        source.panner.positionX.setTargetAtTime(position[0], now, 0.02);
+        source.panner.positionY.setTargetAtTime(position[1], now, 0.02);
+        source.panner.positionZ.setTargetAtTime(position[2], now, 0.02);
     }
 
     // Play an oscillator-based sound (procedural)
@@ -315,18 +318,19 @@ export class SpatialAudioSystem {
         return nearby;
     }
 
-    // Update listener position from camera/player
+    // Update listener position from camera/player (smoothed with setTargetAtTime, 0.015s time constant)
     updateListener(position, forward = [0, 0, -1], up = [0, 1, 0]) {
         if (!this.listener) return;
-        this.listener.positionX.setValueAtTime(position[0], this.audioContext.currentTime);
-        this.listener.positionY.setValueAtTime(position[1], this.audioContext.currentTime);
-        this.listener.positionZ.setValueAtTime(position[2], this.audioContext.currentTime);
-        this.listener.forwardX.setValueAtTime(forward[0], this.audioContext.currentTime);
-        this.listener.forwardY.setValueAtTime(forward[1], this.audioContext.currentTime);
-        this.listener.forwardZ.setValueAtTime(forward[2], this.audioContext.currentTime);
-        this.listener.upX.setValueAtTime(up[0], this.audioContext.currentTime);
-        this.listener.upY.setValueAtTime(up[1], this.audioContext.currentTime);
-        this.listener.upZ.setValueAtTime(up[2], this.audioContext.currentTime);
+        const now = this.audioContext.currentTime;
+        this.listener.positionX.setTargetAtTime(position[0], now, 0.015);
+        this.listener.positionY.setTargetAtTime(position[1], now, 0.015);
+        this.listener.positionZ.setTargetAtTime(position[2], now, 0.015);
+        this.listener.forwardX.setTargetAtTime(forward[0], now, 0.015);
+        this.listener.forwardY.setTargetAtTime(forward[1], now, 0.015);
+        this.listener.forwardZ.setTargetAtTime(forward[2], now, 0.015);
+        this.listener.upX.setTargetAtTime(up[0], now, 0.015);
+        this.listener.upY.setTargetAtTime(up[1], now, 0.015);
+        this.listener.upZ.setTargetAtTime(up[2], now, 0.015);
     }
 
     dispose() {

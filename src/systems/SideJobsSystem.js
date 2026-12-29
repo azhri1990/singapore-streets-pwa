@@ -193,7 +193,7 @@ export class SideJobsSystem {
             );
             marker.position.set(point.x, 0.2, point.z);
             marker.userData.sideJobMarker = true;
-            this.game.scene.add(marker);
+            this.game?.scene?.add(marker);
             this.marker = marker;
         } catch (e) { /* headless */ }
     }
@@ -201,7 +201,7 @@ export class SideJobsSystem {
     _removeMarker() {
         if (!this.marker) return;
         try {
-            this.game.scene.remove(this.marker);
+            this.game?.scene?.remove(this.marker);
             this.marker.geometry.dispose();
             this.marker.material.dispose();
         } catch (e) { /* ignore */ }

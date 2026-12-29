@@ -38,7 +38,7 @@ export class GoreSystem {
             if (this.bloodParticles.length >= this.maxParticles) break;
             const particle = this.createBloodParticle(position, direction, weaponType);
             this.bloodParticles.push(particle);
-            this.game.scene.add(particle.mesh);
+            this.game?.scene?.add(particle.mesh);
         }
         
         // Create blood decal on ground
@@ -100,7 +100,7 @@ export class GoreSystem {
             mesh.position.x += (Math.random() - 0.5) * 2;
             mesh.position.y += Math.random() * 2;
             mesh.position.z += (Math.random() - 0.5) * 2;
-            this.game.scene.add(mesh);
+            this.game?.scene?.add(mesh);
             
             const velocity = direction.clone().normalize();
             velocity.x += (Math.random() - 0.5) * 2;
@@ -122,7 +122,7 @@ export class GoreSystem {
     createBloodDecal(position, intensity) {
         if (this.bloodDecals.length >= this.maxDecals) {
             const old = this.bloodDecals.shift();
-            this.game.scene.remove(old);
+            this.game?.scene?.remove(old);
         }
         
         const size = 0.5 + intensity * 0.8;
@@ -140,7 +140,7 @@ export class GoreSystem {
         mesh.position.set(position.x, 0.01, position.z);
         mesh.rotation.x = -Math.PI / 2;
         mesh.rotation.z = Math.random() * Math.PI * 2;
-        this.game.scene.add(mesh);
+        this.game?.scene?.add(mesh);
         this.bloodDecals.push(mesh);
     }
 
@@ -163,7 +163,7 @@ export class GoreSystem {
         });
         const entry = new THREE.Mesh(entryGeo, entryMat);
         entry.position.copy(position);
-        this.game.scene.add(entry);
+        this.game?.scene?.add(entry);
         
         // Blood splatter
         this.createBloodSplatter(position, direction, 1.5 * intensity, 'gunshot');
@@ -183,7 +183,7 @@ export class GoreSystem {
             });
             const exit = new THREE.Mesh(exitGeo, exitMat);
             exit.position.copy(exitPos);
-            this.game.scene.add(exit);
+            this.game?.scene?.add(exit);
             
             this.createBloodSplatter(exitPos, direction, 2 * intensity, 'gunshot');
         }
@@ -218,7 +218,7 @@ export class GoreSystem {
             velocity.multiplyScalar(3 + Math.random() * 4);
             
             mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), velocity.clone().normalize());
-            this.game.scene.add(mesh);
+            this.game?.scene?.add(mesh);
             
             this.bloodParticles.push({
                 mesh,
@@ -288,7 +288,7 @@ export class GoreSystem {
             wound.position.x += (Math.random() - 0.5) * 0.2;
             wound.position.y += (Math.random() - 0.5) * 0.2;
             wound.position.z += (Math.random() - 0.5) * 0.2;
-            this.game.scene.add(wound);
+            this.game?.scene?.add(wound);
         }
     }
 
@@ -306,7 +306,7 @@ export class GoreSystem {
         const wound = new THREE.Mesh(woundGeo, woundMat);
         wound.position.copy(position);
         wound.rotation.z = Math.random() * Math.PI * 2;
-        this.game.scene.add(wound);
+        this.game?.scene?.add(wound);
         
         // Blood trickle
         this.createBloodTrickle(position);
@@ -326,7 +326,7 @@ export class GoreSystem {
 });
         const limb = new THREE.Mesh(limbGeo, limbMat);
         limb.position.copy(position);
-        this.game.scene.add(limb);
+        this.game?.scene?.add(limb);
         
         // Blood from severed end
         const bloodEndGeo = new THREE.CircleGeometry(0.08, 16);
@@ -342,7 +342,7 @@ export class GoreSystem {
         const bloodEnd = new THREE.Mesh(bloodEndGeo, bloodEndMat);
         bloodEnd.position.copy(position);
         bloodEnd.rotation.x = -Math.PI / 2;
-        this.game.scene.add(bloodEnd);
+        this.game?.scene?.add(bloodEnd);
         
         // Heavy blood splatter
         this.createBloodSplatter(position, new THREE.Vector3(0, 1, 0), 4, 'dismemberment');
@@ -359,7 +359,7 @@ export class GoreSystem {
 });
             const bone = new THREE.Mesh(boneGeo, boneMat);
             bone.position.copy(position);
-            this.game.scene.add(bone);
+            this.game?.scene?.add(bone);
         }
     }
 
@@ -377,7 +377,7 @@ export class GoreSystem {
         const trickle = new THREE.Mesh(trickleGeo, trickleMat);
         trickle.position.copy(position);
         trickle.position.y += 0.25;
-        this.game.scene.add(trickle);
+        this.game?.scene?.add(trickle);
     }
 
     // Create explosion gore
@@ -428,7 +428,7 @@ export class GoreSystem {
         const slash = new THREE.Mesh(slashGeo, slashMat);
         slash.position.copy(position);
         slash.lookAt(position.clone().add(direction));
-        this.game.scene.add(slash);
+        this.game?.scene?.add(slash);
     }
 
     // Create gunshot with Singapore context
@@ -448,7 +448,7 @@ export class GoreSystem {
         casing.position.copy(position);
         casing.position.y += 0.1;
         casing.rotation.x = Math.PI / 2;
-        this.game.scene.add(casing);
+        this.game?.scene?.add(casing);
     }
 
     getGoreIntensity() {
@@ -487,7 +487,7 @@ export class GoreSystem {
             }
             
             if (p.life <= 0) {
-                this.game.scene.remove(p.mesh);
+                this.game?.scene?.remove(p.mesh);
                 this.bloodParticles.splice(i, 1);
             }
         }
@@ -498,7 +498,7 @@ export class GoreSystem {
             if (decal.material) {
                 decal.material.opacity -= delta * 0.02;
                 if (decal.material.opacity <= 0) {
-                    this.game.scene.remove(decal);
+                    this.game?.scene?.remove(decal);
                     this.bloodDecals.splice(i, 1);
                 }
             }
@@ -508,10 +508,10 @@ export class GoreSystem {
     destroy() {
         // Clean up all gore
         for (const p of this.bloodParticles) {
-            this.game.scene.remove(p.mesh);
+            this.game?.scene?.remove(p.mesh);
         }
         for (const d of this.bloodDecals) {
-            this.game.scene.remove(d);
+            this.game?.scene?.remove(d);
         }
         this.bloodParticles = [];
         this.bloodDecals = [];
