@@ -134,6 +134,7 @@ test('quality presets: SA-mobile 30 lock, ultra desktop 60', () => {
   assert.equal(QualityManager.PRESETS.low.postProcessing, false, 'low stays direct');
   assert.equal(QualityManager.PRESETS.mid.postProcessing, true, 'v4.454: post chain enabled on mid (default tier)');
   assert.equal(QualityManager.PRESETS.high.shadowMapSize, 2048, 'v4.364: high-tier shadow map doubled');
+  assert.equal(QualityManager.PRESETS.mid.shadowMapSize, 512, 'v4.456: mid-tier shadow map halved to 512');
   assert.equal(QualityManager.PRESETS.high.pbr, true);
 });
 

@@ -356,7 +356,10 @@ export class RealisticGraphics {
         sun.position.set(100, 150, 100);
         sun.castShadow = true;
         const quality = this.game.qualityManager?.get() || {};
-        const shadowSize = Math.min(Math.max(quality.shadowMapSize || 2048, 1024), 2048);
+        // v4.456: honour the preset floor (512 on Mid) instead of forcing 1024 —
+        // a 512 map is the point of the Mid perf tuning, and Low still
+        // requests 1024 explicitly.
+        const shadowSize = Math.min(Math.max(quality.shadowMapSize || 2048, 512), 2048);
         sun.shadow.mapSize.width = shadowSize;
         sun.shadow.mapSize.height = shadowSize;
         sun.shadow.camera.near = 0.5;
@@ -724,7 +727,8 @@ export class RealisticGraphics {
     setupShadows() {
         const renderer = this.game.renderer;
         renderer.shadowMap.type = THREE.PCFShadowMap // v4.136: PCFSoft removed in r187;
-        const size = Math.min(Math.max(this.game.qualityManager?.get()?.shadowMapSize || 2048, 1024), 4096);
+        // v4.456: honour the preset floor (512 on Mid) instead of forcing 1024.
+        const size = Math.min(Math.max(this.game.qualityManager?.get()?.shadowMapSize || 2048, 512), 4096);
 
         // Increase shadow quality
         this.game?.scene?.traverse?.((obj) => {
@@ -738,6 +742,41 @@ export class RealisticGraphics {
         });
     }
 
+    // v4.456: Shadow caster culling beyond LOD distance.
+    // Meshes farther than lodDistance from the camera stop casting shadows
+    // (their original castShadow is snapshotted and restored when they come
+    // back in range). Returns true if any castShadow changed; the caller
+    // throttles the walk to 4 Hz and lets the 10 Hz shadow-map cadence in
+    // GraphicsUpgradeSystem apply the change (no per-change re-render).
+    cullShadowCasters(camera) {
+        if (!camera || !this.lodEnabled || !this.lodDistance) return false;
+        const scene = this.game?.scene;
+        if (!scene) return false;
+        const camPos = camera.position;
+        const lodSq = this.lodDistance * this.lodDistance;
+        let changed = false;
+        scene.traverse((obj) => {
+            if (!obj.isMesh) return;
+            if (!this._shadowCasterSnapshot.has(obj)) {
+                this._shadowCasterSnapshot.set(obj, obj.castShadow);
+            }
+            const original = this._shadowCasterSnapshot.get(obj);
+            // Use matrixWorld translation, not local position: meshes under
+            // transformed sector/group parents would otherwise be culled by
+            // their local coords (a building 20m away in world space could
+            // read as 300m away locally).
+            const mw = obj.matrixWorld;
+            const dx = mw.elements[12] - camPos.x;
+            const dz = mw.elements[14] - camPos.z;
+            const shouldCast = original && (dx * dx + dz * dz <= lodSq);
+            if (obj.castShadow !== shouldCast) {
+                obj.castShadow = shouldCast;
+                changed = true;
+            }
+        });
+        return changed;
+    }
+
     // LOD hook: distance-based LOD lives in optimizeStaticBuildings + preset
     // culling (ModelLODManager removed v4.133, zero consumers); here we only
     // record the configured LOD distance so the
@@ -748,10 +787,38 @@ export class RealisticGraphics {
         this.lodEnabled = true;
         this.lodDistance = quality.lodDistance || 100;
         this.lodObjects = [];
+        // v4.456: shadow-pass optimization state
+        this._shadowCasterSnapshot = new Map(); // mesh -> original castShadow
+        this._shadowAutoUpdateDone = false; // set after first shadow-map render
+        this._lastCullAt = 0; // v4.456: throttle the per-frame scene walk
     }
 
     // Update graphics settings
     update(delta, camera = null) {
+        // v4.456: Shadow-pass optimizations.
+        // 1. Shadow caster culling beyond LOD distance.
+        // 2. Static shadow caching: freeze shadow map (autoUpdate=false) after
+        //    the first render so static geometry isn't re-rendered every frame.
+        const renderer = this.game?.renderer;
+        if (renderer?.shadowMap?.enabled) {
+            if (camera && this.lodEnabled && this.lodDistance > 0) {
+                // Cull far casters at 4 Hz (see _lastCullAt); the shadow map
+                // itself re-renders on the 10 Hz cadence in
+                // GraphicsUpgradeSystem, so a per-frame traverse would cost
+                // more CPU than it saves on mobile GPUs.
+                const now = performance.now();
+                if (now - this._lastCullAt >= 250) {
+                    this._lastCullAt = now;
+                    this.cullShadowCasters(camera);
+                }
+            }
+            if (!this._shadowAutoUpdateDone) {
+                this._shadowAutoUpdateDone = true;
+            } else {
+                renderer.shadowMap.autoUpdate = false;
+            }
+        }
+
         // Update contact shadows light direction
         if (this._contactShadowsPass && this.sun) {
             const lightDir = (this._lightDir ||= new THREE.Vector3()) // v4.134 scratch (was alloc/step)

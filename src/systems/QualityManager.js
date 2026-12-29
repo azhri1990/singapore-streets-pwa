@@ -35,7 +35,7 @@ export class QualityManager {
     mid: {
       dpr: 1.5,
       shadows: true,
-      shadowMapSize: 1024,
+      shadowMapSize: 512, // v4.456: Mid tier shadow map 1024 -> 512 to cut shadow-pass cost (was 1024)
       antialias: true,
       pbr: true,
       particles: true,
