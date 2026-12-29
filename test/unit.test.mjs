@@ -132,9 +132,30 @@ test('quality presets: SA-mobile 30 lock, ultra desktop 60', () => {
   assert.equal(QualityManager.PRESETS.ultra.aniso, 16);
   assert.equal(QualityManager.PRESETS.ultra.postProcessing, true, 'v4.364: post chain enabled on ultra');
   assert.equal(QualityManager.PRESETS.low.postProcessing, false, 'low stays direct');
-  assert.equal(QualityManager.PRESETS.mid.postProcessing, false, 'mid stays direct');
+  assert.equal(QualityManager.PRESETS.mid.postProcessing, true, 'v4.454: post chain enabled on mid (default tier)');
   assert.equal(QualityManager.PRESETS.high.shadowMapSize, 2048, 'v4.364: high-tier shadow map doubled');
   assert.equal(QualityManager.PRESETS.high.pbr, true);
+});
+
+test('cinematic post-processing gating: composer only when postProcessing/ssao on (v4.454)', () => {
+  // Low stays direct render (no composer); Mid/High/Ultra light up the chain
+  // (bloom + contact shadows + half-res GTAO/SSAO + OutputPass).
+  assert.equal(QualityManager.PRESETS.low.postProcessing, false, 'low: no post chain');
+  assert.equal(QualityManager.PRESETS.low.ssao, false, 'low: no ssao');
+  assert.equal(QualityManager.PRESETS.mid.postProcessing, true, 'mid: post chain on (default tier)');
+  assert.equal(QualityManager.PRESETS.mid.ssao, false, 'mid: no ssao');
+  assert.equal(QualityManager.PRESETS.high.postProcessing, true, 'high: post chain on');
+  assert.equal(QualityManager.PRESETS.ultra.postProcessing, true, 'ultra: post chain on');
+  // The gating condition in the RealisticGraphics constructor: composer is
+  // built only when a preset enables postProcessing or ssao.
+  const rgSrc = readFileSync(new URL('../src/systems/RealisticGraphics.js', import.meta.url), 'utf8');
+  assert.ok(rgSrc.includes('if (qp.postProcessing || qp.ssao)'), 'composer gated behind postProcessing || ssao');
+  assert.ok(rgSrc.includes('this.composer = null;'), 'composer explicitly nulled when gating is off');
+  // OutputPass must be the final pass of the chain (tone map + sRGB).
+  assert.ok(rgSrc.indexOf('this.outputPass = new OutputPass();') >
+            rgSrc.indexOf('this.composer.addPass(this.renderPass)'), 'OutputPass added after RenderPass');
+  assert.ok(rgSrc.lastIndexOf('this.composer.addPass(this.outputPass)') >
+            rgSrc.lastIndexOf('this.composer.addPass(this._contactShadowsPass)'), 'OutputPass is the last pass');
 });
 
 test('res governor: target-relative steps at 60 and 30', () => {

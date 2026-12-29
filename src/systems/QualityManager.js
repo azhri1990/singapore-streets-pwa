@@ -39,7 +39,13 @@ export class QualityManager {
       antialias: true,
       pbr: true,
       particles: true,
-      postProcessing: false,
+      // v4.454: cinematic post-processing on Mid (the default auto-detected
+      // tier for most phones) — bloom + contact shadows + half-res GTAO give
+      // a visible console-grade quality jump to the majority of players.
+      // All passes are try/catch-wrapped and degrade gracefully; users who
+      // need max perf can drop to Low. SSR stays off on mobile (see
+      // RealisticGraphics.setupPostProcessing line ~461).
+      postProcessing: true,
       ssao: false,
       fog: true,
       fpsCap: 30,
