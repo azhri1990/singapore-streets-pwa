@@ -20,6 +20,7 @@ import { ConsequenceSystem } from '../src/systems/ConsequenceSystem.js';
 import { dateKeyFor, pickDailyChallenges, DailyChallengesSystem } from '../src/systems/DailyChallengesSystem.js';
 import { SingaporeGangs, GangTerritories, GangBehaviors, GangGraffiti, GangHangouts, getGangInfo, getGangByTerritory, getGangBehavior, getGangGraffiti, getGangHangouts, getAllGangs, getGangsByEthnicity } from '../src/systems/SingaporeGangs.js';
 import { GangAISystem } from '../src/systems/GangAISystem.js';
+import { SingaporeAuthoritiesSystem } from '../src/systems/SingaporeAuthoritiesSystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -6550,4 +6551,36 @@ test('GangAISystem: registerGang + getWeaponDamage (v4.462)', () => {
 
   const m = { gangId: 'triad', position: { distanceTo: () => 5 }, health: 100 };
   assert.equal(g.findEnemy(m), null);
+});
+
+test('SingaporeAuthorities: traffic/env fines + CCTV (v4.463)', () => {
+  const s = new SingaporeAuthoritiesSystem({});
+  // traffic fines
+  assert.equal(s.getTrafficFine('speeding'), 200);
+  assert.equal(s.getTrafficFine('red-light'), 400);
+  assert.equal(s.getTrafficFine('illegal-parking'), 100);
+  assert.equal(s.getTrafficFine('erp-evasion'), 500);
+  assert.equal(s.getTrafficFine('seatbelt'), 120);
+  assert.equal(s.getTrafficFine('phone-driving'), 1000);
+  assert.equal(s.getTrafficFine('unknown'), 200); // default
+  // env fines
+  assert.equal(s.getEnvironmentFine('littering'), 1000);
+  assert.equal(s.getEnvironmentFine('smoking'), 1000);
+  assert.equal(s.getEnvironmentFine('spitting'), 1000);
+  assert.equal(s.getEnvironmentFine('graffiti'), 2000);
+  assert.equal(s.getEnvironmentFine('illegal-dumping'), 5000);
+  assert.equal(s.getEnvironmentFine('unknown'), 500); // default
+
+  // CCTV: none -> null
+  assert.equal(s.isUnderCCTV({ distanceTo: () => 10 }), null);
+  // add a camera manually
+  s.cctvCameras = [{ active: true, position: { x:0,y:0,z:0 }, coverage: 50 }];
+  // position within coverage
+  const near = { distanceTo: (p) => 10 };
+  assert.ok(s.isUnderCCTV(near) !== null);
+  const far = { distanceTo: (p) => 100 };
+  assert.equal(s.isUnderCCTV(far), null);
+  // inactive camera ignored
+  s.cctvCameras = [{ active: false, position: { x:0,y:0,z:0 }, coverage: 50 }];
+  assert.equal(s.isUnderCCTV(near), null);
 });
