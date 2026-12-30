@@ -21,6 +21,7 @@ import { dateKeyFor, pickDailyChallenges, DailyChallengesSystem } from '../src/s
 import { SingaporeGangs, GangTerritories, GangBehaviors, GangGraffiti, GangHangouts, getGangInfo, getGangByTerritory, getGangBehavior, getGangGraffiti, getGangHangouts, getAllGangs, getGangsByEthnicity } from '../src/systems/SingaporeGangs.js';
 import { GangAISystem } from '../src/systems/GangAISystem.js';
 import { SingaporeAuthoritiesSystem } from '../src/systems/SingaporeAuthoritiesSystem.js';
+import { SingaporeCrimesSystem } from '../src/systems/SingaporeCrimesSystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -6583,4 +6584,36 @@ test('SingaporeAuthorities: traffic/env fines + CCTV (v4.463)', () => {
   // inactive camera ignored
   s.cctvCameras = [{ active: false, position: { x:0,y:0,z:0 }, coverage: 50 }];
   assert.equal(s.isUnderCCTV(near), null);
+});
+
+test('SingaporeCrimes: crimeTypes + commitCrime (v4.464)', () => {
+  const g = { singaporeRealism: null, showNotification() {}, aiTrafficSystem: null };
+  const sys = new SingaporeCrimesSystem(g);
+  const types = Object.keys(sys.crimeTypes);
+  assert.equal(types.length, 10);
+  // each has fine/heat/reportChance
+  for (const t of types) {
+    const d = sys.crimeTypes[t];
+    assert.ok(typeof d.fine === 'number' && d.fine > 0);
+    assert.ok(typeof d.heat === 'number' && d.heat >= 1);
+    assert.ok(typeof d.reportChance === 'number' && d.reportChance >= 0 && d.reportChance <= 1);
+  }
+  // unknown -> null
+  const pos = { clone: () => ({ x: 1, y: 2, z: 3 }) };
+  assert.equal(sys.commitCrime('nope', pos, 'p'), null);
+
+  // known crime returns crime object
+  const origRandom = Math.random;
+  Math.random = () => 0.99; // above reportChance -> not reported
+  try {
+    const crime = sys.commitCrime('theft-bicycle', pos, 'thief1');
+    assert.ok(crime);
+    assert.equal(crime.type, 'theft-bicycle');
+    assert.equal(crime.perpetrator, 'thief1');
+    assert.equal(crime.heat, 1);
+    assert.equal(crime.reported, false);
+    assert.equal(sys.activeCrimes.length, 1);
+  } finally {
+    Math.random = origRandom;
+  }
 });
