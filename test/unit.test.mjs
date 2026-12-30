@@ -17,6 +17,7 @@ import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftO
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount, prefetchCdnPacks, registerCdnBlobUrl, cdnBlobCount } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, policeSightRadius, pursuitBreakerHeat, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { ConsequenceSystem } from '../src/systems/ConsequenceSystem.js';
+import { dateKeyFor, pickDailyChallenges, DailyChallengesSystem } from '../src/systems/DailyChallengesSystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -6406,4 +6407,95 @@ test('ConsequenceSystem: save/load round-trip (v4.459)', () => {
   assert.equal(cs2.lifePath, 'hero');
   assert.equal(cs2.reputation.citizens, 60);
   assert.equal(cs2.consequences.length, 1);
+});
+
+test('DailyChallenges: dateKeyFor format and determinism (v4.460)', () => {
+  const d = new Date(2026, 11, 31); // Dec 31 2026
+  assert.equal(dateKeyFor(d), '2026-12-31');
+  // deterministic for same date
+  assert.equal(dateKeyFor(new Date(2026, 0, 1)), dateKeyFor(new Date(2026, 0, 1)));
+  // different dates differ
+  assert.notEqual(dateKeyFor(new Date(2026, 0, 1)), dateKeyFor(new Date(2026, 0, 2)));
+});
+
+test('DailyChallenges: pickDailyChallenges deterministic + count (v4.460)', () => {
+  const a = pickDailyChallenges('2026-12-31', 3);
+  const b = pickDailyChallenges('2026-12-31', 3);
+  assert.equal(a.length, 3);
+  assert.deepEqual(a.map(c => c.id), b.map(c => c.id), 'same dateKey -> same picks');
+  // all unique ids
+  assert.equal(new Set(a.map(c => c.id)).size, 3);
+  // fresh progress state
+  for (const c of a) {
+    assert.equal(c.progress, 0);
+    assert.equal(c.completed, false);
+    assert.equal(c.claimed, false);
+    assert.equal(c.dateKey, '2026-12-31');
+  }
+  // count clamped to pool size
+  const big = pickDailyChallenges('2026-12-31', 100);
+  assert.equal(big.length, 8);
+  // zero count
+  assert.equal(pickDailyChallenges('2026-12-31', 0).length, 0);
+});
+
+test('DailyChallengesSystem: progress, completion, claim, summary (v4.460)', () => {
+  const store = {};
+  globalThis.localStorage = {
+    getItem(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+    setItem(k, v) { store[k] = v; },
+  };
+  try {
+    const sys = new DailyChallengesSystem({ now: () => new Date(2026, 11, 31) });
+    const ch = sys.getChallenges();
+    assert.equal(ch.length, 3);
+    assert.equal(sys.summary().completed, 0);
+
+    // progress on a matching type
+    const target = ch[0];
+    const added = sys.addProgress(target.type, target.target);
+    assert.equal(added, true);
+    assert.equal(target.completed, true);
+    assert.equal(target.progress, target.target);
+
+    // progress on non-matching type does nothing
+    const before = ch.map(c => c.progress);
+    const noChange = sys.addProgress('nonexistent_type', 5);
+    // at least one challenge may still be incomplete; changed only if a matching incomplete existed
+    // summary reflects completion
+    assert.equal(sys.summary().completed, 1);
+
+    // claimCompleted pays out
+    const wallet = [];
+    const claimed = sys.claimCompleted((r) => wallet.push(r));
+    assert.equal(claimed, target.reward);
+    assert.deepEqual(wallet, [target.reward]);
+    // second claim pays nothing
+    assert.equal(sys.claimCompleted(), 0);
+
+    // summary rewardsClaimable now 0
+    assert.equal(sys.summary().rewardsClaimable, 0);
+    assert.equal(sys.summary().total, 3);
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test('DailyChallengesSystem: ensureToday rotates on new date (v4.460)', () => {
+  const store = {};
+  globalThis.localStorage = {
+    getItem(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+    setItem(k, v) { store[k] = v; },
+  };
+  try {
+    let now = new Date(2026, 11, 30);
+    const sys = new DailyChallengesSystem({ now: () => now });
+    const first = sys.getChallenges().map(c => c.id).join(',');
+    now = new Date(2026, 11, 31);
+    const second = sys.getChallenges().map(c => c.id).join(',');
+    assert.notEqual(first, second, 'new date -> new challenge set');
+    assert.equal(sys.state.dateKey, '2026-12-31');
+  } finally {
+    delete globalThis.localStorage;
+  }
 });

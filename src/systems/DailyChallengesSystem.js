@@ -37,7 +37,8 @@ export function pickDailyChallenges(dateKey = dateKeyFor(), count = 3) {
     const base = hashStr(dateKey);
     const pool = POOL.slice();
     const picked = [];
-    for (let i = 0; i < Math.min(count, pool.length); i++) {
+    const total = Math.min(count, pool.length);
+    for (let i = 0; i < total; i++) {
         const idx = Math.floor(seededRand(base + i * 1013) * pool.length);
         picked.push({ ...pool.splice(idx, 1)[0] });
     }
