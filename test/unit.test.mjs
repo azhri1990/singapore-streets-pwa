@@ -19,6 +19,7 @@ import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, poli
 import { ConsequenceSystem } from '../src/systems/ConsequenceSystem.js';
 import { dateKeyFor, pickDailyChallenges, DailyChallengesSystem } from '../src/systems/DailyChallengesSystem.js';
 import { SingaporeGangs, GangTerritories, GangBehaviors, GangGraffiti, GangHangouts, getGangInfo, getGangByTerritory, getGangBehavior, getGangGraffiti, getGangHangouts, getAllGangs, getGangsByEthnicity } from '../src/systems/SingaporeGangs.js';
+import { GangAISystem } from '../src/systems/GangAISystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -6527,4 +6528,26 @@ test('SingaporeGangs: helpers return data or null/[] (v4.461)', () => {
   // territory lookup returns array
   const t = getGangByTerritory('geylang');
   assert.ok(Array.isArray(t));
+});
+
+test('GangAISystem: registerGang + getWeaponDamage (v4.462)', () => {
+  const g = new GangAISystem({});
+  g.registerGang('triad', { name: 'Triad', color: 0xff0000, territory: { center: { x:0,y:0,z:0, clone(){return this;}, distanceTo(){return 0;} }, radius: 10 }, aggression: 0.9 });
+  assert.ok(g.gangs.triad);
+  assert.equal(g.gangs.triad.name, 'Triad');
+  assert.equal(g.gangs.triad.aggression, 0.9);
+  assert.equal(g.gangs.triad.reputation, 50);
+  assert.equal(g.gangs.triad.wealth, 1000);
+  g.registerGang('default', { name: 'Default', color: 0, territory: null });
+  assert.equal(g.gangs.default.aggression, 0.5);
+
+  assert.equal(g.getWeaponDamage('fists'), 5);
+  assert.equal(g.getWeaponDamage('bat'), 15);
+  assert.equal(g.getWeaponDamage('knife'), 20);
+  assert.equal(g.getWeaponDamage('parang'), 30);
+  assert.equal(g.getWeaponDamage('pistol'), 40);
+  assert.equal(g.getWeaponDamage('unknown'), 5);
+
+  const m = { gangId: 'triad', position: { distanceTo: () => 5 }, health: 100 };
+  assert.equal(g.findEnemy(m), null);
 });
