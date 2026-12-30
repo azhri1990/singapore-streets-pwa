@@ -3,6 +3,8 @@
  * Play music from Spotify in-game
  */
 
+import { SPOTIFY_CONFIG } from './spotifyConfig.js';
+
 export class SpotifyIntegration {
     constructor(game) {
         this.game = game;
@@ -12,6 +14,7 @@ export class SpotifyIntegration {
         this.isPlaying = false;
         this.currentTrack = null;
         this.playlists = [];
+        this._enabled = false; // v4.458: settings-gated opt-in (off by default)
         
         this.setupUI();
         // v4.357 lazy SDK: removed boot-time loadSpotifySDK() - no external
@@ -119,6 +122,10 @@ export class SpotifyIntegration {
             this.currentTrack = state.track_window.current_track;
             this.isPlaying = !state.paused;
             this.updatePlayerUI();
+            // v4.458: duck the game music bus while Spotify foreground
+            // playback is active so streaming stays audible.
+            const duck = !state.paused && !!state.track_window?.current_track;
+            if (this.game?.audioManager?.setMusicDuck) this.game.audioManager.setMusicDuck(duck);
         });
         
         // Connect
@@ -150,12 +157,29 @@ export class SpotifyIntegration {
     }
     
     connect() {
-        // OAuth flow (simplified - would need proper OAuth in production)
-        const clientId = 'your_spotify_client_id';
-        const redirectUri = window.location.origin;
+        const { clientId, redirectUri, configured } = SPOTIFY_CONFIG;
+        if (!configured) {
+            this.showNotConfigured();
+            return;
+        }
         const scopes = 'streaming user-read-email user-read-private user-modify-playback-state';
         
-        window.location.href = `https://accounts.spotify.com/authorize?client_id=${clientId}&response_type=token&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scopes)}`;
+        window.location.href = `https://accounts.spotify.com/authorize?client_id=${encodeURIComponent(clientId)}&response_type=token&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scopes)}`;
+    }
+    
+    showNotConfigured() {
+        this.ui.style.display = 'block';
+        this.ui.innerHTML = `
+            <div style="text-align: center;">
+                <div style="font-size: 24px; margin-bottom: 10px;">🎵</div>
+                <div style="font-weight: 800; margin-bottom: 10px; color: #eef4fb;">Spotify Not Configured</div>
+                <div style="margin-bottom: 16px; color: #9fb2c8;">
+                    Build this APK with a Spotify Client ID and redirect URI
+                    (SPOTIFY_CLIENT_ID / SPOTIFY_REDIRECT_URI build args) to enable
+                    in-game Spotify playback.
+                </div>
+            </div>
+        `;
     }
     
     showPlayerUI() {
@@ -207,7 +231,45 @@ export class SpotifyIntegration {
         }
     }
     
+    // v4.458: settings-gated opt-in. When disabled, tear down any active
+    // player and refuse panel toggles; when enabled, resume if the SDK +
+    // token are already available.
+    setEnabled(enabled) {
+        this._enabled = !!enabled;
+        if (!this._enabled) {
+            if (this.player) {
+                try { this.player.disconnect(); } catch (e) { /* ignore */ }
+                this.player = null;
+                this.deviceId = null;
+                this.accessToken = null;
+            }
+            if (this.game?.audioManager?.setMusicDuck) this.game.audioManager.setMusicDuck(false);
+            if (this.ui) this.ui.style.display = 'none';
+            this._sdkInitialized = false;
+            this._sdkLoading = false;
+            return;
+        }
+        if (this._sdkInitialized && this.accessToken && !this.player) this.initializePlayer();
+    }
+
+    showDisabled() {
+        this.ui.style.display = 'block';
+        this.ui.innerHTML = `
+            <div style="text-align: center;">
+                <div style="font-size: 24px; margin-bottom: 10px;">🎵</div>
+                <div style="font-weight: 800; margin-bottom: 10px; color: #eef4fb;">Spotify Connect Off</div>
+                <div style="margin-bottom: 16px; color: #9fb2c8;">
+                    Enable Spotify Connect in Settings &gt; Sound to play Spotify in-game.
+                </div>
+            </div>
+        `;
+    }
+
     toggleUI() {
+        if (!this._enabled) {
+            this.showDisabled();
+            return;
+        }
         this.ui.style.display = this.ui.style.display === 'none' ? 'block' : 'none';
     }
     

@@ -17,6 +17,7 @@ import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftO
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount, prefetchCdnPacks, registerCdnBlobUrl, cdnBlobCount } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, policeSightRadius, pursuitBreakerHeat, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
+import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
 import { RealisticGraphics, createComposerRenderTarget } from '../src/systems/RealisticGraphics.js';
@@ -298,11 +299,25 @@ test('shadow snap: whole-texel quantization (v4.364)', () => {
 });
 
 test('sanitizeSound: volumes clamped 0..1 with per-field defaults', () => {
-  assert.deepEqual(sanitizeSound(null), { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false });
+  assert.deepEqual(sanitizeSound(null), { master: 0.8, music: 0.7, sfx: 0.8, voice: 0.9, speakerTest: false, spotify: false });
   assert.equal(sanitizeSound({ master: 2 }).master, 1);
   assert.equal(sanitizeSound({ music: -1 }).music, 0);
   assert.equal(sanitizeSound({ sfx: 'loud' }).sfx, 0.8);
   assert.equal(sanitizeSound({ speakerTest: true }).speakerTest, true);
+  // v4.458: Spotify Connect opt-in — strictly boolean, off by default
+  assert.equal(sanitizeSound({ spotify: true }).spotify, true);
+  assert.equal(sanitizeSound({ spotify: false }).spotify, false);
+  assert.equal(sanitizeSound({ spotify: 1 }).spotify, false); // non-boolean rejected
+  assert.equal(sanitizeSound({ spotify: 'yes' }).spotify, false);
+});
+
+test('spotifyConfig: safe default — no credentials => not configured (v4.458)', () => {
+  // In the bare node test env there is no window.__SPOTIFY_CONFIG__ and no
+  // VITE_SPOTIFY_CLIENT_ID, so the integration must refuse to run OAuth
+  // rather than bounce to a placeholder client_id.
+  assert.equal(SPOTIFY_CONFIG.clientId, '');
+  assert.equal(SPOTIFY_CONFIG.redirectUri, '');
+  assert.equal(SPOTIFY_CONFIG.configured, false);
 });
 
 test('simAlpha: fraction of next 30Hz step accumulated, clamped 0..1', () => {

@@ -38,5 +38,8 @@ export function sanitizeSound(raw) {
         sfx: vol(o.sfx, 0.8),
         voice: vol(o.voice, 0.9),
         speakerTest: o.speakerTest === true,
+        // v4.458: Spotify Web Playback SDK opt-in (settings-gated, off by
+        // default). Requires Spotify app + Premium account on device.
+        spotify: o.spotify === true,
     };
 }

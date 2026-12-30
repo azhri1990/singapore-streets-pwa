@@ -42,6 +42,26 @@ echo "==> [2/7] Staging APK assets from dist/"
 rm -rf "$BUILD"
 mkdir -p "$BUILD/assets" "$BUILD/classes" "$BUILD/dex"
 cp -r "$ROOT/dist/"* "$BUILD/assets/"
+# v4.458: inject Spotify OAuth build config (window.__SPOTIFY_CONFIG__)
+# from SPOTIFY_CLIENT_ID / SPOTIFY_REDIRECT_URI env (may be empty ->
+# integration stays disabled and shows a clear "not configured" state).
+python3 - "$BUILD/assets" <<'PY'
+import os, sys
+assets = sys.argv[1]
+client_id = os.environ.get('SPOTIFY_CLIENT_ID', '')
+redirect_uri = os.environ.get('SPOTIFY_REDIRECT_URI', '')
+def js_str(s):
+    return s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n').replace('\r', '\\r')
+with open(os.path.join(assets, 'spotify-config.js'), 'w') as f:
+    f.write('window.__SPOTIFY_CONFIG__ = { clientId: "%s", redirectUri: "%s" };\n' % (js_str(client_id), js_str(redirect_uri)))
+p = os.path.join(assets, 'index.html')
+s = open(p).read()
+tag = '<script src="./spotify-config.js"></script>'
+if tag not in s:
+    s = s.replace('<script type="module"', tag + '\n  <script type="module"', 1)
+    open(p, 'w').write(s)
+print('spotify-config injected:', tag in open(p).read(), '| clientId set:', bool(client_id))
+PY
 if [ "$CDN_SPLIT" = "1" ]; then
   # Gate 4: strip Split B from staged assets; generate the CDN manifest the
   # prefetcher will fetch (version-label from public/version.json).
@@ -73,7 +93,7 @@ aapt2 link -o "$BUILD/base.apk" -I "$ANDROID_JAR" \
   --manifest "$SCRIPT_DIR/AndroidManifest.xml" \
   -A "$BUILD/assets" \
   --min-sdk-version 24 --target-sdk-version 36 \
-  --version-code 757 --version-name "4.457" \
+  --version-code 758 --version-name "4.458" \
   --auto-add-overlay "$BUILD/res.zip"
 
 echo "==> [4/7] Compiling Java wrapper"
@@ -123,7 +143,7 @@ if [ "$AAB" = "1" ]; then
     --manifest "$SCRIPT_DIR/AndroidManifest.xml" \
     -A "$BUILD/assets" -R "$BUILD/res.zip" --auto-add-overlay \
     --min-sdk-version 24 --target-sdk-version 36 \
-    --version-code 757 --version-name "4.457"
+    --version-code 758 --version-name "4.458"
   python3 - "$BUILD/proto/base.zip" "$BUILD/base-module.zip" "$BUILD/classes.dex" <<'PY'
 import sys, zipfile
 src, dst, dex = sys.argv[1], sys.argv[2], sys.argv[3]

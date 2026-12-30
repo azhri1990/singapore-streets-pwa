@@ -302,10 +302,23 @@ export class AudioManager {
 
     setMusicVolume(v) {
         this.volumes.music = this._clampVol(v);
+        this._applyMusicGain();
+    }
+
+    // v4.458: duck the game music bus while Spotify foreground playback is
+    // active so streaming stays audible; restores the last user volume on
+    // unduck. No-op when the audio graph is unavailable.
+    setMusicDuck(ducked) {
+        this._musicDucked = !!ducked;
+        this._applyMusicGain();
+    }
+
+    _applyMusicGain() {
+        if (!this.musicGain || !this.audioContext) return;
+        const base = this.volumes?.music ?? 0.7;
+        const target = this._musicDucked ? base * 0.25 : base;
         try {
-            if (this.musicGain && this.audioContext) {
-                this.musicGain.gain.setTargetAtTime(this.volumes.music, this.audioContext.currentTime, 0.03);
-            }
+            this.musicGain.gain.setTargetAtTime(target, this.audioContext.currentTime, 0.03);
         } catch (e) { /* ignore */ }
     }
 

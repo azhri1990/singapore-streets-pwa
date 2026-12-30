@@ -95,6 +95,7 @@ export class SettingsOverlay {
             this.game.audioManager.setVoiceVolume(s.voice);
         }
         if (s.speakerTest) { s.speakerTest = false; this.runSpeakerTest(); } // v4.90: one-shot (was replaying on every save)
+        if (this.game.spotify && this.game.spotify.setEnabled) this.game.spotify.setEnabled(!!s.spotify); // v4.458: gate Spotify Connect on the sound-tab opt-in
     }
 
     applyControls() {
@@ -262,7 +263,14 @@ export class SettingsOverlay {
                         <label style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; font-weight: 700; color: #eef4fb;">Voice Volume <span id="snd-voice-value" style="color: #8fd0ff; font-variant-numeric: tabular-nums;">${Math.round(s.voice * 100)}%</span></label>
                         <input type="range" id="snd-voice" min="0" max="1" step="0.05" value="${s.voice}" style="width: 100%;">
                     </div>
-                    <div style="grid-column: 1/-1;">
+                    <div style="grid-column: 1/-1; padding: 14px; background: rgba(29,185,84,.10); border: 1px solid rgba(29,185,84,.30); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.05);">
+                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; color: #eef4fb;">
+                            <input type="checkbox" id="snd-spotify" ${s.spotify ? 'checked' : ''} style="width: 20px; height: 20px; accent-color: #1DB954;">
+                            <span>Spotify Connect</span>
+                        </label>
+                        <p style="color: #9fb2c8; font-size: 12px; margin: 6px 0 0;">Play Spotify in-game (requires Spotify app + Premium). Ducks game music while playing.</p>
+                    </div>
+                    <div style="grid-column: 1/-1; padding: 14px; background: rgba(10,18,28,.78); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.05);">
                         <h3 style="color: #f2c94c; margin: 16px 0 8px; font-size: 15px; letter-spacing: .04em;">Speaker Test</h3>
                         <p style="color: #9fb2c8; margin-bottom: 12px; font-size: 13px; line-height: 1.5;">Test stereo output. Each tone plays for 0.5s.</p>
                         <div style="display: flex; gap: 12px; flex-wrap: wrap;">
@@ -581,6 +589,17 @@ export class SettingsOverlay {
         this.container.querySelector('#snd-test-left').addEventListener('click', () => this.playTestTone(-1)); // v4.186
         this.container.querySelector('#snd-test-right').addEventListener('click', () => this.playTestTone(1)); // v4.186
         this.container.querySelector('#snd-test-both').addEventListener('click', () => this.playTestTone(0)); // v4.186
+
+        // v4.458: Spotify Connect opt-in toggle (settings-gated). save()
+        // -> applyAll -> applySound calls spotify.setEnabled, so the
+        // integration loads/disconnects in line with the checkbox.
+        const spotifyEl = this.container.querySelector('#snd-spotify');
+        if (spotifyEl) {
+            spotifyEl.addEventListener('change', () => {
+                s.spotify = spotifyEl.checked;
+                this.save();
+            });
+        }
     }
 
     playTestTone(pan) {
