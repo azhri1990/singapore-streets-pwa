@@ -16,6 +16,7 @@ import { QualityManager, parseBrightness } from '../src/systems/QualityManager.j
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor, snapToShadowTexel } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount, prefetchCdnPacks, registerCdnBlobUrl, cdnBlobCount } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, policeSightRadius, pursuitBreakerHeat, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
+import { ConsequenceSystem } from '../src/systems/ConsequenceSystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -6296,4 +6297,113 @@ test('shop _cylGeo geometry cache shares by dimensions (v4.403)', () => {
   assert.equal(a, b, 'same dims -> same geometry instance');
   assert.notEqual(a, c, 'different dims -> different geometry');
   assert.ok(ex._cylGeoCache.size >= 2);
+});
+
+test('ConsequenceSystem: calculateEffects covers all choice types (v4.459)', () => {
+  const cs = Object.create(ConsequenceSystem.prototype);
+  cs.reputation = { police: 0, gangs: {}, citizens: 50, government: 0, employers: 50 };
+  cs.karma = 0;
+  cs.lifePath = 'normal';
+  cs.game = { player: { money: 0 }, showNotification() {} };
+
+  const crime = cs.calculateEffects({ type: 'crime', severity: 3 }, {});
+  assert.equal(crime.reputation.police, -10);
+  assert.equal(crime.wanted, 3);
+  assert.equal(crime.karma, -10);
+
+  const help = cs.calculateEffects({ type: 'help_citizen' }, {});
+  assert.equal(help.reputation.citizens, 10);
+  assert.equal(help.karma, 10);
+
+  const bribe = cs.calculateEffects({ type: 'bribe', amount: 500 }, {});
+  assert.equal(bribe.money, -500);
+  assert.equal(bribe.karma, -5);
+
+  const report = cs.calculateEffects({ type: 'report_crime' }, {});
+  assert.equal(report.reputation.police, 10);
+  assert.equal(report.karma, 10);
+
+  const join = cs.calculateEffects({ type: 'join_gang', gang: 'triad' }, {});
+  assert.equal(join.reputation.gangs.triad, 50);
+  assert.equal(join.reputation.police, -20);
+  assert.equal(join.karma, -20);
+
+  const leave = cs.calculateEffects({ type: 'leave_gang', gang: 'triad' }, {});
+  assert.equal(leave.reputation.gangs.triad, -50);
+  assert.equal(leave.karma, 10);
+
+  const work = cs.calculateEffects({ type: 'work_hard', pay: 200 }, {});
+  assert.equal(work.reputation.employers, 10);
+  assert.equal(work.money, 200);
+  assert.equal(work.karma, 5);
+
+  const cheat = cs.calculateEffects({ type: 'cheat', gain: 1000 }, {});
+  assert.equal(cheat.reputation.employers, -20);
+  assert.equal(cheat.money, 1000);
+  assert.equal(cheat.karma, -15);
+
+  // unknown type yields empty-ish effects (no karma change)
+  const unknown = cs.calculateEffects({ type: 'nope' }, {});
+  assert.equal(unknown.karma, 0);
+});
+
+test('ConsequenceSystem: checkLifePath transitions (v4.459)', () => {
+  const cs = Object.create(ConsequenceSystem.prototype);
+  cs.reputation = { police: 0, gangs: {}, citizens: 50, government: 0, employers: 50 };
+  cs.karma = 0;
+  cs.lifePath = 'normal';
+  cs.game = { player: { money: 0 }, showNotification() {} };
+
+  cs.karma = -150;
+  cs.checkLifePath();
+  assert.equal(cs.lifePath, 'criminal');
+
+  cs.karma = 150;
+  cs.checkLifePath();
+  assert.equal(cs.lifePath, 'hero');
+
+  cs.karma = 0;
+  cs.reputation.police = -60;
+  cs.checkLifePath();
+  assert.equal(cs.lifePath, 'wanted');
+
+  cs.reputation.police = 0;
+  cs.game.player.money = 2000000;
+  cs.checkLifePath();
+  assert.equal(cs.lifePath, 'rich');
+
+  cs.game.player.money = -10;
+  cs.reputation.citizens = 10;
+  cs.checkLifePath();
+  assert.equal(cs.lifePath, 'homeless');
+
+  cs.game.player.money = 0;
+  cs.reputation.citizens = 50;
+  cs.karma = 0;
+  cs.reputation.police = 0;
+  cs.checkLifePath();
+  assert.equal(cs.lifePath, 'normal');
+});
+
+test('ConsequenceSystem: save/load round-trip (v4.459)', () => {
+  const cs = Object.create(ConsequenceSystem.prototype);
+  cs.reputation = { police: 5, gangs: { triad: 10 }, citizens: 60, government: 2, employers: 55 };
+  cs.karma = 42;
+  cs.lifePath = 'hero';
+  cs.consequences = [{ id: '1', choice: { type: 'help_citizen' }, context: {}, timestamp: 1, effects: {} }];
+  const saved = cs.save();
+  assert.equal(saved.karma, 42);
+  assert.equal(saved.lifePath, 'hero');
+  assert.equal(saved.consequences.length, 1);
+
+  const cs2 = Object.create(ConsequenceSystem.prototype);
+  cs2.reputation = { police: 0, gangs: {}, citizens: 50, government: 0, employers: 50 };
+  cs2.karma = 0;
+  cs2.lifePath = 'normal';
+  cs2.consequences = [];
+  cs2.load(saved);
+  assert.equal(cs2.karma, 42);
+  assert.equal(cs2.lifePath, 'hero');
+  assert.equal(cs2.reputation.citizens, 60);
+  assert.equal(cs2.consequences.length, 1);
 });
