@@ -24,6 +24,15 @@ export function sanitizeGraphics(raw) {
     };
 }
 
+// v4.458: Spotify foreground ducking — game music drops to 25% while
+// Spotify playback is active and returns to the user's base volume after.
+export const SPOTIFY_DUCK_RATIO = 0.25;
+
+export function duckedMusicVolume(base, ducked) {
+    const b = Number.isFinite(base) ? Math.min(1, Math.max(0, base)) : 0.7;
+    return ducked ? b * SPOTIFY_DUCK_RATIO : b;
+}
+
 // v4.23: same pure-sanitize pattern for persisted sound settings
 // (all volumes clamped 0..1, per-field fallback — gta7 options.sanitize).
 export function sanitizeSound(raw) {

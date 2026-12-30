@@ -237,19 +237,19 @@ export class SpotifyIntegration {
     setEnabled(enabled) {
         this._enabled = !!enabled;
         if (!this._enabled) {
+            // Keep the SDK handle + OAuth token: re-enabling should resume the
+            // session without a second OAuth round-trip (v4.458).
             if (this.player) {
                 try { this.player.disconnect(); } catch (e) { /* ignore */ }
                 this.player = null;
                 this.deviceId = null;
-                this.accessToken = null;
             }
             if (this.game?.audioManager?.setMusicDuck) this.game.audioManager.setMusicDuck(false);
             if (this.ui) this.ui.style.display = 'none';
-            this._sdkInitialized = false;
-            this._sdkLoading = false;
             return;
         }
         if (this._sdkInitialized && this.accessToken && !this.player) this.initializePlayer();
+        else if (this.accessToken && !this._sdkInitialized) this._ensureSDK();
     }
 
     showDisabled() {
@@ -267,7 +267,10 @@ export class SpotifyIntegration {
 
     toggleUI() {
         if (!this._enabled) {
-            this.showDisabled();
+            // v4.458: the "off" panel is a status, not a viewport — tap S
+            // again to dismiss it instead of stack-showing the same notice.
+            if (this.ui.style.display === 'block') this.ui.style.display = 'none';
+            else this.showDisabled();
             return;
         }
         this.ui.style.display = this.ui.style.display === 'none' ? 'block' : 'none';

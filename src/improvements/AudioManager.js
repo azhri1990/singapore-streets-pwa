@@ -8,6 +8,7 @@ import { SpatialAudioSystem } from './SpatialAudio.js';
 import { SingaporeRadioContent } from './SingaporeRadio.js';
 import { VoiceSynthesizer } from './VoiceSynthesizer.js';
 import { SingaporeVoiceProfiles } from './SingaporeVoices.js';
+import { duckedMusicVolume } from '../tuning.js';
 
 // Pure gain curves for the rain/thunder system (unit-testable headless).
 export function rainGainFor(intensity) {
@@ -316,7 +317,7 @@ export class AudioManager {
     _applyMusicGain() {
         if (!this.musicGain || !this.audioContext) return;
         const base = this.volumes?.music ?? 0.7;
-        const target = this._musicDucked ? base * 0.25 : base;
+        const target = duckedMusicVolume(base, this._musicDucked);
         try {
             this.musicGain.gain.setTargetAtTime(target, this.audioContext.currentTime, 0.03);
         } catch (e) { /* ignore */ }

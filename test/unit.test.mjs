@@ -16,7 +16,7 @@ import { QualityManager, parseBrightness } from '../src/systems/QualityManager.j
 import { GraphicsUpgradeSystem, AUTO_RES_FLOOR, fogDensityFactorFor, cloudDriftOffset, nearestStreetlightIndices, blobShadowState, linearFogRangeFor, snapToShadowTexel } from '../src/systems/GraphicsUpgradeSystem.js';
 import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, mergeCloneByMaterial, authoredSectorKey, heroModelLod, upgradeVehicleToLOD0, LOD1_BASES, resolveModelUrl, setCdnModelBase, registerCdnPackFiles, cdnReadyCount, prefetchCdnPacks, registerCdnBlobUrl, cdnBlobCount } from '../src/improvements/GltfHeroVehicles.js';
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, policeSightRadius, pursuitBreakerHeat, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
-import { sanitizeGraphics, sanitizeSound } from '../src/tuning.js';
+import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
 import { StreamedWorldIntegration } from '../src/systems/StreamedWorldIntegration.js';
@@ -309,6 +309,15 @@ test('sanitizeSound: volumes clamped 0..1 with per-field defaults', () => {
   assert.equal(sanitizeSound({ spotify: false }).spotify, false);
   assert.equal(sanitizeSound({ spotify: 1 }).spotify, false); // non-boolean rejected
   assert.equal(sanitizeSound({ spotify: 'yes' }).spotify, false);
+});
+
+test('duckedMusicVolume: Spotify duck scales to 25% and restores base (v4.458)', () => {
+  assert.equal(duckedMusicVolume(0.7, false), 0.7);
+  assert.equal(duckedMusicVolume(0.7, true), 0.175);
+  assert.equal(duckedMusicVolume(1, true), 0.25);
+  assert.equal(duckedMusicVolume(0, true), 0);
+  assert.equal(duckedMusicVolume(-2, false), 0); // clamped
+  assert.equal(duckedMusicVolume(NaN, true), 0.175); // default base 0.7
 });
 
 test('spotifyConfig: safe default — no credentials => not configured (v4.458)', () => {
