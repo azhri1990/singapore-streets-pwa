@@ -2036,7 +2036,7 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(cs.SingaporeCurrentState.transport.bus_services, 360, '~360 bus routes Jun 2026 (v4.247)');
   assert.equal(cs.SingaporeCurrentState.housing.hdb_flats, 1177601, 'DOS HDB stock end-Jun 2026 (v4.248)');
   assert.equal(cs.SingaporeCurrentState.economy.gdp, 790000000000, 'nominal GDP 2025 S$790B (v4.227)');
-  assert.equal(cs.SingaporeCurrentState.transport.coe_category_a, 128790, 'Dec 2026 Cat A COE');
+  assert.equal(cs.SingaporeCurrentState.transport.coe_category_a, 115001, 'Dec 2026 Cat A COE');
   assert.equal(cs.SingaporeCurrentState.transport.coe_category_b, 128989, 'Dec 2026 Cat B COE');
   assert.equal(cs.SingaporeCurrentState.demographics.population, 6208500, 'Jun 2026 total population 6,208.5k (PIB 2026, v4.251)');
   assert.equal(cs.SingaporeCurrentState.demographics.residents, 4231500, 'residents Jun 2026 4,231.5k (PIB 2026, v4.251)');
@@ -2147,7 +2147,7 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(packedJobs[0].done, false, 'packed job starts unfinished');
   // v4.255 Singapore 2026 transport/COE/petrol figures + cost helpers
   const tr = cs.SingaporeCurrentState.transport;
-  assert.equal(tr.coe_category_a, 128790, 'COE Cat A 9 Dec 2026 (LTA)');
+  assert.equal(tr.coe_category_a, 115001, 'COE Cat A 9 Dec 2026 (LTA)');
   assert.equal(tr.coe_category_b, 128989, 'COE Cat B 9 Dec 2026 (LTA)');
   assert.equal(tr.coe_category_c, 93001, 'COE Cat C 9 Dec 2026 (LTA)');
   assert.equal(tr.coe_category_d, 10501, 'COE Cat D 9 Dec 2026 (LTA)');
@@ -2162,7 +2162,7 @@ test('SG2026 e-bus fleet + Punggol Coast interchange (v4.216)', async () => {
   assert.equal(fuel.refuelCost(80, 20, 3.56), 0, 'no negative refuel cost');
   const traffic = await import('../src/systems/SingaporeTrafficSystem.js');
   const trafficSystem = new traffic.SingaporeTrafficSystem({});
-  assert.equal(trafficSystem.calculateCOE('car'), 128790, 'in-game COE car = Cat A');
+  assert.equal(trafficSystem.calculateCOE('car'), 115001, 'in-game COE car = Cat A');
   assert.equal(trafficSystem.calculateCOE('motorcycle'), 10501, 'in-game COE motorcycle = Cat D');
   assert.equal(trafficSystem.calculateCOE('commercial'), 93001, 'in-game COE commercial = Cat C');
   assert.equal(trafficSystem.calculateCOE('bus'), 128889, 'unknown type falls back to Open category');

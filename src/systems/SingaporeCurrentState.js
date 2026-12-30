@@ -71,6 +71,7 @@ export const SingaporeCurrentState = {
         fnb_services_oct_2026_yoy: 0.8, // food & beverage services sales Oct 2026 (DOS)
         petrol_station_sales_oct_2026_yoy: 20.8, // petrol service stations +20.8% y/y on higher petrol prices (DOS)
         cpi_oct_2026_yoy: 1.9, // v4.265 CPI-All Items Oct 2026 +1.9% y/y (from +2.2% Sep), -0.3% m/m (DOS/MAS, 23 Nov 2026)
+        cpi_nov_2026_yoy: 2.3, // DOS CPI-All Items Nov 2026 +2.3% y/y (probe 31 Dec 2026)
         mas_core_oct_2026_yoy: 1.5, // MAS Core Inflation Oct 2026 +1.5% y/y, eased from +2.0% in Sep
         mas_core_forecast_2026_avg: '1.5-2.0% (MAS, Oct 2026 statement)',
         nodx_oct_2026_yoy: 79.8, // v4.265 Enterprise SG monthly Oct 2026 (17 Nov): NODX +79.8% y/y, extending +68.3% in Sep
@@ -630,7 +631,7 @@ export const SingaporeCurrentState = {
         electric_targets: '50% electric bus fleet by 2030, 100% cleaner-energy by 2040',
         taxi_fleet: 11827, // v4.247 LTA vehicle population Sep 2026 (M06B); P2P fleet Oct-26: 11,709
         private_hire: 98621, // v4.247 private-hire cars Sep 2026 (LTA M06B summary; was stale 70,000)
-        coe_category_a: 128790, // 9 Dec 2026 LTA exercise (v4.227; re-verified v4.255)
+        coe_category_a: 115001, // Dec 2026 2nd exercise LTA COE Cat A QP (probe 31 Dec 2026)
         coe_category_b: 128989, // 9 Dec 2026 Cat B back above Cat A
         coe_category_c: 93001, // 9 Dec 2026 goods vehicles & buses
         coe_category_d: 10501, // 9 Dec 2026 motorcycles

@@ -13,23 +13,23 @@
 // release lands.
 export const REFERENCE = {
     'dos.cpi': {
-        statePath: ['economy', 'cpi_oct_2026_yoy'],
-        value: 1.9,
+        statePath: ['economy', 'cpi_nov_2026_yoy'],
+        value: 2.3,
         unit: '% y/y',
-        asOf: '2026-10',
-        target: '2026-11',
-        due: '2026-12-23',
-        ref: 'DOS CPI-All Items Oct 2026 (released 23 Nov 2026)'
+        asOf: '2026-11',
+        target: '2026-12',
+        due: '2027-01-23',
+        ref: 'DOS CPI-All Items Nov 2026 (probe 31 Dec 2026)'
     },
     'lta.coe': {
         statePath: ['transport', 'coe_category_a'],
-        value: 128790,
+        value: 115001,
         unit: 'SGD',
         // Month granularity: the official dataset is keyed by exercise month
         // (data.gov.sg), not by exercise date.
         asOf: '2026-12',
-        target: '2026-12-23',
-        due: '2026-12-23',
-        ref: 'LTA COE Category A, Dec 2026 1st exercise (data.gov.sg)'
+        target: '2027-01',
+        due: '2027-01-23',
+        ref: 'LTA COE Category A, Dec 2026 2nd exercise (data.gov.sg)'
     }
 };

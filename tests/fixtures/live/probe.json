@@ -1,8 +1,7 @@
 {
-  "generatedAt": "2026-12-18T11:54:16+08:00",
+  "generatedAt": "2026-12-31T00:04:24+08:00",
   "source": "tools/primary/probe_pending.py",
   "pending": [
-    "dos.cpi",
     "lta.coe",
     "caas.changi",
     "nea.fortnight"
@@ -11,14 +10,14 @@
   "evidence": [
     {
       "key": "dos.cpi",
-      "liveValue": 1.9,
+      "liveValue": 2.3,
       "unit": "% y/y",
-      "asOf": "2026-10",
+      "asOf": "2026-11",
       "ref": "DOS CPI latest news & data (singstat.gov.sg)"
     },
     {
       "key": "lta.coe",
-      "liveValue": 128790,
+      "liveValue": 115001,
       "unit": "SGD",
       "asOf": "2026-12",
       "ref": "LTA COE via data.gov.sg COE Bidding Results / Prices"
@@ -29,13 +28,6 @@
       "unit": "dataset coverage",
       "asOf": "2026-09",
       "ref": "CAAS Air Traffic Movements (data.gov.sg)"
-    },
-    {
-      "key": "nea.fortnight",
-      "liveValue": 1,
-      "unit": "December fortnight advisories",
-      "asOf": "2026-12",
-      "ref": "NEA media news & advisory"
     }
   ]
 }
