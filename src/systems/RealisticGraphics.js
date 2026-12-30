@@ -728,7 +728,7 @@ export class RealisticGraphics {
         const renderer = this.game.renderer;
         renderer.shadowMap.type = THREE.PCFShadowMap // v4.136: PCFSoft removed in r187;
         // v4.456: honour the preset floor (512 on Mid) instead of forcing 1024.
-        const size = Math.min(Math.max(this.game.qualityManager?.get()?.shadowMapSize || 2048, 512), 4096);
+        const size = this.clampShadowSize(this.game.qualityManager?.get()?.shadowMapSize || 2048);
 
         // Increase shadow quality
         this.game?.scene?.traverse?.((obj) => {
@@ -754,6 +754,9 @@ export class RealisticGraphics {
         if (!scene) return false;
         const camPos = camera.position;
         const lodSq = this.lodDistance * this.lodDistance;
+        // Ensure matrixWorld is current for every object (new/moved meshes and
+        // re-parented sector groups read stale local transforms otherwise).
+        scene.updateMatrixWorld(true);
         let changed = false;
         const seen = new Set();
         scene.traverse((obj) => {
@@ -770,7 +773,22 @@ export class RealisticGraphics {
             const mw = obj.matrixWorld;
             const dx = mw.elements[12] - camPos.x;
             const dz = mw.elements[14] - camPos.z;
-            const shouldCast = original && (dx * dx + dz * dz <= lodSq);
+            // Factor in the mesh's bounding-sphere extent so a large mesh whose
+            // origin sits just beyond lodDistance still casts shadows instead of
+            // being origin-culled (e.g. a wide building straddling the boundary).
+            let extent = 0;
+            const geometry = obj.geometry;
+            if (geometry) {
+                const bs = geometry.boundingSphere;
+                if (bs && bs.radius > 0) {
+                    extent = bs.radius;
+                } else if (typeof geometry.computeBoundingSphere === 'function') {
+                    geometry.computeBoundingSphere();
+                    extent = geometry.boundingSphere.radius;
+                }
+            }
+            const reach = this.lodDistance + extent;
+            const shouldCast = original && (dx * dx + dz * dz <= reach * reach);
             if (obj.castShadow !== shouldCast) {
                 obj.castShadow = shouldCast;
                 changed = true;
@@ -790,13 +808,35 @@ export class RealisticGraphics {
     // record the configured LOD distance so the
     // constructor's setupLOD() call is valid. (This method was called but never
     // defined, which crashed init after earlier fixes let execution reach it.)
+    // Single clamp for shadow-map size used by both setupLighting and
+    // setupShadows — one cap, no call-order dependence (v4.456 Oracle review).
+    clampShadowSize(size) {
+        return Math.min(Math.max(size || 2048, 512), 4096);
+    }
+
     setupLOD() {
         const quality = this.game.qualityManager?.get() || {};
         this.lodEnabled = true;
         this.lodDistance = quality.lodDistance || 100;
         this.lodObjects = [];
-        // v4.456: shadow-pass optimization state
+        // v4.456: shadow-pass optimization state.
+        // Before replacing the snapshot, restore castShadow from the previous
+        // snapshot for every tracked mesh. A tier/LOD re-apply must not
+        // permanently disable shadows for meshes that were culled to
+        // castShadow=false (High-severity finding, v4.456 Oracle review).
+        if (this._shadowCasterSnapshot) {
+            for (const [obj, originalCastShadow] of this._shadowCasterSnapshot) {
+                if (obj.isMesh) obj.castShadow = originalCastShadow;
+            }
+            this._shadowCasterSnapshot.clear();
+        }
         this._shadowCasterSnapshot = new Map(); // mesh -> original castShadow
+        // Restore autoUpdate so a tier change doesn't leave the shadow map
+        // frozen forever (High-severity finding, v4.456 Oracle review).
+        if (this.game?.renderer?.shadowMap) {
+            this.game.renderer.shadowMap.autoUpdate = true;
+            this.game.renderer.shadowMap.needsUpdate = true;
+        }
         this._shadowAutoUpdateDone = false; // set after first shadow-map render
         this._lastCullAt = 0; // v4.456: throttle the per-frame scene walk
     }
@@ -822,6 +862,11 @@ export class RealisticGraphics {
             }
             if (!this._shadowAutoUpdateDone) {
                 this._shadowAutoUpdateDone = true;
+                // First shadow-map render: ensure autoUpdate is on and the map
+                // refreshes, then freeze it on subsequent frames (static
+                // geometry isn't re-rendered every frame).
+                renderer.shadowMap.autoUpdate = true;
+                renderer.shadowMap.needsUpdate = true;
             } else {
                 renderer.shadowMap.autoUpdate = false;
             }
