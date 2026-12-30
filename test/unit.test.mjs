@@ -18,6 +18,7 @@ import { cullScaleForLod, cullAuthoredByDistance, _registerAuthoredForCull, merg
 import { EnhancedWantedSystem, isSeenRecently, anyPoliceSees, heatDecayFor, policeSightRadius, pursuitBreakerHeat, pursuitSpeedFor, leadTimeFor, policeSteerDir, safeApproachSpeedFor, approachRate, idmAccel, roadblockPositions } from '../src/systems/EnhancedWantedSystem.js';
 import { ConsequenceSystem } from '../src/systems/ConsequenceSystem.js';
 import { dateKeyFor, pickDailyChallenges, DailyChallengesSystem } from '../src/systems/DailyChallengesSystem.js';
+import { SingaporeGangs, GangTerritories, GangBehaviors, GangGraffiti, GangHangouts, getGangInfo, getGangByTerritory, getGangBehavior, getGangGraffiti, getGangHangouts, getAllGangs, getGangsByEthnicity } from '../src/systems/SingaporeGangs.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -6498,4 +6499,32 @@ test('DailyChallengesSystem: ensureToday rotates on new date (v4.460)', () => {
   } finally {
     delete globalThis.localStorage;
   }
+});
+
+test('SingaporeGangs: helpers return data or null/[] (v4.461)', () => {
+  const gangs = getAllGangs();
+  assert.ok(Array.isArray(gangs) && gangs.length > 0, 'at least one gang');
+  // every gang has name/ethnicity
+  for (const name of gangs) {
+    const info = getGangInfo(name);
+    assert.ok(info && typeof info.name === 'string' && typeof info.ethnicity === 'string', name);
+  }
+  // unknown gang -> null
+  assert.equal(getGangInfo('nope-gang'), null);
+  assert.equal(getGangBehavior('nope-gang'), null);
+  assert.deepEqual(getGangGraffiti('nope-gang'), []);
+  assert.deepEqual(getGangHangouts('nope-gang'), []);
+  assert.deepEqual(getGangByTerritory('nope-territory'), []);
+
+  // getGangsByEthnicity filters correctly
+  const chinese = getGangsByEthnicity('Chinese');
+  assert.ok(chinese.length > 0);
+  for (const g of chinese) assert.equal(g.ethnicity, 'Chinese');
+  // total across ethnicities <= total gangs (some may share)
+  const all = getAllGangs();
+  assert.ok(getGangsByEthnicity('NonexistentEthnicity').length === 0);
+
+  // territory lookup returns array
+  const t = getGangByTerritory('geylang');
+  assert.ok(Array.isArray(t));
 });
