@@ -1172,6 +1172,40 @@ test('RagdollSystem: update applies gravity/drag/ground collision (v4.475)', () 
   assert.equal(part.mesh.position.y, yBefore);
 });
 
+test('cullShadowCasters: skips invisible meshes but preserves snapshot (v4.477)', () => {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+  camera.position.set(0, 0, 0);
+  const mat = new THREE.MeshStandardMaterial();
+  const hiddenFar = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
+  hiddenFar.position.set(200, 0, 0);
+  hiddenFar.castShadow = true;
+  hiddenFar.visible = false;
+  scene.add(hiddenFar);
+  scene.updateMatrixWorld(true);
+
+  const rg = Object.create(RealisticGraphics.prototype);
+  rg.lodEnabled = true; rg.lodDistance = 100;
+  rg.game = { scene, renderer: { shadowMap: { autoUpdate: true, needsUpdate: false } } };
+  rg._shadowCasterSnapshot = new Map();
+
+  rg.cullShadowCasters(camera);
+  // invisible mesh skipped: castShadow untouched, but snapshot remembered
+  assert.equal(hiddenFar.castShadow, true, 'invisible mesh not mutated');
+  assert.equal(rg._shadowCasterSnapshot.get(hiddenFar), true, 'original snapshot stored');
+
+  // becomes visible while far -> now culled
+  hiddenFar.visible = true;
+  rg.cullShadowCasters(camera);
+  assert.equal(hiddenFar.castShadow, false, 'visible far mesh culled');
+
+  // becomes visible and near -> restored
+  hiddenFar.position.set(10, 0, 0);
+  scene.updateMatrixWorld(true);
+  rg.cullShadowCasters(camera);
+  assert.equal(hiddenFar.castShadow, true, 'visible near mesh restored');
+});
+
 test('clampShadowSize: single 512-4096 cap used by lighting + shadows (v4.476)', () => {
   const rg = Object.create(RealisticGraphics.prototype);
   assert.equal(rg.clampShadowSize(2048), 2048);

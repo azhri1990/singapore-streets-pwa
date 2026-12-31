@@ -765,6 +765,9 @@ export class RealisticGraphics {
             if (!this._shadowCasterSnapshot.has(obj)) {
                 this._shadowCasterSnapshot.set(obj, obj.castShadow);
             }
+            // Invisible meshes don't render/cast; skip distance math but keep
+            // snapshot so visibility toggles don't lose original castShadow (v4.477).
+            if (!obj.visible) return;
             const original = this._shadowCasterSnapshot.get(obj);
             // Use matrixWorld translation, not local position: meshes under
             // transformed sector/group parents would otherwise be culled by
