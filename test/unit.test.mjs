@@ -26,6 +26,7 @@ import { DrivingSettings } from '../src/systems/DrivingSettings.js';
 import { getResponseTime, getActivationProtocol, getTacticalFormation, getTacticalScenario, SCDF_ResponseTimes, SPF_ResponseTimes } from '../src/systems/SingaporeResponseProtocols.js';
 import { SingaporeRealismSystem } from '../src/systems/SingaporeRealismSystem.js';
 import { SingaporeNightlifeSystem } from '../src/systems/SingaporeNightlifeSystem.js';
+import { SingaporeCultureSystem } from '../src/systems/SingaporeCultureSystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -907,6 +908,52 @@ test('SingaporeNightlifeSystem: venues/drinks/drunk-driving (v4.469)', () => {
   game.player.coordination = 0.7;
   assert.equal(sys.applyDrunkDriving(), false);
 });
+
+test('SingaporeCultureSystem: singlish + void deck events (v4.470)', () => {
+  const notifications = [];
+  const game = { showNotification(t,m){ notifications.push([t,m]); } };
+  const sys = Object.create(SingaporeCultureSystem.prototype);
+  sys.game = game;
+  sys.voidDecks = [];
+  sys.voidDeckEvents = [];
+  sys.singlishPhrases = {
+    greetings: ['Hello lah', 'Eh bro'],
+    reactions: ['Wah', 'Alamak'],
+  };
+
+  // getSinglishPhrase
+  const origRandom = Math.random;
+  Math.random = () => 0;
+  try {
+    assert.equal(sys.getSinglishPhrase('greetings'), 'Hello lah');
+    assert.equal(sys.getSinglishPhrase('nope'), '');
+  } finally { Math.random = origRandom; }
+
+  // triggerVoidDeckEvent
+  const deck = { blockId: '123A', events: [] };
+  Math.random = () => 0.5;
+  try {
+    const ev = sys.triggerVoidDeckEvent(deck, 'wedding');
+    assert.ok(ev);
+    assert.equal(ev.type, 'wedding');
+    assert.equal(ev.voidDeck, deck);
+    assert.equal(ev.participants, 50);
+    assert.equal(ev.noise, 80);
+    assert.equal(deck.events.length, 1);
+    assert.equal(sys.voidDeckEvents.length, 1);
+    assert.ok(notifications.some(n => n[0] === 'Void Deck Event'));
+
+    // unknown event
+    assert.equal(sys.triggerVoidDeckEvent(deck, 'nope'), null);
+  } finally { Math.random = origRandom; }
+
+  // real class default data shape sanity
+  const real = new SingaporeCultureSystem({ scene: null, showNotification(){} });
+  assert.ok(Array.isArray(real.singlishPhrases.greetings));
+  assert.ok(real.singlishPhrases.greetings.length > 0);
+  assert.ok(Array.isArray(real.voidDecks));
+});
+
 
 
 
