@@ -6617,3 +6617,37 @@ test('SingaporeCrimes: crimeTypes + commitCrime (v4.464)', () => {
     Math.random = origRandom;
   }
 });
+
+test('CheatsSystem: normalize + lookup + apply (v4.465)', () => {
+  assert.equal(normalizeCheatCode('  hesoyam  '), 'HESOYAM');
+  assert.equal(normalizeCheatCode('turndown the heat'), 'TURNDOWNTHEHEAT');
+  assert.equal(normalizeCheatCode(''), '');
+  assert.equal(normalizeCheatCode(null), '');
+
+  assert.equal(cheatIdForCode('hesoyam'), 'hesoyam');
+  assert.equal(cheatIdForCode('  HESOYAM '), 'hesoyam');
+  assert.equal(cheatIdForCode('NOPE'), null);
+  assert.equal(cheatIdForCode(''), null);
+
+  // all cheats registered with code matching id-key uppercased? check codes present
+  for (const [id, c] of Object.entries(CHEATS)) {
+    assert.equal(typeof c.code, 'string');
+    assert.equal(typeof c.label, 'string');
+    assert.equal(typeof c.apply, 'function');
+  }
+
+  // apply hesoyam to a player
+  const game = { player: { health: 10, maxHealth: 100, armor: 0, maxArmor: 100, money: 0 }, showNotification() {} };
+  const cs = new CheatsSystem(game);
+  assert.equal(cs.apply('hesoyam'), true);
+  assert.equal(game.player.health, 100);
+  assert.equal(game.player.armor, 100);
+  assert.equal(game.player.money, 250000);
+  assert.ok(cs.used.has('hesoyam'));
+  // unknown id
+  assert.equal(cs.apply('nope'), false);
+  // aspirine
+  game.player.health = 10;
+  assert.equal(cs.apply('aspirine'), true);
+  assert.equal(game.player.health, 100);
+});
