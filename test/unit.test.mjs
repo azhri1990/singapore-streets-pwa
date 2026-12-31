@@ -24,6 +24,7 @@ import { SingaporeAuthoritiesSystem } from '../src/systems/SingaporeAuthoritiesS
 import { SingaporeCrimesSystem } from '../src/systems/SingaporeCrimesSystem.js';
 import { DrivingSettings } from '../src/systems/DrivingSettings.js';
 import { getResponseTime, getActivationProtocol, getTacticalFormation, getTacticalScenario, SCDF_ResponseTimes, SPF_ResponseTimes } from '../src/systems/SingaporeResponseProtocols.js';
+import { SingaporeRealismSystem } from '../src/systems/SingaporeRealismSystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -783,6 +784,88 @@ test('SingaporeResponseProtocols: lookup helpers + fallbacks (v4.467)', () => {
     assert.equal(typeof v.targetResponse, 'number', `spf ${k} targetResponse`);
   }
 });
+
+test('SingaporeRealismSystem: heat/ERP/offense logic (v4.468)', () => {
+  const notifications = [];
+  const game = {
+    player: { money: 100, position: { x: 0, y: 0, z: 0, clone() { return { ...this }; } } },
+    showNotification(title, msg) { notifications.push([title, msg]); },
+    aiTrafficSystem: { spawnPolice() { this.spawned = (this.spawned || 0) + 1; }, increasePolicePresence() { this.presence = (this.presence || 0) + 1; } }
+  };
+  const sr = Object.create(SingaporeRealismSystem.prototype);
+  sr.game = game;
+  sr.heatLevel = 0;
+  sr.maxHeat = 100;
+  sr.offenses = [];
+  sr.hdbComplaints = [];
+  sr.erpGantries = [];
+  sr.policeResponseTime = 0;
+
+  // heat clamp
+  sr.addHeat(30);
+  assert.equal(sr.heatLevel, 30);
+  sr.addHeat(1000);
+  assert.equal(sr.heatLevel, 100); // clamped
+  sr.reduceHeat(50);
+  assert.equal(sr.heatLevel, 50);
+  sr.reduceHeat(1000);
+  assert.equal(sr.heatLevel, 0);
+
+  // ERP: no gantry -> 0
+  assert.equal(sr.checkERP({ distanceTo: () => 1 }, 'car'), 0);
+  // gantry in range
+  sr.erpGantries = [{ active: true, position: { x:0,y:0,z:0 }, price: 2, zone: 'cbd', lastCharge: 0 }];
+  const charged = sr.checkERP({ distanceTo: () => 5 }, 'taxi');
+  assert.equal(charged, 3); // 2 * 1.5
+  assert.equal(game.player.money, 97);
+  assert.ok(notifications.some(n => n[0] === 'ERP Charged'));
+  // out of range
+  assert.equal(sr.checkERP({ distanceTo: () => 50 }, 'car'), 0);
+  // inactive
+  sr.erpGantries[0].active = false;
+  assert.equal(sr.checkERP({ distanceTo: () => 1 }, 'car'), 0);
+
+  // isInHDBArea
+  assert.equal(sr.isInHDBArea({ x: 10, z: 10 }), true);
+  assert.equal(sr.isInHDBArea({ x: 200, z: 0 }), false);
+
+  // commitOffense (force no report)
+  const origRandom = Math.random;
+  Math.random = () => 0.99;
+  try {
+    const off = sr.commitOffense('jaywalking', { clone() { return { x: 1, y: 0, z: 1 }; } });
+    assert.equal(off.type, 'jaywalking');
+    assert.equal(off.fine, 50);
+    assert.equal(off.heat, 0);
+    assert.equal(off.reported, false);
+    assert.equal(sr.offenses.length, 1);
+  } finally {
+    Math.random = origRandom;
+  }
+
+  // commitOffense reported + HDB complaint path
+  Math.random = () => 0.0;
+  try {
+    const off2 = sr.commitOffense('smoking-hdb', { clone() { return { x: 2, y: 0, z: 2 }; } });
+    assert.equal(off2.reported, true);
+    assert.ok(sr.hdbComplaints.length >= 1);
+    assert.ok(game.aiTrafficSystem.spawned >= 1);
+  } finally {
+    Math.random = origRandom;
+  }
+
+  // enforceSingaporeLaws triggers on conditions
+  sr.offenses = [];
+  game.player.currentItem = 'beer';
+  game.player.isSmoking = false;
+  game.player.position = { x: 0, y: 0, z: 0, clone() { return { x:0,y:0,z:0 }; } };
+  Math.random = () => 0.99;
+  try {
+    sr.enforceSingaporeLaws();
+    assert.ok(sr.offenses.some(o => o.type === 'public-drinking'));
+  } finally { Math.random = origRandom; }
+});
+
 
 
 
