@@ -31,6 +31,7 @@ import { ChangiAirportSystem } from '../src/systems/ChangiAirportSystem.js';
 import { cloneReplaySnapshot, InstantReplaySystem } from '../src/systems/InstantReplaySystem.js';
 import { GoreSystem } from '../src/systems/GoreSystem.js';
 import { InteractionSystem } from '../src/systems/InteractionSystem.js';
+import { RagdollSystem } from '../src/systems/RagdollSystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -1132,6 +1133,45 @@ test('InteractionSystem: nearest action selection + interact (v4.474)', () => {
     globalThis.document = prevDoc;
   }
 });
+
+test('RagdollSystem: update applies gravity/drag/ground collision (v4.475)', () => {
+  const sys = Object.create(RagdollSystem.prototype);
+  sys.game = { scene: { remove(){} } };
+  sys.ragdolls = [];
+  const part = {
+    name: 'torso',
+    mesh: { position: new THREE.Vector3(0, 1, 0) },
+    velocity: new THREE.Vector3(2, 0, 0)
+  };
+  sys.ragdolls.push({ active: true, parts: [part] });
+
+  // one step: gravity pulls down, drag applied, position integrates
+  sys.update(0.1);
+  // velocity.y started 0, then -= 9.8*0.1 = -0.98, then *=0.98 => -0.9604
+  // x: 2 *=0.98 => 1.96, then position.x += 1.96*0.1 = 0.196
+  // y: 1 + (-0.9604*0.1) = 0.90396
+  assert.ok(Math.abs(part.mesh.position.x - 0.196) < 1e-6);
+  assert.ok(Math.abs(part.mesh.position.y - 0.90396) < 1e-6);
+  assert.ok(Math.abs(part.velocity.x - 1.96) < 1e-6);
+
+  // force to ground
+  part.mesh.position.y = -1;
+  part.velocity.y = -5;
+  part.velocity.x = 2;
+  part.velocity.z = 4;
+  sys.update(0.016);
+  assert.equal(part.mesh.position.y, 0.2);
+  assert.equal(part.velocity.y, 0);
+  assert.ok(Math.abs(part.velocity.x - 0.98) < 1e-6); // 2 * 0.98 (drag) * 0.5 (ground) = 0.98
+  assert.ok(Math.abs(part.velocity.z - 1.96) < 1e-6);
+
+  // inactive ragdoll is skipped
+  sys.ragdolls[0].active = false;
+  const yBefore = part.mesh.position.y;
+  sys.update(1);
+  assert.equal(part.mesh.position.y, yBefore);
+});
+
 
 
 
