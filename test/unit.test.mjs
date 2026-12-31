@@ -27,6 +27,7 @@ import { getResponseTime, getActivationProtocol, getTacticalFormation, getTactic
 import { SingaporeRealismSystem } from '../src/systems/SingaporeRealismSystem.js';
 import { SingaporeNightlifeSystem } from '../src/systems/SingaporeNightlifeSystem.js';
 import { SingaporeCultureSystem } from '../src/systems/SingaporeCultureSystem.js';
+import { ChangiAirportSystem } from '../src/systems/ChangiAirportSystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -953,6 +954,38 @@ test('SingaporeCultureSystem: singlish + void deck events (v4.470)', () => {
   assert.ok(real.singlishPhrases.greetings.length > 0);
   assert.ok(Array.isArray(real.voidDecks));
 });
+
+test('ChangiAirportSystem: generateFlights + getFlightList (v4.471)', () => {
+  const sys = Object.create(ChangiAirportSystem.prototype);
+  sys.flights = [];
+  sys.terminals = [];
+  sys.shops = [];
+  sys.game = { scene: null };
+  const origRandom = Math.random;
+  Math.random = () => 0.5;
+  try {
+    sys.generateFlights();
+  } finally { Math.random = origRandom; }
+  assert.equal(sys.flights.length, 20);
+  for (const f of sys.flights) {
+    assert.equal(typeof f.number, 'string');
+    assert.ok(f.number.startsWith('SQ'));
+    assert.equal(typeof f.destination, 'string');
+    assert.equal(typeof f.airline, 'string');
+    assert.ok(/^Terminal [1-4]$/.test(f.terminal));
+    assert.ok(/^A\d+$/.test(f.gate));
+    assert.ok(f.departure instanceof Date);
+    assert.ok(['on-time', 'delayed'].includes(f.status));
+  }
+
+  const list = sys.getFlightList();
+  assert.equal(list.length, 20);
+  assert.equal(typeof list[0].departure, 'string'); // formatted
+  assert.equal(list[0].number, sys.flights[0].number);
+  // status deterministic with Math.random=0.5 -> 'on-time' ( > 0.8 is false)
+  assert.equal(sys.flights[0].status, 'on-time');
+});
+
 
 
 
