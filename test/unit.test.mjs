@@ -23,6 +23,7 @@ import { GangAISystem } from '../src/systems/GangAISystem.js';
 import { SingaporeAuthoritiesSystem } from '../src/systems/SingaporeAuthoritiesSystem.js';
 import { SingaporeCrimesSystem } from '../src/systems/SingaporeCrimesSystem.js';
 import { DrivingSettings } from '../src/systems/DrivingSettings.js';
+import { getResponseTime, getActivationProtocol, getTacticalFormation, getTacticalScenario, SCDF_ResponseTimes, SPF_ResponseTimes } from '../src/systems/SingaporeResponseProtocols.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -739,6 +740,50 @@ test('DrivingSettings: load/save/apply/commit/vibrate (v4.466)', () => {
     else delete globalThis.navigator;
   }
 });
+
+test('SingaporeResponseProtocols: lookup helpers + fallbacks (v4.467)', () => {
+  // response times
+  const fire = getResponseTime('fire', 'scdf');
+  assert.equal(fire.name, 'Fire Emergency');
+  assert.equal(fire.targetResponse, 8);
+  // fallback
+  assert.equal(getResponseTime('nope', 'scdf').name, SCDF_ResponseTimes.medical.name);
+  const emerg = getResponseTime('emergency', 'spf');
+  assert.equal(emerg.priority, 'P1');
+  assert.equal(getResponseTime('nope', 'spf').name, SPF_ResponseTimes.emergency.name);
+
+  // activation protocols
+  const scdfMed = getActivationProtocol('scdf', 'medical');
+  assert.ok(Array.isArray(scdfMed.steps) && scdfMed.steps.length >= 5);
+  assert.equal(getActivationProtocol('scdf', 'nope').steps.length, getActivationProtocol('scdf', 'medical').steps.length);
+  const spf = getActivationProtocol('spf', 'emergency_999');
+  assert.ok(Array.isArray(spf.steps) && spf.steps.length > 0);
+  assert.ok(getActivationProtocol('spf', 'nope').steps.length > 0);
+
+  // tactical formations
+  const patrol = getTacticalFormation('spf', 'patrol');
+  assert.equal(patrol.name, 'Patrol Formation');
+  assert.ok(Array.isArray(patrol.positions));
+  assert.equal(getTacticalFormation('spf', 'nope').name, 'Patrol Formation');
+  const fireAttack = getTacticalFormation('scdf', 'fire_attack');
+  assert.equal(fireAttack.name, 'Fire Attack Formation');
+  assert.equal(getTacticalFormation('scdf', 'nope').name, 'Medical Response Formation');
+
+  // scenarios
+  const robbery = getTacticalScenario('armed_robbery');
+  assert.equal(robbery.priority, 'P1');
+  assert.ok(Array.isArray(robbery.units));
+  assert.equal(getTacticalScenario('nope'), null);
+
+  // data sanity: all SCDF/SPF response entries have targetResponse
+  for (const [k, v] of Object.entries(SCDF_ResponseTimes)) {
+    assert.equal(typeof v.targetResponse, 'number', `scdf ${k} targetResponse`);
+  }
+  for (const [k, v] of Object.entries(SPF_ResponseTimes)) {
+    assert.equal(typeof v.targetResponse, 'number', `spf ${k} targetResponse`);
+  }
+});
+
 
 
 test('composer render target carries a DepthTexture (v4.67 depth passes)', () => {
