@@ -22,6 +22,7 @@ import { SingaporeGangs, GangTerritories, GangBehaviors, GangGraffiti, GangHango
 import { GangAISystem } from '../src/systems/GangAISystem.js';
 import { SingaporeAuthoritiesSystem } from '../src/systems/SingaporeAuthoritiesSystem.js';
 import { SingaporeCrimesSystem } from '../src/systems/SingaporeCrimesSystem.js';
+import { DrivingSettings } from '../src/systems/DrivingSettings.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -678,6 +679,67 @@ test('setupLOD: restores castShadow snapshot and shadowMap autoUpdate/needsUpdat
   assert.equal(shadowMap.needsUpdate, true, 'shadowMap needsUpdate set');
   assert.equal(rg._shadowAutoUpdateDone, false, 'autoUpdateDone reset');
 });
+
+test('DrivingSettings: load/save/apply/commit/vibrate (v4.466)', () => {
+  const store = {};
+  globalThis.localStorage = {
+    getItem(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+    setItem(k, v) { store[k] = String(v); },
+  };
+  const oldNavDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const vibCalls = [];
+  Object.defineProperty(globalThis, 'navigator', { value: { vibrate: (p) => { vibCalls.push(p); return true; } }, configurable: true, writable: true });
+  try {
+    // defaults when empty
+    const ds = Object.create(DrivingSettings.prototype);
+    ds.game = { player: {} };
+    ds.settings = ds.load();
+    assert.deepEqual(ds.settings, { steering: 1, assist: true, haptics: true, camera: 'follow' });
+
+    // merge stored values
+    store['singapore-streets-driving-settings'] = JSON.stringify({ steering: 1.3, assist: false });
+    const ds2 = Object.create(DrivingSettings.prototype);
+    ds2.game = { player: {} };
+    ds2.settings = ds2.load();
+    assert.equal(ds2.settings.steering, 1.3);
+    assert.equal(ds2.settings.assist, false);
+    assert.equal(ds2.settings.haptics, true); // default preserved
+    assert.equal(ds2.settings.camera, 'follow');
+
+    // invalid JSON falls back
+    store['singapore-streets-driving-settings'] = '{bad';
+    const ds3 = Object.create(DrivingSettings.prototype);
+    ds3.game = { player: {} };
+    ds3.settings = ds3.load();
+    assert.equal(ds3.settings.steering, 1);
+
+    // apply + commit
+    ds.settings = { steering: 0.8, assist: true, haptics: false, camera: 'close' };
+    ds.apply();
+    assert.equal(ds.game.player.drivingSettings.camera, 'close');
+    ds.commit();
+    assert.equal(JSON.parse(store['singapore-streets-driving-settings']).steering, 0.8);
+
+    // vibrate respects haptics
+    ds.settings.haptics = false;
+    ds.vibrate(20);
+    assert.equal(vibCalls.length, 0);
+    ds.settings.haptics = true;
+    ds.vibrate(25);
+    assert.deepEqual(vibCalls, [25]);
+
+    // closeMenu/destroy are safe when no menu/button
+    ds.menu = null; ds.button = { remove() { this.removed = true; } };
+    ds.closeMenu();
+    ds.destroy();
+    assert.equal(ds.button.removed, true);
+  } finally {
+    delete globalThis.localStorage;
+    if (oldNavDesc) Object.defineProperty(globalThis, 'navigator', oldNavDesc);
+    else delete globalThis.navigator;
+  }
+});
+
 
 test('composer render target carries a DepthTexture (v4.67 depth passes)', () => {
   // Bare EffectComposer RTs have depthTexture=null, leaving the
