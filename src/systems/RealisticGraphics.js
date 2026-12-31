@@ -356,10 +356,10 @@ export class RealisticGraphics {
         sun.position.set(100, 150, 100);
         sun.castShadow = true;
         const quality = this.game.qualityManager?.get() || {};
-        // v4.456: honour the preset floor (512 on Mid) instead of forcing 1024 —
-        // a 512 map is the point of the Mid perf tuning, and Low still
-        // requests 1024 explicitly.
-        const shadowSize = Math.min(Math.max(quality.shadowMapSize || 2048, 512), 2048);
+        // v4.456/v4.476: honour preset floor (512 Mid) and cap via the single
+        // clampShadowSize helper (512-4096) — matches setupShadows() so tier
+        // setup is not order-dependent or silently capped at 2048.
+        const shadowSize = this.clampShadowSize(quality.shadowMapSize || 2048);
         sun.shadow.mapSize.width = shadowSize;
         sun.shadow.mapSize.height = shadowSize;
         sun.shadow.camera.near = 0.5;

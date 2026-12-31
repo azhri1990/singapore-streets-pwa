@@ -1172,6 +1172,22 @@ test('RagdollSystem: update applies gravity/drag/ground collision (v4.475)', () 
   assert.equal(part.mesh.position.y, yBefore);
 });
 
+test('clampShadowSize: single 512-4096 cap used by lighting + shadows (v4.476)', () => {
+  const rg = Object.create(RealisticGraphics.prototype);
+  assert.equal(rg.clampShadowSize(2048), 2048);
+  assert.equal(rg.clampShadowSize(512), 512);
+  assert.equal(rg.clampShadowSize(256), 512, 'floor at 512');
+  assert.equal(rg.clampShadowSize(4096), 4096);
+  assert.equal(rg.clampShadowSize(8192), 4096, 'cap at 4096');
+  assert.equal(rg.clampShadowSize(0), 2048, 'falsy defaults to 2048 then clamped');
+  assert.equal(rg.clampShadowSize(undefined), 2048);
+  // source guard: setupLighting must not inline-cap to 2048
+  const src = readFileSync(new URL('../src/systems/RealisticGraphics.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes('Math.min(Math.max(quality.shadowMapSize || 2048, 512), 2048)'), 'setupLighting uses clampShadowSize (no inline 2048 cap)');
+  assert.ok(src.includes('const shadowSize = this.clampShadowSize(quality.shadowMapSize || 2048);'), 'setupLighting calls clampShadowSize');
+});
+
+
 
 
 
