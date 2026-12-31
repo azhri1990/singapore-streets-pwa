@@ -25,6 +25,7 @@ import { SingaporeCrimesSystem } from '../src/systems/SingaporeCrimesSystem.js';
 import { DrivingSettings } from '../src/systems/DrivingSettings.js';
 import { getResponseTime, getActivationProtocol, getTacticalFormation, getTacticalScenario, SCDF_ResponseTimes, SPF_ResponseTimes } from '../src/systems/SingaporeResponseProtocols.js';
 import { SingaporeRealismSystem } from '../src/systems/SingaporeRealismSystem.js';
+import { SingaporeNightlifeSystem } from '../src/systems/SingaporeNightlifeSystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -865,6 +866,48 @@ test('SingaporeRealismSystem: heat/ERP/offense logic (v4.468)', () => {
     assert.ok(sr.offenses.some(o => o.type === 'public-drinking'));
   } finally { Math.random = origRandom; }
 });
+
+test('SingaporeNightlifeSystem: venues/drinks/drunk-driving (v4.469)', () => {
+  const notifications = [];
+  const game = { player: { money: 100, stamina: 50, coordination: 1 }, showNotification(t, m) { notifications.push([t, m]); } };
+  const sys = Object.create(SingaporeNightlifeSystem.prototype);
+  sys.game = game;
+  sys.venues = [];
+  sys.drinkingCulture = {
+    'zouk': { name: 'Zouk', type: 'club', entry: 30, drinks: { beer: 15, cocktail: 20, bottle: 200 } },
+  };
+
+  // data shape sanity on real class default
+  const sys2 = new SingaporeNightlifeSystem({ player: null, showNotification(){} });
+  assert.equal(Object.keys(sys2.drinkingCulture).length, 5);
+  for (const [k, v] of Object.entries(sys2.drinkingCulture)) {
+    assert.equal(typeof v.name, 'string');
+    assert.equal(typeof v.entry, 'number');
+    assert.ok(v.drinks && typeof v.drinks === 'object');
+  }
+
+  // enterVenue deducts entry
+  const venue = { name: 'Zouk', entry: 30, drinks: { beer: 15 } };
+  assert.equal(sys.enterVenue(venue), true);
+  assert.equal(game.player.money, 70);
+  assert.ok(notifications.some(n => n[0] === 'Nightlife'));
+
+  // buyDrink deducts + applies effect
+  const ok = sys.buyDrink(venue, 'beer');
+  assert.equal(ok, true);
+  assert.equal(game.player.money, 55);
+  assert.equal(game.player.stamina, 60);
+  assert.equal(game.player.coordination, 0.9);
+  // unknown drink
+  assert.equal(sys.buyDrink(venue, 'water'), false);
+
+  // drunk driving threshold
+  game.player.coordination = 0.9;
+  assert.equal(sys.applyDrunkDriving(), true);
+  game.player.coordination = 0.7;
+  assert.equal(sys.applyDrunkDriving(), false);
+});
+
 
 
 
