@@ -617,6 +617,68 @@ test('cullShadowCasters: distance culling, matrixWorld world-space, snapshot pru
   assert.ok(rg._shadowCasterSnapshot.has(child), 'child kept in snapshot');
 });
 
+test('cullShadowCasters: bounding-sphere extent prevents origin-culling large meshes (v4.456)', () => {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+  camera.position.set(0, 0, 0);
+  const mat = new THREE.MeshStandardMaterial();
+  // Large mesh: origin at 110m (beyond lodDistance=100) but radius 20 => reach 120m, so should cast.
+  const big = new THREE.Mesh(new THREE.BoxGeometry(40, 10, 40), mat);
+  big.position.set(110, 0, 0); big.castShadow = true; scene.add(big);
+  // Small mesh: origin at 110m, radius ~1.73 => reach ~101.7m still inside? make it clearly beyond.
+  const small = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
+  small.position.set(130, 0, 0); small.castShadow = true; scene.add(small);
+  // Large mesh clearly beyond reach (origin 150, radius 20 => reach 120 < 150)
+  const farBig = new THREE.Mesh(new THREE.BoxGeometry(40, 10, 40), mat);
+  farBig.position.set(150, 0, 0); farBig.castShadow = true; scene.add(farBig);
+  scene.updateMatrixWorld(true);
+
+  const rg = Object.create(RealisticGraphics.prototype);
+  rg.lodEnabled = true; rg.lodDistance = 100;
+  rg.game = { scene, renderer: { shadowMap: { autoUpdate: true, needsUpdate: false } } };
+  rg._shadowCasterSnapshot = new Map();
+
+  rg.cullShadowCasters(camera);
+  assert.equal(big.castShadow, true, 'large mesh within origin+radius reach keeps casting');
+  assert.equal(small.castShadow, false, 'small mesh beyond reach is culled');
+  assert.equal(farBig.castShadow, false, 'large mesh beyond reach is culled');
+
+  // Stale matrix case: move near mesh far without updateMatrixWorld; cullShadowCasters must refresh matrices.
+  const moved = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
+  moved.position.set(10, 0, 0); moved.castShadow = true; scene.add(moved);
+  scene.updateMatrixWorld(true);
+  rg.cullShadowCasters(camera);
+  assert.equal(moved.castShadow, true, 'moved starts near');
+  moved.position.set(200, 0, 0); // stale world matrix now
+  // DO NOT call scene.updateMatrixWorld(true) here — cullShadowCasters should do it.
+  rg.cullShadowCasters(camera);
+  assert.equal(moved.castShadow, false, 'stale matrix refreshed by cullShadowCasters -> culled at new position');
+});
+
+test('setupLOD: restores castShadow snapshot and shadowMap autoUpdate/needsUpdate (v4.456)', () => {
+  const mat = new THREE.MeshStandardMaterial();
+  const near = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
+  near.castShadow = false; // was culled off
+  const far = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
+  far.castShadow = false; // was culled off
+  const shadowMap = { autoUpdate: false, needsUpdate: false };
+  const rg = Object.create(RealisticGraphics.prototype);
+  rg.game = { qualityManager: { get: () => ({ lodDistance: 120 }) }, renderer: { shadowMap } };
+  rg._shadowCasterSnapshot = new Map([[near, true], [far, true]]); // original castShadow was true
+  rg._shadowAutoUpdateDone = true;
+
+  rg.setupLOD();
+
+  assert.equal(near.castShadow, true, 'restored original castShadow on re-apply');
+  assert.equal(far.castShadow, true, 'restored original castShadow on re-apply');
+  assert.equal(rg.lodEnabled, true);
+  assert.equal(rg.lodDistance, 120);
+  assert.equal(rg._shadowCasterSnapshot.size, 0, 'snapshot replaced with fresh empty map');
+  assert.equal(shadowMap.autoUpdate, true, 'shadowMap autoUpdate restored');
+  assert.equal(shadowMap.needsUpdate, true, 'shadowMap needsUpdate set');
+  assert.equal(rg._shadowAutoUpdateDone, false, 'autoUpdateDone reset');
+});
+
 test('composer render target carries a DepthTexture (v4.67 depth passes)', () => {
   // Bare EffectComposer RTs have depthTexture=null, leaving the
   // contact-shadows and volumetric-fog passes sampling an empty texture.
