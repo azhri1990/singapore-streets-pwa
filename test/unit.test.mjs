@@ -28,6 +28,7 @@ import { SingaporeRealismSystem } from '../src/systems/SingaporeRealismSystem.js
 import { SingaporeNightlifeSystem } from '../src/systems/SingaporeNightlifeSystem.js';
 import { SingaporeCultureSystem } from '../src/systems/SingaporeCultureSystem.js';
 import { ChangiAirportSystem } from '../src/systems/ChangiAirportSystem.js';
+import { cloneReplaySnapshot, InstantReplaySystem } from '../src/systems/InstantReplaySystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -985,6 +986,65 @@ test('ChangiAirportSystem: generateFlights + getFlightList (v4.471)', () => {
   // status deterministic with Math.random=0.5 -> 'on-time' ( > 0.8 is false)
   assert.equal(sys.flights[0].status, 'on-time');
 });
+
+test('InstantReplaySystem: snapshot/record/buffer/events/export (v4.472)', () => {
+  // cloneReplaySnapshot
+  assert.equal(cloneReplaySnapshot(null), null);
+  const snap = cloneReplaySnapshot({
+    t: 1.234,
+    player: { x: 1.239, y: 2, z: 3.001, vx: 4, vz: 5, inVehicle: 1 },
+    camera: { x: 9.999, y: 8, z: 7 },
+    wanted: { stars: 2, heat: 5.7 },
+    vehicles: [{ id: 'v1', x: 1.111, y: 0, z: 2.222 }, { id: 'v2', x: 3, y: 0, z: 4 }],
+  });
+  assert.equal(snap.t, 1.234);
+  assert.equal(snap.player.x, 1.24); // toFixed(2) rounding
+  assert.equal(snap.player.inVehicle, true);
+  assert.equal(snap.wanted.stars, 2);
+  assert.equal(snap.wanted.heat, 5.7);
+  assert.equal(snap.vehicles.length, 2);
+  assert.equal(snap.vehicles[0].id, 'v1');
+
+  // record throttling at hz
+  const r = new InstantReplaySystem({ seconds: 2, hz: 2 }); // max 4 frames
+  assert.equal(r.maxFrames, 4);
+  assert.equal(r.record(0.1, { t: 1 }), false); // not enough accumulated
+  assert.equal(r.record(0.5, { t: 1 }), true);  // crosses 0.5s step
+  assert.equal(r.getLength(), 1);
+  assert.equal(r.getLatest().t, 1);
+
+  // buffer cap
+  for (let i = 0; i < 10; i++) r.record(0.5, { t: i + 2 });
+  assert.equal(r.getLength(), 4);
+  assert.equal(r.getBuffer().length, 4);
+  assert.equal(r.totalRecorded, 11); // 1 + 10
+  // oldest dropped, newest retained
+  assert.equal(r.getLatest().t, 11);
+
+  // markEvent
+  assert.equal(r.markEvent('crash', { speed: 9 }), true);
+  assert.equal(r.getLatest().events[0].name, 'crash');
+  assert.equal(r.getLatest().events[0].data.speed, 9);
+
+  // disabled / playbackActive
+  r.enabled = false;
+  assert.equal(r.record(1, { t: 99 }), false);
+  r.enabled = true;
+  r.playbackActive = true;
+  assert.equal(r.record(1, { t: 99 }), false);
+
+  // exportJSON
+  const exp = r.exportJSON();
+  assert.equal(exp.format, 'singapore-streets-replay-v1');
+  assert.equal(exp.frameCount, 4);
+  assert.equal(exp.eventCount, 1);
+  assert.equal(exp.hz, 2);
+
+  r.clear();
+  assert.equal(r.getLength(), 0);
+  assert.equal(r.totalRecorded, 0);
+});
+
 
 
 
