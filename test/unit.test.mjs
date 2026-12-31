@@ -29,6 +29,7 @@ import { SingaporeNightlifeSystem } from '../src/systems/SingaporeNightlifeSyste
 import { SingaporeCultureSystem } from '../src/systems/SingaporeCultureSystem.js';
 import { ChangiAirportSystem } from '../src/systems/ChangiAirportSystem.js';
 import { cloneReplaySnapshot, InstantReplaySystem } from '../src/systems/InstantReplaySystem.js';
+import { GoreSystem } from '../src/systems/GoreSystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -1044,6 +1045,40 @@ test('InstantReplaySystem: snapshot/record/buffer/events/export (v4.472)', () =>
   assert.equal(r.getLength(), 0);
   assert.equal(r.totalRecorded, 0);
 });
+
+test('GoreSystem: gore level intensity/size multipliers (v4.473)', () => {
+  const g = new GoreSystem({ scene: null });
+  assert.equal(g.goreLevel, 'full');
+  assert.equal(g.nsfwMode, true);
+
+  g.setGoreLevel('none');
+  assert.equal(g.getGoreIntensity(), 0);
+  assert.equal(g.getGoreSizeMultiplier(), 0);
+
+  g.setGoreLevel('low');
+  assert.equal(g.getGoreIntensity(), 0.3);
+  assert.equal(g.getGoreSizeMultiplier(), 0.5);
+
+  g.setGoreLevel('medium');
+  assert.equal(g.getGoreIntensity(), 0.6);
+  assert.equal(g.getGoreSizeMultiplier(), 0.75);
+
+  g.setGoreLevel('full');
+  assert.equal(g.getGoreIntensity(), 1.0);
+  assert.equal(g.getGoreSizeMultiplier(), 1.0);
+
+  g.setGoreLevel('extreme');
+  assert.equal(g.getGoreIntensity(), 1.5);
+  assert.equal(g.getGoreSizeMultiplier(), 1.5);
+
+  g.setGoreLevel('unknown');
+  assert.equal(g.getGoreIntensity(), 1.0);
+  assert.equal(g.getGoreSizeMultiplier(), 1.0);
+
+  g.setNsfwMode(false);
+  assert.equal(g.nsfwMode, false);
+});
+
 
 
 
