@@ -30,6 +30,7 @@ import { SingaporeCultureSystem } from '../src/systems/SingaporeCultureSystem.js
 import { ChangiAirportSystem } from '../src/systems/ChangiAirportSystem.js';
 import { cloneReplaySnapshot, InstantReplaySystem } from '../src/systems/InstantReplaySystem.js';
 import { GoreSystem } from '../src/systems/GoreSystem.js';
+import { InteractionSystem } from '../src/systems/InteractionSystem.js';
 import { sanitizeGraphics, sanitizeSound, duckedMusicVolume } from '../src/tuning.js';
 import { SPOTIFY_CONFIG } from '../src/systems/spotifyConfig.js';
 import { ChunkManager, StreamedWorld, SpatialGrid, isBuildingColliderBox, biomeBuildingFor, urbanityFor, biomeForUrbanity, BIOMES, elevationFor, classifyBiome } from '../src/systems/ChunkManager.js';
@@ -1078,6 +1079,60 @@ test('GoreSystem: gore level intensity/size multipliers (v4.473)', () => {
   g.setNsfwMode(false);
   assert.equal(g.nsfwMode, false);
 });
+
+test('InteractionSystem: nearest action selection + interact (v4.474)', () => {
+  const prevDoc = globalThis.document;
+  const mkEl = () => ({
+    style: {}, id: '', className: '', textContent: '',
+    listeners: {},
+    addEventListener(t, f) { this.listeners[t] = f; },
+    remove() { this.removed = true; },
+  });
+  globalThis.document = { createElement: () => mkEl(), body: { appendChild() {} } };
+  try {
+    const vehicleNear = { position: { _d: 2 }, userData: { type: 'sportsVehicle' } };
+    const vehicleFar = { position: { _d: 10 }, userData: { type: 'taxiVehicle' } };
+    const missionStart = { _d: 3 };
+    const game = {
+      player: { position: { distanceTo: (other) => other._d }, isInVehicle: false, enterVehicle(v){ this.entered = v; }, exitVehicle(){ this.exited = true; } },
+      scene: { traverse(fn) { fn(vehicleFar); fn(vehicleNear); fn({ userData: {} }); } },
+      missionSystem: { activeMission: null, getNextAvailableMission() { return { id: 'm1', title: 'Test', start: missionStart }; }, start(id){ this.started = id; } }
+    };
+
+    const sys = new InteractionSystem(game);
+    // force cache miss
+    sys._vehCache = null; sys._vehCacheAt = 0;
+    sys.update();
+    assert.ok(sys.current, 'action selected');
+    assert.equal(sys.current.label, 'E  Enter vehicle');
+    assert.equal(sys.prompt.style.display, 'block');
+    sys.interact();
+    assert.equal(game.player.entered, vehicleNear);
+
+    // in vehicle -> exit takes priority (distance 0)
+    game.player.isInVehicle = true;
+    sys._vehCache = null; sys._vehCacheAt = 0;
+    sys.update();
+    assert.equal(sys.current.label, 'E  Exit vehicle');
+    sys.interact();
+    assert.equal(game.player.exited, true);
+
+    // no mission/vehicle action when nothing nearby: clear prompt
+    game.player.isInVehicle = false;
+    game.scene.traverse = (fn) => { fn(vehicleFar); }; // far only
+    game.missionSystem.getNextAvailableMission = () => null;
+    sys._vehCache = null; sys._vehCacheAt = 0;
+    sys.update();
+    assert.equal(sys.current, null);
+    assert.equal(sys.prompt.style.display, 'none');
+
+    sys.destroy();
+    assert.equal(sys.prompt.removed, true);
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
 
 
 
