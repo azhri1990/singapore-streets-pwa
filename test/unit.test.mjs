@@ -1172,6 +1172,36 @@ test('RagdollSystem: update applies gravity/drag/ground collision (v4.475)', () 
   assert.equal(part.mesh.position.y, yBefore);
 });
 
+test('cullShadowCasters: skips distance/bounds work for non-shadow-casting meshes (v4.478)', () => {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+  camera.position.set(0, 0, 0);
+  const mat = new THREE.MeshStandardMaterial();
+  // near mesh but original castShadow false -> should remain false
+  const nearNoShadow = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
+  nearNoShadow.position.set(5, 0, 0);
+  nearNoShadow.castShadow = false;
+  scene.add(nearNoShadow);
+  // rogue true on a never-shadow mesh should be normalized off
+  const rogue = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
+  rogue.position.set(3, 0, 0);
+  rogue.castShadow = true;
+  scene.add(rogue);
+  scene.updateMatrixWorld(true);
+
+  const rg = Object.create(RealisticGraphics.prototype);
+  rg.lodEnabled = true; rg.lodDistance = 100;
+  rg.game = { scene, renderer: { shadowMap: { autoUpdate: true, needsUpdate: false } } };
+  rg._shadowCasterSnapshot = new Map();
+  // pre-seed rogue as originally non-casting
+  rg._shadowCasterSnapshot.set(rogue, false);
+
+  rg.cullShadowCasters(camera);
+  assert.equal(nearNoShadow.castShadow, false, 'non-casting mesh stays off');
+  assert.equal(rogue.castShadow, false, 'rogue castShadow normalized off when original was false');
+  assert.equal(rg._shadowCasterSnapshot.get(nearNoShadow), false, 'snapshot keeps original false');
+});
+
 test('cullShadowCasters: skips invisible meshes but preserves snapshot (v4.477)', () => {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);

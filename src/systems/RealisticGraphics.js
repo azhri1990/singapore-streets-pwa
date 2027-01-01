@@ -769,6 +769,11 @@ export class RealisticGraphics {
             // snapshot so visibility toggles don't lose original castShadow (v4.477).
             if (!obj.visible) return;
             const original = this._shadowCasterSnapshot.get(obj);
+            // Meshes that never cast shadows need no distance/bounds work (v4.478).
+            if (!original) {
+                if (obj.castShadow) { obj.castShadow = false; changed = true; }
+                return;
+            }
             // Use matrixWorld translation, not local position: meshes under
             // transformed sector/group parents would otherwise be culled by
             // their local coords (a building 20m away in world space could
@@ -791,7 +796,7 @@ export class RealisticGraphics {
                 }
             }
             const reach = this.lodDistance + extent;
-            const shouldCast = original && (dx * dx + dz * dz <= reach * reach);
+            const shouldCast = dx * dx + dz * dz <= reach * reach;
             if (obj.castShadow !== shouldCast) {
                 obj.castShadow = shouldCast;
                 changed = true;
